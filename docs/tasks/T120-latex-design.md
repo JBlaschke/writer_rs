@@ -1,7 +1,17 @@
 # T120 — LaTeX consumes the design
 
-**Status: brief, not ready for hand-off.** A map from each template variable to a design key
-comes first (see "Before hand-off").
+**Status: done (branch `claude/m9-defaults`, 2026-11-23).** `latex::render` and
+`render_detailed` take the build's `&Design`; `src/latex/design.rs` turns it, or layer 0 with
+the configured paper when nothing is declared, into the template variable `design` (class size,
+body size and pitch in bp, paragraph space, justification, paper and margins in mm, `geometry`,
+fonts with pdfLaTeX packages and TeX Live's file names for Libertinus Serif and DejaVu Sans
+Mono, colours, callout colours), and `render_context` adds `labels` (caption and heading names from `lang`),
+`description` and `pdf` (the metadata escaped without the §5.5 math map, which hyperref would
+drop). The sample template uses them: class option, geometry, parskip, the exact body size,
+fonts, `writer*` colours, `\pagecolor`, `\raggedright`, caption names and a `\hypersetup` with
+the authors, subject and keywords. The coordinator decided that LaTeX's headings,
+captions, lists, code, tables and notes get no M9 task. latex-output.md §1.3, §2.2 and §9.1
+and design.md §0.4 record it.
 
 | | |
 |---|---|

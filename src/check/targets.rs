@@ -104,7 +104,8 @@ fn latex(prepared: &Prepared, diagnostics: &mut Vec<Diagnostic>) -> bool {
         .and_then(|name| name.to_str())
         .unwrap_or("document");
     match crate::latex::render_detailed(
-        &prepared.document, &prepared.assets, &prepared.config, stem,
+        &prepared.document, &prepared.assets, &prepared.config,
+        &prepared.design, stem,
     ) {
         Ok(output) => {
             let slots_valid = !output

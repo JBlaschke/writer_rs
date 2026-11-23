@@ -151,6 +151,19 @@ citation packages and bibliography placement. The
 [template example](../../examples/latex-template/README.md) demonstrates the
 required slots and safe custom text.
 
+The sample template takes the text size, line height, paragraph spacing, fonts,
+paper, margins and colors from the
+[design](customization.md#cross-format-design), or from writer's built-in
+design when the document declares none. It names figures, tables, listings, the
+contents, the abstract and the bibliography in the document's language, and
+writes the title, authors, description, keywords and language into the PDF's
+metadata. Headings, captions, lists, code, tables and callouts keep LaTeX's own
+look. XeLaTeX and LuaLaTeX use the design's fonts when they find them installed
+under their family names, and take Libertinus Serif and DejaVu Sans Mono, the
+built-in fonts, from TeX Live's own files otherwise; pdfLaTeX has packages for
+those two only. Otherwise Latin Modern stands in, and font files listed in the
+design are not loaded.
+
 To inspect source without copying resources, use `writer dump document.md
 --latex`. Its stdout is the exact template result, including its final newline
 policy; diagnostics go to stderr. A dumped file can reference resources that

@@ -32,7 +32,8 @@ pub(crate) fn build_observed(
 ) -> Detailed<(Vec<PathBuf>, Diagnostics)> {
     let stem = output_stem(out)?;
     let LatexOutput { tex, files, diagnostics } = latex::render_detailed(
-        &prepared.document, &prepared.assets, &prepared.config, stem,
+        &prepared.document, &prepared.assets, &prepared.config,
+        &prepared.design, stem,
     )
     .map_err(|failure| BuildFailure {
         error: failure.error,
@@ -105,6 +106,7 @@ pub(crate) fn dump_detailed(
         &prepared.document,
         &prepared.assets,
         &prepared.config,
+        &prepared.design,
         output_stem(&out)?,
     )
     .map_err(|failure| BuildFailure {

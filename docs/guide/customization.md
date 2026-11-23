@@ -8,8 +8,10 @@ documents and LaTeX templates provide further control over their outputs.
 
 Put `[design]` in an HTML theme's `theme.toml`, in `writer.toml`, or in
 front matter under `design:`. One definition supplies typography, paragraph
-styles and page furniture to HTML, Typst PDF and Word. LaTeX keeps its own
-template settings. With no design, every backend keeps its existing defaults.
+styles and page furniture to HTML, Typst PDF and Word. The sample LaTeX
+template takes the design's text size, line height, paragraph spacing, fonts,
+paper, margins and colors, and keeps its own look for the rest. Without a
+design, writer's built-in design supplies these values.
 
 Typography and geometry use lengths with `pt`, `mm`, `cm` or `in`. Colors are
 hex values or names from the design's color table:
@@ -414,7 +416,21 @@ template like the one above with citations, select `cite = "plain"` and
 packages and bibliography command yourself. Avoid printing the bibliography
 twice when combining template and body settings.
 
-Title and author fields are already escaped for LaTeX. Escape custom text
+The sample reads the design through `\VAR{design...}`: `design.geometry` for
+the geometry package (paper and margins in `mm`); `design.size` and
+`design.baselineskip`, bare numbers the sample follows with `bp` (the
+design's points), and `design.parskip`, which already ends in `bp`, for the
+body text; `design.fonts` for the families, `design.font_files` for
+loading the built-in fonts from TeX Live's files when XeLaTeX cannot find
+them by name, and `design.colors` as hex values for xcolor. `labels` holds the caption, contents, abstract and
+bibliography names for the document's language; the sample sets them when
+the document begins, so rename a caption in that `\AtBeginDocument` block
+rather than earlier in the preamble. `description` holds the front matter's
+description, and `pdf` the title, author names, description and keywords
+for the PDF's metadata. A template that ignores them keeps its own look.
+
+Title, author, `description`, `labels`, `pdf` and `design.fonts` are already
+escaped for LaTeX; do not pass them through `tex`. Escape custom text
 variables with `tex`, such as `\VAR{vars.venue | tex}`; raw template text is
 your responsibility. `[latex] engine` chooses source-generation and Unicode
 rules, so compile using the matching TeX engine. Writer never invokes it.

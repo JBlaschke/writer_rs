@@ -9,7 +9,10 @@ emitter's `writer-div`), T85 (§8 named styles in every backend), T86 (§9.3 HTM
 one spacing model for Word, PDF and HTML: §3.3 and §6.1 the `lines` key, §6.2 the PDF's line
 boxes, §8.8 vocabulary styles in HTML, §8.5 a Word div as one block, package `0.5.0`), M9's first
 wave T104, T105 and T107 (§5.3's paragraph rule, §1.1's built-in layer 0 with no domain applied,
-package `0.6.0`). Planned and not in force: T108–T122 (§0.4 one set of defaults). Consumers:
+package `0.6.0`), T108 (§0.2 and §0.4: layer 0's text, fonts, colours and page geometry in every
+backend), T109 (§0.4 and §8.7: headings, title block, abstract and contents), T123 (package
+`0.7.0`) and T120 (§0.4: the LaTeX template reads the design, latex-output.md §2.2). Planned and
+not in force: T110–T119, T121 and T122 (§0.4 one set of defaults). Consumers:
 `check` (§10, extends T71's passes), live reload (§12), T74's guide pages (T89 edits them).
 
 The design layer is one table, `[design]`, that describes a document's typography, colours, page
@@ -103,14 +106,16 @@ of their own so that their lines keep a pitch (§6.2). Since T108 that holds for
 without `[design]` too. The tasks of §0.4's table bring the rest into the model; §0.4 lists the
 residuals.
 
-### 0.4 One set of defaults (M9; T102–T122; in force for T108's domains)
+### 0.4 One set of defaults (M9; T102–T123; in force for the domains of T108, T109 and T120)
 **In force domain by domain.** This section records a contract change that milestone M9 makes
 (`docs/research/R13-single-source-defaults.md`). The owner signed it on 2026-11-22 (R13 decisions
 D13, the built-in design applies to every document, and D14, package `0.6.0`; T123 moved the
 package to `0.7.0` on 2026-11-23) and decisions D3–D19 on 2026-11-23. T105 added the built-in
 design as layer 0 (§1.1's contract-change box); T108 (2026-11-23) applies text, fonts, colours
-and page geometry. Until the task named for a domain below has merged, §0.2's "Absent means
-unchanged" and "Unset means the backend's default" hold for that domain as written.
+and page geometry, T109 (2026-11-23) headings, the title block, abstract and contents, and T120
+(2026-11-23) the LaTeX template's text, fonts, page, colours, language and metadata. Until the
+task named for a domain below has merged, §0.2's "Absent means unchanged" and "Unset means the
+backend's default" hold for that domain as written.
 
 §0.3 gives a declared design one layout in Word, the PDF and HTML. A document without
 `[design]`, which is most documents, still gets each backend's own fonts, sizes, colours, margins
@@ -164,6 +169,19 @@ from its merge the old invariants no longer hold for them:
 | T118 | language, hyphenation, widows, inline details | the engines' own hyphenation and widow defaults |
 | T119 | HTML print | none; it decides how exception 11 is stated (R13 D18) |
 | T120 | LaTeX: text, fonts, page, colours, lang and metadata | LaTeX's independence of `[design]` |
+
+**LaTeX (T120, 2026-11-23).** The sample LaTeX template reads the effective design through the
+`design` variable (latex-output.md §2.2): the build's design when one is declared, else layer
+0's `APPLIED` groups with the configured paper, so every key of text, fonts, page and colours
+comes from the same source as in Typst, HTML and DOCX. Caption names and the contents, abstract
+and bibliography headings follow `lang`, and the PDF metadata follows the document's. Lengths
+keep the design's points as TeX's `bp`. LaTeX's headings, captions, lists, code, tables and
+notes get no M9 task (coordinator, 2026-11-23): the sample keeps the article class's and the
+packages' own look for them, and its callout colours stay literal unless `colors.callout` sets a
+kind. The heading font is not used, and font files a design names are not loaded: XeLaTeX and
+LuaLaTeX look the families up by name and load Libertinus Serif and DejaVu Sans Mono from TeX
+Live's files when the name is not found, pdfLaTeX loads a package for those two only, and Latin
+Modern stands in otherwise.
 
 The new wording of §0.2 is written in before T108's hand-off, with the old invariants kept for
 the domains not yet in `APPLIED`, except the PDF's spacing, which T108 puts under §0.3 for every
@@ -669,7 +687,7 @@ docx-reference` are unchanged (the template delegates to `writer-doc`, which rea
 | HTML | one `@font-face` per file, `src: url(..)` through the asset pipeline (§5.2); weight and style read from the file (`typst::text::FontInfo`) |
 | PDF | each file is loaded into the World's font book (§6.5); the family is selected by name |
 | DOCX | by name (`w:rFonts`); the file is not embedded (open point 1). Its metrics size `line_height` multiples (§7.4) |
-| LaTeX | ignored (latex-output.md is unchanged by this spec) |
+| LaTeX | not loaded; XeLaTeX and LuaLaTeX set the body and mono families by name when `\IfFontExistsTF` finds them, else Libertinus Serif and DejaVu Sans Mono from TeX Live's files, pdfLaTeX loads a package for Libertinus Serif and DejaVu Sans Mono only, and Latin Modern stands in otherwise (latex-output.md §2.2, §9.1; T120) |
 A declared file that does not exist is a build error (`Error::Config`/`Error::Theme`, "design font
 file not found: <path>"), because the HTML asset copy and the Typst font load would fail later with
 a worse message. `check` reports it as `design-font-file` (§10).

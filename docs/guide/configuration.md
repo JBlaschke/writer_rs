@@ -294,10 +294,12 @@ setting executes code. See [notebooks](notebooks.md) for precedence and tags.
 ## `[design]`
 
 Design settings describe typography, named paragraph styles and page furniture
-for HTML, Typst PDF and Word. They can live in the theme's `theme.toml`, the
-project's `writer.toml` or document front matter. Theme inheritance merges
-parent first; project settings then front matter override individual keys.
-Lists replace earlier lists. An absent or empty design adds nothing.
+for HTML, Typst PDF and Word; the LaTeX sample template reads the text, fonts,
+paper, margins and colors ([LaTeX source](outputs.md#latex-source)). They can
+live in the theme's `theme.toml`, the project's `writer.toml` or document front
+matter. Theme inheritance merges parent first; project settings then front
+matter override individual keys. Lists replace earlier lists. An absent or
+empty design adds nothing.
 
 ```yaml
 ---

@@ -10,7 +10,7 @@ formats, in a new table `[design.title_block]` (design.md §2.2). Probe (c) is
 three. Two additions: each title-block part takes its own style alone in every format (Word's
 `Subtitle`, `Author` and `Date` are based on `Normal`), and Word sets an Author paragraph's mark
 and line breaks in the contact size, so its affiliation line has the PDF's pitch. LaTeX's
-headings stay T120's.
+headings get no M9 task (README log, 2026-11-23 (coordinator); T120).
 
 | | |
 |---|---|

@@ -114,7 +114,7 @@ Generated from PLAN.md §5 (titles shortened); PLAN.md is authoritative.
 | T117 | Div-class styles, weights and keep rules | M9 | M | T116 | brief |
 | T118 | Language, hyphenation, widows and inline details | M9 | M | T103, T117 | brief |
 | T119 | HTML print: forced breaks and line-edge compensation | M9 | S | T118 | brief |
-| T120 | LaTeX consumes the design | M9 | M | T108 | brief |
+| T120 | LaTeX consumes the design | M9 | M | T108 | done (`claude/m9-defaults`) |
 | T121 | Guard test: no presentational literals outside the defaults | M9 | S | T119, T120 | brief |
 | T122 | Guide: one set of defaults | M9 | S | T119, T120 | brief |
 | T123 | `@writer/doc` 0.7.0: the package version wherever it is named; no behaviour change | M9 | S | T107 | done (`claude/m9-defaults`) |
@@ -816,3 +816,6 @@ Manual checks performed: …
   table, and for T103's readings to be taken by script. The coordinator works on
   `claude/m9-defaults`: each brief's "Before hand-off" work, then the task itself, one commit
   series per task.
+
+- 2026-11-23 (coordinator): LaTeX's headings, captions, lists, code, tables and notes get no M9
+  task; the LaTeX output reads text, fonts, page, colours, language and metadata only (T120).
