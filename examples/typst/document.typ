@@ -1,4 +1,4 @@
-#import "@writer/doc:0.6.0": *
+#import "@writer/doc:0.7.0": *
 
 #show: writer-doc.with(
     title: [A native Typst document],

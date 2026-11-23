@@ -7,7 +7,7 @@
 |---|---|
 | Milestone | M9 |
 | Size | L |
-| Depends on | T102, T104, T105, T106, T107 (and decisions D3, D4, D5, D7, D8, D13, D16, D19) |
+| Depends on | T102, T104, T105, T106, T123 (and decisions D3, D4, D5, D7, D8, D13, D16, D19) |
 | Parallel-safe with | nothing: the only task of wave 28 |
 | Files you own | `src/design/defaults/{text,fonts,page,colors}.toml`, their bits in `APPLIED`, `src/design/resolve.rs` (font sizes rounded, D19); `src/html/design.rs` (`tokens_css`, and the built-in rules before the theme, D16), `src/html/styles.rs`; `assets/themes/default/styles/theme.css:1-8`, :9-24, :48-56 and :96 (drop `p` from the selector list; T112 keeps the rest of :96-110), `print.css:1-4` and :12-31; `assets/typst/writer-doc/lib.typ` (`layout`, `writer-doc`, and `paragraph-layout`'s no-design branch from R12's T98), `assets/typst/writer-doc/design.typ` (the fallback design), `assets/typst/writer-doc/writer-defaults.json` (new), `src/typst/world.rs`; `assets/docx/styles.xml` (`w:docDefaults` and the styles Normal, Body Text, First Paragraph), `src/docx/design.rs` (document defaults, margins, style sizes); `tests/typst_spacing.rs` (`an_undeclared_design_keeps_typsts_layout` only, T98 criterion 7 re-specified), `tests/design_defaults_json.rs` (new), `tests/pipeline_defaults.rs` (new); the snapshots that change and golden snapshots of `tests/xfmt/case-a.md` |
 

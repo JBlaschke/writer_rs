@@ -1370,6 +1370,9 @@ that flag serves `writer check` and provenance only.
   them into 0.5.0 before any writer release ships 0.5.0 (main's 0.4.0 is
   itself unreleased; v0.3.1 embeds 0.3.0): templates bump once, but R12
   waits. If D14 folds, T107 is dropped.
+  **2026-11-23:** writer v0.4.0 ships 0.6.0 (PR #92; the owner), so
+  M9's defaults need a version no release has shipped: T123 moves the
+  package to 0.7.0, byte-identical, before T108.
 - **D15. No frozen old package.** writer embeds one package version
   (src/typst/package.rs:187-202, `embedded_dir`; :204-206,
   `is_writer_doc`), and R12's T97 rejects a second one. Proposed: keep it

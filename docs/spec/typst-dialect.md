@@ -392,6 +392,11 @@ citation-locale `title:` of the bibliography the package places.
 > input) or a compile error that names the embedded version (a `[pdf] template`), as at every
 > bump.
 
+> **Contract change (coordinator, 2026-11-23, package `0.7.0`; T123, R13 D14):** writer v0.4.0
+> ships `0.6.0`, so `WRITER_DOC_VERSION` becomes `0.7.0` before M9's defaults reach the package.
+> Only the version changes: the output is byte-identical to `0.6.0`'s, and an import of
+> `@writer/doc:0.6.0` meets the version check as at every bump.
+
 ### 4.3 Callouts, numbering, figures
 - `callout(kind: "note", title: auto, body)`: `title: auto` → the dictionary word for the kind
   (below; "Note", "Tip", "Important", "Warning", "Caution" in English; other kinds: the kind with
@@ -484,6 +489,9 @@ body) }` with comments naming every argument.
 
 > **2026-11-22 (package `0.6.0`; T107):** the starter's import line is `#import
 > "@writer/doc:0.6.0" as base`; its rules and comments are unchanged.
+
+> **2026-11-23 (package `0.7.0`; T123):** the starter's import line is `#import
+> "@writer/doc:0.7.0" as base`; its rules and comments are unchanged.
 
 ## 5. IR → typst emitter (T30)
 
@@ -1054,6 +1062,9 @@ directory → exit 2, nothing written. `eject typst-template FILE` writes `templ
 >
 > **2026-11-22:** the package version is `0.6.0` (§4.2): exports import `@writer/doc:0.6.0` and
 > `eject typst-package DIR` writes `DIR/writer/doc/0.6.0/`; nothing else changes.
+>
+> **2026-11-23:** the package version is `0.7.0` (§4.2): exports import `@writer/doc:0.7.0` and
+> `eject typst-package DIR` writes `DIR/writer/doc/0.7.0/`; nothing else changes.
 
 ## 11. Verified API hints
 

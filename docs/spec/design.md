@@ -1458,7 +1458,7 @@ the arguments of `text(..)` that set its face; for an undeclared name every key 
 `text(..style-tokens(theme, "Title").text, meta.title)` is then plain text. A template's rules
 name these instead of repeating the theme's values:
 ```typst
-#import "@writer/doc:0.6.0" as base
+#import "@writer/doc:0.7.0" as base
 
 #let writer-doc(..args, body) = {
     let theme = base.design-tokens(..args)

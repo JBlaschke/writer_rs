@@ -102,7 +102,7 @@ Generated from PLAN.md §5 (titles shortened); PLAN.md is authoritative.
 | T105 | Built-in defaults layer behind a switch (`APPLIED` empty) | M9 | L | T101 | done (PR #90) |
 | T106 | Bundled line metrics and a missing-family warning | M9 | M | T103, T105 | done (`claude/m9-defaults`) |
 | T107 | `@writer/doc` 0.6.0: the package version wherever it is named; no behaviour change | M9 | S | T101 | done (PR #90) |
-| T108 | Body text, fonts, page and colours: the first switch | M9 | L | T102, T104, T105, T106, T107 | brief |
+| T108 | Body text, fonts, page and colours: the first switch | M9 | L | T102, T104, T105, T106, T123 | brief |
 | T109 | Headings, title block and contents | M9 | M | T108 | brief |
 | T110 | Captions, figures and images | M9 | M | T109, T120 | brief |
 | T111 | Links and colour palette | M9 | M | T110 | brief |
@@ -117,6 +117,7 @@ Generated from PLAN.md §5 (titles shortened); PLAN.md is authoritative.
 | T120 | LaTeX consumes the design | M9 | M | T108 | brief |
 | T121 | Guard test: no presentational literals outside the defaults | M9 | S | T119, T120 | brief |
 | T122 | Guide: one set of defaults | M9 | S | T119, T120 | brief |
+| T123 | `@writer/doc` 0.7.0: the package version wherever it is named; no behaviour change | M9 | S | T107 | done (`claude/m9-defaults`) |
 
 ## Order of execution (waves, computed from the dependency column)
 
@@ -150,7 +151,7 @@ Generated from PLAN.md §5 (titles shortened); PLAN.md is authoritative.
 | 24 | T100 | 1 |
 | 25 | T101 | 1 |
 | 26 | T102, T103, T104, T105, T107 | 5 |
-| 27 | T106 | 1 |
+| 27 | T106, T123 | 2 |
 | 28 | T108 | 1 |
 | 29 | T109, T120 | 2 |
 | 30 | T110 | 1 |

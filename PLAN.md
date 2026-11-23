@@ -522,7 +522,7 @@ presenter_rs per R8 §10.
 | T105 | Built-in defaults layer behind a switch: `src/design/defaults/`, layer 0 with `Origin::Builtin`, em lengths, `user_declared` and `Design::view(APPLIED)` with `APPLIED` empty, `dump --design --defaults`; no output changes (decision D13) | L | T101 |
 | T106 | Bundled line metrics: s and A per family from `src/design/metrics.toml` before any font file, one warning per family nothing resolves, so output no longer depends on the installed fonts | M | T103, T105 |
 | T107 | `@writer/doc` 0.6.0: the package version wherever T97 set 0.5.0; no behaviour change; dropped if decision D14 folds M9 into 0.5.0 | S | T101 |
-| T108 | The first switch: body text, fonts, page and colours from the built-in design in all three formats; built-in CSS before the theme's entries, `writer-defaults.json` in the package, font sizes on a 0.5 pt grid (decisions D3–D5, D7, D8, D13, D16, D19) | L | T102, T104, T105, T106, T107 |
+| T108 | The first switch: body text, fonts, page and colours from the built-in design in all three formats; built-in CSS before the theme's entries, `writer-defaults.json` in the package, font sizes on a 0.5 pt grid (decisions D3–D5, D7, D8, D13, D16, D19) | L | T102, T104, T105, T106, T123 |
 | T109 | Headings, title block, abstract and contents from the built-in design; the `case` and `letter_spacing` style keys (decisions D10, D12) | M | T108 |
 | T110 | Captions, figures and images: one natural-size function (the file's DPI, else 96) for HTML, Typst, Word and LaTeX; the caption styles | M | T109, T120 |
 | T111 | Links and the colour palette: every colour literal of `styles.xml`, `lib.typ` and `callout.typ` becomes a token; links coloured and underlined in all three (decision D11) | M | T110 |
@@ -537,6 +537,7 @@ presenter_rs per R8 §10.
 | T120 | LaTeX consumes the design for T108's domains (text, fonts, page, colours), language and metadata: class options, geometry, fonts, the callout colours, `hypersetup` and caption labels through the template's variables | M | T108 |
 | T121 | Guard test: no colour or length literal in backend sources and assets outside the defaults and an allowlist | S | T119, T120 |
 | T122 | Guide: one set of defaults, the built-in design and design.md §0.4's exceptions | S | T119, T120 |
+| T123 | `@writer/doc` 0.7.0: the package version wherever T107 set 0.6.0; no behaviour change, because writer v0.4.0 ships 0.6.0 (added 2026-11-23) | S | T107 |
 
 ### Dependency graph (what each task unblocks; derived from the dependency column)
 
@@ -727,7 +728,8 @@ fixes the HTML paragraph rule that R12 §8 leaves to it, T105 adds layer 0 and
 `Design::view(APPLIED)` with `APPLIED` empty, and T107 moves the package to 0.6.0 (dropped if
 decision D14 folds M9 into 0.5.0). T106 follows T105 because its module joins `src/design/` (an
 additive `mod metrics;` in T105's `src/design/mod.rs`), and T103 because its table stores Calibri's
-A as T103 reads it. T108 is the first switch and needs all five of T102, T104, T105, T106 and T107.
+A as T103 reads it. T108 is the first switch and needs T102, T104, T105, T106 and T123, which moves the package to
+0.7.0 because writer v0.4.0 ships 0.6.0 (2026-11-23).
 The domain tasks T109–T118 each edit `theme.css`, `lib.typ`, `styles.xml` and shared snapshots, and
 T119 edits `src/html/design.rs` after them, so they run one per wave (29–39); T120 (LaTeX) runs
 beside T109 because it touches none of those, and T110 waits for it because both edit `src/latex/`.

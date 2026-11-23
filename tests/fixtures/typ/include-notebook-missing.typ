@@ -1,4 +1,4 @@
-#import "@writer/doc:0.6.0": *
+#import "@writer/doc:0.7.0": *
 
 #include-notebook(path("include/cells.ipynb"), cells: 99)
 
