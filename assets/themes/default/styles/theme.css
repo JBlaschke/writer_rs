@@ -50,18 +50,8 @@ img {
     height: auto;
 }
 
-h1, h2, h3, h4, h5, h6 {
-    margin: 2em 0 .65em;
-    font-family: var(--w-font-heading);
-    line-height: 1.25;
-    font-weight: 650;
-    scroll-margin-top: 1rem;
-}
-
-h1 { font-size: 1.85em; }
-h2 { font-size: 1.45em; }
-h3 { font-size: 1.2em; }
-h4, h5, h6 { font-size: 1em; }
+/* The headings' look is the design's (Heading 1 to 6). */
+h1, h2, h3, h4, h5, h6 { scroll-margin-top: 1rem; }
 
 .number {
     color: var(--w-muted);
@@ -93,38 +83,14 @@ blockquote {
 blockquote > :last-child { margin-bottom: 0; }
 hr { margin: 2em 0; border: 0; border-top: 1px solid var(--w-border); }
 
-.title-block {
-    margin-bottom: 2.5rem;
-    padding-bottom: 2rem;
-    border-bottom: 1px solid var(--w-border);
-    text-align: center;
-}
-
-.title { margin: 0 0 .4em; font-size: 2.4em; letter-spacing: -.025em; }
-.subtitle { margin-bottom: 1.25em; font-size: 1.2em; color: var(--w-muted); }
+/* The title block's look, its closing rule and the abstract's are the
+   design's (Title to Abstract, [design.title_block]). */
 .authors {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
     gap: 1em 2em;
 }
-.author { margin: 0; }
-.author-name { font-weight: bold; }
-.author-affiliation, .author-email, .author-id {
-    display: block;
-    font-size: .9em;
-    color: var(--w-muted);
-}
-.date { margin: 1em 0 0; color: var(--w-muted); }
-.abstract { margin: 2rem auto 0; max-width: 36rem; text-align: left; }
-.abstract-title {
-    font-family: var(--w-font-heading);
-    font-size: .85em;
-    font-weight: bold;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-}
-.abstract > :last-child { margin-bottom: 0; }
+.author-affiliation, .author-email, .author-id { display: block; }
 
 .task-list { list-style: none; }
 .task-list-item { position: relative; }
@@ -247,17 +213,9 @@ div.right { text-align: right; }
 .large { font-size: 1.25em; }
 span.overline { text-decoration: overline; }
 
-nav.toc {
-    margin: 2em 0;
-    padding: 1.25em 1.5em;
-    border: 1px solid var(--w-border);
-    font-family: var(--w-font-heading);
-    font-size: .9em;
-}
-.toc ol { list-style: none; padding-left: 1.25em; margin: .35em 0 0; }
-.toc > ol { padding-left: 0; }
+/* The contents' title and entries are the design's (TOC Heading, toc N). */
+.toc ol { list-style: none; margin: 0; }
 .toc a { text-decoration: none; }
-.toc-title { margin-bottom: .5em; font-weight: bold; }
 .footnotes { margin-top: 3em; font-size: .9em; }
 .footnote-ref { font-size: .75em; line-height: 0; }
 .footnote-ref a, .footnote-back { text-decoration: none; }
@@ -265,7 +223,6 @@ nav.toc {
 .citation, .ref { font-variant-numeric: tabular-nums; }
 .references { margin-top: 2.5em; }
 .csl-bib-body { font-size: .95em; }
-.references-title { font-size: 1.85em; }
 .csl-entry { margin-bottom: .75em; }
 .csl-entry::after { content: ""; display: block; clear: both; }
 .hanging-indent .csl-entry { padding-left: 2em; text-indent: -2em; }

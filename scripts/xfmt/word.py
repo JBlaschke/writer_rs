@@ -19,6 +19,10 @@ not run.
   §2.4). Widow control and keep rules are not modelled.
 - A line's runs are its text runs, the run of a line break that ends it,
   and, on the last line, the paragraph mark.
+- A paragraph's top border (`w:pBdr/w:top`) adds its `w:space` (pt) and
+  its width (`w:sz`, eighths of a point) above the first line, its bottom
+  border the same below the last line, before the space after. Word's
+  grouping of adjacent paragraphs with equal borders is not modelled.
 - A table, a drawing, an equation or a frame has no modelled height: the
   lines after it get positions relative to each other again only, until the
   next page starts.
@@ -47,6 +51,16 @@ def flag(element):
     return attr(element, "val") not in ("0", "false", "off")
 
 
+def border(side, current):
+    """The pt a border side adds outside the text: its space and its width;
+    `current` where the side is not given, 0 where it is switched off."""
+    if side is None:
+        return current
+    if attr(side, "val") in ("nil", "none"):
+        return 0.0
+    return int(attr(side, "space") or 0) + int(attr(side, "sz") or 0) / 8
+
+
 class Props:
     """Resolved paragraph and run properties, in twips and half points."""
 
@@ -58,6 +72,8 @@ class Props:
         self.contextual = False
         self.break_before = False
         self.frame = False
+        self.border_top = 0.0
+        self.border_bottom = 0.0
         self.size = 20
         self.family = None
 
@@ -86,6 +102,12 @@ class Props:
                 setattr(self, name, value)
         if ppr.find(W + "framePr") is not None:
             self.frame = True
+        borders = ppr.find(W + "pBdr")
+        if borders is not None:
+            self.border_top = border(borders.find(W + "top"), self.border_top)
+            self.border_bottom = border(
+                borders.find(W + "bottom"), self.border_bottom
+            )
 
     def apply_rpr(self, rpr):
         if rpr is None:
@@ -331,6 +353,7 @@ def model(path, metrics, wrap=None):
         below = 0.0 if last is None else last[2]
         if state["fresh"] and not state["start"]:
             space = below = 0.0
+        below += props.border_top
         for line in lines:
             edges = box(props, line["fonts"], metrics)
             if edges is None:
@@ -344,6 +367,7 @@ def model(path, metrics, wrap=None):
             if line["page_break"]:
                 new_page()
                 below = 0.0
+        below += props.border_bottom
         last = (props, sid, below) if not state["fresh"] else None
     return page, result
 

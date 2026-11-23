@@ -6,7 +6,7 @@ use assert_cmd::Command;
 use serde_json::{Value, json};
 use writer::design::{
     APPLIED, Border, BorderSide, Case, Design, Domains, Indent, Layer,
-    LineHeight, Origin, PathMode, Pt, defaults, merge,
+    LineHeight, Origin, PathMode, Pt, Weight, defaults, merge,
 };
 use writer::pipeline::{self, BuildOptions};
 
@@ -269,13 +269,22 @@ fn layer_0_resolves_to_r13s_proposed_values() {
     assert_eq!(design.footnotes.separator.unwrap().length, Some(0.33));
     assert_eq!(design.image.dpi, Some(96.0));
     assert_eq!(design.links.print_url, Some(false));
+    // The title block (T109): 0.9em of 11 pt, rounded to 10 pt (D19).
+    let block = &design.title_block;
+    assert_eq!(block.name_weight, Some(Weight(700)));
+    close(block.affiliation_size, 10.0);
+    assert_eq!(block.affiliation_color, design.colors.muted);
+    close(block.rule_width, 0.75);
+    assert_eq!(block.rule_color, design.colors.border);
+    close(block.rule_gap, 22.0);
+    close(block.space_after, 27.5);
     let json = design.to_json(PathMode::Real);
     let keys: Vec<_> = json.as_object().unwrap().keys().cloned().collect();
     assert_eq!(
         keys,
         [
             "fonts", "text", "colors", "page", "styles", "lists", "table",
-            "code", "callout", "image", "footnotes", "links"
+            "code", "callout", "image", "footnotes", "links", "title_block"
         ]
     );
     assert_eq!(json["styles"]["Abstract Title"]["case"], "upper");

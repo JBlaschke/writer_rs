@@ -49,110 +49,105 @@
     values.map(value => if type(value) == str { (name: value,) } else { value })
 }
 
-#let title-block(meta) = {
-    if (
-        meta.title != none or meta.subtitle != none
-        or meta.authors.len() > 0 or meta.date != none
-    ) {
-        align(center)[
-            #if meta.title != none {
-                text(size: 17pt, weight: "bold", meta.title)
-                parbreak()
-            }
-            #if meta.subtitle != none {
-                meta.subtitle
-                parbreak()
-            }
-            #meta.authors.map(
-                author => author.at("name", default: "")
-            ).join(", ")
-            #for author in meta.authors {
-                let affiliation = author.at("affiliation", default: none)
-                if affiliation != none {
-                    parbreak()
-                    text(size: 9pt, affiliation)
-                }
-            }
-            #if meta.date != none {
-                parbreak()
-                if type(meta.date) == datetime {
-                    meta.date.display("[year]-[month]-[day]")
-                } else { meta.date }
-            }
-        ]
-        v(1.5em)
-    }
-}
-
-// The title block when the design styles one of its parts (design.md §8.7):
-// `Title`, `Subtitle`, `Author` and `Date` over each part's built-in look.
-// Word bases the last three on `Title`, so they follow its alignment. Needs
+// The title block (design.md §8.7): `Title`, `Subtitle`, one `Author`
+// paragraph per author and `Date`, each in its own style, and the rule that
+// closes the block (`[design.title_block]`), `rule_gap` under the last
+// part's last line with `space_after` below it, as Word draws a paragraph's
+// bottom border. An author's name has the block's `name_weight`, the
+// affiliation and email lines its affiliation size and colour. Needs
 // context.
-#let styled-title-block(meta, design, pitch) = {
+#let title-block(meta, design, pitch) = {
+    let spec = design-get(design, "title_block", (:))
+    let key(name) = spec.at(name, default: none)
     let parts = ()
-    if meta.title != none {
-        parts.push(("Title", (size: 17pt, weight: "bold"), meta.title))
+    if meta.title != none { parts.push(("Title", meta.title)) }
+    if meta.subtitle != none { parts.push(("Subtitle", meta.subtitle)) }
+    let name-face = if key("name_weight") == none { (:) }
+        else { (weight: key("name_weight")) }
+    let contact = (:)
+    if key("affiliation_size") != none {
+        contact.insert("size", key("affiliation_size") * 1pt)
     }
-    if meta.subtitle != none { parts.push(("Subtitle", (:), meta.subtitle)) }
-    if meta.authors.len() > 0 {
-        parts.push(("Author", (:), {
-            meta.authors.map(
-                author => author.at("name", default: "")
-            ).join(", ")
-            for author in meta.authors {
-                let affiliation = author.at("affiliation", default: none)
-                if affiliation != none {
-                    parbreak()
-                    text(size: 9pt, affiliation)
-                }
-            }
-        }))
+    if key("affiliation_color") != none {
+        contact.insert("fill", rgb(key("affiliation_color")))
+    }
+    for author in meta.authors {
+        let lines = (text(..name-face, author.at("name", default: "")),)
+        let affiliation = author.at("affiliation", default: none)
+        if affiliation != none { lines.push(text(..contact, affiliation)) }
+        let email = author.at("email", default: none)
+        if email != none {
+            lines.push(text(..contact, link("mailto:" + email, email)))
+        }
+        parts.push(("Author", lines.join(linebreak())))
     }
     if meta.date != none {
-        parts.push(("Date", (:), if type(meta.date) == datetime {
+        parts.push(("Date", if type(meta.date) == datetime {
             meta.date.display("[year]-[month]-[day]")
         } else { meta.date }))
     }
     if parts.len() == 0 { return }
-    let rules(name) = style-rules(design, design-style(design, name), pitch)
-    let base = rules("Title").align.at(0, default: center)
-    for (index, (name, defaults, body)) in parts.enumerate() {
-        let part = rules(name)
-        let face = (: ..defaults, ..part.text)
+    let width = key("rule_width")
+    let ruled = width != none and width > 0
+    let gap = if key("rule_gap") == none { 0pt } else { key("rule_gap") * 1pt }
+    let after = if key("space_after") == none { 0pt }
+        else { key("space_after") * 1pt }
+    let closed = ruled or key("rule_gap") != none or key("space_after") != none
+    for (index, (name, body)) in parts.enumerate() {
+        let part = style-rules(design, design-style(design, name), pitch)
         let spacing = part.block
         if index == 0 and "above" in spacing {
             // Typst drops a block's space above at the top of a page, where
             // Word keeps the first paragraph's.
             v(spacing.remove("above"), weak: false)
         }
+        // The last part's space below is the gap above the rule.
+        if index == parts.len() - 1 and closed { spacing.insert("below", gap) }
         // An unset space is the document's: none above, the paragraph
         // spacing below.
         {
-            set text(..face)
+            set text(..part.text)
             block(width: 100%, ..spacing, {
                 set par(..part.par)
-                set align(part.align.at(0, default: base))
-                body
+                set align(part.align.at(0, default: start))
+                letter-case(part.case, body)
             })
         }
     }
-    // A set `space_after` on the last part replaces the closing gap.
-    let last = design-style(design, parts.last().first())
-    if style-value(last, "space_after") == none { v(1.5em) }
+    if ruled {
+        let colour = key("rule_color")
+        block(
+            above: gap, below: after, width: 100%, height: width * 1pt,
+            fill: if colour == none { text.fill } else { rgb(colour) },
+        )
+    } else if closed { flow-mark(after) }
 }
 
-#let title-styles = ("Title", "Subtitle", "Author", "Date")
-
-#let abstract-block(body, title: auto) = {
-    if body != none {
-        set heading(numbering: none, outlined: false)
-        block(inset: (x: 2em))[
-            #heading(level: 1, if title == auto { writer-term("abstract") }
-                else { title })
-            #body
-        ]
-        v(1em)
-    }
+// The abstract (design.md §8.7): its title in `Abstract Title` and its text
+// in `Abstract`, the title inside the text's indent, as Word bases the
+// first style on the second. Needs context.
+#let abstract-block(body, design, pitch, title: auto) = {
+    if body == none { return }
+    let outer = style-rules(design, design-style(design, "Abstract"), pitch)
+    let head = style-rules(
+        design, design-style(design, "Abstract Title"), pitch
+    )
+    let name = if title == auto { writer-term("abstract") } else { title }
+    set heading(numbering: none, outlined: false)
+    block(width: 100%, ..outer.block, {
+        set text(..outer.text)
+        set par(..outer.par)
+        set align(..outer.align)
+        {
+            set text(..head.text)
+            block(width: 100%, sticky: true, ..head.block, {
+                set par(..head.par)
+                set align(..head.align)
+                letter-case(head.case, name)
+            })
+        }
+        body
+    })
 }
 
 #let numbered-layout(meta, settings, body) = {
@@ -164,13 +159,12 @@
             // for them: a document without one never converts its design.
             (settings.title-block)(meta, design-tokens(design: settings.design))
         } else if settings.title-block == auto {
-            if title-styles.any(name => (
-                design-style(settings.design, name) != none
-            )) {
-                styled-title-block(meta, settings.design, settings.pitch)
-            } else { title-block(meta) }
+            title-block(meta, settings.design, settings.pitch)
         }
-        abstract-block(meta.abstract, title: settings.abstract-title)
+        abstract-block(
+            meta.abstract, settings.design, settings.pitch,
+            title: settings.abstract-title
+        )
         if settings.toc != false and settings.toc != 0 {
             outline(depth: if settings.toc == true { 3 } else { settings.toc })
         }
@@ -715,12 +709,14 @@
             breakable: not spec.keep_together,
             sticky: spec.keep_with_next,
             width: 100%,
+            ..style-box(spec),
             {
                 set text(..rules.text)
                 // A line box of its own has no leading between its lines.
                 set par(..rules.par, ..if "top-edge" in rules.text {
                     (leading: 0pt)
                 })
+                let body = letter-case(rules.case, body)
                 if rules.align.len() == 0 { body }
                 else { align(rules.align.first(), body) }
             }

@@ -317,7 +317,67 @@
     if italic != none {
         opts.insert("style", if italic { "italic" } else { "normal" })
     }
+    let tracking = style-value(spec, "letter_spacing")
+    if tracking != none { opts.insert("tracking", tracking * 1pt) }
     opts
+}
+
+// `body` in a style's letter case: "upper" or "smallcaps", else as it is.
+#let letter-case(case, body) = {
+    if case == "upper" { upper(body) }
+    else if case == "smallcaps" { smallcaps(body) }
+    else { body }
+}
+
+// A style's indents, border, fill and padding as a block's `inset`,
+// `stroke`, `fill` and `outset` (design.md §8.3): the border's gap is the
+// inset on its side, as Word's `w:space` is, and an indent adds to the
+// inset while a negative outset keeps the stroke and fill inside it, as
+// Word draws them at the indent. An unset border colour is the text's.
+// Needs context.
+#let style-box(spec) = {
+    let sides = ("top", "right", "bottom", "left")
+    let inset = (:)
+    let padding = style-value(spec, "padding")
+    if padding != none {
+        for side in sides {
+            let value = padding.at(side, default: none)
+            if value != none { inset.insert(side, value * 1pt) }
+        }
+    }
+    let stroke = (:)
+    let border = style-value(spec, "border")
+    if border != none {
+        let width = border.at("width", default: none)
+        let colour = border.at("color", default: none)
+        let line = (if width == none { 0.75pt } else { width * 1pt }) + (
+            if colour == none { text.fill } else { rgb(colour) }
+        )
+        let gap = border.at("gap", default: none)
+        let side = border.at("side", default: "all")
+        for side in if side == "all" { sides } else { (side,) } {
+            stroke.insert(side, line)
+            if gap != none { inset.insert(side, gap * 1pt) }
+        }
+    }
+    let outset = (:)
+    let indent = style-value(spec, "indent")
+    if indent != none {
+        for side in ("left", "right") {
+            let value = indent.at(side, default: none)
+            if value != none {
+                inset.insert(side, inset.at(side, default: 0pt) + value * 1pt)
+                outset.insert(side, -value * 1pt)
+            }
+        }
+    }
+    let result = (:)
+    if inset.len() > 0 { result.insert("inset", inset) }
+    if stroke.len() > 0 { result.insert("stroke", stroke) }
+    let fill = style-value(spec, "fill")
+    if fill != none { result.insert("fill", rgb(fill)) }
+    if outset.len() > 0 { result.insert("outset", outset) }
+    result
 }
 
 // What a style sets on the element it styles, as the arguments of
@@ -346,7 +406,8 @@
         block.insert("breakable", false)
     }
     (
-        text: (: ..face, ..edges), par: par, block: block,
+        text: (: ..face, ..edges), par: par,
+        block: (: ..block, ..style-box(spec)), case: style-value(spec, "case"),
         align: if align in ("left", "center", "right") {
             ((left: left, center: center, right: right).at(align),)
         } else { () },
@@ -367,6 +428,15 @@
         target: target, ..style-rules(design, spec, pitch)
     )
     let inline(target, spec) = (..entry(target, spec), block: (:))
+    // An outline entry's indent is the outline's (`toc-indent`): Typst
+    // gives the entry's block an inset of its own.
+    let listed(target, spec) = {
+        let rules = entry(target, spec)
+        let block = rules.block
+        let _ = block.remove("inset", default: none)
+        let _ = block.remove("outset", default: none)
+        (..rules, block: block)
+    }
     let levels = range(1, 7)
     (
         ..levels.map(level => entry(
@@ -383,7 +453,7 @@
             heading.where(supplement: contents-title),
             style-over(style("Heading 1"), style("TOC Heading"))
         ),
-        ..levels.map(level => entry(
+        ..levels.map(level => listed(
             outline.entry.where(level: level), style("toc " + str(level))
         )),
         inline(figure.caption, style("Caption")),
@@ -392,8 +462,26 @@
         inline(table.cell, style("Compact")),
     ).filter(rules => (
         rules.text.len() + rules.par.len() + rules.block.len()
-            + rules.align.len() > 0
+            + rules.align.len() > 0 or rules.case != none
     ))
+}
+
+// The left indent of `toc N`, or `none`.
+#let toc-left(design, level) = {
+    let indent = style-value(design-style(design, "toc " + str(level)), "indent")
+    if indent == none { none } else { indent.at("left", default: none) }
+}
+
+// The outline's `indent` when the design indents a contents level: the
+// entries at nesting `depth` (0 for level 1) take `toc N`'s left indent,
+// from the contents' edge as in Word, or Typst's `1.2em` per level where
+// the design sets none. `auto`, Typst's own, otherwise.
+#let toc-indent(design) = {
+    if range(1, 7).all(level => toc-left(design, level) == none) { return auto }
+    depth => {
+        let left = toc-left(design, depth + 1)
+        if left == none { depth * 1.2em } else { left * 1pt }
+    }
 }
 
 // Table cells take `Compact`'s spaces as their inset above and below the
@@ -432,7 +520,10 @@
     show rules.target: set par(..rules.par)
     show rules.target: set block(..rules.block)
     show rules.target: set align(..rules.align)
-    apply-rules(entries.slice(1), body)
+    if rules.case != none {
+        show rules.target: it => letter-case(rules.case, it)
+        apply-rules(entries.slice(1), body)
+    } else { apply-rules(entries.slice(1), body) }
 }
 
 // Applies the design's vocabulary styles to `body` as show-set rules, so a
@@ -441,6 +532,7 @@
 #let vocabulary-layout(design, pitch, body) = {
     let entries = vocabulary(design, pitch)
     set table(..cell-inset(design, pitch))
+    set outline(indent: toc-indent(design))
     if entries.any(rules => (
         rules.target == heading.where(supplement: contents-title)
     )) {

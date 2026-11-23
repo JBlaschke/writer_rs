@@ -17,7 +17,7 @@ const STYLE: &[&str] = &[
 ];
 const TOP: &[&str] = &[
     "fonts", "text", "colors", "page", "styles", "lists", "table", "code",
-    "callout", "image", "footnotes", "links",
+    "callout", "image", "footnotes", "links", "title_block",
 ];
 const TEXT: &[&str] = &[
     "size", "line_height", "paragraph_spacing", "justify", "hyphenate",
@@ -844,7 +844,7 @@ pub(super) fn length(
 
 /// A font size: a length rounded to 0.5 pt for every backend (D19), since
 /// Word holds sizes in half points. A positive size stays positive.
-fn font_size(
+pub(super) fn font_size(
     map: &Map<String, Value>, key: &str, path: &str, em: Pt,
 ) -> Result<Option<Pt>> {
     Ok(length(map, key, path, em)?.map(round_size))

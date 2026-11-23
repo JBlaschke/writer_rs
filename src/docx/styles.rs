@@ -431,6 +431,52 @@ impl StyleTable {
         Some(self.source[node.range.clone()].into())
     }
 
+    /// Gives the character style that `paragraph` links to (`w:link`, as
+    /// `Title` links `Title Char`) the paragraph style's run properties, as
+    /// Word keeps a linked pair: text set in the character style looks like
+    /// the paragraph style's. A character style the reference document
+    /// defines keeps its own.
+    fn link_run_properties(
+        &mut self, paragraph: &str, reference_names: &BTreeSet<String>,
+    ) {
+        let parse = |xml: &str| {
+            let wrapper = format!("<root xmlns:w=\"{NS_W}\">{xml}</root>");
+            let root = parse_xml(&wrapper).ok()?;
+            let offset = wrapper.find(xml)?;
+            Some((root.children.into_iter().next()?, offset))
+        };
+        let Some((tree, offset)) = parse(paragraph) else {
+            return;
+        };
+        let Some(id) =
+            child(&tree, "w:link").and_then(|link| link.attr("w:val"))
+        else {
+            return;
+        };
+        let props = child(&tree, "w:rPr").map_or("", |props| {
+            &paragraph[props.range.start - offset..props.range.end - offset]
+        });
+        let Some(linked) = self.definition_xml(id) else {
+            return;
+        };
+        let Some((node, offset)) = parse(&linked) else {
+            return;
+        };
+        let name = child(&node, "w:name").and_then(|name| name.attr("w:val"));
+        if name.is_some_and(|name| reference_names.contains(name)) {
+            return;
+        }
+        // A character style's run properties are its last child.
+        let Some(close) = linked.rfind("</w:style>") else {
+            return;
+        };
+        let end =
+            child(&node, "w:rPr").map_or(close, |own| own.range.start - offset);
+        let xml = format!("{}{props}</w:style>", &linked[..end]);
+        let id = id.to_owned();
+        self.replace_definition(&id, xml);
+    }
+
     /// Replaces one existing definition without changing its id/name lookup.
     pub(crate) fn replace_definition(&mut self, id: &str, xml: String) {
         for raw in &mut self.appended {
@@ -498,6 +544,7 @@ impl StyleTable {
                 self.blocks.insert(id.clone(), inner);
             }
             let xml = super::design::style_xml(name, style, &self.design, self);
+            self.link_run_properties(&xml, reference_names);
             self.replace_definition(&id, xml);
             if styles[name].frame.is_some() {
                 self.framed.insert(name.clone());
@@ -1085,23 +1132,44 @@ mod tests {
                 );
             }
         }
-        for id in [
+        // The headings and the title have no run properties of their own
+        // (T109): the design's styles give them, and the generated table
+        // copies a paragraph style's to its linked character style.
+        let ids = [
             "Title", "Subtitle", "Heading1", "Heading2", "Heading3",
             "Heading4", "Heading5", "Heading6",
-        ] {
-            let paragraph = &definitions[BUILTIN.by_id[id]];
-            let character = &definitions[BUILTIN.by_id[&format!("{id}Char")]];
-            let paragraph_xml = reference_xml(&paragraph.raw);
-            let character_xml = reference_xml(&character.raw);
-            let p = style_root(&paragraph_xml).unwrap();
-            let c = style_root(&character_xml).unwrap();
-            let p = child(&p.children[0], "w:rPr").unwrap();
-            let c = child(&c.children[0], "w:rPr").unwrap();
-            assert_eq!(
-                &paragraph_xml[p.range.clone()],
-                &character_xml[c.range.clone()],
-                "{id}"
+        ];
+        for id in ids {
+            for id in [id.to_owned(), format!("{id}Char")] {
+                let xml = reference_xml(&definitions[BUILTIN.by_id[&id]].raw);
+                let root = style_root(&xml).unwrap();
+                assert!(child(&root.children[0], "w:rPr").is_none(), "{id}");
+            }
+        }
+        let mut design = crate::design::Design::default();
+        for name in ["Title", "Subtitle", "Heading 1", "Heading 6"] {
+            design.styles.insert(
+                name.into(),
+                crate::design::Style {
+                    weight: Some(crate::design::Weight(700)),
+                    ..Default::default()
+                },
             );
+        }
+        let xml = StyleTable::generated(&design).to_xml();
+        let tree = parse_xml(&xml).unwrap();
+        let run = |id: &str| {
+            let style = tree
+                .children
+                .iter()
+                .find(|n| n.attr("w:styleId") == Some(id))
+                .unwrap_or_else(|| panic!("missing style {id}"));
+            child(style, "w:rPr")
+                .map(|props| xml[props.range.clone()].to_owned())
+        };
+        for id in ["Title", "Subtitle", "Heading1", "Heading6"] {
+            assert!(run(id).is_some(), "{id}");
+            assert_eq!(run(id), run(&format!("{id}Char")), "{id}");
         }
     }
 
@@ -1454,10 +1522,10 @@ Body Text|BodyText|paragraph|Normal||BodyTextChar|0|0
 First Paragraph|FirstParagraph|paragraph|BodyText|BodyText||1|0
 Compact|Compact|paragraph|BodyText|||1|0
 Title|Title|paragraph|Normal|BodyText|TitleChar|0|0
-Subtitle|Subtitle|paragraph|Title|BodyText|SubtitleChar|0|0
-Author|Author|paragraph|Title|BodyText||1|0
-Date|Date|paragraph|Title|BodyText||0|0
-Abstract Title|AbstractTitle|paragraph|Normal|Abstract||1|0
+Subtitle|Subtitle|paragraph|Normal|BodyText|SubtitleChar|0|0
+Author|Author|paragraph|Normal|BodyText||1|0
+Date|Date|paragraph|Normal|BodyText||0|0
+Abstract Title|AbstractTitle|paragraph|Abstract|Abstract||1|0
 Abstract|Abstract|paragraph|Normal|BodyText||1|0
 Bibliography|Bibliography|paragraph|Normal|Bibliography||0|0
 heading 1|Heading1|paragraph|Normal|BodyText|Heading1Char|0|0

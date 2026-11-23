@@ -41,9 +41,10 @@ config = "r12/writer.toml"
 source = "r12/p7.md"
 config = "r12/writer.toml"
 
-# The title block and the contents list: print media hides the contents
-# (print.css), so the screen layout is read with screen media, as R12 did.
-# The printed PDF has print media and no contents.
+# The title block and the contents list. Until T109 print media hid the
+# contents (print.css), so the screen layout is read with screen media, as
+# R12 did; the printed PDF has print media and, since T109 (D10), the
+# contents without page numbers.
 [[doc]]
 source = "r12-vocab/p10.md"
 config = "r12-vocab/writer.toml"
@@ -64,3 +65,14 @@ config = "case-a.toml"
 [[doc]]
 source = "case-b.md"
 config = "case-b.toml"
+
+# T109's probe (c): the built-in title block, abstract, contents and
+# headings. Print media, as for (a) and (b): screen media sets the text at
+# 12pt (D8), and printed HTML shows the contents (D10). The viewport is a
+# desktop's: at the DOCX's text width (605 px) the default theme's narrow
+# screen rule (max-width 40rem) sets the title at 2em; no line of the probe
+# wraps at either width.
+[[doc]]
+source = "case-c.md"
+config = "case-c.toml"
+width = 800

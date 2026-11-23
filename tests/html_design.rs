@@ -44,7 +44,7 @@ fn letter_tokens_precede_theme_entries_and_layout_follows_them() {
     let css = &rendered.theme_css;
     assert!(css.starts_with("/* design: tokens */\n"));
     assert!(css.contains(
-        ":root{--w-font-body:\"Source Sans 3\",system-ui,sans-serif;--w-font-heading:\"Source Sans 3\",system-ui,sans-serif;--w-font-mono:\"DejaVu Sans Mono\",ui-monospace,monospace;--w-font-size:1rem;--w-line-height:1.35;--w-measure:42rem;--w-text:#242424;--w-bg:#ffffff;--w-muted:#575757;--w-accent:#a96d4b;--w-link:#a96d4b}"
+        ":root{--w-font-body:\"Source Sans 3\",system-ui,sans-serif;--w-font-heading:\"Source Sans 3\",system-ui,sans-serif;--w-font-mono:\"DejaVu Sans Mono\",ui-monospace,monospace;--w-font-size:1rem;--w-line-height:1.35;--w-measure:42rem;--w-text:#242424;--w-bg:#ffffff;--w-muted:#575757;--w-accent:#a96d4b;--w-link:#a96d4b;--w-border:#c8c9c3}"
     ));
     let entries = css.find("/* @default/").unwrap();
     let layout = css.find("/* design: layout */").unwrap();
@@ -254,8 +254,8 @@ fn design_colors_follow_the_default_print_sheet_until_it_is_edited() {
     assert_eq!(
         block,
         "@media print{:root{--w-text:#123456;--w-bg:#fffefb;\
-         --w-muted:#5c626d;--w-accent:#a96d4b;--w-link:#235c93}\
-         body{background:var(--w-bg);color:var(--w-text)}}"
+         --w-muted:#5c626d;--w-accent:#a96d4b;--w-link:#235c93;\
+         --w-border:#c8c9c3}body{background:var(--w-bg);color:var(--w-text)}}"
     );
 
     // Without declared colours the built-in design's follow the print sheet.
@@ -383,6 +383,7 @@ fn vocabulary_styles_write_scoped_rules_in_a_fixed_order() {
     assert_eq!(
         vocabulary_css(&vocabulary_design()),
         concat!(
+            ":where([data-writer-document]) td:empty::before,:where([data-writer-document]) th:empty::before{content:\"\\200b\"}\n",
             ":where([data-writer-document]) h1:where(:not(.title)),:where([data-writer-document]) .references-title{font-size:1.2727rem;color:#0a2f41;font-weight:700;text-align:left;margin-top:1.8182rem;margin-bottom:0.5455rem;break-after:avoid}\n",
             ":where([data-writer-document]) h2{font-size:1.0909rem;line-height:1.2}\n",
             ":where([data-writer-document]) h1.unlisted,:where([data-writer-document]) h1.notoc,:where([data-writer-document]) .abstract h1{font-size:1.6364rem}\n",
@@ -394,12 +395,11 @@ fn vocabulary_styles_write_scoped_rules_in_a_fixed_order() {
             ":where([data-writer-document]) .kind-table>figcaption{font-weight:700}\n",
             ":where([data-writer-document]) .kind-image>figcaption{color:#575757}\n",
             ":where([data-writer-document]) th,:where([data-writer-document]) td{font-size:0.8182rem;text-align:left;padding-top:0.1818rem;padding-bottom:0.2727rem}\n",
-            ":where([data-writer-document]) td:empty::before,:where([data-writer-document]) th:empty::before{content:\"\\200b\"}\n",
             ":where([data-writer-document]) .title{font-size:2.7273rem;font-weight:400;text-align:left;margin-top:3.6364rem}\n",
-            ":where([data-writer-document]) p.subtitle{font-size:1.1818rem;text-align:left}\n",
+            ":where([data-writer-document]) p.subtitle{font-size:1.1818rem}\n",
             ":where([data-writer-document]) p.author{font-size:0.9091rem;text-align:left;margin-top:0;margin-bottom:0}\n",
             ":where([data-writer-document]) .authors{margin-top:0.3636rem;margin-bottom:0.7273rem;justify-content:flex-start}\n",
-            ":where([data-writer-document]) p.date{font-size:0.8182rem;text-align:left;margin-bottom:1.0909rem}\n",
+            ":where([data-writer-document]) p.date{font-size:0.8182rem;margin-bottom:1.0909rem}\n",
         )
     );
 }
@@ -412,8 +412,8 @@ fn the_contents_title_lays_its_keys_over_heading_1s() {
     assert_eq!(
         vocabulary_css(&toc),
         concat!(
-            ":where([data-writer-document]) p.toc-title{font-size:16pt}\n",
             ":where([data-writer-document]) td:empty::before,:where([data-writer-document]) th:empty::before{content:\"\\200b\"}\n",
+            ":where([data-writer-document]) p.toc-title{font-size:16pt}\n",
         )
     );
     let heading = design(serde_json::json!({
@@ -422,9 +422,9 @@ fn the_contents_title_lays_its_keys_over_heading_1s() {
     assert_eq!(
         vocabulary_css(&heading),
         concat!(
+            ":where([data-writer-document]) td:empty::before,:where([data-writer-document]) th:empty::before{content:\"\\200b\"}\n",
             ":where([data-writer-document]) h1:where(:not(.title)),:where([data-writer-document]) .references-title{font-size:14pt;margin-top:20pt}\n",
             ":where([data-writer-document]) p.toc-title{font-size:14pt;margin-top:20pt}\n",
-            ":where([data-writer-document]) td:empty::before,:where([data-writer-document]) th:empty::before{content:\"\\200b\"}\n",
         )
     );
 }
@@ -449,8 +449,8 @@ fn vocabulary_names_match_by_key_and_justified_authors_keep_their_row() {
     assert_eq!(
         vocabulary_css(&named),
         concat!(
-            ":where([data-writer-document]) h2{font-size:12pt}\n",
             ":where([data-writer-document]) td:empty::before,:where([data-writer-document]) th:empty::before{content:\"\\200b\"}\n",
+            ":where([data-writer-document]) h2{font-size:12pt}\n",
             ":where([data-writer-document]) p.author{text-align:justify}\n",
         )
     );
@@ -492,19 +492,19 @@ fn vocabulary_rules_stand_between_named_styles_and_furniture() {
     let named = css
         .find("[data-style=\"Signature\"]>:last-child{margin-bottom:0}")
         .unwrap();
-    let cell =
-        css.find(":where([data-writer-document]) td:empty::before,").unwrap();
     let date = css
         .find(
             ":where([data-writer-document]) p.date{font-size:0.9091rem;margin-bottom:0.7731rem}",
         )
         .unwrap();
     let furniture = css.find(".w-furniture{").unwrap();
-    assert!(named < cell && cell < date && date < furniture);
+    assert!(named < date && date < furniture);
+    // The empty-cell rule is layer 0's: it precedes the theme.
+    assert!(!css.contains("td:empty::before"));
 }
 
 #[test]
-fn title_block_parts_follow_the_titles_alignment() {
+fn title_block_parts_keep_their_own_alignment() {
     let aligned = design(serde_json::json!({
         "styles": {
             "Title": {"align": "right"},
@@ -516,9 +516,6 @@ fn title_block_parts_follow_the_titles_alignment() {
         concat!(
             ":where([data-writer-document]) td:empty::before,:where([data-writer-document]) th:empty::before{content:\"\\200b\"}\n",
             ":where([data-writer-document]) .title{text-align:right}\n",
-            ":where([data-writer-document]) p.subtitle{text-align:right}\n",
-            ":where([data-writer-document]) p.author{text-align:right}\n",
-            ":where([data-writer-document]) .authors{justify-content:flex-end}\n",
             ":where([data-writer-document]) p.date{text-align:center}\n",
         )
     );
@@ -660,14 +657,27 @@ fn the_themes_class_rules_outrank_the_paragraph_rule() {
     // The default theme's own margins for these paragraphs win over it.
     let theme = theme_css::rules(&theme_css::css());
     for selector in [
-        "blockquote > :last-child", ".subtitle", ".author", ".date",
-        ".abstract > :last-child", "th > :last-child", "td > :last-child",
-        ".callout-title", ".callout > :last-child", ".toc-title",
+        "blockquote > :last-child", "th > :last-child", "td > :last-child",
+        ".callout-title", ".callout > :last-child",
     ] {
         let margins = ["margin", "margin-top", "margin-bottom"]
             .map(|property| theme_css::decl(&theme, "", selector, property));
         assert!(margins.iter().any(Option::is_some), "no margin: {selector}");
         assert!(specificity(selector) > paragraph, "{selector}");
+    }
+    // So do layer 0's for the title block and the contents title (T109),
+    // although they precede the theme.
+    let builtin = writer::html::design::defaults_css(
+        &merge(&[writer::design::defaults::layer(writer::design::APPLIED)])
+            .unwrap(),
+    );
+    for class in ["p.subtitle", "p.author", "p.date", "p.toc-title"] {
+        let rule = builtin
+            .lines()
+            .find(|line| line.contains(&format!(") {class}{{")))
+            .unwrap_or_else(|| panic!("no rule: {class}"));
+        assert!(rule.contains("margin-top:"), "{rule}");
+        assert!(specificity(selectors(rule)[0]) > paragraph, "{rule}");
     }
 }
 
@@ -682,7 +692,9 @@ fn vocabulary_rules_follow_the_paragraph_rule_and_outrank_it() {
                 margin-block:0 0.5455rem;text-align:inherit}\n";
     let paragraph = css.find(rule).unwrap();
     let vocabulary = vocabulary_css(&full);
-    assert!(paragraph + rule.len() <= css.find(&vocabulary).unwrap());
+    // The empty-cell rule is layer 0's: it precedes the theme.
+    let first = vocabulary.lines().find(|l| !l.contains("td:empty")).unwrap();
+    assert!(paragraph + rule.len() <= css.find(first).unwrap());
     let floor = specificity(selectors(rule)[0]);
     for rule in vocabulary.lines() {
         for selector in selectors(rule) {

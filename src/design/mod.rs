@@ -21,7 +21,7 @@ use crate::ir::Attrs;
 pub use defaults::{APPLIED, Domains};
 pub use elements::{
     Callouts, Code, Footnotes, Images, Links, Lists, Separator, TableRules,
-    TableWidth, Tables,
+    TableWidth, Tables, TitleBlock,
 };
 pub use json::{ExportPaths, PathMode};
 pub use merge::{absolutise_paths, merge, merged_table};
@@ -58,7 +58,7 @@ spec!(DesignSpec {
     lists: Option<ListsSpec>, table: Option<TablesSpec>,
     code: Option<CodeSpec>, callout: Option<CalloutsSpec>,
     image: Option<ImagesSpec>, footnotes: Option<FootnotesSpec>,
-    links: Option<LinksSpec>,
+    links: Option<LinksSpec>, title_block: Option<TitleBlockSpec>,
 });
 spec!(FontsSpec {
     body: Option<FontSpec>, heading: Option<FontSpec>, mono: Option<FontSpec>;
@@ -167,6 +167,12 @@ spec!(FootnotesSpec {
     clearance: Option<String>,
 });
 spec!(LinksSpec { underline: Option<bool>, print_url: Option<bool> });
+spec!(TitleBlockSpec {
+    name_weight: Option<WeightSpec>, affiliation_size: Option<String>,
+    affiliation_color: Option<String>, rule_width: Option<String>,
+    rule_color: Option<String>, rule_gap: Option<String>,
+    space_after: Option<String>,
+});
 
 /// A font role's family string or file-bearing table.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -315,6 +321,10 @@ pub struct Design {
     /// Links (`[design.links]`).
     #[serde(skip_serializing_if = "is_unset")]
     pub links: Links,
+    /// The title block's author line and closing rule
+    /// (`[design.title_block]`).
+    #[serde(skip_serializing_if = "is_unset")]
+    pub title_block: TitleBlock,
     /// The layer that set each leaf of the merged table, keyed by its key
     /// path below `[design]`. A leaf is a value that is not a table, or an
     /// empty table. Tells built-in values from the user's.

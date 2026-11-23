@@ -556,6 +556,7 @@ names to the elements listed below.
 | Captions of tables and of images | `Table Caption` and `Image Caption`, laid over `Caption` |
 | Table cells | `Compact` |
 | The lines of the title block | `Title`, `Subtitle`, `Author`, `Date` |
+| The abstract and its title | `Abstract`, `Abstract Title` |
 | Header and footer lines in the PDF (font and line height) | `Header`, `footer` |
 
 `space_before` and `space_after` are spaces between line boxes ([body
@@ -567,23 +568,25 @@ with `text.paragraph_spacing` after it and no space before, so a heading with
 `space_before = "4pt"` still stands the paragraph spacing below a paragraph.
 The first block of the document keeps its `space_before` at the top of the
 first page; a block that starts a later page of the PDF or of Word loses it.
-For a heading, a title line or a contents entry, a key that the style leaves
-unset keeps each output's built-in space, and the three differ: set both keys
-where the outputs should agree. `Subtitle`, `Author` and `Date` follow
-`Title`'s `align` unless they set their own; set their other keys on each
-style, because only Word hands `Title`'s down to them. A caption uses the
-style's text keys, `align` and `line_height` only, and a table cell takes
-`space_before` and `space_after` as padding above and below its text.
+writer's built-in design sets both spaces on every heading, title line,
+contents entry and the abstract, so a style that sets one of them keeps the
+built-in value of the other, the same in all three outputs. Each line of the
+title block takes its own style's keys only: `Subtitle`, `Author` and `Date`
+do not follow `Title`'s `align` or any other key, in any output. A caption
+uses the style's text keys, `align` and `line_height` only, and a table cell
+takes `space_before` and `space_after` as padding above and below its text.
 
 A font name that ends in a weight, such as `Source Sans 3 SemiBold`, selects
 that face in both outputs: Word by the name, the PDF as the family `Source
 Sans 3` at weight 600.
 
 These names restyle Word only: `Body Text`, `First Paragraph`, `Block Text`,
-`Footnote Text`, `Abstract Title`, `Abstract`, `Bibliography`, `Definition
-Term`, `Definition`, `Source Code`, `Figure` and `Captioned Figure`. A design
-that declares none of the names in the table adds none of these rules to the
-PDF or to HTML.
+`Footnote Text`, `Bibliography`, `Definition Term`, `Definition`, `Source
+Code`, `Figure` and `Captioned Figure`. writer's built-in design declares
+every name in the table, so its rules reach every document. In a Typst
+template, a rule for one of these elements written before `show:
+base.writer-doc.with(..args)` loses to the design's; write it after that
+line.
 
 A div is one block in all three outputs: its style's `space_before` and
 `space_after` surround the whole div, and the paragraphs inside it keep the
@@ -609,6 +612,30 @@ Text` separates body paragraphs in Word.
 | `styles.<Name>.keep_together` | Boolean | False; Word keeps each paragraph's lines together, not the whole multi-paragraph div |
 | `styles.<Name>.keep_with_next` | Boolean | False |
 | `styles.<Name>.frame` | Frame table | Unset: the div stays in the text flow; Word only, see [frames](#frames-in-word) |
+| `styles.<Name>.case` | `upper` or `smallcaps` | Unset: the text as written |
+| `styles.<Name>.letter_spacing` | Signed length; em of the style's size | Unset: the font's spacing |
+| `styles.<Name>.indent` | Length, or `{ left, right }` | Unset: none; indents the paragraphs from the text edges |
+| `styles.<Name>.border` | `{ side, width, color, gap }` | Unset: none; `side` is `top`, `bottom`, `left`, `right` or `all` (default), `width` 0.75 pt by default, `color` the text's by default, `gap` the space between border and text |
+| `styles.<Name>.fill` | Color | Unset: none; the background behind the paragraphs |
+| `styles.<Name>.padding` | `{ top, right, bottom, left }` lengths | Unset: none; space inside the border and fill |
+
+The title block has keys of its own under `[design.title_block]`, for what no
+style reaches: the author's name inside the `Author` line, the affiliation and
+email lines below it, and the rule that closes the block.
+
+| Key | Type / unit | Default and effect |
+|---|---|---|
+| `title_block.name_weight` | Weight | `bold`: each author's name |
+| `title_block.affiliation_size` | Length; em of `text.size` | `0.9em`: the affiliation and email lines |
+| `title_block.affiliation_color` | Color | `muted`: the affiliation and email lines |
+| `title_block.rule_width` | Length | `0.75pt`; `"0pt"` draws no rule |
+| `title_block.rule_color` | Color | `border` |
+| `title_block.rule_gap` | Length | `2em`: between the block's last line and the rule |
+| `title_block.space_after` | Length | `2.5em`: between the rule and what follows |
+
+A theme whose cover has its own look, such as a title page, can drop the rule
+with `[design.title_block] rule_width = "0pt"`; `rule_gap` and `space_after`
+then add up to the space below the block.
 
 The [customization guide](customization.md#cross-format-design) shows complete
 examples, precedence, font handling and the inspection/ejection workflow.

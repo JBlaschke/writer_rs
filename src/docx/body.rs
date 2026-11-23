@@ -7,7 +7,8 @@ use syntect::easy::ScopeRegionIterator;
 use syntect::parsing::{ParseState, Scope, ScopeStack, SyntaxReference};
 use syntect::util::LinesWithEndings;
 
-use crate::design::{Design, FrameAnchor};
+use crate::design::{Design, FrameAnchor, Pt};
+use crate::docx::design::{half_points, hex, twips};
 use crate::html::highlight::{SYNTAXES, SyntaxChoice, resolve_syntax};
 use crate::ir::{
     Attrs, Block, Cell, DefinitionItem, Document, Inline, ListItem, ListKind,
@@ -104,6 +105,15 @@ struct DivParagraph {
     props: ParaProps,
 }
 
+/// The parts of the title block, to find the last one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TitlePart {
+    Title,
+    Subtitle,
+    Author(usize),
+    Date,
+}
+
 struct ListFrame {
     level: u8,
     number: u32,
@@ -117,28 +127,66 @@ impl Emitter<'_> {
         let doc = self.doc;
         let meta = &doc.meta;
         let beside = self.content.beside_title.clone();
+        // The rule that closes the title block goes under its last part.
+        let last = if meta.date.is_some() {
+            TitlePart::Date
+        } else if !meta.authors.is_empty() {
+            TitlePart::Author(meta.authors.len() - 1)
+        } else if meta.subtitle.is_some() {
+            TitlePart::Subtitle
+        } else {
+            TitlePart::Title
+        };
         if let Some(title) = &meta.title {
-            self.body_text_paragraph(title, "Title");
+            self.title_part(title, "Title", last == TitlePart::Title);
             for &index in &beside {
                 self.moved_block(&doc.blocks[index]);
             }
         }
         if let Some(subtitle) = &meta.subtitle {
-            self.body_text_paragraph(subtitle, "Subtitle");
+            self.title_part(subtitle, "Subtitle", last == TitlePart::Subtitle);
         }
-        for author in &meta.authors {
+        let block = &self.design.title_block;
+        let name = RunProps {
+            bold: block.name_weight.is_some_and(|weight| weight.0 >= 600),
+            ..Default::default()
+        };
+        let contact = RunProps {
+            size: block.affiliation_size.map(half_points),
+            color: block.affiliation_color.map(hex),
+            ..Default::default()
+        };
+        for (index, author) in meta.authors.iter().enumerate() {
             let style = self.styles.ensure("Author", StyleKind::Paragraph);
-            self.start_paragraph(ParaProps {
-                style: Some(style),
-                ..Default::default()
-            });
-            self.body_text(&author.name, &RunProps::default());
+            let mut props =
+                ParaProps { style: Some(style), ..Default::default() };
+            if last == TitlePart::Author(index) {
+                self.close_title(&mut props);
+            }
+            // A last line of contact details is set in their size, as the
+            // PDF and HTML set it: Word's paragraph mark joins that line.
+            if author.affiliation.is_some() || author.email.is_some() {
+                props.mark =
+                    Some(contact.to_xml()).filter(|xml| !xml.is_empty());
+            }
+            self.start_paragraph(props);
+            self.body_text(&author.name, &name);
+            // A break joins the line it ends, so it takes that line's size.
+            let break_after = |line: &RunProps| {
+                format!("<w:r>{}<w:br/></w:r>", line.to_xml())
+            };
             if let Some(affiliation) = &author.affiliation {
-                self.buffer().push_str("<w:r><w:br/></w:r>");
-                self.body_text(affiliation, &RunProps::default());
+                let line = break_after(&name);
+                self.buffer().push_str(&line);
+                self.body_text(affiliation, &contact);
             }
             if let Some(email) = &author.email {
-                self.buffer().push_str("<w:r><w:br/></w:r>");
+                let line = if author.affiliation.is_some() {
+                    break_after(&contact)
+                } else {
+                    break_after(&name)
+                };
+                self.buffer().push_str(&line);
                 self.inlines(
                     &[Inline::Link {
                         url: format!("mailto:{email}"),
@@ -146,13 +194,13 @@ impl Emitter<'_> {
                         inlines: vec![Inline::Text { text: email.clone() }],
                         attrs: Attrs::default(),
                     }],
-                    &RunProps::default(),
+                    &contact,
                 );
             }
             self.end_paragraph();
         }
         if let Some(date) = &meta.date {
-            self.body_text_paragraph(date, "Date");
+            self.title_part(date, "Date", last == TitlePart::Date);
         }
         if let Some(blocks) = &meta.abstract_ {
             let title = meta
@@ -373,6 +421,48 @@ impl Emitter<'_> {
 
     fn body_text(&mut self, text: &str, props: &RunProps) {
         self.inlines(&[Inline::Text { text: text.into() }], props);
+    }
+
+    /// One part of the title block; the last one carries the closing rule.
+    fn title_part(&mut self, text: &str, name: &str, last: bool) {
+        let style = self.styles.ensure(name, StyleKind::Paragraph);
+        let mut props = ParaProps { style: Some(style), ..Default::default() };
+        if last {
+            self.close_title(&mut props);
+        }
+        self.start_paragraph(props);
+        self.body_text(text, &RunProps::default());
+        self.end_paragraph();
+    }
+
+    /// The rule that closes the title block (`[design.title_block]`): a
+    /// bottom border `rule_gap` below the last part's last line, and
+    /// `space_after` below it as the paragraph's space after. Word puts a
+    /// paragraph's space after outside its border. Without a rule the two
+    /// spaces add up.
+    fn close_title(&self, props: &mut ParaProps) {
+        let block = &self.design.title_block;
+        let width = block.rule_width.filter(|width| width.0 > 0.0);
+        if let Some(width) = width {
+            props.border = Some(crate::docx::design::paragraph_border(
+                &crate::design::Border {
+                    side: crate::design::BorderSide::Bottom,
+                    width: Some(width),
+                    color: block.rule_color,
+                    gap: block.rule_gap,
+                },
+                None,
+            ));
+        }
+        let gap = block.rule_gap.filter(|_| width.is_none());
+        let after = match (block.space_after, gap) {
+            (Some(after), Some(gap)) => Some(Pt(after.0 + gap.0)),
+            (after, gap) => after.or(gap),
+        };
+        if let Some(after) = after {
+            props.spacing =
+                Some(format!("<w:spacing w:after=\"{}\"/>", twips(after)));
+        }
     }
 
     fn body_text_paragraph(&mut self, text: &str, name: &str) {

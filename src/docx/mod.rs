@@ -1194,6 +1194,8 @@ pub mod xml {
         pub ind: Option<String>,
         /// Alignment value.
         pub jc: Option<&'static str>,
+        /// Complete `w:rPr` element of the paragraph mark.
+        pub mark: Option<String>,
     }
 
     impl ParaProps {
@@ -1219,6 +1221,7 @@ pub mod xml {
             raw(&mut props, "w:spacing", &self.spacing);
             raw(&mut props, "w:ind", &self.ind);
             val(&mut props, "w:jc", self.jc);
+            raw(&mut props, "w:rPr", &self.mark);
             props.to_xml()
         }
     }
@@ -1248,6 +1251,8 @@ pub mod xml {
         pub shading: Option<String>,
         /// Vertical alignment value.
         pub vert_align: Option<&'static str>,
+        /// Font size in half points.
+        pub size: Option<u32>,
     }
 
     impl RunProps {
@@ -1265,6 +1270,10 @@ pub mod xml {
             val(&mut props, "w:color", self.color.as_deref());
             if let Some(position) = self.position {
                 val(&mut props, "w:position", Some(&position.to_string()));
+            }
+            if let Some(size) = self.size {
+                val(&mut props, "w:sz", Some(&size.to_string()));
+                val(&mut props, "w:szCs", Some(&size.to_string()));
             }
             if self.underline {
                 val(&mut props, "w:u", Some("single"));
@@ -1514,12 +1523,14 @@ mod tests {
             spacing: Some("<w:spacing/>".into()),
             ind: Some("<w:ind/>".into()),
             jc: Some("right"),
+            mark: Some("<w:rPr/>".into()),
         };
         assert_eq!(
             children(&para.to_xml()),
             [
                 "w:pStyle", "w:keepNext", "w:pageBreakBefore", "w:numPr",
                 "w:pBdr", "w:shd", "w:tabs", "w:spacing", "w:ind", "w:jc",
+                "w:rPr",
             ]
         );
         let run = RunProps {
@@ -1534,13 +1545,14 @@ mod tests {
             underline: true,
             shading: Some("<w:shd/>".into()),
             vert_align: Some("subscript"),
+            size: Some(20),
         };
         assert_eq!(
             children(&run.to_xml()),
             [
                 "w:rStyle", "w:rFonts", "w:b", "w:bCs", "w:i", "w:iCs",
-                "w:smallCaps", "w:strike", "w:color", "w:position", "w:u",
-                "w:shd", "w:vertAlign",
+                "w:smallCaps", "w:strike", "w:color", "w:position", "w:sz",
+                "w:szCs", "w:u", "w:shd", "w:vertAlign",
             ]
         );
         let table = TableProps {

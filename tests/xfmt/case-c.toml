@@ -1,0 +1,21 @@
+# T109's probe (c): the built-in design's title block, abstract, contents
+# and headings, with no [design] (T109). Only what the harness needs.
+[document]
+lang = "en-GB"
+toc = true
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false

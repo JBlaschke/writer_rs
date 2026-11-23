@@ -5,7 +5,7 @@
   h1, h2, h3 { break-after: avoid; } .page-break { display: block; break-after: page; }
   figure, table, pre, .callout, .equation, .cell, li { break-inside: avoid; }
   p { orphans: 3; widows: 3; } a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 85%; }
-  nav.toc, .no-print { display: none; } pre { white-space: pre-wrap; }
+  .no-print { display: none; } pre { white-space: pre-wrap; }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 

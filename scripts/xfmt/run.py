@@ -169,10 +169,11 @@ LEADER = re.compile(r"(?:\s*[.·…]){3,}\s*\S*$")
 
 def key(text):
     """What lines are matched by across formats: the text without a list
-    marker, a leader and page number, or spaces; its first 16
+    marker, a leader and page number, or spaces, in one case (a style's
+    `case` changes the PDF's text, not Word's or the page's); its first 16
     characters."""
     text = LEADER.sub("", MARKER.sub("", text.strip()))
-    return squash(text)[:16]
+    return squash(text).casefold()[:16]
 
 
 def pdf_lines(path):

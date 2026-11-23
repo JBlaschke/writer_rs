@@ -171,18 +171,19 @@ fn reference_defaults_and_section_win_but_missing_vocabulary_gets_tokens() {
 
 #[test]
 fn heading_font_covers_every_level_linked_character_title_and_subtitle() {
-    use writer::design::{Font, Fonts};
-    let design = Design {
-        declared: true,
-        fonts: Fonts {
-            heading: Some(Font {
-                family: "Heading Face".into(),
-                files: Vec::new(),
-            }),
-            ..Default::default()
+    use writer::design::{APPLIED, Layer, Origin, defaults, merge};
+    // As the pipeline builds it: layer 0's headings, title and subtitle name
+    // the heading role (T109); the user picks its face.
+    let user = serde_json::json!({"fonts": {"heading": "Heading Face"}});
+    let design = merge(&[
+        defaults::layer(APPLIED),
+        Layer {
+            table: user.as_object().unwrap().clone(),
+            base_dir: Path::new("/"),
+            origin: Origin::FrontMatter,
         },
-        ..Default::default()
-    };
+    ])
+    .unwrap();
     let mut table = StyleTable::generated(&design);
     let mut ids = Vec::new();
     for level in 1..=6 {
@@ -215,7 +216,8 @@ fn heading_font_covers_every_level_linked_character_title_and_subtitle() {
             );
         }
     }
-    // Selecting the heading role alone leaves the independent body role intact.
+    // Selecting the heading role alone leaves the independent body role
+    // intact.
     let defaults = generated
         .split_once("<w:docDefaults>")
         .unwrap()
@@ -223,7 +225,8 @@ fn heading_font_covers_every_level_linked_character_title_and_subtitle() {
         .split_once("</w:docDefaults>")
         .unwrap()
         .0;
-    assert!(defaults.contains("w:ascii=\"Calibri\""));
+    assert!(defaults.contains("w:ascii=\"Libertinus Serif\""));
+    assert!(!defaults.contains("Heading Face"));
 
     // A reference's complete vocabulary keeps its own fonts verbatim.
     let reference = writer::vendor::get_str("docx/styles.xml").unwrap();

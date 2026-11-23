@@ -77,21 +77,20 @@ fn spacing_attrs(attrs: &BTreeMap<String, String>) -> Vec<(&str, String)> {
 }
 
 fn run_props(
-    node: &XmlNode, design: &Design, defaults: bool, scale: bool, heading: bool,
+    node: &XmlNode, design: &Design, defaults: bool, scale: bool,
 ) -> String {
     let mut props = seeded("w:rPr", RPR, Some(node));
+    // The headings and the title block take their faces from the design's
+    // styles (T109); the asset's other run properties name a role's
+    // stand-in.
     let font = if defaults {
         design.fonts.body.as_ref()
-    } else if heading {
-        design.fonts.heading.as_ref()
     } else {
         let family = node
             .children
             .iter()
             .find(|n| n.name == "w:rFonts")
             .and_then(|n| n.attr("w:ascii"));
-        // Author and Date name Calibri only to undo Title's heading font:
-        // they follow the body role like the paragraphs around them.
         match family {
             Some("Calibri Light") => design.fonts.heading.as_ref(),
             Some("Calibri") => design.fonts.body.as_ref(),
@@ -211,7 +210,7 @@ fn spaced_paragraph(node: &XmlNode, after: u32) -> String {
 
 fn rewrite(
     node: &XmlNode, design: &Design, line: Option<(u32, &str)>, parent: &str,
-    hyperlink: bool, scale: bool, heading: bool,
+    hyperlink: bool, scale: bool,
 ) -> String {
     let hyperlink = hyperlink
         || (node.name == "w:style"
@@ -219,7 +218,7 @@ fn rewrite(
                 n.name == "w:name" && n.attr("w:val") == Some("Hyperlink")
             }));
     let mut spaced = None;
-    let (scale, heading) = if node.name == "w:style" {
+    let scale = if node.name == "w:style" {
         let name = node
             .children
             .iter()
@@ -232,37 +231,25 @@ fn rewrite(
         } else if name == "footer" {
             spaced = Some(0);
         }
-        // Heading levels three onward and some linked character styles use
-        // Calibri rather than Calibri Light in the asset. Select by role,
-        // including Title and Subtitle, instead of relying on the old family.
-        let heading = name.starts_with("heading ")
-            || matches!(
-                name.as_str(),
-                "title" | "title char" | "subtitle" | "subtitle char"
-            );
-        let scale = name.starts_with("heading ")
-            || matches!(
-                name.as_str(),
-                "title"
-                    | "title char"
-                    | "subtitle"
-                    | "subtitle char"
-                    | "caption"
-                    | "table caption"
-                    | "image caption"
-                    | "footnote text"
-                    | "footnote block text"
-                    | "footnote reference"
-                    | "source code"
-                    | "verbatim char"
-            );
-        (scale, heading)
+        // The asset's sizes that follow the body size; the headings and
+        // the title block have none of their own (T109).
+        matches!(
+            name.as_str(),
+            "caption"
+                | "table caption"
+                | "image caption"
+                | "footnote text"
+                | "footnote block text"
+                | "footnote reference"
+                | "source code"
+                | "verbatim char"
+        )
     } else {
-        (scale, heading)
+        scale
     };
     if node.name == "w:rPr" {
         let mut result =
-            run_props(node, design, parent == "w:rPrDefault", scale, heading);
+            run_props(node, design, parent == "w:rPrDefault", scale);
         if hyperlink && let Some(color) = design.colors.link {
             let tree = fragment(&result);
             let mut props = seeded("w:rPr", RPR, Some(&tree));
@@ -286,9 +273,7 @@ fn rewrite(
             .iter()
             .map(|n| match spaced {
                 Some(after) if n.name == "w:pPr" => spaced_paragraph(n, after),
-                _ => rewrite(
-                    n, design, line, &node.name, hyperlink, scale, heading,
-                ),
+                _ => rewrite(n, design, line, &node.name, hyperlink, scale,),
             })
             .collect::<String>()
     );
@@ -299,7 +284,7 @@ fn rewrite(
     }
 }
 
-fn hex(color: crate::design::Color) -> String {
+pub(crate) fn hex(color: crate::design::Color) -> String {
     format!("{:02X}{:02X}{:02X}", color.0[0], color.0[1], color.0[2])
 }
 
@@ -332,7 +317,7 @@ pub fn apply_tokens(
         .or_else(|| default_family(&tree));
     let line =
         design.text.line_height.map(|height| word_line(height, lines, family));
-    format!("{prefix}{}", rewrite(&tree, design, line, "", false, false, false))
+    format!("{prefix}{}", rewrite(&tree, design, line, "", false, false))
 }
 
 /// The `w:ascii` family of the document defaults' run properties.
@@ -500,12 +485,17 @@ pub fn style_xml(
     let mut definition = Props::new("w:style", STYLE).with_attrs(&attrs);
     for child in &tree.children {
         if let Some(&tag) = STYLE.iter().find(|&&tag| tag == child.name)
-            && !["w:pPr", "w:rPr", "w:name"].contains(&tag)
+            && !["w:pPr", "w:rPr"].contains(&tag)
         {
             definition.set(tag, &source[child.range.clone()]);
         }
     }
-    definition.set("w:name", property("w:name", &[("w:val", name.to_owned())]));
+    // The definition keeps its own name: Word knows its built-in styles by
+    // theirs ("heading 1", "toc 1"), which a design key need not spell.
+    if tree.children.iter().all(|n| n.name != "w:name") {
+        let name = property("w:name", &[("w:val", name.to_owned())]);
+        definition.set("w:name", name);
+    }
     definition.set("w:qFormat", "<w:qFormat/>");
     let child = |tag: &str| tree.children.iter().find(|n| n.name == tag);
     let mut paragraph = seeded("w:pPr", PPR, child("w:pPr"));
@@ -565,6 +555,39 @@ pub fn style_xml(
     if lines && (style.space_before.is_some() || style.space_after.is_some()) {
         paragraph.set("w:contextualSpacing", "<w:contextualSpacing/>");
     }
+    if let Some(indent) = style.indent {
+        let mut attrs = child("w:pPr")
+            .and_then(|node| node.children.iter().find(|n| n.name == "w:ind"))
+            .map(|node| node.attrs.clone())
+            .unwrap_or_default();
+        for (key, side) in [("w:left", indent.left), ("w:right", indent.right)]
+        {
+            if let Some(side) = side {
+                attrs.insert(key.into(), twips(side).to_string());
+            }
+        }
+        let attrs: Vec<_> = attrs
+            .iter()
+            .map(|(key, value)| (key.as_str(), value.clone()))
+            .collect();
+        paragraph.set("w:ind", property("w:ind", &attrs));
+    }
+    if let Some(border) = &style.border {
+        paragraph.set("w:pBdr", paragraph_border(border, style.padding));
+    }
+    if let Some(fill) = style.fill {
+        paragraph.set(
+            "w:shd",
+            property(
+                "w:shd",
+                &[
+                    ("w:val", "clear".into()),
+                    ("w:color", "auto".into()),
+                    ("w:fill", hex(fill)),
+                ],
+            ),
+        );
+    }
     if let Some(align) = style.align {
         let align = match align {
             Align::Left => "left",
@@ -615,8 +638,25 @@ pub fn style_xml(
             );
         }
     }
+    match style.case {
+        Some(crate::design::Case::Upper) => {
+            run.set("w:caps", "<w:caps/>");
+        }
+        Some(crate::design::Case::SmallCaps) => {
+            run.set("w:smallCaps", "<w:smallCaps/>");
+        }
+        None => {}
+    }
     if let Some(color) = style.color {
         run.set("w:color", property("w:color", &[("w:val", hex(color))]));
+    }
+    if let Some(spacing) = style.letter_spacing {
+        // Twentieths of a point, signed.
+        let value = (spacing.0 * 20.0).round() as i32;
+        run.set(
+            "w:spacing",
+            property("w:spacing", &[("w:val", value.to_string())]),
+        );
     }
     if let Some(size) = style.size {
         for tag in ["w:sz", "w:szCs"] {
@@ -628,6 +668,49 @@ pub fn style_xml(
     }
     definition.set("w:rPr", run.to_xml());
     definition.to_xml()
+}
+
+/// A style's border as `w:pBdr`: one line per bordered side, its gap (else
+/// the padding on that side) as the space to the text, which Word holds in
+/// whole points up to 31.
+pub(crate) fn paragraph_border(
+    border: &crate::design::Border, padding: Option<crate::design::Margin>,
+) -> String {
+    use crate::design::BorderSide;
+    let sides: &[(&str, BorderSide)] = match border.side {
+        BorderSide::All => &[
+            ("w:top", BorderSide::Top),
+            ("w:left", BorderSide::Left),
+            ("w:bottom", BorderSide::Bottom),
+            ("w:right", BorderSide::Right),
+        ],
+        BorderSide::Top => &[("w:top", BorderSide::Top)],
+        BorderSide::Left => &[("w:left", BorderSide::Left)],
+        BorderSide::Bottom => &[("w:bottom", BorderSide::Bottom)],
+        BorderSide::Right => &[("w:right", BorderSide::Right)],
+    };
+    let width = border.width.unwrap_or(Pt(0.75));
+    let mut lines = String::new();
+    for &(tag, side) in sides {
+        let padding = padding.and_then(|padding| match side {
+            BorderSide::Top => padding.top,
+            BorderSide::Left => padding.left,
+            BorderSide::Bottom => padding.bottom,
+            _ => padding.right,
+        });
+        let gap = border.gap.or(padding).unwrap_or(Pt(0.0));
+        let mut attrs = vec![
+            ("w:val", "single".to_string()),
+            ("w:sz", eighths(width).clamp(2, 96).to_string()),
+            ("w:space", (gap.0.round().clamp(0.0, 31.0) as u32).to_string()),
+        ];
+        attrs.push((
+            "w:color",
+            border.color.map(hex).unwrap_or_else(|| "auto".into()),
+        ));
+        lines.push_str(&property(tag, &attrs));
+    }
+    format!("<w:pBdr>{lines}</w:pBdr>")
 }
 
 /// A div style's frame (design.md §8.6): placed between the margins,
@@ -708,15 +791,14 @@ mod tests {
         assert_eq!(spacing.attr("w:line"), Some("265"));
         assert_eq!(spacing.attr("w:lineRule"), Some("auto"));
         assert_eq!(spacing.attr("w:after"), Some("204"));
+        // The headings and the title block have no run properties to edit:
+        // their faces are the design's styles (T109).
         let heading = tree
             .children
             .iter()
             .find(|n| n.attr("w:styleId") == Some("Heading1"))
             .unwrap();
-        assert_eq!(
-            descendant(heading, &["w:rPr", "w:rFonts"]).attr("w:ascii"),
-            Some("Heading Family")
-        );
+        assert!(heading.children.iter().all(|n| n.name != "w:rPr"));
         let code = tree
             .children
             .iter()
@@ -734,15 +816,6 @@ mod tests {
         assert_eq!(
             descendant(link, &["w:rPr", "w:color"]).attr("w:val"),
             Some("A96D4B")
-        );
-        let date = tree
-            .children
-            .iter()
-            .find(|n| n.attr("w:styleId") == Some("Date"))
-            .unwrap();
-        assert_eq!(
-            descendant(date, &["w:rPr", "w:rFonts"]).attr("w:ascii"),
-            Some("Body Family")
         );
 
         // The paragraph spacing replaces Body Text's own 6 pt before and
@@ -819,7 +892,11 @@ mod tests {
         design.styles = [
             (
                 "Heading 2",
-                Style { line_height: multiple(1.2), ..Style::default() },
+                Style {
+                    font: Some(FontRef::Heading),
+                    line_height: multiple(1.2),
+                    ..Style::default()
+                },
             ),
             (
                 "Pull Quote",
@@ -860,8 +937,8 @@ mod tests {
                 .map(|key| spacing.attr(key).map(str::to_owned))
         };
         let some = |value: &str| Some(value.to_owned());
-        // The heading's own font (the heading role), an explicit family,
-        // the body font, and an exact height in twips.
+        // The heading role's font, an explicit family, the body font, and
+        // an exact height in twips.
         assert_eq!(spacing("Heading2")[2..], [some("240"), some("auto")]);
         assert_eq!(spacing("PullQuote")[2..], [some("225"), some("auto")]);
         assert_eq!(spacing("Postscript")[2..], [some("240"), some("auto")]);
@@ -982,15 +1059,14 @@ mod tests {
         assert_eq!(descendant(run, &["w:b"]).attr("w:val"), Some("0"));
         assert_eq!(descendant(run, &["w:sz"]).attr("w:val"), Some("36"));
 
-        // Spacing merges attribute by attribute; the indent stays, and a
-        // built-in name gets no contextual spacing (consecutive contents
-        // entries keep the space the design gives them).
+        // Only the set side is written, and a built-in name gets no
+        // contextual spacing (consecutive contents entries keep the space
+        // the design gives them).
         let toc2 = descendant(style("TOC2"), &["w:pPr"]);
-        assert_eq!(names(toc2), ["w:spacing", "w:ind"]);
+        assert_eq!(names(toc2), ["w:spacing"]);
         let spacing = descendant(toc2, &["w:spacing"]);
-        assert_eq!(spacing.attr("w:before"), Some("0"));
+        assert_eq!(spacing.attr("w:before"), None);
         assert_eq!(spacing.attr("w:after"), Some("0"));
-        assert_eq!(descendant(toc2, &["w:ind"]).attr("w:left"), Some("240"));
 
         // A Body Text key overrides the paragraph spacing's before and keeps
         // its after, without contextual spacing between body paragraphs.
@@ -1004,19 +1080,11 @@ mod tests {
         let footer = descendant(style("Footer"), &["w:pPr"]);
         assert!(names(footer).contains(&"w:contextualSpacing".to_owned()));
 
-        // An unset align keeps the built-in centring; tokens stay applied.
+        // Unset keys keep the built-in keeps; the set size is written.
         let title = style("Title");
         assert_eq!(
-            names(descendant(title, &["w:pPr"])),
-            ["w:keepNext", "w:keepLines", "w:spacing", "w:jc"]
-        );
-        assert_eq!(
-            descendant(title, &["w:pPr", "w:jc"]).attr("w:val"),
-            Some("center")
-        );
-        assert_eq!(
-            descendant(title, &["w:rPr", "w:rFonts"]).attr("w:ascii"),
-            Some("Heading Family")
+            names(descendant(title, &["w:pPr"]))[..2],
+            ["w:keepNext", "w:keepLines"]
         );
         assert_eq!(
             descendant(title, &["w:rPr", "w:sz"]).attr("w:val"),
@@ -1040,10 +1108,6 @@ mod tests {
         assert_eq!(
             descendant(heading, &["w:rPr", "w:bCs"]).attr("w:val"),
             Some("0")
-        );
-        assert_eq!(
-            descendant(heading, &["w:rPr", "w:color"]).attr("w:val"),
-            Some("0F4761")
         );
 
         // A custom name starts from an empty definition, as before.

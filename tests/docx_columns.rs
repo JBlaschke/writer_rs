@@ -163,8 +163,12 @@ fn body_columns_with_full_width_title_and_figures() {
         [(1, false), (2, true), (1, true), (2, true), (1, true), (2, true)]
     );
     assert!(sections.iter().all(|s| s.contains("w:space=\"397\"")));
-    // The title block's section ends in the title paragraph itself.
-    assert!(xml.contains("<w:pStyle w:val=\"Title\"/><w:sectPr>"));
+    // The title block's section ends in the title paragraph itself, after
+    // the rule that closes the block.
+    let title = xml.find("<w:pStyle w:val=\"Title\"/>").unwrap();
+    let props = &xml[title..title + xml[title..].find("</w:pPr>").unwrap()];
+    assert!(props.contains("<w:pBdr><w:bottom "), "{props}");
+    assert!(props.contains("<w:sectPr>"), "{props}");
     // The figure's section ends in its caption, after the image.
     let caption = xml.find("<w:pStyle w:val=\"ImageCaption\"/>").unwrap();
     assert!(xml[caption..].starts_with(&format!(

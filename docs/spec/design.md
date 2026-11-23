@@ -174,7 +174,8 @@ still describe every build.) T102 (harness), T103 (Word record), T104 (HTML para
 change no default.
 
 **Spec edits at T108's hand-off** (the coordinator's, as for R12; made with T108 on
-2026-11-23, except §8.7, §9.1 and §9.3, which describe T109's and T116's domains): §0.2 as above; §0.3's
+2026-11-23, except §8.7, made with T109 on 2026-11-23, and §9.1 and §9.3, which describe T116's
+domains): §0.2 as above; §0.3's
 declared-design sentence and Scope paragraph; §1.1 (the built-in layer, below the theme chain;
 T105's box already describes it); §3 (the view, em lengths, font sizes rounded to 0.5 pt if R13
 D19 is accepted; T105's box describes the view and em lengths); §6.1
@@ -247,7 +248,7 @@ native Typst document are not a design source either (§6.6).
 > T108); the package's `design-value` does the same for a `design:` dictionary.
 >
 > - **Layer 0.** `src/design/defaults/<domain>.toml` (text, fonts, colors, page, styles, lists,
->   table, code, callout, image, footnotes, links), compiled into the binary, together form one
+>   table, code, callout, image, footnotes, links, title_block), compiled into the binary, together form one
 >   `[design]` table with R13 §4.3's proposed values. Keys whose default is "none" stay unset:
 >   `page.columns`, `page.background`, `page.header`, `table.header_fill` and style frames.
 >   `with_design_layers` pushes layer 0 first; `merge` records `Origin::Builtin` for its keys.
@@ -266,7 +267,8 @@ native Typst document are not a design source either (§6.6).
 >   (`background`, `padding`, `radius`, `line_height`, `theme`), `[design.callout]`
 >   (`border_width`, `fill` = a tint from 0 to 1, `padding`, `radius`), `[design.image]`
 >   (`dpi`), `[design.footnotes]` (`separator = { length = "<n>%", width, color }`, `gap`,
->   `clearance`) and `[design.links]` (`underline`, `print_url`). `merge` validates and resolves
+>   `clearance`) and `[design.links]` (`underline`, `print_url`); T109 adds `[design.title_block]`
+>   (§2.2). `merge` validates and resolves
 >   them; no backend reads them before its domain task (§0.4). §3.3 leaves each of them out
 >   while it is unset, so the JSON of every design that does not set them is unchanged.
 > - **em lengths.** Every Length (§2.1) also takes `em`: inside a style, of the style's resolved
@@ -281,7 +283,8 @@ native Typst document are not a design source either (§6.6).
 >   `MATH_FONT` (T113), `TABLES` (T114), `FOOTNOTES` (T115), `PAGE_NUMBERS` (T116),
 >   `DIV_CLASSES` (T117) and `TYPOGRAPHY` (T118). `APPLIED: Domains` lists the groups whose
 >   built-in values the backends see: T105 left it empty, T108 sets `TEXT | FONTS | COLORS |
->   PAGE`. Some groups' values name another
+>   PAGE` and T109 adds `HEADINGS` (the headings, the title block, the abstract and the
+>   contents). Some groups' values name another
 >   group's colour tokens (`Domains::needs`); a test keeps `APPLIED` closed under them.
 > - **The view and two flags.** The design the pipeline resolves is the view
 >   `Design::view(APPLIED)`: layer 0 cut to the applied groups, under sources 1–3. Its
@@ -425,6 +428,26 @@ frame          = { width = "16mm", align = "right", gap = "6mm", anchor = "title
                                # DOCX only (§8.6); default unset (no frame). width, gap: Length,
                                # default unset; align: left|center|right, default left; anchor:
                                # div|title, default div; offset: signed Length, default 0
+case           = "upper"       # upper|smallcaps; default unset (the text as written). T105, drawn by T109
+letter_spacing = "0.08em"      # signed Length; default unset
+indent         = { left = "3.5em", right = "3.5em" }
+                               # a Length for both sides, or { left, right }; default unset
+border         = { side = "bottom", width = "0.75pt", color = "border", gap = "4pt" }
+                               # side: top|bottom|left|right|all, default all; width: Length,
+                               # default 0.75pt; color: Color, default the text's; gap: Length
+                               # between the border and the text, default 0
+fill           = "code_bg"     # Color behind the paragraphs; default unset
+padding        = { top = "4pt", bottom = "4pt" }
+                               # like page.margin: space inside the border and fill; default unset
+
+[design.title_block]           # what no style key reaches in the title block (§8.7, §8.8; T109); layer 0's values shown
+name_weight       = "bold"     # Weight of each author's name; the rest of the Author line keeps Author's
+affiliation_size  = "0.9em"    # Length of an author's affiliation and email lines (em of text.size)
+affiliation_color = "muted"    # Color of those lines
+rule_width        = "0.75pt"   # Length of the rule that closes the block; "0pt" draws none
+rule_color        = "border"   # Color of the rule
+rule_gap          = "2em"      # Length between the block's last line and the rule
+space_after       = "2.5em"    # Length between the rule and what follows (the abstract, the contents or the body)
 ```
 `first`/`rest` tables must not contain `first`/`rest` themselves (`design.page.header.first.rest:
 unknown key`). Unknown keys anywhere are errors with the usual hint (§4.4). Furniture `size`,
@@ -1451,7 +1474,8 @@ in R11 (`docs/research/R11-typst-vocabulary-styles.md`).
 | `Caption` | every caption | `show figure.caption: set …` with the text keys, `align` and `line_height` only |
 | `Table Caption`, `Image Caption` | captions of tables, of images | `show figure.caption.where(kind: table): set …`, `.where(kind: image)`, after `Caption`, the same keys |
 | `Compact` | table cells | `show table.cell: set …` (text keys, `align`, `line_height`) and `set table(inset: (top: space_before, bottom: space_after))` around the cell's line box, as Word's rows are built (package `0.5.0`). A side whose space is unset, and both sides under a declared design without `Compact`, is Typst's `5pt` less what the line box adds outside the capitals (`line-trim`: the top edge minus the cap height above, the bottom edge's depth below; never below `0pt`), so such a cell looks as before: 2.404 pt and 0.446 pt at 11 pt Libertinus Serif without a `line_height`. Left and right stay `5pt` |
-| `Title`, `Subtitle`, `Author`, `Date` | the parts of the title block | the styled title block below |
+| `Title`, `Subtitle`, `Author`, `Date` | the parts of the title block | the title block below |
+| `Abstract`, `Abstract Title` | the abstract and its title | the abstract below (package `0.7.0`) |
 | `Header`, `footer` | the furniture lines (§9.4) | the style's `font` and `line_height`, in place of the document's |
 
 **Keys.** `font`, `size`, `color`, `weight` and `italic` become `set text(font:, size:, fill:,
@@ -1483,18 +1507,31 @@ sets: `show heading.where(level: 1): set text(fill: red)` changes the colour and
 design's size. Such a rule on `heading.where(level: 1)` also covers the unlisted level-1 headings
 and the contents title. Explicit `writer-doc` arguments are unaffected (§6.2).
 
-**Title block.** When the design declares at least one of `Title`, `Subtitle`, `Author` and
-`Date`, the title block is one full-width block per part: the title; the subtitle; the author
-names joined by ", " with each affiliation in a 9pt paragraph below them; the date. Each part
-takes its style's keys over the part's built-in look (the title 17pt bold, the others body
-text). The block's alignment is `Title`'s `align`, centre when unset, and a part's own `align`
-holds for that part. The first part's `space_before` is kept at the top of the page, where
-Typst would drop a block's space: a strong `v(space_before)` above the part, whose line box
-starts at the font's ascent as Word's does (package `0.5.0`; `0.4.0` added `ascender − cap
-height` by hand). A part's unset space is the document's: none above, the paragraph spacing
-below. The closing `v(1.5em)` stays unless the last part sets `space_after`. With none of the
-four declared the plain block (typst-dialect.md §4.2) is used; under a declared design its
-parts are spaced by the document's paragraph spacing (§6.3's `0.5.0` note).
+**Title block** (package `0.7.0`, T109). The title block is one full-width block per part, as
+Word writes one paragraph per part: the title; the subtitle; one `Author` block per author, its
+name in `[design.title_block] name_weight` and its affiliation and email on lines of their own
+in `affiliation_size` and `affiliation_color`; the date. Each part takes its own style's keys
+and nothing else: an unset key is the document's, so a part without `align` is set flush left,
+whatever the title's alignment (Word bases every part on `Normal` since T109, §8.8). The first
+part's `space_before` is kept at the top of the page, where Typst would drop a block's space: a
+strong `v(space_before)` above the part, whose line box starts at the font's ascent as Word's
+does (package `0.5.0`). A part's unset space is the document's: none above, the paragraph
+spacing below. A rule closes the block when `rule_width` is above zero: `rule_gap` below the
+last part's line box, the rule in `rule_color` (the text colour when unset), then `space_after`
+before what follows, which replaces that block's own space above. Without a rule, `rule_gap`
+and `space_after` together are the space below the last part. With none of the title block's
+keys set, the last part keeps the paragraph spacing below it. Layer 0 (§0.4) sets every part's
+style and every key of `[design.title_block]` (§2.2), so every build has this block; only an
+explicit `design:` without them gives plain parts. `0.6.0` and earlier drew a 17pt bold title
+and centred block when no part was styled, joined the names with ", ", left out the email and
+closed the block with `v(1.5em)`.
+
+**Abstract** (package `0.7.0`, T109). The abstract is one block in `Abstract`'s keys (its
+`indent` and `padding` become the block's inset, its `border` the block's stroke and its `fill`
+the block's fill, as for any style, §2.2) holding a sticky block in `Abstract Title`'s keys
+for the abstract's title, so the title sits inside the abstract's indent as Word's `Abstract
+Title`, based on `Abstract`, does. A style's `case` becomes `upper(..)` or `smallcaps(..)` and
+its `letter_spacing` the text's `tracking`.
 
 `writer-doc(title-block:)` chooses who draws it: `auto` (the above); `none` (no title block; the
 metadata still reaches `document(..)`); or a function `(meta, theme) => content`, with `meta =
@@ -1531,34 +1568,38 @@ name these instead of repeating the theme's values:
 ```
 
 **Not applied in the PDF** (these names restyle Word only): `Body Text`, `First Paragraph`,
-`Block Text`, `Footnote Text`, `Abstract Title`, `Abstract`, `Bibliography`, `Definition Term`,
+`Block Text`, `Footnote Text`, `Bibliography`, `Definition Term`,
 `Definition`, `Source Code`, `Figure`, `Captioned Figure`; `Compact` on tight lists; a caption's
 `space_before`/`space_after`. `writer-div` applies a style to a div (§8.4), with a style's
 `font` going through the face rule above.
 
-**Absent means unchanged** (§0.2). Without a declared design `writer-doc` adds no rule, keeps
-Typst's leading and draws the plain title block: the PDF is byte-identical to package `0.4.0`'s.
-A design that declares none of these names adds no vocabulary rule, but from `0.5.0` its text is
-laid out in §0.3's line boxes like any declared design's (§6.2 says what stays the same: the
-pitch, the paragraph distance, the look of a table cell). A design that declares one changes
-the PDF, which is the point. Three effects reach a theme that was tuned in Word and carried the
-PDF's look in a template: heading and contents-entry spacing follow the theme's
-`space_before`/`space_after` unless the template sets its own `block(above:, below:)`; table
-cells take `Compact`'s text keys and inset; the furniture lines take the `Header` and `footer`
-styles' pitch.
+**Layer 0 declares them** (§0.4; T109 retired "Absent means unchanged"). Every build's design
+names the headings, `TOC Heading`, `toc 1`–`6`, the title block's parts and the abstract's, so
+these rules apply to every document, and a template that calls `writer-doc` without writer's
+input gets them from `writer-defaults.json`. A template rule written before `show:
+base.writer-doc.with(..args)` is an outer rule and loses to the design's (Typst lets the inner
+rule win): `show heading: set text(fill: red)` there no longer colours the headings, since
+layer 0 sets `Heading N`'s colour. Such rules move after the `show:` line, as the starter
+template does. Three effects reach a theme that was tuned in Word and carried the PDF's look in
+a template: heading and contents-entry spacing follow the styles' `space_before`/`space_after`
+unless the template sets its own `block(above:, below:)`; table cells take `Compact`'s text keys
+and inset; the furniture lines take the `Header` and `footer` styles' pitch.
 
 **Differences from Word that remain** (R11 §4, R12 §8): a key that only `Heading 1 Unlisted`
-sets also reaches the contents title (set it on `TOC Heading` to restore it); `Subtitle`,
-`Author` and `Date` do not inherit `Title`'s other keys as Word's `basedOn` chain does, only its
-alignment (open point 12). Between two styled blocks the larger of the two spaces holds in all
-three outputs. (Until 2026-11-21 this paragraph said that Word adds the two; measuring Word
+sets also reaches the contents title (set it on `TOC Heading` to restore it). (Until T109
+`Subtitle`, `Author` and `Date` took `Title`'s alignment, as Word's `basedOn` chain then made
+them; Word now bases them on `Normal`, so open point 12 no longer applies to them.) Between two
+styled blocks the larger of the two spaces holds in all three outputs. (Until 2026-11-21 this paragraph said that Word adds the two; measuring Word
 showed that it takes the larger one, R12 §2.)
 
 ### 8.8 Vocabulary styles in HTML (`vocabulary_css` in `src/html/design.rs`; T99)
-The same names style the same elements on the page, so headings, the title block, the contents
-list, captions and table cells follow the theme's styles in HTML as they do in Word and the PDF.
-`layout_css` (§5.3) writes the rules after the named styles' (§8.3) and before the furniture's.
-Names are compared by normalised key (§8.1).
+The same names style the same elements on the page, so headings, the title block, the abstract,
+the contents list, captions and table cells follow the theme's styles in HTML as they do in Word
+and the PDF. Names are compared by normalised key (§8.1). Each rule is written twice over, once
+for the keys only layer 0 set and once for the keys a layer above it set (R13 D16, T109):
+`defaults_css` writes the first part after the named styles' built-in part, before the theme's
+CSS, which beats it; `layout_css` (§5.3) writes the second after the named styles' (§8.3) and
+before the furniture's, so it beats the theme. A part without a declaration is not written.
 
 Every selector is scoped to the document and adds no specificity for that:
 `:where([data-writer-document]) <selector>`; a rule with several selectors scopes each one. A
@@ -1570,33 +1611,40 @@ rule's specificity is therefore the selector's own (`h2` is one element), which 
 | `Heading N` (N = 1–6) | `hN`; for N = 1: `h1:where(:not(.title))` and `.references-title` (the document title is an `h1` with the `Title` style; the bibliography title is a level-1 heading in Word too) | block |
 | `Heading N Unlisted` | `hN.unlisted`, `hN.notoc`, `.abstract hN` | block |
 | `TOC Heading` | `p.toc-title` | block, of `Heading 1`'s keys with `TOC Heading`'s laid over them (Word's `basedOn`); written when either is declared |
-| `toc N` | `nav.toc>ol>li>a` for N = 1, one more `>ol>li` per level | `display:block`, then block. With `space_before`, a second rule sets `margin-top:0` on that level's list and items (`nav.toc>ol` and `nav.toc>ol>li` for N = 1), so the entry's own space replaces the theme's list margins above it |
+| `toc N` | `nav.toc>ol>li>a` for N = 1, one more `>ol>li` per level | `display:block`, then block, without `indent`. The `indent`'s left goes on that level's list (`nav.toc>ol` for N = 1) as `padding-left:0` and `margin-left`, less `toc N−1`'s left, so a nested list adds the difference and every entry sits its own indent from the contents' edge, as in Word and the PDF (T109). With `space_before`, a second rule sets `margin-top:0` on that level's list and items (`nav.toc>ol` and `nav.toc>ol>li` for N = 1), so the entry's own space replaces the theme's list margins above it |
 | `Caption` | `figcaption` | text |
 | `Table Caption`, `Image Caption` | `.kind-table>figcaption`, `.kind-image>figcaption` | text |
 | `Compact` | `th`, `td` | text, then `padding-top` (`space_before`) and `padding-bottom` (`space_after`) |
 | (always) | `td:empty::before`, `th:empty::before` | `content:"\200b"`: an empty cell holds one line, as every cell does in Word |
 | `Title` | `.title` | block |
-| `Subtitle` | `p.subtitle` | block, with `Title`'s `align` when the style sets none |
-| `Author` | `p.author` | text (with `Title`'s `align` when the style sets none), then `margin-top:0` when `space_before` is set and `margin-bottom:0` when `space_after` is set |
-| `Author` | `.authors` | `margin-top`, `margin-bottom` (the authors share one block, whose edges take the style's spaces), then `justify-content: flex-start \| center \| flex-end` for `align` left, centre, right (the style's, else `Title`'s) |
-| `Date` | `p.date` | block, with `Title`'s `align` when the style sets none |
+| `Subtitle` | `p.subtitle` | block |
+| `Author` | `p.author` | text, then `margin-top:0` when `space_before` is set and `margin-bottom:0` when `space_after` is set |
+| `Author` | `.authors` | `margin-top`, `margin-bottom` (the authors share one block, whose edges take the style's spaces), then `justify-content: flex-start \| center \| flex-end` for `align` left, centre, right |
+| `Date` | `p.date` | block |
+| `Abstract` | `section.abstract` | block |
+| `Abstract Title` | `.abstract-title` | block |
+| `[design.title_block] name_weight` | `.author-name` | `font-weight` |
+| `[design.title_block] affiliation_size`, `affiliation_color` | `.author-affiliation`, `.author-email`, `.author-id` | `font-size`, `color` |
+| `[design.title_block] rule_width`, `rule_color`, `rule_gap`, `space_after` | `.title-block>:nth-last-child(1 of .title,.subtitle,.authors,.date)` | `border-bottom: <width> solid <color>` (`currentColor` when `rule_color` is unset; `border-bottom:0` for an explicit zero width), `padding-bottom` (`rule_gap`), `margin-bottom` (`space_after`) |
 
-The title block's parts follow the title's alignment, as they do in Word, whose `Subtitle`,
-`Author` and `Date` are based on `Title`, and in the PDF (§8.7): a part whose style sets no
-`align`, declared or not, takes `Title`'s. A design that sets `align` on `Title` alone therefore
-writes a rule for each part (`p.subtitle{text-align:left}`, …), which also overrides the default
-theme's centred title block. A part's other unset keys stay the theme's (open point 12).
+Each part of the title block takes its own style alone (T109): no part takes `Title`'s
+alignment, as none is based on `Title` in Word any more and none takes it in the PDF (§8.7). A
+part's unset keys stay the theme's. The rule closes the block's last part, so it sits above the
+abstract as it does in Word and the PDF; *block* here also writes §2.2's box keys (`indent` as
+`margin-left`/`margin-right`, `border` with its `gap` as the padding on that side, `fill` as
+`background-color`, and `padding`), and a style's
+`case` and `letter_spacing` become `text-transform`/`font-variant-caps` and `letter-spacing`.
 
 The rules are written in the table's order, all `Heading N` before all `Heading N Unlisted`,
 levels ascending. *Text* is §8.3's `font-family`, `font-size`, `line-height`, `color`,
 `font-weight`, `font-style` and `text-align`, each only when set; *block* is text, then
 `margin-top`, `margin-bottom`, `break-inside:avoid` and `break-after:avoid` as in §8.3. Lengths
-are written as §5.3 writes them (`<pt>pt`, at most three decimals). Example, for `[design.styles.
-"Heading 1"]` with `size = "14pt"` and `space_before = "20pt"` alone:
+are written as §5.3 writes them (`<pt>pt`, at most three decimals). Example: the user's part for
+a theme whose `[design.styles."Heading 1"]` sets `size = "14pt"` and `space_before = "20pt"` and
+nothing else above layer 0 (the empty-cell rule is in the built-in part):
 ```css
 :where([data-writer-document]) h1:where(:not(.title)),:where([data-writer-document]) .references-title{font-size:14pt;margin-top:20pt}
 :where([data-writer-document]) p.toc-title{font-size:14pt;margin-top:20pt}
-:where([data-writer-document]) td:empty::before,:where([data-writer-document]) th:empty::before{content:"\200b"}
 ```
 
 CSS collapses the vertical margins of adjacent blocks to the larger one, which is §0.3's rule,

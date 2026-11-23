@@ -16,11 +16,13 @@ use serde_json::{Map, Value};
 use super::{Layer, Origin, Pt};
 
 /// The groups whose built-in values reach the backends: body text, fonts,
-/// colours and page geometry since T108.
+/// colours and page geometry since T108; headings, the title block and the
+/// contents since T109.
 pub const APPLIED: Domains = Domains::TEXT
     .union(Domains::FONTS)
     .union(Domains::COLORS)
-    .union(Domains::PAGE);
+    .union(Domains::PAGE)
+    .union(Domains::HEADINGS);
 
 /// A set of key groups of the built-in design, one bit per group.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -34,21 +36,21 @@ impl Domains {
     pub const TEXT: Self = Self(1 << 0);
     /// `fonts.body`, `heading` and `mono`. Switched on by T108.
     pub const FONTS: Self = Self(1 << 1);
-    /// `colors.text`, `accent`, `muted`, `link` and `background`. Switched
-    /// on by T108.
+    /// `colors.text`, `accent`, `muted`, `link` and `background`, switched
+    /// on by T108, and `colors.border`, which T109's title rule needs.
     pub const COLORS: Self = Self(1 << 2);
     /// `page.paper` and `margin`. Switched on by T108.
     pub const PAGE: Self = Self(1 << 3);
-    /// The heading, title block, abstract and contents styles. Switched on
-    /// by T109.
+    /// The heading, title block, abstract and contents styles and
+    /// `[design.title_block]`. Switched on by T109.
     pub const HEADINGS: Self = Self(1 << 4);
     /// The Caption, Image Caption and Table Caption styles. Switched on by
     /// T110.
     pub const CAPTIONS: Self = Self(1 << 5);
     /// `[design.image]`. Switched on by T110.
     pub const IMAGES: Self = Self(1 << 6);
-    /// `colors.border`, `code_bg`, `highlight`, `error` and
-    /// `colors.callout`. Switched on by T111.
+    /// `colors.code_bg`, `highlight`, `error` and `colors.callout`.
+    /// Switched on by T111.
     pub const PALETTE: Self = Self(1 << 7);
     /// `[design.links]`. Switched on by T111.
     pub const LINKS: Self = Self(1 << 8);
@@ -158,11 +160,9 @@ pub fn group(path: &[&str]) -> Domains {
         ["text", ..] => Domains::TEXT,
         ["fonts", "math", ..] => Domains::MATH_FONT,
         ["fonts", "body" | "heading" | "mono", ..] => Domains::FONTS,
-        [
-            "colors",
-            "border" | "code_bg" | "highlight" | "error" | "callout",
-            ..,
-        ] => Domains::PALETTE,
+        ["colors", "code_bg" | "highlight" | "error" | "callout", ..] => {
+            Domains::PALETTE
+        }
         ["colors", ..] => Domains::COLORS,
         ["page", "paper" | "margin", ..] => Domains::PAGE,
         ["page", ..] => Domains::PAGE_NUMBERS,
@@ -174,6 +174,7 @@ pub fn group(path: &[&str]) -> Domains {
         ["image", ..] => Domains::IMAGES,
         ["footnotes", ..] => Domains::FOOTNOTES,
         ["links", ..] => Domains::LINKS,
+        ["title_block", ..] => Domains::HEADINGS,
         _ => Domains::NONE,
     }
 }
@@ -183,7 +184,7 @@ fn style_group(name: &str) -> Domains {
         "Heading 1" | "Heading 2" | "Heading 3" | "Heading 4" | "Heading 5"
         | "Heading 6" | "Title" | "Subtitle" | "Author" | "Date"
         | "Abstract Title" | "Abstract" | "TOC Heading" | "toc 1" | "toc 2"
-        | "toc 3" => Domains::HEADINGS,
+        | "toc 3" | "toc 4" | "toc 5" | "toc 6" => Domains::HEADINGS,
         "Caption" | "Image Caption" | "Table Caption" => Domains::CAPTIONS,
         "Block Text" | "Horizontal Rule" | "Definition Term" | "Definition" => {
             Domains::QUOTES
@@ -198,7 +199,7 @@ fn style_group(name: &str) -> Domains {
 }
 
 /// The defaults files in schema order, each a `[design.<domain>]` table.
-const FILES: [(&str, &str); 12] = [
+const FILES: [(&str, &str); 13] = [
     ("fonts.toml", include_str!("fonts.toml")),
     ("text.toml", include_str!("text.toml")),
     ("colors.toml", include_str!("colors.toml")),
@@ -211,6 +212,7 @@ const FILES: [(&str, &str); 12] = [
     ("image.toml", include_str!("image.toml")),
     ("footnotes.toml", include_str!("footnotes.toml")),
     ("links.toml", include_str!("links.toml")),
+    ("title_block.toml", include_str!("title_block.toml")),
 ];
 
 #[derive(Deserialize)]

@@ -5,7 +5,8 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 
 use super::resolve::{
-    bad, boolean, color, keys, length, object, optional, sides, string,
+    bad, boolean, color, font_size, keys, length, object, optional, sides,
+    string,
 };
 use super::{Color, Colors, LineHeight, Margin, Pt, Weight, parse};
 use crate::error::{Error, Result};
@@ -125,6 +126,26 @@ pub struct Links {
     pub print_url: Option<bool>,
 }
 
+/// The title block's author line and closing rule (`[design.title_block]`):
+/// what no paragraph style of the title block holds.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct TitleBlock {
+    /// Weight of each author's name; the rest of the line has `Author`'s.
+    pub name_weight: Option<Weight>,
+    /// Size of an author's affiliation and contact lines.
+    pub affiliation_size: Option<Pt>,
+    /// Colour of an author's affiliation and contact lines.
+    pub affiliation_color: Option<Color>,
+    /// Width of the rule that closes the title block; zero draws none.
+    pub rule_width: Option<Pt>,
+    /// Colour of the closing rule.
+    pub rule_color: Option<Color>,
+    /// Space between the title block's last line and the rule.
+    pub rule_gap: Option<Pt>,
+    /// Space between the rule and what follows it.
+    pub space_after: Option<Pt>,
+}
+
 /// Resolves the element tables of `table` into `design`; `em` is the body
 /// size.
 pub(super) fn resolve(
@@ -161,7 +182,32 @@ pub(super) fn resolve(
             print_url: boolean(map, "print_url", path)?,
         };
     }
+    if let Some(value) = table.get("title_block") {
+        design.title_block = title_block(value, em, &colors)?;
+    }
     Ok(())
+}
+
+fn title_block(value: &Value, em: Pt, colors: &Colors) -> Result<TitleBlock> {
+    let path = "design.title_block";
+    let map = object(value, path)?;
+    keys(
+        map,
+        path,
+        &[
+            "name_weight", "affiliation_size", "affiliation_color",
+            "rule_width", "rule_color", "rule_gap", "space_after",
+        ],
+    )?;
+    Ok(TitleBlock {
+        name_weight: optional(map, "name_weight", path, parse::parse_weight)?,
+        affiliation_size: font_size(map, "affiliation_size", path, em)?,
+        affiliation_color: color(map, "affiliation_color", path, colors)?,
+        rule_width: length(map, "rule_width", path, em)?,
+        rule_color: color(map, "rule_color", path, colors)?,
+        rule_gap: length(map, "rule_gap", path, em)?,
+        space_after: length(map, "space_after", path, em)?,
+    })
 }
 
 fn lists(value: &Value, em: Pt) -> Result<Lists> {

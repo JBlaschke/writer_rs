@@ -24,23 +24,49 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="Author"/>
+                <w:rPr>
+                    <w:color w:val="5C626D"/>
+                    <w:sz w:val="20"/>
+                    <w:szCs w:val="20"/>
+                </w:rPr>
             </w:pPr>
             <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:t xml:space="preserve">This paragraph uses Author.</w:t>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:br/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:color w:val="5C626D"/>
+                    <w:sz w:val="20"/>
+                    <w:szCs w:val="20"/>
+                </w:rPr>
                 <w:t xml:space="preserve">Writer style examples</w:t>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:color w:val="5C626D"/>
+                    <w:sz w:val="20"/>
+                    <w:szCs w:val="20"/>
+                </w:rPr>
                 <w:br/>
             </w:r>
             <w:hyperlink r:id="rId6" w:history="1">
                 <w:r>
                     <w:rPr>
                         <w:rStyle w:val="Hyperlink"/>
+                        <w:color w:val="5C626D"/>
+                        <w:sz w:val="20"/>
+                        <w:szCs w:val="20"/>
                     </w:rPr>
                     <w:t xml:space="preserve">writer@example.invalid</w:t>
                 </w:r>
@@ -49,6 +75,10 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="Date"/>
+                <w:pBdr>
+                    <w:bottom w:val="single" w:sz="6" w:space="22" w:color="C8C9C3"/>
+                </w:pBdr>
+                <w:spacing w:after="550"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">This paragraph uses Date.</w:t>

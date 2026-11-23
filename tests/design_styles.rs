@@ -91,11 +91,13 @@ fn class_and_attribute_routes_share_html_typst_and_word_styles() {
         .unwrap()
         .0;
     assert!(date.contains("<w:sz w:val=\"20\"/>"));
-    // The built-in Date definition stays underneath the design's two keys.
-    assert!(date.contains("<w:basedOn w:val=\"Title\"/>"));
-    assert!(date.contains("<w:spacing w:before=\"0\" w:after=\"170\"/>"));
-    assert!(date.contains("w:ascii=\"Source Sans 3\""));
-    assert!(date.contains("<w:color w:val=\"59636E\"/>"));
+    // Layer 0's Date (T109) stays underneath the theme's two keys: its
+    // space before, centring and muted colour; the body's face.
+    assert!(date.contains("<w:basedOn w:val=\"Normal\"/>"));
+    assert!(date.contains("<w:spacing w:before=\"200\" w:after=\"170\"/>"));
+    assert!(date.contains("<w:jc w:val=\"center\"/>"));
+    assert!(date.contains("<w:color w:val=\"575757\"/>"));
+    assert!(!date.contains("w:rFonts"));
     let findings = writer::check::design::unused_styles(
         &prepared.design, &prepared.document,
     );

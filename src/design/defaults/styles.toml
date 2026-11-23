@@ -65,34 +65,49 @@ space_before   = "2em"
 space_after    = "0.65em"
 keep_with_next = true
 
+# The title block's spaces are HTML's (R13 §4.3 leaves them to its rule:
+# HTML's designed value where the formats disagree); the rule that closes
+# it is `[design.title_block]`'s (title_block.toml).
 [design.styles.Title]
-font   = "heading"
-size   = "2.4em"
-weight = "bold"
-align  = "center"
+font         = "heading"
+size         = "2.4em"
+weight       = "bold"
+align        = "center"
+line_height  = 1.25
+space_before = "0em"
+space_after  = "0.4em"
 
 [design.styles.Subtitle]
-font  = "heading"
-size  = "1.2em"
-color = "muted"
-align = "center"
+font         = "heading"
+size         = "1.2em"
+color        = "muted"
+align        = "center"
+space_before = "0em"
+space_after  = "1.25em"
 
-# R13's bold name and 0.9em muted affiliation are runs inside the Author
-# paragraph, which no style key reaches yet (T109).
+# The name's weight and the affiliation's look are `[design.title_block]`'s:
+# runs inside the Author paragraph, which no style key reaches.
 [design.styles.Author]
-size  = "1em"
-align = "center"
+size         = "1em"
+align        = "center"
+space_before = "0em"
+space_after  = "0em"
 
 [design.styles.Date]
-size  = "1em"
-color = "muted"
-align = "center"
+size         = "1em"
+color        = "muted"
+align        = "center"
+space_before = "1em"
+space_after  = "0em"
 
+# The abstract's title sits inside its inset, as Word's Abstract Title is
+# based on Abstract; it keeps the paragraph spacing below.
 [design.styles."Abstract Title"]
 size           = "0.85em"
 weight         = "bold"
 case           = "upper"
 letter_spacing = "0.08em"
+space_before   = "0em"
 
 [design.styles.Abstract]
 indent = { left = "3.5em", right = "3.5em" }
@@ -125,6 +140,24 @@ font        = "body"
 size        = "1em"
 space_after = "0.25em"
 indent      = { left = "2.4em" }
+
+[design.styles."toc 4"]
+font        = "body"
+size        = "1em"
+space_after = "0.25em"
+indent      = { left = "3.6em" }
+
+[design.styles."toc 5"]
+font        = "body"
+size        = "1em"
+space_after = "0.25em"
+indent      = { left = "4.8em" }
+
+[design.styles."toc 6"]
+font        = "body"
+size        = "1em"
+space_after = "0.25em"
+indent      = { left = "6em" }
 
 # CAPTIONS (T110). Image and table captions lay their keys over Caption's.
 # R13's bold label is a run, which no style key reaches yet. A style without

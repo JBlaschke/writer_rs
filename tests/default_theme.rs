@@ -382,9 +382,9 @@ fn print_rules() {
     }
     print("p", "orphans", "3");
     print("p", "widows", "3");
-    for selector in ["nav.toc", ".no-print"] {
-        print(selector, "display", "none");
-    }
+    print(".no-print", "display", "none");
+    // Printed HTML keeps its contents (D10).
+    assert_eq!(decl(&rules, "@media print", "nav.toc", "display"), None);
     print("pre", "white-space", "pre-wrap");
     print("pre.hl-code .line", "width", "100%");
     print("pre.hl-code .line", "overflow-wrap", "anywhere");

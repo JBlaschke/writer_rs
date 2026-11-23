@@ -88,7 +88,9 @@ folder, `vendor/typst-assets/files/fonts`, the system font folders and
 Word's own fonts), else from a short list in `metrics.py`.
 
 Lines are matched across the formats by their text. The key drops a list
-marker, a contents leader with its page number, and spaces. The first 16
+marker, a contents leader with its page number, and spaces, and folds the
+case: a style's `case` changes the PDF's text (`upper(..)`), where Word's
+`w:caps` and CSS's `text-transform` keep the source's. The first 16
 characters of what is left are matched in order with `difflib`.
 
 ## The table
@@ -178,6 +180,9 @@ only reads it.
 - **`atLeast` line heights** are used only when the height is at most the
   natural one; otherwise the line gets no Word value.
 - **Notes, headers and footers** are not modelled.
+- **Paragraph borders** add their space and width above the first line
+  (top) or below the last (bottom); Word's joining of adjacent paragraphs
+  with equal borders into one box is not modelled.
 - Word's page top comes from the DOCX's `w:pgMar`. When a design sets no
   margins, writer's DOCX has 1 inch where the PDF has 25 mm. That is a
   difference between the outputs, not a model limit.
@@ -217,19 +222,25 @@ node scripts/xfmt/cdp-eval.mjs page.html out.json expr.js --media print --width 
   theme and Source Sans 3 in `r12/theme`.
 - `r12-vocab/p10.md`: the title block, the contents and tables. It uses a
   theme that extends R12's with the vocabulary styles. Its screen layout
-  uses screen media, because print media hides the contents. Its print has
-  print media like every other, so it has no contents.
+  uses screen media, because print media hid the contents until T109. Its
+  print has print media like every other, and since T109 (D10) the
+  contents without page numbers.
 - `r13/residual.html`: R13 §3.2's plain-CSS probe, in Chrome only. Its
   screen column is R13's "Plain CSS" row.
 - `case-a.md` and `case-b.md`: R13's probes (a) and (b), the same eight
   lines without `[design]` and with a theme-like design (Source Sans 3,
   10.5 pt, line height 1.4). T108's first criterion reads case-a.
+- `case-c.md`: T109's probe (c), the built-in design's title block (with an
+  affiliation), abstract, contents and three heading levels, no
+  `[design]`. Its viewport is 800 px, a desktop's: at the DOCX's text width
+  the default theme's narrow-screen rule (`max-width: 40rem`) sets the
+  title at 2em. T109's criteria 2 to 4 read it.
 
 Each document's table is kept in `tests/xfmt/expected/<name>.txt`. The
 tables were recorded with writer at ead21e88 and Chrome 157.0.8103.79 on
-macOS, and again with T108's built-in design: 11 tables, 247 lines in all,
-of which 214 are rows. 186 rows are compared, and 25 checks are outside
-tolerance: 22 rows and the printed means of p2, p7 and p10. p10's theme
+macOS, again with T108's built-in design, and again with T109's: 12
+tables, 274 lines in all. 209 rows are compared, and 22 checks are outside
+tolerance: 20 rows and the printed means of p7 and p10. p10's theme
 sets `text.screen_scale = 1`, so that its screen layout is not 12/11
 larger than the PDF (D8). These are the differences M9 sets out to remove,
 such as lists, quotes and code blocks (p7), the contents and the captions

@@ -62,11 +62,6 @@ expression: snapshot
         <w:name w:val="Title Char"/>
         <w:basedOn w:val="DefaultParagraphFont"/>
         <w:link w:val="Title"/>
-        <w:rPr>
-            <w:rFonts w:ascii="Calibri Light" w:hAnsi="Calibri Light" w:cs="Calibri Light"/>
-            <w:color w:val="1F2328"/>
-            <w:sz w:val="52"/>
-        </w:rPr>
     </w:style>
     <w:style w:type="paragraph" w:styleId="Title">
         <w:name w:val="Title"/>
@@ -76,14 +71,7 @@ expression: snapshot
         <w:pPr>
             <w:keepNext/>
             <w:keepLines/>
-            <w:spacing w:before="240" w:after="120"/>
-            <w:jc w:val="center"/>
         </w:pPr>
-        <w:rPr>
-            <w:rFonts w:ascii="Calibri Light" w:hAnsi="Calibri Light" w:cs="Calibri Light"/>
-            <w:color w:val="1F2328"/>
-            <w:sz w:val="52"/>
-        </w:rPr>
     </w:style>
     <w:style w:type="paragraph" w:customStyle="1" w:styleId="FirstParagraph">
         <w:name w:val="First Paragraph"/>

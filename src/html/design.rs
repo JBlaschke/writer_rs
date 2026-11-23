@@ -11,7 +11,8 @@ use crate::assets::emit::{Emitter, OutputMode};
 use crate::assets::registry::AssetRegistry;
 use crate::config::HtmlFonts;
 use crate::design::{
-    Align, Color, Design, FontRef, LineHeight, Pt, Style, normalise_style_key,
+    Align, BorderSide, Case, Color, Design, FontRef, LineHeight, Pt, Style,
+    normalise_style_key,
 };
 use crate::error::{Error, Result};
 
@@ -151,6 +152,7 @@ fn color_tokens(design: &Design) -> Vec<String> {
         (design.colors.muted, "--w-muted"),
         (design.colors.accent, "--w-accent"),
         (design.colors.link, "--w-link"),
+        (design.colors.border, "--w-border"),
     ]
     .into_iter()
     .filter_map(|(color, property)| {
@@ -205,6 +207,42 @@ impl Part {
             Part::Builtin
         }
     }
+
+    /// The part of one key of a style or element table: layer 0's when
+    /// layer 0 alone set it, else the user's, as a key that a design built
+    /// without layers set is.
+    fn of_key(design: &Design, path: &[&str]) -> Part {
+        if design.is_builtin(path) {
+            Part::Builtin
+        } else {
+            Part::User
+        }
+    }
+}
+
+/// The keys of the style `name` that `part` holds, the others unset.
+fn style_part(design: &Design, name: &str, style: &Style, part: Part) -> Style {
+    let ours = |key: &str| Part::of_key(design, &["styles", name, key]) == part;
+    Style {
+        font: style.font.clone().filter(|_| ours("font")),
+        size: style.size.filter(|_| ours("size")),
+        line_height: style.line_height.filter(|_| ours("line_height")),
+        color: style.color.filter(|_| ours("color")),
+        weight: style.weight.filter(|_| ours("weight")),
+        italic: style.italic.filter(|_| ours("italic")),
+        align: style.align.filter(|_| ours("align")),
+        space_before: style.space_before.filter(|_| ours("space_before")),
+        space_after: style.space_after.filter(|_| ours("space_after")),
+        keep_together: style.keep_together && ours("keep_together"),
+        keep_with_next: style.keep_with_next && ours("keep_with_next"),
+        frame: style.frame.filter(|_| ours("frame")),
+        case: style.case.filter(|_| ours("case")),
+        letter_spacing: style.letter_spacing.filter(|_| ours("letter_spacing")),
+        indent: style.indent.filter(|_| ours("indent")),
+        border: style.border.filter(|_| ours("border")),
+        fill: style.fill.filter(|_| ours("fill")),
+        padding: style.padding.filter(|_| ours("padding")),
+    }
 }
 
 /// The rules of the design's built-in values, before the theme's entries,
@@ -234,6 +272,8 @@ pub fn defaults_css(design: &Design) -> String {
         let _ = writeln!(css, "body{{{}}}", body.join(";"));
     }
     rules(&mut css, design, Part::Builtin);
+    css.push_str(&styles_part(design, Part::Builtin));
+    css.push_str(&vocabulary_part(design, Part::Builtin));
     css
 }
 
@@ -248,10 +288,10 @@ pub fn layout_css(
     }
     let mut css = String::from("/* design: layout */\n");
     rules(&mut css, design, Part::User);
-    // Layer 0 sets no style, furniture or background that reaches the
-    // backends yet: these are the user's (T109 and later split them).
-    css.push_str(&styles_css(design));
-    css.push_str(&vocabulary_css(design));
+    css.push_str(&styles_part(design, Part::User));
+    css.push_str(&vocabulary_part(design, Part::User));
+    // Layer 0 sets no furniture or background that reaches the backends
+    // yet: these are the user's (T116 and T118 split them).
     css.push_str(&furniture_css(design, targets)?);
     css.push_str(&background_css(design, targets)?);
     Ok(css)
@@ -374,15 +414,40 @@ pub(crate) fn css_line_height(height: LineHeight) -> String {
 /// sets it, since the root element then has that size in print and the
 /// screen scale's on screen (D8), else in points.
 #[derive(Debug, Clone, Copy)]
-struct Units(Option<Pt>);
+struct Units {
+    /// The body size, of which lengths are written in rem.
+    size: Option<Pt>,
+    /// The design's colour tokens, so that a style's colour that one of
+    /// them holds is written as that token: a theme's dark scheme, which
+    /// redefines the tokens, then recolours it.
+    tokens: [(Option<Color>, &'static str); 6],
+}
 
 impl Units {
     fn of(design: &Design) -> Self {
-        Units(design.text.size.filter(|size| size.0 > 0.0))
+        let colors = &design.colors;
+        Units {
+            size: design.text.size.filter(|size| size.0 > 0.0),
+            tokens: [
+                (colors.text, "--w-text"),
+                (colors.muted, "--w-muted"),
+                (colors.accent, "--w-accent"),
+                (colors.link, "--w-link"),
+                (colors.border, "--w-border"),
+                (colors.background, "--w-bg"),
+            ],
+        }
+    }
+
+    fn color(self, color: Color) -> String {
+        self.tokens.iter().find(|(token, _)| *token == Some(color)).map_or_else(
+            || css_color(color),
+            |(_, property)| format!("var({property})"),
+        )
     }
 
     fn len(self, length: Pt) -> String {
-        match self.0 {
+        match self.size {
             Some(size) => {
                 let rem = (length.0 / size.0 * 10_000.0).round() / 10_000.0;
                 if rem == 0.0 {
@@ -466,7 +531,7 @@ fn text_declarations(style: &Style, units: Units) -> Vec<String> {
         declarations.push(format!("line-height:{}", units.line_height(height)));
     }
     if let Some(color) = style.color {
-        declarations.push(format!("color:{}", css_color(color)));
+        declarations.push(format!("color:{}", units.color(color)));
     }
     if let Some(weight) = style.weight {
         declarations.push(format!("font-weight:{}", weight.0));
@@ -476,6 +541,18 @@ fn text_declarations(style: &Style, units: Units) -> Vec<String> {
             "font-style:{}",
             if italic { "italic" } else { "normal" }
         ));
+    }
+    match style.case {
+        Some(Case::Upper) => {
+            declarations.push("text-transform:uppercase".into());
+        }
+        Some(Case::SmallCaps) => {
+            declarations.push("font-variant-caps:small-caps".into());
+        }
+        None => {}
+    }
+    if let Some(spacing) = style.letter_spacing {
+        declarations.push(format!("letter-spacing:{}", units.len(spacing)));
     }
     if let Some(align) = style.align {
         let value = match align {
@@ -503,13 +580,69 @@ fn space_declarations(
     declarations
 }
 
+/// A style's indents, border, fill and padding as declarations: the indents
+/// as margins outside the border, and the border's gap as the padding on its
+/// side, as Word's `w:space` is (design.md §8.3).
+fn box_declarations(style: &Style, units: Units) -> Vec<String> {
+    let mut declarations = Vec::new();
+    if let Some(indent) = style.indent {
+        for (side, value) in [("left", indent.left), ("right", indent.right)] {
+            if let Some(value) = value {
+                declarations
+                    .push(format!("margin-{side}:{}", units.len(value)));
+            }
+        }
+    }
+    let mut padding = style.padding.unwrap_or_default();
+    if let Some(border) = style.border {
+        let width = border.width.unwrap_or(Pt(0.75));
+        let color = border
+            .color
+            .map_or_else(|| "currentColor".into(), |color| units.color(color));
+        let line = format!("{} solid {color}", css_pt(width));
+        let sides: &[&str] = match border.side {
+            BorderSide::Top => &["top"],
+            BorderSide::Bottom => &["bottom"],
+            BorderSide::Left => &["left"],
+            BorderSide::Right => &["right"],
+            BorderSide::All => &["top", "right", "bottom", "left"],
+        };
+        for side in sides {
+            declarations.push(format!("border-{side}:{line}"));
+            if let Some(gap) = border.gap {
+                match *side {
+                    "top" => padding.top = Some(gap),
+                    "right" => padding.right = Some(gap),
+                    "bottom" => padding.bottom = Some(gap),
+                    _ => padding.left = Some(gap),
+                }
+            }
+        }
+    }
+    for (side, value) in [
+        ("top", padding.top),
+        ("right", padding.right),
+        ("bottom", padding.bottom),
+        ("left", padding.left),
+    ] {
+        if let Some(value) = value {
+            declarations.push(format!("padding-{side}:{}", units.len(value)));
+        }
+    }
+    if let Some(fill) = style.fill {
+        declarations.push(format!("background-color:{}", units.color(fill)));
+    }
+    declarations
+}
+
 /// Every key a style sets on a block of its own (design.md §8.3): the text
-/// keys, the spaces as margins and the keep flags.
+/// keys, the spaces as margins, the box and the keep flags.
 fn block_declarations(style: &Style, units: Units) -> Vec<String> {
     let mut declarations = text_declarations(style, units);
     declarations.extend(space_declarations(
         style, units, "margin-top", "margin-bottom",
     ));
+    declarations.extend(box_declarations(style, units));
     if style.keep_together {
         declarations.push("break-inside:avoid".into());
     }
@@ -519,17 +652,26 @@ fn block_declarations(style: &Style, units: Units) -> Vec<String> {
     declarations
 }
 
-/// Paragraph style rules selected by the resolved design's declared names.
+/// Paragraph style rules selected by the resolved design's declared names:
+/// layer 0's keys, then the user's.
 pub fn styles_css(design: &Design) -> String {
+    let mut css = styles_part(design, Part::Builtin);
+    css.push_str(&styles_part(design, Part::User));
+    css
+}
+
+/// [`styles_css`]' rules for the keys `part` holds.
+fn styles_part(design: &Design, part: Part) -> String {
     let units = Units::of(design);
     let mut css = String::new();
     for (name, style) in &design.styles {
+        let style = &style_part(design, name, style, part);
+        let declarations = block_declarations(style, units);
+        if declarations.is_empty() {
+            continue;
+        }
         let selector = format!("[data-style={}]", css_string(name));
-        let _ = writeln!(
-            css,
-            "{selector}{{{}}}",
-            block_declarations(style, units).join(";")
-        );
+        let _ = writeln!(css, "{selector}{{{}}}", declarations.join(";"));
         if style.align.is_some() {
             let _ = writeln!(css, "{selector} p{{text-align:inherit}}");
         }
@@ -596,8 +738,16 @@ fn layered(base: Option<&Style>, top: Option<&Style>) -> Option<Style> {
 
 /// Rules that give writer's own elements the design's vocabulary styles
 /// (design.md §8.8), as Word and the PDF apply them: headings, the contents
-/// title and entries, captions, table cells and the title block.
+/// title and entries, captions, table cells, the title block and the
+/// abstract. Layer 0's keys, then the user's.
 pub fn vocabulary_css(design: &Design) -> String {
+    let mut css = vocabulary_part(design, Part::Builtin);
+    css.push_str(&vocabulary_part(design, Part::User));
+    css
+}
+
+/// [`vocabulary_css`]' rules for the keys `part` holds.
+fn vocabulary_part(design: &Design, part: Part) -> String {
     let units = Units::of(design);
     let style = |name: &str| {
         let key = normalise_style_key(name);
@@ -605,7 +755,7 @@ pub fn vocabulary_css(design: &Design) -> String {
             .styles
             .iter()
             .find(|(declared, _)| normalise_style_key(declared) == key)
-            .map(|(_, style)| style)
+            .map(|(declared, style)| style_part(design, declared, style, part))
     };
     let mut css = String::new();
     for level in 1..=6 {
@@ -620,7 +770,7 @@ pub fn vocabulary_css(design: &Design) -> String {
         } else {
             vec![heading.as_str()]
         };
-        push_rule(&mut css, &selectors, &block_declarations(style, units));
+        push_rule(&mut css, &selectors, &block_declarations(&style, units));
     }
     for level in 1..=6 {
         let Some(style) = style(&format!("Heading {level} Unlisted")) else {
@@ -632,9 +782,11 @@ pub fn vocabulary_css(design: &Design) -> String {
             format!(".abstract h{level}"),
         ];
         let selectors: Vec<_> = selectors.iter().map(String::as_str).collect();
-        push_rule(&mut css, &selectors, &block_declarations(style, units));
+        push_rule(&mut css, &selectors, &block_declarations(&style, units));
     }
-    if let Some(style) = layered(style("Heading 1"), style("TOC Heading")) {
+    let toc =
+        layered(style("Heading 1").as_ref(), style("TOC Heading").as_ref());
+    if let Some(style) = toc {
         push_rule(
             &mut css,
             &["p.toc-title"],
@@ -645,15 +797,29 @@ pub fn vocabulary_css(design: &Design) -> String {
         let Some(style) = style(&format!("toc {level}")) else {
             continue;
         };
-        let declarations = block_declarations(style, units);
-        if declarations.is_empty() {
-            continue;
-        }
+        let entry = Style { indent: None, ..style.clone() };
+        let declarations = block_declarations(&entry, units);
         let list = format!("nav.toc{}>ol", ">ol>li".repeat(level - 1));
         let item = format!("{list}>li");
-        let mut entry = vec!["display:block".to_string()];
-        entry.extend(declarations);
-        push_rule(&mut css, &[&format!("{item}>a")], &entry);
+        if !declarations.is_empty() {
+            let mut block = vec!["display:block".to_string()];
+            block.extend(declarations);
+            push_rule(&mut css, &[&format!("{item}>a")], &block);
+        }
+        // The entry's indent is from the contents' edge, as in Word and the
+        // PDF: a nested list starts at its parent entry's indent and adds
+        // the difference, not a list's padding.
+        if let Some(mut indent) = style.indent {
+            let parent = (level > 1)
+                .then(|| style_indent(design, level - 1))
+                .flatten()
+                .unwrap_or(Pt(0.0));
+            indent.left = indent.left.map(|left| Pt(left.0 - parent.0));
+            let indent = Style { indent: Some(indent), ..Style::default() };
+            let mut declarations = vec!["padding-left:0".to_string()];
+            declarations.extend(box_declarations(&indent, units));
+            push_rule(&mut css, &[&list], &declarations);
+        }
         // The entry's own space replaces the theme's list margins above it.
         if style.space_before.is_some() {
             push_rule(&mut css, &[&list, &item], &["margin-top:0".into()]);
@@ -665,39 +831,63 @@ pub fn vocabulary_css(design: &Design) -> String {
         ("Image Caption", ".kind-image>figcaption"),
     ] {
         if let Some(style) = style(name) {
-            push_rule(&mut css, &[selector], &text_declarations(style, units));
+            push_rule(&mut css, &[selector], &text_declarations(&style, units));
         }
     }
     if let Some(style) = style("Compact") {
-        let mut declarations = text_declarations(style, units);
+        let mut declarations = text_declarations(&style, units);
         declarations.extend(space_declarations(
-            style, units, "padding-top", "padding-bottom",
+            &style, units, "padding-top", "padding-bottom",
         ));
         push_rule(&mut css, &["th", "td"], &declarations);
     }
     // An empty cell holds one line, as every cell does in Word.
-    push_rule(
-        &mut css,
-        &["td:empty::before", "th:empty::before"],
-        &["content:\"\\200b\"".into()],
-    );
-    let title = style("Title");
-    if let Some(style) = title {
-        push_rule(&mut css, &[".title"], &block_declarations(style, units));
+    if part == Part::Builtin {
+        push_rule(
+            &mut css,
+            &["td:empty::before", "th:empty::before"],
+            &["content:\"\\200b\"".into()],
+        );
     }
-    // Word bases `Subtitle`, `Author` and `Date` on `Title`, and the PDF
-    // aligns the title block as `Title` is aligned: a part without an
-    // `align` of its own takes `Title`'s here as well.
-    let part = |name: &str| {
-        let mut part = style(name).cloned().unwrap_or_default();
-        part.align = part.align.or(title.and_then(|title| title.align));
-        part
-    };
-    let subtitle = part("Subtitle");
-    push_rule(&mut css, &["p.subtitle"], &block_declarations(&subtitle, units));
+    title_block_rules(&mut css, design, part, &style);
+    css
+}
+
+/// The left indent of the contents entries at `level`, as the design sets
+/// it, whichever layer set it.
+fn style_indent(design: &Design, level: usize) -> Option<Pt> {
+    let key = normalise_style_key(&format!("toc {level}"));
+    design
+        .styles
+        .iter()
+        .find(|(declared, _)| normalise_style_key(declared) == key)
+        .and_then(|(_, style)| style.indent)
+        .and_then(|indent| indent.left)
+}
+
+/// The title block's rules for the keys `part` holds: each part's style,
+/// the authors' runs and the rule that closes the block
+/// (`[design.title_block]`). Each part has its own alignment, as in Word,
+/// where none is based on `Title`.
+fn title_block_rules(
+    css: &mut String, design: &Design, part: Part,
+    style: &dyn Fn(&str) -> Option<Style>,
+) {
+    let units = Units::of(design);
+    let part_style = |name: &str| style(name).unwrap_or_default();
+    push_rule(
+        css,
+        &[".title"],
+        &block_declarations(&part_style("Title"), units),
+    );
+    push_rule(
+        css,
+        &["p.subtitle"],
+        &block_declarations(&part_style("Subtitle"), units),
+    );
     // The authors share one block: its edges take the style's spaces, and
     // each author's own margin gives way to them.
-    let author = part("Author");
+    let author = part_style("Author");
     let mut declarations = text_declarations(&author, units);
     if author.space_before.is_some() {
         declarations.push("margin-top:0".into());
@@ -705,7 +895,7 @@ pub fn vocabulary_css(design: &Design) -> String {
     if author.space_after.is_some() {
         declarations.push("margin-bottom:0".into());
     }
-    push_rule(&mut css, &["p.author"], &declarations);
+    push_rule(css, &["p.author"], &declarations);
     let mut authors =
         space_declarations(&author, units, "margin-top", "margin-bottom");
     let place = match author.align {
@@ -717,9 +907,76 @@ pub fn vocabulary_css(design: &Design) -> String {
     if let Some(place) = place {
         authors.push(format!("justify-content:{place}"));
     }
-    push_rule(&mut css, &[".authors"], &authors);
-    push_rule(&mut css, &["p.date"], &block_declarations(&part("Date"), units));
-    css
+    push_rule(css, &[".authors"], &authors);
+    push_rule(
+        css,
+        &["p.date"],
+        &block_declarations(&part_style("Date"), units),
+    );
+    // The abstract's title sits inside the abstract's indent, as Word's
+    // `Abstract Title` is based on `Abstract`.
+    push_rule(
+        css,
+        &["section.abstract"],
+        &block_declarations(&part_style("Abstract"), units),
+    );
+    push_rule(
+        css,
+        &[".abstract-title"],
+        &block_declarations(&part_style("Abstract Title"), units),
+    );
+    let block = &design.title_block;
+    let ours = |key: &str| Part::of_key(design, &["title_block", key]) == part;
+    if let Some(weight) = block.name_weight.filter(|_| ours("name_weight")) {
+        push_rule(
+            css,
+            &[".author-name"],
+            &[format!("font-weight:{}", weight.0)],
+        );
+    }
+    let mut contact = Vec::new();
+    if let Some(size) =
+        block.affiliation_size.filter(|_| ours("affiliation_size"))
+    {
+        contact.push(format!("font-size:{}", units.len(size)));
+    }
+    if let Some(color) =
+        block.affiliation_color.filter(|_| ours("affiliation_color"))
+    {
+        contact.push(format!("color:{}", units.color(color)));
+    }
+    push_rule(
+        css,
+        &[".author-affiliation", ".author-email", ".author-id"],
+        &contact,
+    );
+    // The rule goes under the block's last part, before the abstract: the
+    // gap above it as that part's padding, the space after as its margin.
+    let mut rule = Vec::new();
+    let width = block.rule_width.filter(|width| width.0 > 0.0);
+    if ours("rule_width") || ours("rule_color") {
+        if let Some(width) = width {
+            let color = block.rule_color.map_or_else(
+                || "currentColor".into(),
+                |color| units.color(color),
+            );
+            rule.push(format!("border-bottom:{} solid {color}", css_pt(width)));
+        } else if block.rule_width.is_some() && ours("rule_width") {
+            // A zero width removes a rule a part before drew.
+            rule.push("border-bottom:0".into());
+        }
+    }
+    if let Some(gap) = block.rule_gap.filter(|_| ours("rule_gap")) {
+        rule.push(format!("padding-bottom:{}", units.len(gap)));
+    }
+    if let Some(after) = block.space_after.filter(|_| ours("space_after")) {
+        rule.push(format!("margin-bottom:{}", units.len(after)));
+    }
+    push_rule(
+        css,
+        &[".title-block>:nth-last-child(1 of .title,.subtitle,.authors,.date)"],
+        &rule,
+    );
 }
 
 /// A page furniture slot exposed to HTML templates.
@@ -1318,8 +1575,9 @@ mod tests {
         assert!(layout.contains("@page{margin-left:22pt}"), "{layout}");
         assert!(!layout.contains("margin-top"), "{layout}");
         let defaults = defaults_css(&design);
-        assert!(defaults.contains("margin-top:70.866pt"), "{defaults}");
-        assert!(!defaults.contains("margin-left"), "{defaults}");
+        let page = defaults.lines().find(|l| l.starts_with("@page")).unwrap();
+        assert!(page.contains("margin-top:70.866pt"), "{defaults}");
+        assert!(!page.contains("margin-left"), "{defaults}");
         assert!(defaults.contains("html{font-size:"), "{defaults}");
         let tokens =
             tokens_css(&design, &mut targets, HtmlFonts::System).unwrap();

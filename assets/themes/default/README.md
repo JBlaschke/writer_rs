@@ -77,7 +77,8 @@ it to choose their equation image colours.
 These classes are emitted by writer. User-supplied classes can add further
 styles without changing the document structure.
 
-- `.title-block` — Centred document header and separating rule.
+- `.title-block` — Document header; the design styles its parts and the
+  rule under its last part (`Title` to `Abstract`, `[design.title_block]`).
 - `.title` — Main title.
 - `.subtitle` — Secondary title text.
 - `.authors` — Wrapping group of authors.
@@ -87,7 +88,7 @@ styles without changing the document structure.
 - `.author-email` — Email link on its own line.
 - `.author-id` — Author identifier on its own line.
 - `.date` — Document date.
-- `.abstract` — Left-aligned abstract within the title block.
+- `.abstract` — Abstract within the title block, inset by the design.
 - `.abstract-title` — Compact abstract heading.
 - `.number` — Heading or TOC number.
 - `.task-list` — List with hanging checkboxes and no markers.
@@ -120,7 +121,8 @@ styles without changing the document structure.
 - `.callout-caution` — Caution edge colour.
 - `.callout-title` — Bold callout heading.
 - `.page-break` — Hidden on screen; forces a page break in print.
-- `.toc` — Framed table of contents without list markers.
+- `.toc` — Table of contents without list markers; shown in print without
+  page numbers.
 - `.toc-title` — TOC heading.
 - `.references` — Bibliography section spacing.
 - `.csl-bib-body` — Bibliography text size.

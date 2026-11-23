@@ -252,9 +252,10 @@ print(42)
     );
     let document = compile(&source, &Config::default(), true);
     let text = visible(&document);
+    // One line per author (T109); the abstract's title is upper case.
     for expected in [
-        "OfflinePublishing", "Richpackagecontract", "Ada,Grace", "Institute",
-        "Overview", "Navigation", "Note", "Tip", "Important", "Warning",
+        "OfflinePublishing", "Richpackagecontract", "AdaGrace", "Institute",
+        "OVERVIEW", "Navigation", "Note", "Tip", "Important", "Warning",
         "Caution", "Customtitle", "Celloutput.", "Moreoutput.", "Literature",
         "AnalyticalEngines", "CompilerDesign",
     ] {
@@ -509,7 +510,7 @@ fn writer_words_fall_back_and_unknown_callouts_get_a_title() {
         );
         let document = compile(&source, &Config::default(), false);
         let text = visible(&document);
-        for expected in ["Abstract", "Note", "Aside"] {
+        for expected in ["ABSTRACT", "Note", "Aside"] {
             assert!(text.contains(expected), "{text}");
         }
     }
