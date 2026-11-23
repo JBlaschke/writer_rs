@@ -22,6 +22,7 @@ usage: python3 predict.py           print the reading sheet (Markdown)
        python3 predict.py --fonts   recompute s and A from the font files
                                     (Word's DFonts and ~/Library/Fonts)
 """
+import json
 import pathlib
 import struct
 import sys
@@ -898,6 +899,9 @@ def markdown():
         "| R13, R12 | Word | Task |\n"
         "|---|---|---|---|---|---|---|---|\n"
     )
+    # The readings (tools/wordsheet.py --write), where they are taken.
+    taken = HERE / "readings.json"
+    readings = json.loads(taken.read_text()) if taken.exists() else {}
     lines = []
     current = None
     for key, docx, read, method, predicted, model, source, task in ROWS:
@@ -909,7 +913,7 @@ def markdown():
             current = docx
         lines.append(
             f"| {key} | {read} | {method} | {predicted} "
-            f"| {model} | {source} |  | {task} |\n"
+            f"| {model} | {source} | {readings.get(key, '')} | {task} |\n"
         )
     return "".join(lines)
 

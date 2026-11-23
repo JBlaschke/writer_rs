@@ -7,11 +7,11 @@ footnotes and captions. This folder holds what the owner needs to take
 those readings: the DOCX inputs, their sources, a predicted value for every
 reading with its derivation, and the reading sheet below.
 
-Status, 2026-11-22: the inputs are built and the sheet is ready. No
-reading is taken yet; the **Word** column is empty. Once it is filled, T103
-adds the dated record to docs/dev/docx-validation.md and flags every
-difference over 0.3 pt for the task named in the row (R13 §6.2, T103
-"Accept").
+Status, 2026-11-23: the readings are taken (Word 16.115.1, macOS 26.7)
+and fill the **Word** column; docs/dev/docx-validation.md's "T103 Word
+record" lists them by task, with every difference over 0.3 pt flagged
+(R13 §6.2, T103 "Accept"). The values live in readings.json, which
+`python3 predict.py --write` puts in the sheet.
 
 The committed DOCX files were built with writer 0.3.1
 (v0.3.1-16-gead21e88), the release binary of commit ead21e88.
@@ -174,8 +174,22 @@ repository, here in ~/word-record-out.
 - **V**, look at 500 % and describe.
 
 The scripts in tools/ (wordq.py, wordrun.py, wordshot.py, wordcap.py,
-wordclose.py, wordtops.py, winlist.swift) are R12's, copied unchanged from
-its probe tools. They were not run for this preparation.
+wordclose.py, wordtops.py, winlist.swift) are R12's, copied from its probe
+tools; wordcap.py gained `--scale` for Retina captures. The readings of
+2026-11-23 were taken with two more:
+
+- `python3 tools/wordread.py w07-lists.docx ~/word-record-out/w07-lists`
+  reads Q, then captures page 1 at 0.2 pt per pixel (500 % on a 1×
+  display, 250 % on a Retina one; `--pt-per-px 0.5` for w06), closes its
+  copy, and writes read.json: the baselines, tagged with Q's H lines in
+  order. Each capture is placed by the baselines it shares with the ones
+  before, within half a scroll click of the expected step; a capture that
+  shows the page's bottom edge, where Word may have stopped scrolling, by
+  that edge. `--reuse` reads the saved captures again without Word.
+- `python3 tools/wordsheet.py ~/word-record-out` takes every row of the
+  sheet from those folders (TAGS in the script retags tables, equations,
+  captions and notes), prints it next to the prediction with any
+  difference over 0.3 pt, and with `--write` saves readings.json.
 
 ## How the predictions follow
 
@@ -264,198 +278,198 @@ flagged for it.
 
 | # | Read | Method | Predicted (pt) | From the model | R13, R12 | Word | Task |
 |---|---|---|---|---|---|---|---|
-| A1 | HA2 → HB1 baselines (into a 30 pt atLeast line) | C | H1 28.02; H2 13.68; H3 26.42 | 2.42 below X12 + above HB1. H1, the extra above the text: 30 - 4.40 = 25.60; H2, ascent kept as in an auto line: 11.26; H3, as an exact line: 24 | R13: no value (§3.1 M3 leaves atLeast to T103) |  | T106 |
-| A2 | HB1 → HB2 (the atLeast line's pitch) | C, Q | 30.00 | 30.00 w:line 600 | – |  | T106 |
-| A3 | HB2 → HC1 baselines (out of the atLeast line) | C | H1 14.08; H2 28.42; H3 15.68 | below HB2 + 9.68 above X12. Below: H1 4.40, H2 18.74, H3 6 | R13: no value |  | T106 |
-| A4 | HC2 → HD1 (into a 10 pt atLeast line, below a single line) | C | 13.68 | 2.42 below X12 + 11.26 single-line ascent | – |  | T106 |
-| A5 | HD1 → HD2 | C, Q | 15.66 | 15.66 single line 1.424 em | – |  | T106 |
-| A6 | HD2 → HE1 | C | 14.08 | 4.40 single-line descent + 9.68 above X12 | – |  | T106 |
+| A1 | HA2 → HB1 baselines (into a 30 pt atLeast line) | C | H1 28.02; H2 13.68; H3 26.42 | 2.42 below X12 + above HB1. H1, the extra above the text: 30 - 4.40 = 25.60; H2, ascent kept as in an auto line: 11.26; H3, as an exact line: 24 | R13: no value (§3.1 M3 leaves atLeast to T103) | C 28.00 | T106 |
+| A2 | HB1 → HB2 (the atLeast line's pitch) | C, Q | 30.00 | 30.00 w:line 600 | – | C 30.00; Q 29.80 | T106 |
+| A3 | HB2 → HC1 baselines (out of the atLeast line) | C | H1 14.08; H2 28.42; H3 15.68 | below HB2 + 9.68 above X12. Below: H1 4.40, H2 18.74, H3 6 | R13: no value | C 14.20 | T106 |
+| A4 | HC2 → HD1 (into a 10 pt atLeast line, below a single line) | C | 13.68 | 2.42 below X12 + 11.26 single-line ascent | – | C 13.60 | T106 |
+| A5 | HD1 → HD2 | C, Q | 15.66 | 15.66 single line 1.424 em | – | C 15.60; Q 15.50 | T106 |
+| A6 | HD2 → HE1 | C | 14.08 | 4.40 single-line descent + 9.68 above X12 | – | C 14.20 | T106 |
 
 ### w02-widows.docx
 
 | # | Read | Method | Predicted (pt) | From the model | R13, R12 | Word | Task |
 |---|---|---|---|---|---|---|---|
-| W1 | Test 1, no w:widowControl, orphan: the first test line on p2 | P | on: HB1; off: HB2 | 36 lines of 20 pt fit a page; widow control moves a lone first line (orphan) to the next page, or takes a second line along with a lone last line (widow) | R13 0.25: likely on, about 2 lines (u) |  | T118 |
-| W2 | Test 2, no w:widowControl, widow: the first test line on p4 | P | on: HD4; off: HD5 | 36 lines of 20 pt fit a page; widow control moves a lone first line (orphan) to the next page, or takes a second line along with a lone last line (widow) | R13 0.25: likely on, about 2 lines (u) |  | T118 |
-| W3 | Test 3, w:widowControl on, orphan: the first test line on p6 | P | on: HF1 | 36 lines of 20 pt fit a page; widow control moves a lone first line (orphan) to the next page, or takes a second line along with a lone last line (widow) | control |  | T118 |
-| W4 | Test 4, w:widowControl on, widow: the first test line on p8 | P | on: HK4 | 36 lines of 20 pt fit a page; widow control moves a lone first line (orphan) to the next page, or takes a second line along with a lone last line (widow) | control |  | T118 |
-| W5 | Test 5, w:widowControl off, orphan: the first test line on p10 | P | off: HM2 | 36 lines of 20 pt fit a page; widow control moves a lone first line (orphan) to the next page, or takes a second line along with a lone last line (widow) | control |  | T118 |
-| W6 | Test 6, w:widowControl off, widow: the first test line on p12 | P | off: HP5 | 36 lines of 20 pt fit a page; widow control moves a lone first line (orphan) to the next page, or takes a second line along with a lone last line (widow) | control |  | T118 |
+| W1 | Test 1, no w:widowControl, orphan: the first test line on p2 | P | on: HB1; off: HB2 | 36 lines of 20 pt fit a page; widow control moves a lone first line (orphan) to the next page, or takes a second line along with a lone last line (widow) | R13 0.25: likely on, about 2 lines (u) | P: HB1 | T118 |
+| W2 | Test 2, no w:widowControl, widow: the first test line on p4 | P | on: HD4; off: HD5 | 36 lines of 20 pt fit a page; widow control moves a lone first line (orphan) to the next page, or takes a second line along with a lone last line (widow) | R13 0.25: likely on, about 2 lines (u) | P: HD4 | T118 |
+| W3 | Test 3, w:widowControl on, orphan: the first test line on p6 | P | on: HF1 | 36 lines of 20 pt fit a page; widow control moves a lone first line (orphan) to the next page, or takes a second line along with a lone last line (widow) | control | P: HF1 | T118 |
+| W4 | Test 4, w:widowControl on, widow: the first test line on p8 | P | on: HK4 | 36 lines of 20 pt fit a page; widow control moves a lone first line (orphan) to the next page, or takes a second line along with a lone last line (widow) | control | P: HK4 | T118 |
+| W5 | Test 5, w:widowControl off, orphan: the first test line on p10 | P | off: HM2 | 36 lines of 20 pt fit a page; widow control moves a lone first line (orphan) to the next page, or takes a second line along with a lone last line (widow) | control | P: HM2 | T118 |
+| W6 | Test 6, w:widowControl off, widow: the first test line on p12 | P | off: HP5 | 36 lines of 20 pt fit a page; widow control moves a lone first line (orphan) to the next page, or takes a second line along with a lone last line (widow) | control | P: HP5 | T118 |
 
 ### w03-calibri.docx
 
 | # | Read | Method | Predicted (pt) | From the model | R13, R12 | Word | Task |
 |---|---|---|---|---|---|---|---|
-| F1 | Calibri: HA2 → HB1 baselines (gives A) | C | 28.85 | 6 below the exact 30 pt fence + 24 A (0.952148) | R13 §0.3: s 1.2207; §6.4: A about 0.952 |  | T106 |
-| F2 | Calibri: HB1 → HB2 (gives s) | C, Q | 29.30 | 24 s (1.220703) | R13 §0.3: s 1.2207; §6.4: A about 0.952 |  | T106 |
-| F3 | Calibri: HB2 → HC1 baselines (check) | C | 30.45 | 24 (s - A) = 6.45 + 24 above the fence | R13 §0.3: s 1.2207; §6.4: A about 0.952 |  | T106 |
+| F1 | Calibri: HA2 → HB1 baselines (gives A) | C | 28.85 | 6 below the exact 30 pt fence + 24 A (0.952148) | R13 §0.3: s 1.2207; §6.4: A about 0.952 | C 28.80 | T106 |
+| F2 | Calibri: HB1 → HB2 (gives s) | C, Q | 29.30 | 24 s (1.220703) | R13 §0.3: s 1.2207; §6.4: A about 0.952 | C 29.40; Q 29.15 | T106 |
+| F3 | Calibri: HB2 → HC1 baselines (check) | C | 30.45 | 24 (s - A) = 6.45 + 24 above the fence | R13 §0.3: s 1.2207; §6.4: A about 0.952 | C 30.40 | T106 |
 
 ### w04-calibri-light.docx
 
 | # | Read | Method | Predicted (pt) | From the model | R13, R12 | Word | Task |
 |---|---|---|---|---|---|---|---|
-| F4 | Calibri Light: HA2 → HB1 baselines (gives A) | C | 28.85 | 6 below the exact 30 pt fence + 24 A (0.952148) | – (R13 §3.1 M3: computed from the tables) |  | T106 |
-| F5 | Calibri Light: HB1 → HB2 (gives s) | C, Q | 29.30 | 24 s (1.220703) | – (R13 §3.1 M3: computed from the tables) |  | T106 |
-| F6 | Calibri Light: HB2 → HC1 baselines (check) | C | 30.45 | 24 (s - A) = 6.45 + 24 above the fence | – (R13 §3.1 M3: computed from the tables) |  | T106 |
+| F4 | Calibri Light: HA2 → HB1 baselines (gives A) | C | 28.85 | 6 below the exact 30 pt fence + 24 A (0.952148) | – (R13 §3.1 M3: computed from the tables) | C 28.80 | T106 |
+| F5 | Calibri Light: HB1 → HB2 (gives s) | C, Q | 29.30 | 24 s (1.220703) | – (R13 §3.1 M3: computed from the tables) | C 29.40; Q 29.15 | T106 |
+| F6 | Calibri Light: HB2 → HC1 baselines (check) | C | 30.45 | 24 (s - A) = 6.45 + 24 above the fence | – (R13 §3.1 M3: computed from the tables) | C 30.40 | T106 |
 
 ### w05-consolas.docx
 
 | # | Read | Method | Predicted (pt) | From the model | R13, R12 | Word | Task |
 |---|---|---|---|---|---|---|---|
-| F7 | Consolas: HA2 → HB1 baselines (gives A) | C | 27.93 | 6 below the exact 30 pt fence + 24 A (0.913574) | – (R13 §3.1 M3: computed from the tables) |  | T106 |
-| F8 | Consolas: HB1 → HB2 (gives s) | C, Q | 28.10 | 24 s (1.170898) | – (R13 §3.1 M3: computed from the tables) |  | T106 |
-| F9 | Consolas: HB2 → HC1 baselines (check) | C | 30.18 | 24 (s - A) = 6.18 + 24 above the fence | – (R13 §3.1 M3: computed from the tables) |  | T106 |
+| F7 | Consolas: HA2 → HB1 baselines (gives A) | C | 27.93 | 6 below the exact 30 pt fence + 24 A (0.913574) | – (R13 §3.1 M3: computed from the tables) | C 28.00 | T106 |
+| F8 | Consolas: HB1 → HB2 (gives s) | C, Q | 28.10 | 24 s (1.170898) | – (R13 §3.1 M3: computed from the tables) | C 28.00; Q 27.90 | T106 |
+| F9 | Consolas: HB2 → HC1 baselines (check) | C | 30.18 | 24 (s - A) = 6.18 + 24 above the fence | – (R13 §3.1 M3: computed from the tables) | C 30.00 | T106 |
 
 ### w06-cambria-math.docx
 
 | # | Read | Method | Predicted (pt) | From the model | R13, R12 | Word | Task |
 |---|---|---|---|---|---|---|---|
-| F10 | Cambria Math: HA2 → HB1 baselines (gives A) | C at 200 % | 134.59 | 6 below the exact 30 pt fence + 24 A (5.357910); with hhea metrics (as Cambria): 28.80 | – (R13 §3.1 M3: computed from the tables) |  | T106 |
-| F11 | Cambria Math: HB1 → HB2 (gives s) | C at 200 %, Q | 133.92 | 24 s (5.580078); with hhea metrics (as Cambria): 28.14 | – (R13 §3.1 M3: computed from the tables) |  | T106 |
-| F12 | Cambria Math: HB2 → HC1 baselines (check) | C at 200 % | 29.33 | 24 (s - A) = 5.33 + 24 above the fence; with hhea metrics (as Cambria): 29.33 | – (R13 §3.1 M3: computed from the tables) |  | T106 |
+| F10 | Cambria Math: HA2 → HB1 baselines (gives A) | C at 200 % | 134.59 | 6 below the exact 30 pt fence + 24 A (5.357910); with hhea metrics (as Cambria): 28.80 | – (R13 §3.1 M3: computed from the tables) | C 28.50 | T106 |
+| F11 | Cambria Math: HB1 → HB2 (gives s) | C at 200 %, Q | 133.92 | 24 s (5.580078); with hhea metrics (as Cambria): 28.14 | – (R13 §3.1 M3: computed from the tables) | C 28.00; Q 27.90 | T106 |
+| F12 | Cambria Math: HB2 → HC1 baselines (check) | C at 200 % | 29.33 | 24 (s - A) = 5.33 + 24 above the fence; with hhea metrics (as Cambria): 29.33 | – (R13 §3.1 M3: computed from the tables) | C 29.50 | T106 |
 
 ### w07-lists.docx
 
 | # | Read | Method | Predicted (pt) | From the model | R13, R12 | Word | Task |
 |---|---|---|---|---|---|---|---|
-| L1 | HA1 → HB1, paragraph → tight item | C, Q | 25.08 | 4.18 below + 10.20 P (Compact 1.8 before) + 10.70 above | R12 §8 Word 25.00 |  | T112 |
-| L2 | HB1 → HB2, tight item → item | C, Q | 16.68 | 4.18 below + 1.80 Compact + 10.70 above | R12 §8 Word 16.80 |  | T112 |
-| L3 | HB2 → HC1, item → nested item | C, Q | 16.68 | 4.18 below + 1.80 Compact + 10.70 above | R13 2.6: 1.8 pt |  | T112 |
-| L4 | HC2 → HB3, nested item → next item | C, Q | 16.68 | 4.18 below + 1.80 Compact + 10.70 above | R13 2.7: 1.8 pt |  | T112 |
-| L5 | HB3 → HD1, tight list → paragraph | C, Q | 16.68 | 4.18 below + 1.80 Compact after (paragraph before 0) + 10.70 above | R12 §8 Word 16.60; R13 2.3 (b) |  | T112 |
-| L6 | HD1 → HE1, paragraph → loose item | C, Q | 25.08 | 4.18 below + 10.20 P + 10.70 above | – |  | T112 |
-| L7 | HE1 → HE2, loose item → item | C, Q | 25.08 | 4.18 below + 10.20 P + 10.70 above | R12 §8 Word 25.20; R13 2.4 (b) |  | T112 |
-| L8 | HE3 → HF1, loose list → paragraph | C, Q | 25.08 | 4.18 below + 10.20 P + 10.70 above | – |  | T112 |
-| L9 | HG1 → HG2, paragraphs in one item | C, Q | 25.08 | 4.18 below + 10.20 P + 10.70 above | R13 2.5 (a) only |  | T112 |
-| L10 | HH1 → HK1, paragraph → term | C, Q | 25.08 | 4.18 below + 10.20 max(P, 6) + 10.70 above | R13 2.19 (b): 25.08 (u) |  | T112 |
-| L11 | HK1 → HL1, term → definition | C, Q | 14.88 | 4.18 below + 0.00 term after 0, definition before 0 + 10.70 above | – |  | T112 |
-| L12 | HL1 → HK2, definition → next term | C, Q | 20.88 | 4.18 below + 6.00 6 + 6 → 6 + 10.70 above | R13 2.19 (b): 20.88 (u) |  | T112 |
-| L13 | HL2 → HM1, definition → paragraph | C, Q | 20.88 | 4.18 below + 6.00 definition after 6 + 10.70 above | – |  | T112 |
-| L14 | HM1 → HN1, paragraph → M4 item | C, Q | 25.08 | 4.18 below + 10.20 P (LI before 0) + 10.70 above | R13 M4 |  | T112 |
-| L15 | HN1 → HN2, M4 item → item | C, Q | 17.63 | 4.18 below + 2.75 S + 10.70 above | R13 M4: S = 2.75 |  | T112 |
-| L16 | HN2 → HP1, M4 item → nested item | C, Q | 17.63 | 4.18 below + 2.75 S + 10.70 above | R13 M4 |  | T112 |
-| L17 | HP2 → HN3, M4 nested → next item | C, Q | 17.63 | 4.18 below + 2.75 S + 10.70 above | R13 M4 |  | T112 |
-| L18 | HN3 → HQ1, M4 last item (after P) → paragraph | C, Q | 25.08 | 4.18 below + 10.20 direct after P + 10.70 above | R13 M4 |  | T112 |
+| L1 | HA1 → HB1, paragraph → tight item | C, Q | 25.08 | 4.18 below + 10.20 P (Compact 1.8 before) + 10.70 above | R12 §8 Word 25.00 | C 25.00; Q 24.85 | T112 |
+| L2 | HB1 → HB2, tight item → item | C, Q | 16.68 | 4.18 below + 1.80 Compact + 10.70 above | R12 §8 Word 16.80 | C 16.80; Q 16.75 | T112 |
+| L3 | HB2 → HC1, item → nested item | C, Q | 16.68 | 4.18 below + 1.80 Compact + 10.70 above | R13 2.6: 1.8 pt | C 16.60; Q 16.75 | T112 |
+| L4 | HC2 → HB3, nested item → next item | C, Q | 16.68 | 4.18 below + 1.80 Compact + 10.70 above | R13 2.7: 1.8 pt | C 16.80; Q 16.75 | T112 |
+| L5 | HB3 → HD1, tight list → paragraph | C, Q | 16.68 | 4.18 below + 1.80 Compact after (paragraph before 0) + 10.70 above | R12 §8 Word 16.60; R13 2.3 (b) | C 16.60; Q 16.15 | T112 |
+| L6 | HD1 → HE1, paragraph → loose item | C, Q | 25.08 | 4.18 below + 10.20 P + 10.70 above | – | C 25.20; Q 25.45 | T112 |
+| L7 | HE1 → HE2, loose item → item | C, Q | 25.08 | 4.18 below + 10.20 P + 10.70 above | R12 §8 Word 25.20; R13 2.4 (b) | C 25.00; Q 24.85 | T112 |
+| L8 | HE3 → HF1, loose list → paragraph | C, Q | 25.08 | 4.18 below + 10.20 P + 10.70 above | – | C 25.20; Q 24.80 | T112 |
+| L9 | HG1 → HG2, paragraphs in one item | C, Q | 25.08 | 4.18 below + 10.20 P + 10.70 above | R13 2.5 (a) only | C 25.20; Q 25.45 | T112 |
+| L10 | HH1 → HK1, paragraph → term | C, Q | 25.08 | 4.18 below + 10.20 max(P, 6) + 10.70 above | R13 2.19 (b): 25.08 (u) | C 25.00; Q 24.85 | T112 |
+| L11 | HK1 → HL1, term → definition | C, Q | 14.88 | 4.18 below + 0.00 term after 0, definition before 0 + 10.70 above | – | C 15.00; Q 14.90 | T112 |
+| L12 | HL1 → HK2, definition → next term | C, Q | 20.88 | 4.18 below + 6.00 6 + 6 → 6 + 10.70 above | R13 2.19 (b): 20.88 (u) | C 20.80; Q 21.10 | T112 |
+| L13 | HL2 → HM1, definition → paragraph | C, Q | 20.88 | 4.18 below + 6.00 definition after 6 + 10.70 above | – | C 20.80; Q 20.45 | T112 |
+| L14 | HM1 → HN1, paragraph → M4 item | C, Q | 25.08 | 4.18 below + 10.20 P (LI before 0) + 10.70 above | R13 M4 | C 25.20; Q 25.45 | T112 |
+| L15 | HN1 → HN2, M4 item → item | C, Q | 17.63 | 4.18 below + 2.75 S + 10.70 above | R13 M4: S = 2.75 | C 17.60; Q 17.40 | T112 |
+| L16 | HN2 → HP1, M4 item → nested item | C, Q | 17.63 | 4.18 below + 2.75 S + 10.70 above | R13 M4 | C 17.60; Q 18.00 | T112 |
+| L17 | HP2 → HN3, M4 nested → next item | C, Q | 17.63 | 4.18 below + 2.75 S + 10.70 above | R13 M4 | C 17.60; Q 17.40 | T112 |
+| L18 | HN3 → HQ1, M4 last item (after P) → paragraph | C, Q | 25.08 | 4.18 below + 10.20 direct after P + 10.70 above | R13 M4 | C 25.20; Q 25.45 | T112 |
 
 ### w08-quotes-rules.docx
 
 | # | Read | Method | Predicted (pt) | From the model | R13, R12 | Word | Task |
 |---|---|---|---|---|---|---|---|
-| Q1 | HA1 → HB1, paragraph → quote | Q | 25.08 | 4.18 below + 10.20 max(P, 5) + 10.70 above | R12 §8 Word 25.20; R13 2.25 (b) |  | T112 |
-| Q2 | HB1 → HB2, inside the quote | Q | 19.88 | 4.18 below + 5.00 5 + 5 → 5 + 10.70 above | R13 2.26 (a) only |  | T112 |
-| Q3 | HB2 → HC1, into the nested quote | Q | 19.88 | 4.18 below + 5.00 5 + 10.70 above | R13 2.27: same style |  | T112 |
-| Q4 | HC1 → HB3, out of the nested quote | Q | 19.88 | 4.18 below + 5.00 5 + 10.70 above | – |  | T112 |
-| Q5 | HB3 → HD1, quote → paragraph | Q | 19.88 | 4.18 below + 5.00 max(5, 0) + 10.70 above | R12 §8 Word 19.80; R13 2.25 (b) |  | T112 |
-| Q6 | HD1 → HE1, paragraph, rule, paragraph | Q | 47.71 | 4.18 below + 10.20 P + 14.88 rule's empty line + 1.00 border space + 0.75 border + 6.00 rule after + 10.70 above | R13 2.31 (a) only |  | T112 |
+| Q1 | HA1 → HB1, paragraph → quote | Q | 25.08 | 4.18 below + 10.20 max(P, 5) + 10.70 above | R12 §8 Word 25.20; R13 2.25 (b) | C 24.80; Q 24.85 | T112 |
+| Q2 | HB1 → HB2, inside the quote | Q | 19.88 | 4.18 below + 5.00 5 + 5 → 5 + 10.70 above | R13 2.26 (a) only | C 19.60; Q 19.85 | T112 |
+| Q3 | HB2 → HC1, into the nested quote | Q | 19.88 | 4.18 below + 5.00 5 + 10.70 above | R13 2.27: same style | C 20.00; Q 19.85 | T112 |
+| Q4 | HC1 → HB3, out of the nested quote | Q | 19.88 | 4.18 below + 5.00 5 + 10.70 above | – | C 20.00; Q 19.85 | T112 |
+| Q5 | HB3 → HD1, quote → paragraph | Q | 19.88 | 4.18 below + 5.00 max(5, 0) + 10.70 above | R12 §8 Word 19.80; R13 2.25 (b) | C 20.00; Q 19.90 | T112 |
+| Q6 | HD1 → HE1, paragraph, rule, paragraph | Q | 47.71 | 4.18 below + 10.20 P + 14.88 rule's empty line + 1.00 border space + 0.75 border + 6.00 rule after + 10.70 above | R13 2.31 (a) only | C 47.60; Q 47.75 | T112 |
 
 ### w09-code.docx
 
 | # | Read | Method | Predicted (pt) | From the model | R13, R12 | Word | Task |
 |---|---|---|---|---|---|---|---|
-| K1 | HA1 → HB1, paragraph → code (today) | C, Q | 23.06 (Q 25.08) | 4.18 below + 10.20 P + 8.68 code above; Q: 14.88 body line + 10.20 P | R12 §8 Word 23.00 |  | T113 |
-| K2 | HB1 → HB2, code line pitch (today) | C, Q | 11.12 | 11.12 Consolas 10 pt at w:line 228 | R12 §8 Word 11.20 |  | T113 |
-| K3 | HB3 → HC1, code → paragraph (today) | C, Q | 19.15 (Q 17.12) | 2.44 code below + 6.00 code after + 10.70 above; Q: 11.12 code line + 6.00 code after | R12 §8 Word 19.20 |  | T113 |
-| K4 | HC1 → HD1, paragraph → code (c1) | C, Q | 23.06 (Q 25.08) | 4.18 below + 10.20 P + 8.68 code above; Q: 14.88 body line + 10.20 P | – |  | T113 |
-| K5 | HD1 → HD2, code line pitch (c1) | C, Q | 11.12 | 11.12 Consolas 10 pt at w:line 228 | R13 3.7 (a) only |  | T113 |
-| K6 | HD3 → HE1, code → paragraph (c1) | C, Q | 19.15 (Q 17.12) | 2.44 code below + 6.00 code after + 10.70 above; Q: 11.12 code line + 6.00 code after | – |  | T113 |
-| K7 | HE1 → HF1, paragraph → code (c2) | C, Q | 23.06 (Q 25.08) | 4.18 below + 10.20 P + 8.68 code above; Q: 14.88 body line + 10.20 P | – |  | T113 |
-| K8 | HF1 → HF2, code line pitch (c2) | C, Q | 11.12 | 11.12 Consolas 10 pt at w:line 228 | R13 3.7 (a) only |  | T113 |
-| K9 | HF3 → HG1, code → paragraph (c2) | C, Q | 19.15 (Q 17.12) | 2.44 code below + 6.00 code after + 10.70 above; Q: 11.12 code line + 6.00 code after | – |  | T113 |
-| K10 | HH2 → HK1, two c1 blocks | C, Q | 17.12 | 2.44 code below + 6.00 6 + 6 → 6 + 8.68 code above | – |  | T113 |
-| K11 | HM2 → HN1, two c2 blocks | C, Q | 11.12 | 11.12 contextualSpacing drops both | – |  | T113 |
-| K12 | HP1 → HQ1, paragraph → code (c3, w:line 277) | C, Q | 23.52 (Q 25.08) | 4.18 below + 10.20 P + 9.14 code above; Q: 14.88 body line + 10.20 P | R13 §3.1 M3: a code line height on the mono face |  | T113 |
-| K13 | HQ1 → HQ2, code line pitch (c3) | C, Q | 13.51 | 13.51 Consolas 10 pt at w:line 277 | R13 §3.1 M3 |  | T113 |
-| K14 | HQ3 → HR1, code → paragraph (c3) | C, Q | 21.08 (Q 19.51) | 4.38 code below + 6.00 code after + 10.70 above; Q: 13.51 code line + 6.00 code after | R13 §3.1 M3 |  | T113 |
-| K15 | Shading of HD, HF, HQ: one grey block per code block, no white seam between lines; HQ2's yellow bar spans the full width | V | yes | per-line paragraphs with equal shading and no space | R13 3.19 |  | T113 |
+| K1 | HA1 → HB1, paragraph → code (today) | C, Q | 23.06 (Q 25.08) | 4.18 below + 10.20 P + 8.68 code above; Q: 14.88 body line + 10.20 P | R12 §8 Word 23.00 | C 22.80; Q 24.85 | T113 |
+| K2 | HB1 → HB2, code line pitch (today) | C, Q | 11.12 | 11.12 Consolas 10 pt at w:line 228 | R12 §8 Word 11.20 | C 11.20; Q 11.15 | T113 |
+| K3 | HB3 → HC1, code → paragraph (today) | C, Q | 19.15 (Q 17.12) | 2.44 code below + 6.00 code after + 10.70 above; Q: 11.12 code line + 6.00 code after | R12 §8 Word 19.20 | C 19.20; Q 17.40 | T113 |
+| K4 | HC1 → HD1, paragraph → code (c1) | C, Q | 23.06 (Q 25.08) | 4.18 below + 10.20 P + 8.68 code above; Q: 14.88 body line + 10.20 P | – | C 22.80; Q 24.85 | T113 |
+| K5 | HD1 → HD2, code line pitch (c1) | C, Q | 11.12 | 11.12 Consolas 10 pt at w:line 228 | R13 3.7 (a) only | C 10.80; Q 11.15 | T113 |
+| K6 | HD3 → HE1, code → paragraph (c1) | C, Q | 19.15 (Q 17.12) | 2.44 code below + 6.00 code after + 10.70 above; Q: 11.12 code line + 6.00 code after | – | C 19.60; Q 16.75 | T113 |
+| K7 | HE1 → HF1, paragraph → code (c2) | C, Q | 23.06 (Q 25.08) | 4.18 below + 10.20 P + 8.68 code above; Q: 14.88 body line + 10.20 P | – | C 22.80; Q 25.45 | T113 |
+| K8 | HF1 → HF2, code line pitch (c2) | C, Q | 11.12 | 11.12 Consolas 10 pt at w:line 228 | R13 3.7 (a) only | C 10.80; Q 11.15 | T113 |
+| K9 | HF3 → HG1, code → paragraph (c2) | C, Q | 19.15 (Q 17.12) | 2.44 code below + 6.00 code after + 10.70 above; Q: 11.12 code line + 6.00 code after | – | C 19.60; Q 16.75 | T113 |
+| K10 | HH2 → HK1, two c1 blocks | C, Q | 17.12 | 2.44 code below + 6.00 6 + 6 → 6 + 8.68 code above | – | C 16.80; Q 16.75 | T113 |
+| K11 | HM2 → HN1, two c2 blocks | C, Q | 11.12 | 11.12 contextualSpacing drops both | – | C 10.80; Q 11.20 | T113 |
+| K12 | HP1 → HQ1, paragraph → code (c3, w:line 277) | C, Q | 23.52 (Q 25.08) | 4.18 below + 10.20 P + 9.14 code above; Q: 14.88 body line + 10.20 P | R13 §3.1 M3: a code line height on the mono face | C 23.20; Q 25.45 | T113 |
+| K13 | HQ1 → HQ2, code line pitch (c3) | C, Q | 13.51 | 13.51 Consolas 10 pt at w:line 277 | R13 §3.1 M3 | C 13.61; Q 13.65 | T113 |
+| K14 | HQ3 → HR1, code → paragraph (c3) | C, Q | 21.08 (Q 19.51) | 4.38 code below + 6.00 code after + 10.70 above; Q: 13.51 code line + 6.00 code after | R13 §3.1 M3 | C 21.60; Q 19.85 | T113 |
+| K15 | Shading of HD, HF, HQ: one grey block per code block, no white seam between lines; HQ2's yellow bar spans the full width | V | yes | per-line paragraphs with equal shading and no space | R13 3.19 | V: yes; one grey band per block, no seam; HQ2's bar ends where the grey does | T113 |
 
 ### w10-equations.docx
 
 | # | Read | Method | Predicted (pt) | From the model | R13, R12 | Word | Task |
 |---|---|---|---|---|---|---|---|
-| E1 | HA1 → HE1, paragraph → unnumbered equation | Q, C | Q 25.08; C 25.08 (M) | Q: 14.88 body line + 10.20 max(P, 6); C under M, the math line taking the body's box | R13 3.22 (a) only |  | T113 |
-| E2 | HE1 → HB1, unnumbered equation → paragraph | Q, C | 20.88 (M) | Q: the equation's box + 6 (max(6, 0)); under M 14.88 + 6. Record the box: Q - 6 | – |  | T113 |
-| E3 | HB1 → HE2, paragraph → numbered equation (a table) | Q, C | 31.08 | 14.88 body line + 10.20 P + 6 the cell's before: no collapse at a table edge (C the same under M) | – |  | T113 |
-| E4 | HE2 → HC1, numbered equation → paragraph | Q, C | 20.88 (M) | the row's height (6 + box + 6, the taller of the equation and the (1) cell) less the cell's before, paragraph before 0 | – |  | T113 |
-| E5 | HC1 → HE3, paragraph → fraction equation | Q | 25.08 | 14.88 + 10.20, whatever the equation's box | – |  | T113 |
-| E6 | HE3 → HD1, fraction equation → paragraph | Q | box + 6 | record the fraction's box (Q - 6); no model value | – |  | T113 |
+| E1 | HA1 → HE1, paragraph → unnumbered equation | Q, C | Q 25.08; C 25.08 (M) | Q: 14.88 body line + 10.20 max(P, 6); C under M, the math line taking the body's box | R13 3.22 (a) only | C 24.20; Q 24.85 | T113 |
+| E2 | HE1 → HB1, unnumbered equation → paragraph | Q, C | 20.88 (M) | Q: the equation's box + 6 (max(6, 0)); under M 14.88 + 6. Record the box: Q - 6 | – | C 19.00; Q 18.00 | T113 |
+| E3 | HB1 → HE2, paragraph → numbered equation (a table) | Q, C | 31.08 | 14.88 body line + 10.20 P + 6 the cell's before: no collapse at a table edge (C the same under M) | – | C 31.80; Q 32.90 | T113 |
+| E4 | HE2 → HC1, numbered equation → paragraph | Q, C | 20.88 (M) | the row's height (6 + box + 6, the taller of the equation and the (1) cell) less the cell's before, paragraph before 0 | – | C 20.20; Q 19.20 | T113 |
+| E5 | HC1 → HE3, paragraph → fraction equation | Q | 25.08 | 14.88 + 10.20, whatever the equation's box | – | C 23.00; Q 25.45 | T113 |
+| E6 | HE3 → HD1, fraction equation → paragraph | Q | box + 6 | record the fraction's box (Q - 6); no model value | – | C 32.20; Q 29.80 | T113 |
 
 ### w11-tables.docx
 
 | # | Read | Method | Predicted (pt) | From the model | R13, R12 | Word | Task |
 |---|---|---|---|---|---|---|---|
-| T1 | HA1 → HB1, paragraph → header row | C, Q | 27.88 | 4.18 below + 10.20 P + 1.00 top rule + 1.80 cell before + 10.70 above | R12 §8 Word 27.67 (other cells); R13 4.21: the paragraph's after |  | T114 |
-| T2 | HB1 → HC1, header row → row | C, Q | 18.98 | 4.18 below + 1.80 cell after + 0.50 header rule + 1.80 cell before + 10.70 above | – |  | T114 |
-| T3 | HC1 → HD1, row → row | C, Q | 18.48 | 4.18 below + 1.80 cell after + 1.80 cell before + 10.70 above | R13 4.6 (a) only |  | T114 |
-| T4 | HD1 → HE1, last row → paragraph | C, Q | 17.68 | 4.18 below + 1.80 cell after + 1.00 bottom rule + 10.70 above | R12 §8 Word 18.67 (other cells); R13 4.22 (b): 0 pt before |  | T114 |
-| T5 | HG1 → HH1, two tables, today's separator | C, Q | 45.56 | 4.18 below + 1.80 cell after + 1.00 rule + 14.88 `<w:p/>` line + 10.20 its after (docDefaults) + 1.00 rule + 1.80 cell before + 10.70 above | R13 M10: about 14.8 pt line |  | T114 |
-| T6 | HN1 → HP1, two tables, M10's 0.7 pt separator | C, Q | 30.68 | 4.18 below + 1.80 cell after + 1.00 rule + 9.50 before + 0.70 exact line + 1.00 rule + 1.80 cell before + 10.70 above | R13 M10 |  | T114 |
-| T7 | HR1 → HS1, paragraph → 3 pt top rule | C, Q | 29.88 | 4.18 below + 10.20 P + 3.00 top rule + 1.80 cell before + 10.70 above | R13 §3.3 rule 3: T1 + 2 |  | T114 |
-| T8 | HS1 → HT1, 1.5 pt header rule | C, Q | 19.98 | 4.18 below + 1.80 cell after + 1.50 header rule + 1.80 cell before + 10.70 above | R13 §3.3 rule 3: T2 + 1 |  | T114 |
-| T9 | HU1 → HV1, 3 pt bottom rule → paragraph | C, Q | 19.68 | 4.18 below + 1.80 cell after + 3.00 bottom rule + 10.70 above | R13 §3.3 rule 3: T4 + 2 |  | T114 |
-| T10 | HX1 → HY1, last row → paragraph with before 10.2 | C, Q | 27.88; larger of: 26.08 | 4.18 below + 1.80 cell after + 1.00 bottom rule + 10.20 direct before + 10.70 above; larger of: 4.18 below + 10.20 max(1.8, P) + 1.00 bottom rule + 10.70 above | R13 M10 |  | T114 |
+| T1 | HA1 → HB1, paragraph → header row | C, Q | 27.88 | 4.18 below + 10.20 P + 1.00 top rule + 1.80 cell before + 10.70 above | R12 §8 Word 27.67 (other cells); R13 4.21: the paragraph's after | C 28.00; Q 27.95 | T114 |
+| T2 | HB1 → HC1, header row → row | C, Q | 18.98 | 4.18 below + 1.80 cell after + 0.50 header rule + 1.80 cell before + 10.70 above | – | C 18.80; Q 18.60 | T114 |
+| T3 | HC1 → HD1, row → row | C, Q | 18.48 | 4.18 below + 1.80 cell after + 1.80 cell before + 10.70 above | R13 4.6 (a) only | C 18.40; Q 18.60 | T114 |
+| T4 | HD1 → HE1, last row → paragraph | C, Q | 17.68 | 4.18 below + 1.80 cell after + 1.00 bottom rule + 10.70 above | R12 §8 Word 18.67 (other cells); R13 4.22 (b): 0 pt before | C 17.60; Q 17.40 | T114 |
+| T5 | HG1 → HH1, two tables, today's separator | C, Q | 45.56 | 4.18 below + 1.80 cell after + 1.00 rule + 14.88 `<w:p/>` line + 10.20 its after (docDefaults) + 1.00 rule + 1.80 cell before + 10.70 above | R13 M10: about 14.8 pt line | C 45.60; Q 45.90 | T114 |
+| T6 | HN1 → HP1, two tables, M10's 0.7 pt separator | C, Q | 30.68 | 4.18 below + 1.80 cell after + 1.00 rule + 9.50 before + 0.70 exact line + 1.00 rule + 1.80 cell before + 10.70 above | R13 M10 | C 30.80; Q 31.00 | T114 |
+| T7 | HR1 → HS1, paragraph → 3 pt top rule | C, Q | 29.88 | 4.18 below + 10.20 P + 3.00 top rule + 1.80 cell before + 10.70 above | R13 §3.3 rule 3: T1 + 2 | C 30.00; Q 30.45 | T114 |
+| T8 | HS1 → HT1, 1.5 pt header rule | C, Q | 19.98 | 4.18 below + 1.80 cell after + 1.50 header rule + 1.80 cell before + 10.70 above | R13 §3.3 rule 3: T2 + 1 | C 20.00; Q 19.85 | T114 |
+| T9 | HU1 → HV1, 3 pt bottom rule → paragraph | C, Q | 19.68 | 4.18 below + 1.80 cell after + 3.00 bottom rule + 10.70 above | R13 §3.3 rule 3: T4 + 2 | C 19.60; Q 19.25 | T114 |
+| T10 | HX1 → HY1, last row → paragraph with before 10.2 | C, Q | 27.88; larger of: 26.08 | 4.18 below + 1.80 cell after + 1.00 bottom rule + 10.20 direct before + 10.70 above; larger of: 4.18 below + 10.20 max(1.8, P) + 1.00 bottom rule + 10.70 above | R13 M10 | C 28.00; Q 27.35 | T114 |
 
 ### w12-footnotes.docx
 
 | # | Read | Method | Predicted (pt) | From the model | R13, R12 | Word | Task |
 |---|---|---|---|---|---|---|---|
-| N1 | HN2 → HN3, line pitch in a note | C | 12.18 | 12.18 9 pt at w:line 228 | R12 §8: 12.15 (computed); R13 4.28 (a) only |  | T115 |
-| N2 | HN3 → HP2, note → note (one note line between) | C | 27.35 | 3.42 below + 3.00 note after + 12.18 HP1 line + 8.76 above | R13 4.29: 3 pt |  | T115 |
-| N3 | HP3's baseline from the page's top edge | C | 753.43 or 750.43 | the text area ends at 756.85; the last note's box ends there, or 3 pt higher if Word keeps its space after | – |  | T115 |
-| N4 | Note 1's top → note 2's top (footnote snippet) | F | 39.53 | 3 × 12.18 + 3 | R13 4.29 |  | T115 |
-| N5 | Separator line (wordcap's lower edge) → HN2 baseline | C | record | Word's built-in separator in a Normal paragraph (14.88 line, 10.20 after from docDefaults); where Word draws the line in it is not in the model | R13 4.26 (u) |  | T115 |
+| N1 | HN2 → HN3, line pitch in a note | C | 12.18 | 12.18 9 pt at w:line 228 | R12 §8: 12.15 (computed); R13 4.28 (a) only | C 12.40 | T115 |
+| N2 | HN3 → HP2, note → note (one note line between) | C | 27.35 | 3.42 below + 3.00 note after + 12.18 HP1 line + 8.76 above | R13 4.29: 3 pt | C 27.20 | T115 |
+| N3 | HP3's baseline from the page's top edge | C | 753.43 or 750.43 | the text area ends at 756.85; the last note's box ends there, or 3 pt higher if Word keeps its space after | – | C 750.40 | T115 |
+| N4 | Note 1's top → note 2's top (footnote snippet) | F | 39.53 | 3 × 12.18 + 3 | R13 4.29 | C 39.60 (HN2 → HP2; F not run) | T115 |
+| N5 | Separator line (wordcap's lower edge) → HN2 baseline | C | record | Word's built-in separator in a Normal paragraph (14.88 line, 10.20 after from docDefaults); where Word draws the line in it is not in the model | R13 4.26 (u) | C 28.00 | T115 |
 
 ### w13-captions.docx
 
 | # | Read | Method | Predicted (pt) | From the model | R13, R12 | Word | Task |
 |---|---|---|---|---|---|---|---|
-| C1 | HA1 → figure line, line tops | Q | 25.08 | 14.88 + 10.20 max(P, 6) | R13 1.37 (a) only |  | T110 |
-| C2 | figure line → caption, line tops | Q | box + 3 | the 72 pt image's line box + 3 (3 after, 3 before): record the box (Q - 3); no model value | R13 1.35 (a): 3 pt |  | T110 |
-| C3 | caption → HB1, line tops | Q | 19.53 | 13.53 caption line (10 pt) + 6 max(6, 0) | R13 1.35 (a): 6 pt |  | T110 |
-| C4 | HB1 → table caption, line tops | Q | 25.08 | 14.88 + 10.20 max(P, 3) | – |  | T110 |
-| C5 | table caption → HS1, line tops | Q | 22.33; larger of: 20.53 | 13.53 + 6 caption after + 1 top rule + 1.8 cell before; larger of: 13.53 + 6 max(6, 1.8) + 1 top rule | R13 4.20: 6 pt, the larger of 6 and 1.8 |  | T110, T114 |
-| C6 | HT1 → HC1, table → paragraph (as T4) | C, Q | 17.68 | 4.18 below + 1.80 cell after + 1.00 bottom rule + 10.70 above | R13 4.22 (b): 0 pt before |  | T110 |
+| C1 | HA1 → figure line, line tops | Q | 25.08 | 14.88 + 10.20 max(P, 6) | R13 1.37 (a) only | Q 24.85 | T110 |
+| C2 | figure line → caption, line tops | Q | box + 3 | the 72 pt image's line box + 3 (3 after, 3 before): record the box (Q - 3); no model value | R13 1.35 (a): 3 pt | Q 74.45 (box 71.45) | T110 |
+| C3 | caption → HB1, line tops | Q | 19.53 | 13.53 caption line (10 pt) + 6 max(6, 0) | R13 1.35 (a): 6 pt | Q 19.25 | T110 |
+| C4 | HB1 → table caption, line tops | Q | 25.08 | 14.88 + 10.20 max(P, 3) | – | Q 25.45 | T110 |
+| C5 | table caption → HS1, line tops | Q | 22.33; larger of: 20.53 | 13.53 + 6 caption after + 1 top rule + 1.8 cell before; larger of: 13.53 + 6 max(6, 1.8) + 1 top rule | R13 4.20: 6 pt, the larger of 6 and 1.8 | Q 22.35 | T110, T114 |
+| C6 | HT1 → HC1, table → paragraph (as T4) | C, Q | 17.68 | 4.18 below + 1.80 cell after + 1.00 bottom rule + 10.70 above | R13 4.22 (b): 0 pt before | C 17.60; Q 18.00 | T110 |
 
 ### w14-defaults.docx
 
 | # | Read | Method | Predicted (pt) | From the model | R13, R12 | Word | Task |
 |---|---|---|---|---|---|---|---|
-| D1 | HA1 → HA2, body line pitch | C, Q | 14.77 | 14.77 Calibri 11 pt at w:line 264 | R13 0.4: 14.77 (u) |  | T108 |
-| D2 | HA2 → HB1, paragraph → paragraph | C, Q | 20.77 | 4.30 below + 6.00 6 + 6 → 6 + 10.47 above | R13 0.5: 6 pt (u) |  | T108 |
-| D3 | HB1 → HC1, body → Heading 1 | C, Q | 39.44 (Q 32.77) | 4.30 below + 18.00 H1 before + 17.14 H1 above (18 pt); Q: 14.77 body line + 18.00 H1 before | R13 1.5: about 39.4 (u) |  | T109 |
-| D4 | HC1 → HD1, Heading 1 → body | C, Q | 23.50 (Q 30.17) | 7.03 H1 below + 6.00 6 + 6 → 6 + 10.47 above; Q: 24.17 H1 line + 6.00 6 + 6 → 6 | R13 1.6: 6 pt |  | T109 |
-| D5 | HD1 → HE1, paragraph → tight list | C, Q | 20.77 | 4.30 below + 6.00 max(6, 1.8) + 10.47 above | R13 2.2: 20.77 (u) |  | T112 |
-| D6 | HE1 → HE2, line pitch in an item | C, Q | 14.77 | 14.77 w:line 264 | R13 2.0: 14.77 (u) |  | T112 |
-| D7 | HE2 → HE3, tight item → item | C, Q | 16.57 | 4.30 below + 1.80 Compact + 10.47 above | R13 2.1: 1.8 pt |  | T112 |
-| D8 | HE3 → HF1, tight list → paragraph | C, Q | 20.77 | 4.30 below + 6.00 max(1.8, 6) + 10.47 above | R13 2.3 (a): 20.77 (u) |  | T112 |
-| D9 | HF1 → HG1, paragraph → loose item | C, Q | 20.77 | 4.30 below + 6.00 6 + 10.47 above | – |  | T112 |
-| D10 | HG1 → HG2, loose item → item | C, Q | 20.77 | 4.30 below + 6.00 6 + 10.47 above | R13 2.4 (a): 20.77 (u) |  | T112 |
-| D11 | HG2 → HG3, paragraphs in one item | C, Q | 20.77 | 4.30 below + 6.00 6 + 10.47 above | R13 2.5: 20.77 (u) |  | T112 |
-| D12 | HK1 → HL1, paragraph → term | C, Q | 20.77 | 4.30 below + 6.00 max(6, 6) + 10.47 above | – |  | T112 |
-| D13 | HL1 → HM1, term → definition | C, Q | 14.77 | 14.77 line; 0 after, 0 before | – |  | T112 |
-| D14 | HM1 → HN1, definition → paragraph | C, Q | 20.77 | 4.30 below + 6.00 max(6, 6) + 10.47 above | – |  | T112 |
-| D15 | HN1 → HP1, paragraph → quote | Q | 20.77 | 4.30 below + 6.00 max(6, 5) + 10.47 above | R13 2.25 (a): 20.77 (u) |  | T112 |
-| D16 | HP1 → HP2, inside the quote | Q | 19.77 | 4.30 below + 5.00 5 + 10.47 above | R13 2.26: 19.77 (u) |  | T112 |
-| D17 | HP2 → HQ1, quote → paragraph | Q | 20.77 | 4.30 below + 6.00 max(5, 6) + 10.47 above | R13 2.25 (a): 20.77 (u) |  | T112 |
-| D18 | HQ1 → HR1, paragraph, rule, paragraph | Q | 43.29 | 4.30 below + 6.00 max(6, 6) + 14.77 rule's line + 1.00 border space + 0.75 border + 6.00 max(6, 6) + 10.47 above | R13 2.31: about 43.3 (u) |  | T112 |
-| D19 | HR1 → HS1, paragraph → code | C, Q | 19.43 (Q 20.77) | 4.30 below + 6.00 max(6, 6) + 9.14 code above; Q: 14.77 body line + 6.00 space | R13 3.12: 6 pt |  | T113 |
-| D20 | HS1 → HS2, code line pitch | C, Q | 12.88 | 12.88 Consolas 10 pt at w:line 264 | R13 3.7: about 12.9 (u) |  | T113 |
-| D21 | HS2 → HT1, code → paragraph | C, Q | 20.22 (Q 18.88) | 3.74 code below + 6.00 max(6, 6) + 10.47 above; Q: 12.88 code line + 6.00 space | R13 3.12: 6 pt |  | T113 |
-| D22 | HT1 → HX1, paragraph → equation | Q | 20.77 | 14.77 + 6 max(6, 6) | R13 3.22: 6 pt |  | T113 |
-| D23 | HX1 → HU1, equation → paragraph | Q | 20.77 (M) | the equation's box + 6; under M the body's box | R13 3.22: 6 pt |  | T113 |
-| D24 | HN2 → HN3, line pitch in a note | C | 12.08 | 12.08 9 pt at w:line 264 | R13 4.28: about 12.1 (u) |  | T115 |
-| D25 | HN3 → HO2, note → note (one note line between) | C | 27.17 | 3.52 below + 3.00 note after + 12.08 HO1 line + 8.57 above | R13 4.29: 3 pt |  | T115 |
+| D1 | HA1 → HA2, body line pitch | C, Q | 14.77 | 14.77 Calibri 11 pt at w:line 264 | R13 0.4: 14.77 (u) | C 14.80; Q 14.30 | T108 |
+| D2 | HA2 → HB1, paragraph → paragraph | C, Q | 20.77 | 4.30 below + 6.00 6 + 6 → 6 + 10.47 above | R13 0.5: 6 pt (u) | C 20.80; Q 21.10 | T108 |
+| D3 | HB1 → HC1, body → Heading 1 | C, Q | 39.44 (Q 32.77) | 4.30 below + 18.00 H1 before + 17.14 H1 above (18 pt); Q: 14.77 body line + 18.00 H1 before | R13 1.5: about 39.4 (u) | C 39.62; Q 32.25 | T109 |
+| D4 | HC1 → HD1, Heading 1 → body | C, Q | 23.50 (Q 30.17) | 7.03 H1 below + 6.00 6 + 6 → 6 + 10.47 above; Q: 24.17 H1 line + 6.00 6 + 6 → 6 | R13 1.6: 6 pt | C 23.18; Q 30.45 | T109 |
+| D5 | HD1 → HE1, paragraph → tight list | C, Q | 20.77 | 4.30 below + 6.00 max(6, 1.8) + 10.47 above | R13 2.2: 20.77 (u) | C 21.40; Q 21.10 | T112 |
+| D6 | HE1 → HE2, line pitch in an item | C, Q | 14.77 | 14.77 w:line 264 | R13 2.0: 14.77 (u) | C 14.80; Q 15.50 | T112 |
+| D7 | HE2 → HE3, tight item → item | C, Q | 16.57 | 4.30 below + 1.80 Compact + 10.47 above | R13 2.1: 1.8 pt | C 17.20; Q 16.15 | T112 |
+| D8 | HE3 → HF1, tight list → paragraph | C, Q | 20.77 | 4.30 below + 6.00 max(1.8, 6) + 10.47 above | R13 2.3 (a): 20.77 (u) | C 20.80; Q 21.70 | T112 |
+| D9 | HF1 → HG1, paragraph → loose item | C, Q | 20.77 | 4.30 below + 6.00 6 + 10.47 above | – | C 21.40; Q 20.50 | T112 |
+| D10 | HG1 → HG2, loose item → item | C, Q | 20.77 | 4.30 below + 6.00 6 + 10.47 above | R13 2.4 (a): 20.77 (u) | C 21.20; Q 21.70 | T112 |
+| D11 | HG2 → HG3, paragraphs in one item | C, Q | 20.77 | 4.30 below + 6.00 6 + 10.47 above | R13 2.5: 20.77 (u) | C 20.80; Q 21.10 | T112 |
+| D12 | HK1 → HL1, paragraph → term | C, Q | 20.77 | 4.30 below + 6.00 max(6, 6) + 10.47 above | – | C 20.80; Q 21.10 | T112 |
+| D13 | HL1 → HM1, term → definition | C, Q | 14.77 | 14.77 line; 0 after, 0 before | – | C 14.80; Q 14.90 | T112 |
+| D14 | HM1 → HN1, definition → paragraph | C, Q | 20.77 | 4.30 below + 6.00 max(6, 6) + 10.47 above | – | C 20.60; Q 20.50 | T112 |
+| D15 | HN1 → HP1, paragraph → quote | Q | 20.77 | 4.30 below + 6.00 max(6, 5) + 10.47 above | R13 2.25 (a): 20.77 (u) | C 20.81; Q 21.10 | T112 |
+| D16 | HP1 → HP2, inside the quote | Q | 19.77 | 4.30 below + 5.00 5 + 10.47 above | R13 2.26: 19.77 (u) | C 19.80; Q 19.25 | T112 |
+| D17 | HP2 → HQ1, quote → paragraph | Q | 20.77 | 4.30 below + 6.00 max(5, 6) + 10.47 above | R13 2.25 (a): 20.77 (u) | C 20.79; Q 21.10 | T112 |
+| D18 | HQ1 → HR1, paragraph, rule, paragraph | Q | 43.29 | 4.30 below + 6.00 max(6, 6) + 14.77 rule's line + 1.00 border space + 0.75 border + 6.00 max(6, 6) + 10.47 above | R13 2.31: about 43.3 (u) | C 43.40; Q 43.45 | T112 |
+| D19 | HR1 → HS1, paragraph → code | C, Q | 19.43 (Q 20.77) | 4.30 below + 6.00 max(6, 6) + 9.14 code above; Q: 14.77 body line + 6.00 space | R13 3.12: 6 pt | C 19.39; Q 20.45 | T113 |
+| D20 | HS1 → HS2, code line pitch | C, Q | 12.88 | 12.88 Consolas 10 pt at w:line 264 | R13 3.7: about 12.9 (u) | C 12.80; Q 13.05 | T113 |
+| D21 | HS2 → HT1, code → paragraph | C, Q | 20.22 (Q 18.88) | 3.74 code below + 6.00 max(6, 6) + 10.47 above; Q: 12.88 code line + 6.00 space | R13 3.12: 6 pt | C 20.21; Q 18.60 | T113 |
+| D22 | HT1 → HX1, paragraph → equation | Q | 20.77 | 14.77 + 6 max(6, 6) | R13 3.22: 6 pt | C 20.99; Q 21.10 | T113 |
+| D23 | HX1 → HU1, equation → paragraph | Q | 20.77 (M) | the equation's box + 6; under M the body's box | R13 3.22: 6 pt | C 20.01; Q 19.90 | T113 |
+| D24 | HN2 → HN3, line pitch in a note | C | 12.08 | 12.08 9 pt at w:line 264 | R13 4.28: about 12.1 (u) | C 12.20 | T115 |
+| D25 | HN3 → HO2, note → note (one note line between) | C | 27.17 | 3.52 below + 3.00 note after + 12.08 HO1 line + 8.57 above | R13 4.29: 3 pt | C 27.00 | T115 |
 
 ### w15-defaults-blocks.docx
 
 | # | Read | Method | Predicted (pt) | From the model | R13, R12 | Word | Task |
 |---|---|---|---|---|---|---|---|
-| D26 | HU1 → HV1, paragraph → header row | C, Q | 23.57 | 4.30 below + 6.00 after + 1.00 top rule + 1.80 cell before + 10.47 above | R13 4.21: the paragraph's 6 pt after |  | T114 |
-| D27 | HV1 → HW1, header row → row | C, Q | 18.87 | 4.30 below + 1.80 after + 0.50 header rule + 1.80 before + 10.47 above | – |  | T114 |
-| D28 | HW1 → HY1, row → row | C, Q | 18.37 | 4.30 below + 1.80 after + 1.80 before + 10.47 above | R13 4.6: about 18.4 (u) |  | T114 |
-| D29 | HY1 → HZ1, last row → paragraph | C, Q | 23.57; larger of: 21.77 | 4.30 below + 1.80 cell after + 1.00 bottom rule + 6.00 paragraph before + 10.47 above; larger of: 4.30 below + 6.00 max(1.8, 6) + 1.00 bottom rule + 10.47 above | R13 4.22 (a): the paragraph's 6 pt before |  | T114 |
-| D30 | HZ1 → figure line, line tops | Q | 20.77 | 14.77 + 6 max(6, 6) | R13 1.37: 6 pt |  | T110 |
-| D31 | figure line → caption, line tops | Q | box + 3 | record the image line's box (Q - 3) | R13 1.35: 3 pt |  | T110 |
-| D32 | caption → HZ2, line tops | Q | 19.43 | 13.43 caption line + 6 | R13 1.35: 6 pt |  | T110 |
+| D26 | HU1 → HV1, paragraph → header row | C, Q | 23.57 | 4.30 below + 6.00 after + 1.00 top rule + 1.80 cell before + 10.47 above | R13 4.21: the paragraph's 6 pt after | C 23.60; Q 23.60 | T114 |
+| D27 | HV1 → HW1, header row → row | C, Q | 18.87 | 4.30 below + 1.80 after + 0.50 header rule + 1.80 before + 10.47 above | – | C 19.00; Q 18.60 | T114 |
+| D28 | HW1 → HY1, row → row | C, Q | 18.37 | 4.30 below + 1.80 after + 1.80 before + 10.47 above | R13 4.6: about 18.4 (u) | C 18.20; Q 18.65 | T114 |
+| D29 | HY1 → HZ1, last row → paragraph | C, Q | 23.57; larger of: 21.77 | 4.30 below + 1.80 cell after + 1.00 bottom rule + 6.00 paragraph before + 10.47 above; larger of: 4.30 below + 6.00 max(1.8, 6) + 1.00 bottom rule + 10.47 above | R13 4.22 (a): the paragraph's 6 pt before | C 23.60; Q 23.55 | T114 |
+| D30 | HZ1 → figure line, line tops | Q | 20.77 | 14.77 + 6 max(6, 6) | R13 1.37: 6 pt | Q 20.50 | T110 |
+| D31 | figure line → caption, line tops | Q | box + 3 | record the image line's box (Q - 3) | R13 1.35: 3 pt | Q 76.35 (box 73.35) | T110 |
+| D32 | caption → HZ2, line tops | Q | 19.43 | 13.43 caption line + 6 | R13 1.35: 6 pt | Q 19.25 | T110 |
 <!-- sheet:end -->
 
 ## Rebuilding

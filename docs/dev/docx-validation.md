@@ -206,6 +206,72 @@ run properties, Body Text spacing and the contextual spacing rule, and
 snapshots the parts. Word for Windows, LibreOffice and Google Docs were not
 checked.
 
+## T103 Word record
+
+Taken on 2026-11-23 in Word for Mac 16.115.1 on macOS 26.7 (25G229), from
+the fifteen inputs in docs/dev/word-record (built with writer 0.3.1,
+ead21e88), in Print Layout with Word's dark page. The sheet in that
+folder's README holds every reading next to its prediction;
+tools/wordread.py took them and tools/wordsheet.py derives the sheet's
+values.
+
+- C: baselines from window captures at 0.2 pt per pixel (500 % on a 1×
+  display for w01 to w04, w07, w10, w13 to w15; 250 % on the Retina display
+  for w05, w08, w09, w11, w12; w06 at 0.5 pt per pixel). Baselines snap to
+  whole pixels, so one gap reads to ±0.2 pt. Captures at 250 % put the
+  first baseline 0.4 pt lower under the page's top edge than at 500 %
+  (39.60 against 39.20 for the same line); gaps do not change.
+- Q: Word's own line tops jitter by up to 0.6 pt (D1: 14.30 against C's
+  14.80), so they decide only the rows between lines of unequal boxes
+  (equations, images, captions).
+- F (footnote tops) was not run: Word's scripting stopped answering after
+  the captures. N4 is taken from C instead.
+
+Findings by task; a difference is reading minus prediction.
+
+- **T106.** An `atLeast` line puts its extra above the text (A1 28.00,
+  A3 14.20; hypothesis H1 28.02 and 14.08). Calibri, Calibri Light and
+  Consolas match s and A from their win metrics within 0.1 pt at 24 pt
+  (F1 to F9). **Flag:** Word sets Cambria Math on Cambria's lines, not on
+  its own tall win metrics: F10 28.50, F11 28.00, F12 29.50 at 0.5 pt per
+  pixel, against 134.59 and 133.92 from the win metrics and 28.80, 28.14
+  and 29.33 from Cambria's.
+- **T118.** Without `w:widowControl` Word keeps widow control on (W1 HB1,
+  W2 HD4 open pages 2 and 4); the four controls land as predicted.
+- **T112.** Probe-design lists, definitions, quotes and rules are within
+  0.3 pt (L1 to L18, Q1 to Q6); M4's item style gives 17.60 against 17.63.
+  **Flag:** in the default design every list line sits lower than the
+  model: paragraph → tight item +0.63 (D5), item → item +0.63 (D7),
+  paragraph → loose item +0.63 (D9), loose item → item +0.43 (D10); the
+  gap after a list matches (D8). The bullet's line box is taller than
+  Calibri's.
+- **T109.** **Flag:** Heading 1 → body reads 23.18 against 23.50 (−0.32,
+  D4); body → Heading 1 reads 39.62 against 39.44 (D3).
+- **T113.** **Flag:** code lines sit 0.3 to 0.5 pt higher than the model
+  in every form: the gap into a block is 0.26 to 0.32 short (K1, K4, K7,
+  K12), the gap out of it 0.45 to 0.52 long (K6, K9, K14), and a block's
+  total matches (HC1 → HE1 64.40 against 64.45). Pitches alternate 10.80
+  and 11.20 for 11.12 (K5, K8, K11 −0.32); K10 reads 16.80 against 17.12.
+  **Flag:** an equation's line is not the body's box (the (M) guess):
+  Q gives 12.00 pt for HE1 (E2, Q 18.00 − 6), 13.90 pt for the default
+  design's HX1 (D23, Q 19.90 − 6) and 23.80 pt for the fraction (E6); E3,
+  into the numbered equation's table, reads Q 32.90 against 31.08. The
+  shading holds (K15).
+- **T114.** Nothing collapses at a table's edge: T10 28.00 (27.88 adding,
+  26.08 collapsing), D29 23.60 (23.57 and 21.77). Rules add their width
+  (T7 to T9 within 0.12); today's separator gives 45.60 (T5), M10's
+  30.80 (T6). All T and D26 to D29 rows are within 0.15 pt.
+- **T110.** The caption rows read from Q are within Q's jitter except C4
+  (paragraph → table caption, Q 25.45 against 25.08, **flag** +0.37);
+  C5 reads 22.35, the adding value (22.33, collapsing 20.53). The image
+  lines' boxes are 71.45 (w13) and 73.35 pt (w15) for 72 pt images.
+- **T115.** Note pitch 12.40 (N1, 12.18), note → note 27.20 (N2, 27.35),
+  default design 12.20 and 27.00 (D24, D25). The last note's baseline is
+  750.40 (N3, from a 250 % capture: to about 0.4 pt): Word keeps the last
+  note's 3 pt after (750.43; 753.43 without it). The separator's lower edge sits 28.00 pt above the first
+  full note line (N5); note 1's top → note 2's top is 39.60 by C (N4,
+  39.53).
+
 ## Manual release checklist
 
 These checks are **not performed by the automated tests**. Before each release,
