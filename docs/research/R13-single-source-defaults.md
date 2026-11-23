@@ -1288,6 +1288,26 @@ D1 and D2):
 The others are D13–D15 (§4.6), D16 (§4.1), D17 (§3.4, M4), D18
 (§3.2) and D19 (§3.4, M9).
 
+**Signed 2026-11-23** (the owner; D13 and D14 on 2026-11-22):
+- As proposed: D3 1.6, D4 1.15em, D5 25 mm on every side in every
+  paged output (HTML print included), D11 no, D12 2em, D15 one embedded
+  package, D16 built-in values before the theme, D19 rounding to 0.5 pt.
+- D6: page 1 is numbered in every format; HTML print changes.
+- D7: Option B for M9. Libertinus Serif in all three, served to HTML
+  through `@font-face` and named in Word; Option A stays with M7.
+- D8: HTML on screen at 12 pt (16 px, as today), print at `text.size`.
+- D9: tables span the full text width.
+- D10: printed HTML shows the contents, without page numbers.
+- D17: tight list items take a new Word style, `List Item`, before 0 and
+  after 0.25em (S = 2.75 pt at 11 pt).
+- D18: c stays exception 11 (§5); T119 generates no shift and keeps its
+  forced breaks.
+- T109's two open points: the title block ends with a 0.75 pt rule in the
+  border colour, and the author's name is bold with the affiliation at
+  0.9em in the muted colour, in all three formats.
+- T103's readings are taken by the coordinator with the scripts in
+  docs/dev/word-record/tools.
+
 ### 4.4 design.md §0.2 rewritten (proposed wording)
 
 - **One set of defaults.** writer's built-in design (`src/design/defaults/`)

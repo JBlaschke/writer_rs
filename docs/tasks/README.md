@@ -809,3 +809,9 @@ Manual checks performed: …
   T108's hand-off, since layer 0 applies no domain yet. The briefs of T108, T109, T111, T114,
   T116 and T118 gained a "Wave 26's results" section. T106 (wave 27) waits for T103's readings;
   T108 waits for T106 and for D3, D4, D5, D7, D8, D16 and D19.
+
+- 2026-11-23: the owner signed every open decision of R13 (D3–D12, D15–D19) and T109's two open
+  points; R13 §4.3 lists the values. He asked for every remaining M9 task in the order of the
+  table, and for T103's readings to be taken by script. The coordinator works on
+  `claude/m9-defaults`: each brief's "Before hand-off" work, then the task itself, one commit
+  series per task.
