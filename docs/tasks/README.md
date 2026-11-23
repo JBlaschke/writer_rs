@@ -97,10 +97,10 @@ Generated from PLAN.md §5 (titles shortened); PLAN.md is authoritative.
 | T100 | Word: a styled div is one block (decision D1) | M8 | S | T99 | done (PR #89) |
 | T101 | Guide: one spacing model in Word, the PDF and HTML | M8 | S | T98, T99, T100 | done (PR #89) |
 | T102 | Cross-format measurement harness | M9 | M | T101 | done (PR #90) |
-| T103 | Word record, the remainder (run by the owner) | M9 | M | T101 | inputs ready, readings pending |
+| T103 | Word record, the remainder (run by the owner) | M9 | M | T101 | done (`claude/m9-defaults`) |
 | T104 | HTML paragraph rule: alignment on the document, margins under `:where()` | M9 | S | T101 | done (PR #90) |
 | T105 | Built-in defaults layer behind a switch (`APPLIED` empty) | M9 | L | T101 | done (PR #90) |
-| T106 | Bundled line metrics and a missing-family warning | M9 | M | T103, T105 | brief |
+| T106 | Bundled line metrics and a missing-family warning | M9 | M | T103, T105 | done (`claude/m9-defaults`) |
 | T107 | `@writer/doc` 0.6.0: the package version wherever it is named; no behaviour change | M9 | S | T101 | done (PR #90) |
 | T108 | Body text, fonts, page and colours: the first switch | M9 | L | T102, T104, T105, T106, T107 | brief |
 | T109 | Headings, title block and contents | M9 | M | T108 | brief |

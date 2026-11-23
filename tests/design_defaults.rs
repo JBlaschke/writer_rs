@@ -544,7 +544,8 @@ fn each_declared_reader_uses_one_flag() {
         assert!(!declared.is_match(&text), "{file}");
     }
     let design = std::fs::read_to_string(root().join("src/check/design.rs"));
-    assert_eq!(design.unwrap().matches(".user_declared").count(), 2);
+    // `problems`, `pdf_problems` and `metrics_problems` (T106).
+    assert_eq!(design.unwrap().matches(".user_declared").count(), 3);
     let targets = std::fs::read_to_string(root().join("src/check/targets.rs"));
     assert_eq!(targets.unwrap().matches(".user_declared").count(), 1);
 }

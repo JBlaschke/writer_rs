@@ -21,8 +21,9 @@ use typst::text::{Font, FontBook, FontInfo, FontVariant};
 use crate::design::{Design, FontRef, LineHeight};
 
 /// Calibri's single line, 2500/2048 em. Calibri is the font of writer's
-/// generated styles, and the value stands in for a family writer cannot
-/// read.
+/// generated styles, and the value stands in for a family that neither the
+/// bundled table nor a font file resolves (`check` warns of each one,
+/// `design-font-metrics`).
 pub const DEFAULT_SINGLE_LINE: f64 = 2500.0 / 2048.0;
 
 /// A font's line metrics in ems, as Word reads them.
@@ -41,16 +42,20 @@ pub struct WordLines {
     single: BTreeMap<String, f64>,
     /// Ascents of the families read from a font, keyed the same way.
     ascent: BTreeMap<String, f64>,
+    /// The families that no source resolved, in lower case.
+    missing: BTreeSet<String>,
 }
 
 impl WordLines {
     /// Reads the single lines of the families the design names, when a
     /// `line_height` multiple needs them.
     ///
-    /// The sources are those of the PDF, nearest first: the design's font
-    /// files, the `font_paths` directories, writer's embedded fonts and,
-    /// with `system_fonts`, the system's fonts. A family found in none of
-    /// them uses [`DEFAULT_SINGLE_LINE`].
+    /// The sources, nearest first: the design's font files, writer's
+    /// bundled table (`src/design/metrics.toml`), the `font_paths`
+    /// directories, writer's embedded fonts and, with `system_fonts`, the
+    /// system's fonts. The table comes before every source that depends on
+    /// the machine, so a family it holds gives the same lines everywhere. A
+    /// family found in none of them uses [`DEFAULT_SINGLE_LINE`].
     pub fn load(
         design: &Design, font_paths: &[PathBuf], system_fonts: bool,
     ) -> Self {
@@ -87,6 +92,7 @@ impl WordLines {
         lines.resolve(&mut missing, files.iter().map(Font::info), |index| {
             files.get(index).cloned()
         });
+        lines.resolve_table(&mut missing);
         for dir in font_paths {
             if missing.is_empty() {
                 break;
@@ -107,7 +113,15 @@ impl WordLines {
         if system_fonts && !missing.is_empty() {
             lines.resolve_paths(&mut missing, system());
         }
+        lines.missing = missing;
         lines
+    }
+
+    /// The families, in lower case, that neither the bundled table nor any
+    /// font source resolved: their Word lines use [`DEFAULT_SINGLE_LINE`]
+    /// and the PDF measures the face Typst selects.
+    pub fn unresolved(&self) -> impl Iterator<Item = &str> {
+        self.missing.iter().map(String::as_str)
     }
 
     /// Records a family's single line in ems.
@@ -173,6 +187,25 @@ impl WordLines {
                 {
                     self.single.entry(name.into()).or_insert(metrics.single);
                     self.ascent.entry(name.into()).or_insert(metrics.ascent);
+                }
+            }
+            found.is_none()
+        });
+    }
+
+    /// Takes each missing family that the bundled table holds, also under
+    /// its name without a final weight word, as [`resolve`](Self::resolve)
+    /// does for font files.
+    fn resolve_table(&mut self, missing: &mut BTreeSet<String>) {
+        missing.retain(|family| {
+            let base = base_family(family);
+            let found = crate::design::metrics::lookup(family)
+                .or_else(|| base.and_then(crate::design::metrics::lookup));
+            if let Some(row) = found {
+                for name in [Some(family.as_str()), base].into_iter().flatten()
+                {
+                    self.single.entry(name.into()).or_insert(row.s);
+                    self.ascent.entry(name.into()).or_insert(row.a);
                 }
             }
             found.is_none()
@@ -428,7 +461,7 @@ mod tests {
     }
 
     #[test]
-    fn load_prefers_declared_files_then_font_paths_over_embedded_fonts() {
+    fn load_prefers_declared_files_then_the_table_over_font_paths() {
         // Libertinus Serif: Windows ascent 894 and descent 246 per 1000.
         let font = embedded("Libertinus Serif");
         assert_eq!(single_line(&font), Some(1.14));
@@ -448,9 +481,32 @@ mod tests {
         let lines = WordLines::load(&design, &paths, false);
         assert_eq!(lines.single_line(Some("Libertinus Serif")), 1.3);
         design.fonts.body.as_mut().unwrap().files.clear();
+        // The bundled table holds Libertinus Serif: a font path on this
+        // machine does not change its lines.
         let lines = WordLines::load(&design, &paths, false);
-        assert_eq!(lines.single_line(Some("Libertinus Serif")), 1.2);
+        assert_eq!(lines.single_line(Some("Libertinus Serif")), 1.14);
         let lines = WordLines::load(&design, &[], false);
         assert_eq!(lines.single_line(Some("Libertinus Serif")), 1.14);
+    }
+
+    #[test]
+    fn the_table_resolves_families_without_a_font_file() {
+        let mut design = Design { declared: true, ..Design::default() };
+        design.fonts.body =
+            Some(DesignFont { family: "Georgia".into(), files: Vec::new() });
+        design.fonts.heading = Some(DesignFont {
+            family: "Calibri Light".into(),
+            files: Vec::new(),
+        });
+        design.fonts.mono = Some(DesignFont {
+            family: "No Such Family".into(),
+            files: Vec::new(),
+        });
+        design.text.line_height = Some(LineHeight::Multiple(1.4));
+        let lines = WordLines::load(&design, &[], false);
+        // Probe (h): Georgia at 1.4 is w:line 296, not Calibri's 275.
+        assert_eq!(lines.auto_line(1.4, Some("Georgia")), 296);
+        assert_eq!(lines.single_line(Some("Calibri Light")), 2500.0 / 2048.0);
+        assert_eq!(lines.unresolved().collect::<Vec<_>>(), ["no such family"]);
     }
 }

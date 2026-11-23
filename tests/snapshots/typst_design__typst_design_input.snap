@@ -298,5 +298,10 @@ expression: snapshot
       "frame": null
     }
   },
-  "lines": {}
+  "lines": {
+    "source sans 3": {
+      "single": 1.424,
+      "ascent": 1.024
+    }
+  }
 }

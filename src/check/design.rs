@@ -79,6 +79,51 @@ pub fn pdf_problems(
     findings
 }
 
+/// Warns once per font family of the user's design whose line metrics
+/// neither writer's bundled table nor any font source holds
+/// (`design-font-metrics`, design.md §10): Word's lines then assume
+/// Calibri's single line, and the PDF measures the face Typst selects.
+pub fn metrics_problems(
+    prepared: &crate::pipeline::Prepared,
+) -> Vec<Diagnostic> {
+    let design = &prepared.design;
+    if !design.user_declared {
+        return Vec::new();
+    }
+    let pdf = &prepared.config.pdf;
+    let lines = crate::docx::lines::WordLines::load_declared(
+        design, &pdf.font_paths, pdf.system_fonts,
+    );
+    let mut spelled = std::collections::BTreeMap::new();
+    let roles = [&design.fonts.body, &design.fonts.heading, &design.fonts.mono];
+    let named =
+        roles.into_iter().flatten().map(|font| font.family.as_str()).chain(
+            design.styles.values().filter_map(|style| match &style.font {
+                Some(crate::design::FontRef::Family(family)) => {
+                    Some(family.as_str())
+                }
+                _ => None,
+            }),
+        );
+    for family in named {
+        spelled.entry(family.to_lowercase()).or_insert(family);
+    }
+    lines
+        .unresolved()
+        .map(|family| {
+            let name = spelled.get(family).copied().unwrap_or(family);
+            Diagnostic::warning(
+                "design-font-metrics",
+                format!(
+                    "no line metrics for font family {name}: writer's table \
+                     and the font sources do not hold it, so Word lines \
+                     assume Calibri's single line"
+                ),
+            )
+        })
+        .collect()
+}
+
 fn imports_writer_doc(node: &typst_syntax::SyntaxNode) -> bool {
     use typst_syntax::ast;
     if let Some(import) = node.cast::<ast::ModuleImport<'_>>()

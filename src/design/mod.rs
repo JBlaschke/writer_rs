@@ -4,6 +4,7 @@ pub mod defaults;
 mod elements;
 mod json;
 mod merge;
+pub mod metrics;
 mod parse;
 mod resolve;
 

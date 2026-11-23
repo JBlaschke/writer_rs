@@ -39,9 +39,12 @@ fn inputs_are_absent_without_design_and_virtualize_furniture_images() {
     let value: serde_json::Value =
         serde_json::from_str(&inputs["writer-design"]).unwrap();
     // The input is the design with the line metrics of its fonts on top
-    // (design.md §3.3); no font file here holds the fixture's family.
+    // (design.md §3.3). No font file here holds the fixture's family;
+    // writer's table does (T106).
     let mut expected = prepared.design.to_json(PathMode::Virtual(&assets));
-    expected["lines"] = serde_json::json!({});
+    expected["lines"] = serde_json::json!({
+        "source sans 3": { "single": 1.424, "ascent": 1.024 }
+    });
     assert_eq!(value, expected);
     assert!(
         value["page"]["header"]["first"]["image"]["path"]

@@ -23,6 +23,14 @@ pub(super) fn run(prepared: &Prepared, opts: &BuildOptions) -> Vec<Diagnostic> {
         &prepared.design,
         &prepared.config.targets_for(prepared.document.source.kind),
     ));
+    if prepared
+        .config
+        .targets_for(prepared.document.source.kind)
+        .iter()
+        .any(|target| matches!(target, Target::Docx | Target::Pdf))
+    {
+        diagnostics.extend(super::design::metrics_problems(prepared));
+    }
     for target in prepared.config.targets_for(prepared.document.source.kind) {
         if selected.contains(&target) {
             continue;

@@ -77,9 +77,9 @@ fn letter_tokens_and_section_are_generated_and_readable() {
             .0
     );
     assert!(styles.contains("Source Sans 3"));
-    // The fixture reads no Source Sans 3 (no files, no system fonts), so
-    // 1.35 lines assume Calibri's single line: 1.35 × 240 / 1.2207.
-    assert!(styles.contains("w:line=\"265\" w:lineRule=\"auto\""));
+    // The fixture reads no Source Sans 3 file, so 1.35 lines take the
+    // single line of writer's table (T106): 1.35 × 240 / 1.424.
+    assert!(styles.contains("w:line=\"228\" w:lineRule=\"auto\""));
     assert!(styles.contains("w:after=\"204\""));
     assert!(document.contains("w:top=\"2835\""));
     assert!(document.contains("w:header=\"964\""));

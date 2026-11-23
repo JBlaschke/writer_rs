@@ -1,7 +1,7 @@
 # T106 — Bundled line metrics and a missing-family warning
 
-**Status: brief, not ready for hand-off.** The metrics table and probe (h) are the coordinator's
-to prepare first, and the font families depend on decision D7 (see "Before hand-off").
+**Status: done (branch `claude/m9-defaults`, 2026-11-23).** Cambria Math's row is T103's
+measured hhea line (`measured = true`); the other rows follow R12's formula.
 
 | | |
 |---|---|

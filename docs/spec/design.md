@@ -1058,12 +1058,19 @@ per em; a font without OS/2 uses `hhea` ascender − descender + `lineGap`. Cali
 2500/2048 = 1.2207 and Arial's and Times New Roman's are about 1.15. Source Sans 3's is 1.424: its
 Windows ascent and descent (934 + 288) are 202 units short of its `hhea` ones (1024 + 400). When a
 `line_height` multiple is set (`text.line_height` or a style's), writer reads the single line of
-every family the design names (the three roles and explicit `styles.*.font` families) from the
-PDF's font sources, nearest first: the role's `files`, `[pdf] font_paths`, the embedded fonts and,
-only with `[pdf] system_fonts`, the system's fonts (scanned once per process). The DOCX is
-therefore as reproducible as the PDF. The family's regular face is read. A family found nowhere,
-such as Calibri and the asset's other Office fonts, which writer does not ship, counts as
-Calibri's 1.2207, the single line of writer's generated styles. A reader whose copy of the font has
+every family the design names (the three roles and explicit `styles.*.font` families), nearest
+first: the role's `files`, writer's bundled table `src/design/metrics.toml` (T106), `[pdf]
+font_paths`, the embedded fonts and, only with `[pdf] system_fonts`, the system's fonts (scanned
+once per process). The table holds `s` and the ascent below for the default and common families
+(Libertinus Serif, DejaVu Sans Mono, New Computer Modern and its Math, Calibri, Calibri Light,
+Consolas, Cambria, Cambria Math, Aptos, Source Sans 3, Georgia, Arial, Times New Roman), with
+each family's `hhea`, typo and Windows ascent and descent in font units. Cambria Math's `s` and
+ascent are Word's measured ones, its `hhea` line (Cambria's 1.1724 and 0.9502): Word does not
+set it on its tall Windows metrics (T103, docs/dev/docx-validation.md). The table comes after the
+design's own files, which ship with the project, and before every source that depends on the
+machine, so a family it holds gives the same DOCX and PDF on every machine. The family's regular
+face is read. A family found nowhere counts as Calibri's 1.2207, the single line of writer's
+generated styles, and `check` warns once per such family (`design-font-metrics`, §10). A reader whose copy of the font has
 another single line `s'` sees lines of `n × size × s' / 1.2207`, and a paragraph in a font other
 than the one the value was computed for scales by the ratio of the two single lines (a heading
 in another family inheriting the document default). Measured with Word for Mac 16.114.3 (4 Nov
@@ -1789,6 +1796,7 @@ references parts, nothing is generated (§7.3).
 | `design-font-file` | error | a `fonts.<role>.files` path does not exist (also a build error, §4.3) |
 | `design-image-missing` | error | a furniture or page background image path does not exist (also a build error) |
 | `design-theme-unavailable` | warning | §1.4: the theme could not be resolved for a non-HTML target; the design was merged without it |
+| `design-font-metrics` | warning | `check` with a DOCX or PDF target: a family of the user's design (§7.4's families) whose line metrics neither the bundled table nor a font source holds; one per family. Word's lines then assume Calibri's single line (T106) |
 | `design-font-family` | warning | `check --target pdf`: a declared family (with no files) is not in the World's font book after §6.5 (`FontBook::contains_family` queried with a lower-case family name, matching Typst font selection) |
 | `design-style-unused` | warning | a `[design.styles]` name that no `Div` of the document selects (§8.2) and that writer's own paragraphs do not select (`docx::styles::writer_selects`: a docx-output.md §2.3 paragraph name or `Header`, §8.1); evaluated on the resolved IR |
 | `design-shadowed` | note | per target: a `[docx] reference_doc` whose `sectPr` or style names override design keys (names the parts: "page setup", "styles: Recipient, Date", "header/footer"); a `[pdf] template` that does not import `@writer/doc` while a design is declared |
