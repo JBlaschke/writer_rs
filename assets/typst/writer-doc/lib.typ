@@ -403,60 +403,49 @@
     }
 }
 
-// Lines and paragraphs (design.md §6.2). Without a design they are Typst's
-// own: its leading and paragraph spacing, or the explicit arguments. With one
-// every line is a line box as Word and HTML lay it out, with no leading
-// between two of them, and every space is a block's, so that the larger of
-// two adjacent spaces holds. The model measures the body font and so needs a
-// context block; the page set-up of `layout` and `furniture-layout` stays
-// outside it.
+// Lines and paragraphs (design.md §6.2). Every line is a line box as Word
+// and HTML lay it out, with no leading between two of them, and every space
+// is a block's, so that the larger of two adjacent spaces holds; explicit
+// `leading` and `spacing` arguments set the pitch and the gap. The model
+// measures the body font and so needs a context block; the page set-up of
+// `layout` and `furniture-layout` stays outside it.
 #let paragraph-layout(meta, settings, body) = context {
-    if settings.design.len() == 0 {
-        set par(
-            leading: if settings.leading == auto { 0.65em }
-                else { settings.leading },
-            spacing: if settings.spacing == auto { 1.2em }
-                else { settings.spacing },
+    let model = spacing-model(settings)
+    set text(..model.edges)
+    set par(leading: 0pt, spacing: model.gap)
+    set block(above: 0pt, below: model.gap)
+    show par: par-end
+    // A tight list keeps its items together: a nested list or another
+    // block sits right under its item's text, where Typst attaches it.
+    // A loose list inside it has the document's paragraphs again.
+    show list.where(tight: true): set par(spacing: 0pt)
+    show enum.where(tight: true): set par(spacing: 0pt)
+    show terms.where(tight: true): set par(spacing: 0pt)
+    show list.where(tight: false): set par(spacing: model.gap)
+    show enum.where(tight: false): set par(spacing: model.gap)
+    show terms.where(tight: false): set par(spacing: model.gap)
+    show table.cell.where(body: []): empty-cell
+    // Typst reads the leading in two more places. A footnote sets its
+    // own, which would come on top of its lines' boxes, and keeps a gap
+    // to the next note of which the box holds a part. A display equation
+    // puts the leading between its rows: it keeps Typst's for this pitch.
+    show footnote.entry: set par(leading: 0pt)
+    set footnote.entry(gap: model.note-gap)
+    show math.equation.where(block: true): set par(leading: model.leading)
+    // Headings in their own font take that font's line box.
+    show heading: set text(..if settings.heading-font == none { (:) } else {
+        line-edges(
+            settings.design, model.pitch, (font: settings.heading-font)
         )
-        reference-layout(meta, settings, body)
-    } else {
-        let model = spacing-model(settings)
-        set text(..model.edges)
-        set par(leading: 0pt, spacing: model.gap)
-        set block(above: 0pt, below: model.gap)
-        show par: par-end
-        // A tight list keeps its items together: a nested list or another
-        // block sits right under its item's text, where Typst attaches it.
-        // A loose list inside it has the document's paragraphs again.
-        show list.where(tight: true): set par(spacing: 0pt)
-        show enum.where(tight: true): set par(spacing: 0pt)
-        show terms.where(tight: true): set par(spacing: 0pt)
-        show list.where(tight: false): set par(spacing: model.gap)
-        show enum.where(tight: false): set par(spacing: model.gap)
-        show terms.where(tight: false): set par(spacing: model.gap)
-        show table.cell.where(body: []): empty-cell
-        // Typst reads the leading in two more places. A footnote sets its
-        // own, which would come on top of its lines' boxes, and keeps a gap
-        // to the next note of which the box holds a part. A display equation
-        // puts the leading between its rows: it keeps Typst's for this pitch.
-        show footnote.entry: set par(leading: 0pt)
-        set footnote.entry(gap: model.note-gap)
-        show math.equation.where(block: true): set par(leading: model.leading)
-        // Headings in their own font take that font's line box.
-        show heading: set text(..if settings.heading-font == none { (:) } else {
-            line-edges(
-                settings.design, model.pitch, (font: settings.heading-font)
-            )
-        })
-        show: vocabulary-layout.with(settings.design, model.pitch)
-        // Typst drops the space above the first block of a page. Word and
-        // HTML keep it on the first page, so a block without height opens
-        // the document there (`numbered-layout` places it).
-        reference-layout(
-            meta, (..settings, pitch: model.pitch, opening: flow-mark(0pt)),
-            body
-        )
-    }
+    })
+    show: vocabulary-layout.with(settings.design, model.pitch)
+    // Typst drops the space above the first block of a page. Word and
+    // HTML keep it on the first page, so a block without height opens
+    // the document there (`numbered-layout` places it).
+    reference-layout(
+        meta, (..settings, pitch: model.pitch, opening: flow-mark(0pt)),
+        body
+    )
 }
 
 #let furniture-layout(meta, settings, body) = {
@@ -496,8 +485,9 @@
         fill: settings.background,
     )
     set text(
-        font: settings.font, size: settings.size, fill: settings.text-fill,
-        lang: settings.lang.lang, region: settings.lang.region
+        font: settings.font, size: settings.size,
+        lang: settings.lang.lang, region: settings.lang.region,
+        ..if settings.text-fill != none { (fill: settings.text-fill) }
     )
     set par(justify: settings.justify)
     show std.math.equation: set text(font: "New Computer Modern Math")
@@ -549,66 +539,61 @@
         message: "writer-doc: title-block must be auto, none or a function"
     )
     let design = design-value(design)
-    let from-design(key, default) = design-get(design, key, default)
+    // A key the design sets to `none` keeps the built-in design's value.
+    let from-design(key) = design-get(
+        design, key, design-get(writer-builtin, key, none)
+    )
     let meta = (
         title: title, subtitle: subtitle, authors: author-list(author, authors),
         date: date, abstract: abstract, keywords: keywords,
         description: description,
     )
     let body-size = if size == auto {
-        from-design("text.size", 11) * 1pt
+        from-design("text.size") * 1pt
     } else { size }
     let chosen-margin = if margin != auto { margin } else {
-        let sides = from-design("page.margin", (:))
-        let side(key) = {
-            let value = sides.at(key, default: none)
-            if value == none { 2.5cm } else { value * 1pt }
-        }
+        let side(key) = from-design("page.margin." + key) * 1pt
         (top: side("top"), right: side("right"),
             bottom: side("bottom"), left: side("left"))
     }
-    let colour(key, fallback) = {
-        let value = from-design(key, none)
-        if value == none { fallback } else { rgb(value) }
+    let colour(key) = {
+        let value = from-design(key)
+        if value == none { none } else { rgb(value) }
     }
     let settings = (
         font: if font == auto {
-            from-design("fonts.body.family", "Libertinus Serif")
+            from-design("fonts.body.family")
         } else { font },
         heading-font: if heading-font == auto {
-            from-design("fonts.heading.family", none)
+            from-design("fonts.heading.family")
         } else { heading-font },
         mono-font: if mono-font == auto {
-            from-design("fonts.mono.family", "DejaVu Sans Mono")
+            from-design("fonts.mono.family")
         } else { mono-font },
         size: body-size,
         // `auto` leaves the leading and spacing to `paragraph-layout`, which
         // derives them from `line-height` and `paragraph-spacing` (§6.2).
         leading: leading, spacing: spacing,
-        line-height: from-design("text.line_height", none),
-        paragraph-spacing: from-design("text.paragraph_spacing", none),
+        line-height: from-design("text.line_height"),
+        paragraph-spacing: from-design("text.paragraph_spacing"),
         justify: if justify == auto {
-            from-design("text.justify", true)
+            from-design("text.justify")
         } else { justify },
         margin: chosen-margin,
         text-fill: if text-fill == auto {
-            colour("colors.text", black)
+            colour("colors.text")
         } else { text-fill },
         link-fill: if link-fill == auto {
-            colour("colors.link", none)
+            colour("colors.link")
         } else { link-fill },
         background: if background == auto {
-            colour("colors.background", auto)
+            colour("colors.background")
         } else { background },
         design: design, title-block: title-block,
         lang: language(from-config(lang, config, "lang", "en")),
         toc: from-config(toc, config, "toc", false), toc-title: toc-title,
         numbering: numbers, bibliography: bibliography,
-        paper: from-config(
-            paper, pdf, "paper", from-design(
-                "page.paper", config.at("paper", default: "a4")
-            )
-        ),
+        paper: from-config(paper, pdf, "paper", from-design("page.paper")),
         style: if cite-style != auto { cite-style }
             else if csl != auto { csl } else { "ieee" },
         cite-locale: if locale == "" { none } else { language(locale) },
@@ -654,6 +639,16 @@
     ranges
 }
 
+// A strut as tall as a line of text, so that a blank line keeps its row:
+// the line box where `writer-doc` sets one (`text.top-edge` a length), whose
+// text edges a box of its own does not take, else 0.9em.
+#let listing-strut = context {
+    let (top, bottom) = (text.top-edge, text.bottom-edge)
+    if type(top) == length and type(bottom) == length {
+        box(height: top - bottom, baseline: -bottom)
+    } else { box(height: 0.9em) }
+}
+
 #let listing-grid(code, numbered, start, ranges) = context {
     let rows = ()
     // These lines are highlighted together by Typst, preserving lexer state
@@ -662,7 +657,7 @@
         let number = start + line.number - 1
         if numbered {
             rows.push([
-                #text(fill: rgb("#666666"), str(number))#box(height: 0.9em)
+                #text(fill: rgb("#666666"), str(number))#listing-strut
             ])
         }
         let display = str(number)
@@ -672,7 +667,7 @@
         ))
         rows.push(grid.cell(
             fill: if highlighted { rgb("#fff1b8") } else { none },
-            [#line.body#box(height: 0.9em)]
+            [#line.body#listing-strut]
         ))
     }
     block(width: 100%, inset: 0.6em, fill: rgb("#f7f7f7"))[

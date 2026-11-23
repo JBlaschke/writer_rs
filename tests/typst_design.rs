@@ -40,9 +40,10 @@ fn inputs_are_absent_without_design_and_virtualize_furniture_images() {
         serde_json::from_str(&inputs["writer-design"]).unwrap();
     // The input is the design with the line metrics of its fonts on top
     // (design.md §3.3). No font file here holds the fixture's family;
-    // writer's table does (T106).
+    // writer's table does (T106). The mono font is the built-in one (T108).
     let mut expected = prepared.design.to_json(PathMode::Virtual(&assets));
     expected["lines"] = serde_json::json!({
+        "dejavu sans mono": { "single": 1.1640625, "ascent": 0.92822265625 },
         "source sans 3": { "single": 1.424, "ascent": 1.024 }
     });
     assert_eq!(value, expected);
@@ -329,7 +330,7 @@ fn native_typography_arguments_stay_with_the_compiler() {
     let opts = BuildOptions::new(input);
     let prepared = pipeline::prepare(&opts).unwrap();
     assert!(!prepared.diagnostics.has_errors(), "{:?}", prepared.diagnostics);
-    assert!(!prepared.design.declared);
+    assert!(!prepared.design.user_declared);
     assert!(!prepared.document.meta.vars.contains_key("size"));
     assert!(!prepared.document.meta.vars.contains_key("design"));
     let mut worlds = WorldSlot::new();

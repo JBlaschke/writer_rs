@@ -30,14 +30,22 @@ When no layer declares `[design]`, every backend produces byte-identical output 
    and page-number placeholders, with a first-page variant.
 
 ### 0.2 Invariants
-- **Absent means unchanged.** A design is *declared* when the merged `[design]` map (§1.2) has at
-  least one key. With no declared design nothing in §5–§9 is emitted: the HTML stylesheet, the
-  `sys.inputs` map, the Typst source, `styles.xml`, the section properties and the parts list are
-  exactly today's. Snapshot tests of every backend prove it (each task's acceptance).
-- **Unset means the backend's default.** Every key is optional. An unset key is not emitted: HTML
-  keeps the theme's CSS value, Typst keeps `writer-doc`'s built-in default (typst-dialect.md §4.2)
-  and DOCX keeps the built-in `styles.xml` value (docx-output.md §2.2). Keys are independent
-  (setting `fonts.body` does not change `fonts.heading`); the example in §11 sets what it needs.
+Since T108 (2026-11-23) §0.4's invariants hold for the domains in `APPLIED` (text, fonts, colours
+and page geometry), and the PDF lays every element out in §0.3's model. The first two invariants
+below still describe the domains no task has switched on yet (§0.4's table).
+
+- **One set of defaults** (applied domains). writer's built-in design (layer 0, §1.1) is the
+  lowest layer, so every build has a declared design: a document without `[design]` gets the
+  built-in body text, fonts, colours, paper and margins in every backend. A key a layer leaves
+  unset takes the value of the layer below, ending at the built-in design.
+- **Absent means unchanged** (domains not yet applied). A design is *declared* when the merged
+  `[design]` map (§1.2) has at least one key; *user-declared* when a layer above layer 0 has
+  one. A domain outside `APPLIED` emits nothing of §5–§9 for a design that does not set it.
+- **Unset means the backend's default** (domains not yet applied). An unset key is not emitted:
+  HTML keeps the theme's CSS value, Typst keeps `writer-doc`'s built-in default
+  (typst-dialect.md §4.2) and DOCX keeps the built-in `styles.xml` value (docx-output.md §2.2).
+  Keys are independent; the example in §11 sets what it needs. The one exception is the built-in
+  heading font, which follows a declared `fonts.body` (§1.1, T108).
 - **Escape hatches win.** Theme CSS entries override design tokens (§5.4); explicit `writer-doc`
   arguments and template code override the design input (§6.3); a reference document's styles,
   section and header/footer parts override generated ones (§7.3). The design fills what the
@@ -69,8 +77,8 @@ The model, measured in Word for Mac 16 (`docs/research/R12-spacing-model.md` §2
 
 Each backend's section says how it reaches the model: §6.2 (PDF: `text` edges and block spacing),
 §5.3, §8.3 and §8.8 (HTML: `line-height` and margins, which CSS collapses to the larger one) and
-§7, §8.5 (Word itself). The model applies to a **declared** design only (§0.2): without one, the
-PDF keeps Typst's own leading and paragraph spacing and HTML keeps the theme's CSS.
+§7, §8.5 (Word itself). The model applies to every document (§0.2): without `[design]`, the
+built-in design applies (§0.4; T108).
 
 **Agreement, as measured** (R12 §6): Word and the PDF agree within 0.3 pt on every distance
 between two lines of declared styles in the probe documents (0.5 pt where Word could only be read
@@ -91,15 +99,18 @@ code blocks, the space around tables and figures, footnotes, callouts, equations
 style declares keep each backend's own spacing for now; R12 §8 lists what a follow-up needs. In
 the PDF those spaces are Typst's own or `P`, between line boxes like every other space, so they
 are not where package `0.4.0` had them (R12 §7), and footnotes and display equations get rules
-of their own so that their lines keep a pitch (§6.2).
+of their own so that their lines keep a pitch (§6.2). Since T108 that holds for a document
+without `[design]` too. The tasks of §0.4's table bring the rest into the model; §0.4 lists the
+residuals.
 
-### 0.4 One set of defaults (planned, M9; T102–T122)
-**Planned, not in force.** This section records a contract change that milestone M9 makes
+### 0.4 One set of defaults (M9; T102–T122; in force for T108's domains)
+**In force domain by domain.** This section records a contract change that milestone M9 makes
 (`docs/research/R13-single-source-defaults.md`). The owner signed it on 2026-11-22 (R13 decisions
-D13, the built-in design applies to every document, and D14, package `0.6.0`). T105 has added the
-built-in design as layer 0 (§1.1's contract-change box) with no domain applied, so it changes no
-output yet. Until the task named for a domain below has merged, §0.2's invariants and §0.3's
-restriction to a declared design hold for that domain as written.
+D13, the built-in design applies to every document, and D14, package `0.6.0`; T123 moved the
+package to `0.7.0` on 2026-11-23) and decisions D3–D19 on 2026-11-23. T105 added the built-in
+design as layer 0 (§1.1's contract-change box); T108 (2026-11-23) applies text, fonts, colours
+and page geometry. Until the task named for a domain below has merged, §0.2's "Absent means
+unchanged" and "Unset means the backend's default" hold for that domain as written.
 
 §0.3 gives a declared design one layout in Word, the PDF and HTML. A document without
 `[design]`, which is most documents, still gets each backend's own fonts, sizes, colours, margins
@@ -162,7 +173,8 @@ still describe every build.) T102 (harness), T103 (Word record), T104 (HTML para
 (bundled line metrics), T107 (package `0.6.0`, R13 D14), T121 (guard test) and T122 (guide)
 change no default.
 
-**Spec edits at T108's hand-off** (the coordinator's, as for R12): §0.2 as above; §0.3's
+**Spec edits at T108's hand-off** (the coordinator's, as for R12; made with T108 on
+2026-11-23, except §8.7, §9.1 and §9.3, which describe T109's and T116's domains): §0.2 as above; §0.3's
 declared-design sentence and Scope paragraph; §1.1 (the built-in layer, below the theme chain;
 T105's box already describes it); §3 (the view, em lengths, font sizes rounded to 0.5 pt if R13
 D19 is accepted; T105's box describes the view and em lengths); §6.1
@@ -226,8 +238,13 @@ CLI flags do not set design keys (no new flags). `#show: writer-doc.with(..)` ar
 native Typst document are not a design source either (§6.6).
 
 > **Contract change (coordinator, 2026-11-22; T105, R13 §4.1–§4.3):** writer's built-in design
-> is **layer 0**, below source 1. While `APPLIED` (below) is empty no output changes, so §0.2
-> and §0.4's "planned" status stand as written.
+> is **layer 0**, below source 1. T105 left `APPLIED` (below) empty; T108 (2026-11-23) applies
+> `TEXT | FONTS | COLORS | PAGE`, so every document's design is declared (§0.2). Layer 0's
+> `page.paper` gives way to `[pdf] paper` when no source above it sets `page.paper`
+> (`pipeline::follow_pdf_paper`), in every backend. Layer 0's `fonts.heading` is its body font:
+> when a source sets `fonts.body` and no source above layer 0 sets `fonts.heading`, `merge` makes
+> the heading font that body font, with its origin (R13 §2.1, row 0.1, the PDF's behaviour before
+> T108); the package's `design-value` does the same for a `design:` dictionary.
 >
 > - **Layer 0.** `src/design/defaults/<domain>.toml` (text, fonts, colors, page, styles, lists,
 >   table, code, callout, image, footnotes, links), compiled into the binary, together form one
@@ -255,13 +272,16 @@ native Typst document are not a design source either (§6.6).
 > - **em lengths.** Every Length (§2.1) also takes `em`: inside a style, of the style's resolved
 >   size (a style's own `size` is of `text.size`); everywhere else, of `text.size`; where no
 >   layer sets `text.size`, of layer 0's 11 pt. `text.size` itself rejects em. Signed lengths
->   (`frame.offset`, `letter_spacing`) take em too. Nothing is rounded (R13 D19 is open).
+>   (`frame.offset`, `letter_spacing`) take em too. Font sizes (`text.size`, a style's `size`,
+>   a furniture line's `size`) are rounded to the nearest 0.5 pt, and a positive size to at
+>   least 0.5 pt, for every backend (R13 D19, T108), since Word holds sizes in half points.
 > - **Groups and `APPLIED`.** Each leaf of layer 0 belongs to one key group, one bit of
 >   `Domains` each: `TEXT`, `FONTS`, `COLORS`, `PAGE` (T108), `HEADINGS` (T109), `CAPTIONS`,
 >   `IMAGES` (T110), `PALETTE`, `LINKS` (T111), `LISTS`, `QUOTES` (T112), `CODE`, `CALLOUTS`,
 >   `MATH_FONT` (T113), `TABLES` (T114), `FOOTNOTES` (T115), `PAGE_NUMBERS` (T116),
 >   `DIV_CLASSES` (T117) and `TYPOGRAPHY` (T118). `APPLIED: Domains` lists the groups whose
->   built-in values the backends see, and T105 leaves it empty. Some groups' values name another
+>   built-in values the backends see: T105 left it empty, T108 sets `TEXT | FONTS | COLORS |
+>   PAGE`. Some groups' values name another
 >   group's colour tokens (`Domains::needs`); a test keeps `APPLIED` closed under them.
 > - **The view and two flags.** The design the pipeline resolves is the view
 >   `Design::view(APPLIED)`: layer 0 cut to the applied groups, under sources 1–3. Its
@@ -353,7 +373,7 @@ link       = "#a96d4b"         # HTML --w-link; PDF `show link`; DOCX Hyperlink 
 background = "#ffffff"         # HTML --w-bg; PDF page fill; DOCX: not applied (open point 3)
 
 [design.page]
-paper         = "a4"           # Paper; default unset → `[pdf] paper` (default "a4") for PDF and DOCX, the theme's @page for HTML
+paper         = "a4"           # Paper; unset above layer 0 → `[pdf] paper` (default "a4"), in every backend (T108)
 margin        = { top = "50mm", right = "22mm", bottom = "38mm", left = "22mm" }
                                # one Length (all sides) or a table of optional sides; an unset side keeps the backend default
                                # (HTML: theme @page; PDF 2.5cm; DOCX 1in)
@@ -530,7 +550,8 @@ None` for the page classes it covers), which still *declares* the slot (§9.1).
 
 ### 3.2 Defaults that depend on other keys (applied in `merge`, visible in `to_json`)
 - Furniture `size`: header → `text.size` when set (else unset: the backend's body size); footer →
-  `0.75 × text.size` when set, else unset (backends use 0.75 × their body size).
+  `0.75 × text.size` rounded to 0.5 pt (§1.1, R13 D19) when set, else unset (backends use 0.75
+  × their body size).
 - Furniture `color`: header → `colors.text`; footer → `colors.muted`, else `colors.text`; unset
   when neither is set (backend text colour).
 - `rule = true` → `Rule { position: Below (header) | Above (footer), color: colors.accent else
@@ -644,22 +665,36 @@ special hints. Two style names that normalise equal (§8.1) → `design.styles: 
 
 ### 5.1 Where the generated CSS goes
 `compile_theme_css` (html-output.md §5) gains the design: the compiled theme stylesheet becomes
-`hoisted @imports` + **`design::tokens_css`** + the entries (parent first, as today; the untouched
-default `styles/print.css` is followed by **`design::print_colors_css`**, §5.2) +
-**`design::layout_css`** + the code-theme blocks. The generated blocks are empty strings for an undeclared design (the
-output is byte-identical to today). `tokens_css` starts with `/* design: tokens */\n`, `layout_css`
-with `/* design: layout */\n`. The split is deliberate: tokens are *defaults* a theme's own CSS may
-refine (they come first, so an entry's `:root { --w-accent: … }` still wins), while layout rules
-(`@page`, named styles, furniture, paragraph spacing and justification) are explicit design
-decisions that must beat the theme's generic rules of the same specificity (the default theme's
-`print.css` sets `@page { size: A4; margin: 20mm 18mm }`, which would otherwise override a declared
-margin). Both blocks are served and inlined like the rest of the stylesheet (`theme_style()`,
-`id="writer-theme"`) and count toward nothing in §6.3's size budget (the budget is the default
-theme's, which declares no design).
+`hoisted @imports` + **`design::tokens_css`** + **`design::defaults_css`** (T108) + the entries
+(parent first, as today; the untouched default `styles/print.css` is followed by
+**`design::print_colors_css`**, §5.2) + **`design::layout_css`** + the code-theme blocks. The
+generated blocks are empty strings for an undeclared design, which a build no longer has: layer 0
+declares one for every document (§0.2, T108). `tokens_css` starts with `/* design: tokens */\n`,
+`defaults_css` with `/* design: defaults */\n`, `layout_css` with `/* design: layout */\n`.
+
+The split follows where each value comes from (R13 D16). Tokens are *defaults* a theme's own CSS
+may refine (they come first, so an entry's `:root { --w-accent: … }` still wins). The rules of
+§5.3 whose keys only layer 0 sets (`Design::is_user` is false for them) are the built-in design's
+and go into `defaults_css`, before the entries, so the default theme and every existing theme
+still win where the user declared nothing. The same rules for keys a theme, `writer.toml` or the
+front matter set, and the named styles, the vocabulary styles, the furniture and the background,
+are explicit design decisions that must beat the theme's generic rules of the same specificity,
+and go into `layout_css` (a declared margin beats a theme's `@page` margin). A rule's part is
+decided per rule: the user's as soon as a layer above layer 0 set one of its keys. All blocks are
+served and inlined like the rest of the stylesheet (`theme_style()`, `id="writer-theme"`) and
+count toward nothing in §6.3's size budget (the budget is the default theme's own CSS).
 
 ### 5.2 `tokens_css`
 In this order:
-1. `@font-face` per `fonts.<role>.files` entry (body, heading, mono order; files in declared order):
+1. `@font-face` per `fonts.<role>.files` entry (body, heading, mono order; files in declared order).
+   A role without files whose family writer ships (Libertinus Serif, the built-in body and
+   heading family; R13 D7, T108) gets writer's own four faces instead, regular, italic, bold and
+   bold italic, as WOFF 1.0 files made from the fonts every build embeds
+   (`src/html/webfonts.rs`), each family once. They are served at the helper path
+   `writer/fonts/<File>.woff` (html-output.md §5): a data URI in a standalone page, a file under
+   `assets/` in a site, `/__writer/asset/writer/fonts/<File>.woff` in serve mode. `[html] fonts =
+   "system"` (config.md) leaves them out, so the page names the family and the reader's fonts
+   decide. A declared rule looks like this:
    ```css
    @font-face {
        font-family: "Source Sans 3";
@@ -684,8 +719,9 @@ In this order:
 | `fonts.body` | `--w-font-body` | `"<family>", system-ui, sans-serif` |
 | `fonts.heading` | `--w-font-heading` | `"<family>", system-ui, sans-serif` |
 | `fonts.mono` | `--w-font-mono` | `"<family>", ui-monospace, monospace` |
-| `text.size` | `--w-font-size` | `<pt>pt` |
-| `text.line_height` | `--w-line-height` | the multiple as a number, or `<pt>pt` |
+| `text.size` | `--w-font-size` | `1rem` (the root element has the size, §5.3) |
+| `text.line_height` | `--w-line-height` | the multiple as a number, or `<rem>rem` |
+| `text.measure` | `--w-measure` | `<rem>rem` |
 | `colors.text` | `--w-text` | `#rrggbb` |
 | `colors.background` | `--w-bg` | `#rrggbb` |
 | `colors.muted` | `--w-muted` | `#rrggbb` |
@@ -715,13 +751,28 @@ sheet, which is no longer the default) refines the colours on paper as it does o
 default dark block comes earlier, so printing from a dark-mode browser keeps the declared
 colours too.
 
-### 5.3 `layout_css`
+### 5.3 `defaults_css` and `layout_css`
+`defaults_css` first writes the body rule, `body { background-color: var(--w-bg); color:
+var(--w-text); font-family: var(--w-font-body); font-size: var(--w-font-size); line-height:
+var(--w-line-height) }`, each declaration when its key is set, so a theme that names none of the
+tokens still sets its text in the design's font, size and colours (T108). Then both functions
+write the rules below, each its part of them (§5.1): `defaults_css` the rules whose keys only
+layer 0 sets, `layout_css` the rest, followed by items 3–5, which are always the user's.
+
+Lengths of the design are in `rem` of `text.size`, rounded to four decimals (`12.65pt` at 11 pt
+is `1.15rem`), so the page scales with the root element; page geometry and furniture stay in
+`pt` (R13 D8). Without `text.size` they are in `pt`.
+
 In this order, each part only when its keys are set:
+0. `text.size`, `text.screen_scale` → `html { font-size: <size × scale / 12 × 100>% }` and
+   `@media print { html { font-size: <size>pt } }`: on screen the root is the text size times
+   the screen scale, as a share of the reader's default (16 px = 12 pt), in print the text size
+   itself (R13 D8; layer 0's 11 pt and `12/11` give 100 % and 11 pt).
 1. `text.justify` → `[data-writer-document] { text-align: justify; }` (`false` → `start`), which
    every block inherits, headings and list items included, as in Word and the PDF; with `true`,
    also `:where([data-writer-document]) pre { text-align: start; }`, so that wrapped code is
    never justified. Then one paragraph rule, `:where([data-writer-document]) p { … }`, with
-   `margin-block: 0 <pt>pt` for `text.paragraph_spacing` and `text-align: inherit` when
+   `margin-block: 0 <rem>rem` for `text.paragraph_spacing` and `text-align: inherit` when
    `text.justify` is set. It has one element's specificity and comes after the theme, so it
    replaces the theme's own `p` margin and alignment, while the theme's class rules (`.date`'s
    top margin, the last child of a quote or a cell) and a container's alignment (`.title-block`,
@@ -764,24 +815,27 @@ such as the serve pages shell).
 ### 6.1 `sys.inputs.writer-design`
 `world_inputs(config, design)` (typst-dialect.md §6.2 gains the parameter) inserts `writer-design`
 = §3.3 JSON with its `lines` key (`design_input`, `PathMode::Virtual`, compact
-`serde_json::to_string`) **only when a design is
-declared**; the key is absent otherwise, so `"writer-design" in sys.inputs` is the test and an
-undeclared design leaves the inputs map, and therefore the Libraries and the comemo cache,
-unchanged. `world_inputs` stays the only producer. Furniture images are registered in the
+`serde_json::to_string`) when the design is declared. Since T108 every design a build resolves
+is (§0.2: layer 0's applied domains are in it), so every build passes the key; only a bare
+`Design::default()`, which a caller outside the pipeline may pass, leaves it out. `world_inputs`
+stays the only producer. Furniture images are registered in the
 `AssetRegistry` before the inputs are built (they are served as `/__assets/<id>.<ext>`, typst-dialect.md
 §6.3). `set_inputs` sees a new map only when the design changes (§12).
 
 ### 6.2 `writer-doc` defaults from the design (`lib.typ`, T82; furniture T88; styles T85)
-`from-design(key, default)` (next to `from-config`) decodes `sys.inputs.at("writer-design")` the way
-`from-config` decodes `writer-config` and returns `default` for `null`/absent. An explicit
-`writer-doc` argument wins over the design, which wins over the built-in default (typst-dialect.md
-§4.2 gains the middle rung). Mapping:
+`from-design(key)` (next to `from-config`) reads the applied design (`design:` below) and, for a
+key that is `null` or absent there, the built-in design `writer-builtin` (T108): the package's
+`writer-defaults.json`, which is layer 0's applied domains as `design_input` writes them
+(`tests/design_defaults_json.rs` keeps it equal), with `page.paper` replaced by
+`writer-config.paper` when writer passes one, as a build applies it (§2.2). The package holds no
+literal default of its own for a mapped key. An explicit `writer-doc` argument wins over the
+design, which wins over the built-in design (typst-dialect.md §4.2's middle rung). Mapping:
 
 | design key | `writer-doc` applies |
 |---|---|
-| `fonts.body.family` | `set text(font: F)` (replaces `"Libertinus Serif"`) |
+| `fonts.body.family` | `set text(font: F)` |
 | `fonts.heading.family` | `show heading: set text(font: F)` |
-| `fonts.mono.family` | `show raw: set text(font: F)` (replaces `"DejaVu Sans Mono"`) |
+| `fonts.mono.family` | `show raw: set text(font: F)` |
 | `text.size` | `set text(size: S * 1pt)` |
 | `text.line_height` | §0.3's line box: `set text(top-edge: a, bottom-edge: −d)` and `set par(leading: 0pt)`, see "Lines and blocks" below (package `0.5.0`). Packages `0.3.0` and `0.4.0` set `par(leading: pitch − cap height)` instead, which gave the same pitch but hung every block from its capitals, so the spaces around a block were measured from other edges than Word's and HTML's |
 | `text.paragraph_spacing` | `set par(spacing: P * 1pt)` and `set block(above: 0pt, below: P * 1pt)`, with every paragraph's spacing carried by a block ("Lines and blocks" below; package `0.5.0`). Packages `0.3.0` and `0.4.0` set `par(spacing: L + P)` |
@@ -789,17 +843,19 @@ unchanged. `world_inputs` stays the only producer. Furniture images are register
 | `colors.text` | `set text(fill: rgb(C))` |
 | `colors.link` | `show link: set text(fill: rgb(C))` |
 | `colors.background` | `set page(fill: rgb(C))` |
-| `page.paper` | `paper` default (`auto` → design → `writer-config.paper`) |
-| `page.margin.*` | `set page(margin: (top:, right:, bottom:, left:))`, unset sides keep `2.5cm` |
+| `page.paper` | `paper` default (`auto` → `pdf.paper` argument → design → built-in, which is `writer-config.paper`) |
+| `page.margin.*` | `set page(margin: (top:, right:, bottom:, left:))`, an unset side takes the built-in design's |
 | `page.header`, `page.footer` | §9.4; a declared slot sets `page(header: none, footer: none, numbering: none)` and places the furniture through `page(background:)` |
 | `page.background` | §9.6; `page(background:)` places the image at the page origin before the furniture, on page 1 or on every page; a background without a declared slot leaves `numbering: "1"` and the built-in header and footer alone |
 | `styles.*` | §8.4 (`writer-div`, for divs) and §8.7 (show-set rules on writer's own elements for the names of §8.1's vocabulary; package `0.4.0`) |
 | `colors.accent`, `colors.muted`, `fonts.*.files`, `header_offset`, `footer_offset`, `print` | read by furniture (§9.4) or not used by Typst (`files`: §6.5; `print`: HTML only) |
 
-The package exposes `writer-design` (the decoded dictionary or `(:)`) for templates and documents.
+The package exposes `writer-design` (the decoded input, else `writer-builtin`) and `writer-builtin`
+for templates and documents.
 `writer-doc(design:)` names the design it applies: `auto` (the default) is the `writer-design`
-input, `none` ignores the input and keeps the built-in defaults, and a dictionary in the §3.3 shape
-replaces the input (§6.7's exports pass one). Explicit arguments keep winning over all three. The
+input, or `writer-builtin` without one; `none` ignores the input and applies `writer-builtin`; a
+dictionary in the §3.3 shape replaces the input and is laid over `writer-builtin` (§6.7's exports
+pass one). Explicit arguments keep winning over all three. The
 applied design is also recorded in a `state("writer-design")`, which `writer-div` reads in a
 `context` block (falling back to the input when no `writer-doc` recorded one), so an exported
 body's divs see the exported design. Package version `0.3.0` (2026-11-09) added the argument; an
@@ -810,11 +866,10 @@ own sizes (§8.4, §9.4). Package version `0.4.0` (2026-11-19) adds `design-toke
 applied design as Typst values for a template's own rules, and `style-tokens(theme, name)` (§8.7).
 Package version `0.5.0` (2026-11-21) replaces the leading rule by §0.3's model:
 
-**Lines and blocks (package `0.5.0`, T98; `design.typ`, `paragraph-layout` in `lib.typ`).** With
-an applied design (`design:` is not `none` and the dictionary has a key), `writer-doc` lays the
-document out in §0.3's model. Without one it sets `par(leading:)` and `par(spacing:)` to the
-explicit arguments or Typst's `0.65em` and `1.2em` and nothing else, so a PDF without a design
-is byte-identical to `0.4.0`'s.
+**Lines and blocks (package `0.5.0`, T98; `design.typ`, `paragraph-layout` in `lib.typ`).**
+`writer-doc` lays every document out in §0.3's model. Until T108 (package `0.7.0`) a document
+without a design kept Typst's own `par(leading:)` and `par(spacing:)`; that branch is gone, since
+the built-in design is always applied.
 
 - *Line box.* `set text(top-edge: a, bottom-edge: −d)` and `set par(leading: 0pt)`. `line-edges(
   design, pitch, face)` computes the edges for a face (`face` holds `text` arguments, `(:)` for
@@ -853,12 +908,12 @@ is byte-identical to `0.4.0`'s.
   leading of zero: a line grows by what its math needs beyond the line box. `spacing-model`
   returns the two values as `note-gap` and `leading`.
 - *Headings in `heading-font`* take that font's line box at the document's pitch.
-- *Unset keys.* Without `text.line_height` the pitch is Typst's own, the body font's cap height
-  plus `0.65em`, with the baseline at the font's ascent. Without `text.paragraph_spacing`, `P`
-  is Typst's `1.2em` less the part of the line box outside the capitals, `max(0pt, 1.2em −
-  (pitch − cap height))` at the body size, so two paragraphs look as far apart as before (6.05 pt
-  at 11 pt Libertinus Serif). Headings no style declares keep Typst's spacing constants, now
-  between line boxes.
+- *Unset keys.* The built-in design sets `text.line_height` and `text.paragraph_spacing`, so a
+  build always has both. Only a template that passes a dictionary with `none` for them, or a
+  package older than `0.7.0`, reaches the fallbacks: without `text.line_height` the pitch is
+  Typst's own, the body font's cap height plus `0.65em`, with the baseline at the font's ascent;
+  without `text.paragraph_spacing`, `P` is `max(0pt, 1.2em − (pitch − cap height))` at the body
+  size. Headings no style declares keep Typst's spacing constants, now between line boxes.
 - *Explicit arguments* keep Typst's meaning and are converted (`spacing-model`): `leading: X`
   gives the pitch `cap height + X`; `spacing: X` gives `P = max(0pt, X − (pitch − cap height))`.
   `spacing: 0pt` is no space at all.
@@ -871,11 +926,11 @@ multiple: m)` or `(exact: h)`) where they took a leading.
 
 ### 6.3 BYO template and explicit arguments
 A `[pdf] template` that delegates (`base.writer-doc(..args, body)`, typst-dialect.md §4.6) inherits
-every default above. A template that builds its own layout reads `sys.inputs` itself:
+every default above. A template that builds its own layout takes the applied design from the
+package, which falls back to the built-in design when writer passes none:
 ```typst
-#let design = if "writer-design" in sys.inputs {
-    json(bytes(sys.inputs.at("writer-design")))
-} else { (:) }
+#import "@writer/doc:0.7.0": writer-design
+#let design = writer-design
 ```
 Template code and explicit arguments always win. `check` notes which design parts a
 non-delegating template shadows only when it can tell (`design-shadowed`, §10: the template does
@@ -959,14 +1014,18 @@ including web-only or undecodable files. Unsupported faces keep the backend's
 fallback; missing or unreadable files still produce resource errors.
 
 ### 6.6 Native `.typ` input
-Nothing is injected: a native document gets `sys.inputs.writer-design` (when the project declares a
-design) and `@writer/doc`'s `writer-design` dictionary, and only a `#show: writer-doc` picks the
-defaults up. `writer check` applies no design lint to native input except the file checks of §10.
+Nothing is injected: a native document gets `sys.inputs.writer-design` (the built-in design when
+the project declares none, T108) and `@writer/doc`'s `writer-design` dictionary, and only a `#show:
+writer-doc` picks the defaults up. Typst's tagged PDF export fails on a paragraph that is only a
+link, citation or reference once `par-end` follows it with a block (an upstream bug); writer's own
+emitter writes `#h(0pt)` after such a link, and a native document or a raw Typst block that has
+one gets an untagged PDF with the warning `pdf-untagged` (typst-dialect.md §8.1). `writer check` applies no design lint to native input except the file checks of §10.
 
 ### 6.7 Exports (`--format typ`, `dump --typst`, typst-dialect.md §10)
 `dump --typst` is unchanged: it reads `sys.inputs`, which writer's own compile supplies. A
-`--format typ` export of a project that declares a design carries the design itself
-(2026-11-09), so the tree compiles with the plain Typst CLI and no `--input`:
+`--format typ` export carries the design itself (2026-11-09; every export since T108, whose
+built-in design every build applies), so the tree compiles with the plain Typst CLI and no
+`--input`:
 - `<stem>_assets/writer-design.json` is the §3.3 JSON with its `lines` key (`design_input`,
   `PathMode::Export`, pretty-printed, one trailing newline; the line metrics travel with the
   tree, so the plain Typst CLI draws the same line boxes) with every registered furniture and background image and every
@@ -982,8 +1041,9 @@ defaults up. `writer check` applies no design lint to native input except the fi
   into a `path` value and the package never resolves a project path itself.
 
 The names `writer-design.json` and `fonts` join the §10 namespace after the body's assets and
-before the bibliography, CSL and template copies (`-design` suffix on a clash). An undeclared
-design reserves nothing and leaves the export byte-identical to its previous form. Font files
+before the bibliography, CSL and template copies (`-design` suffix on a clash). Until T108 an
+undeclared design reserved nothing; now every export writes `writer-design.json`, since backends
+read the view's `declared` only (R13 §1.4). Font files
 travel, but typst's CLI reads font files only through `--font-path`, so the documented command is
 `typst compile --font-path <out>/<stem>_assets/fonts --package-path <eject typst-package dir>
 <out>/<stem>.typ`; without `--font-path` the declared families fall back like any unavailable
@@ -1446,8 +1506,8 @@ applies, so a document that compiled with package `0.3.0` is not stopped by a va
 cannot convert.
 
 **Tokens for templates.** `design-tokens(..args)` returns the design that `writer-doc` applies
-(its `design:` argument, else the input) as Typst values under §3.3's key names: `declared`
-(bool); `fonts.body`, `.heading`, `.mono` (a family or `none`); `text.size`, `.line_height`,
+(its `design:` argument, else the input, else the built-in design, §6.2) as Typst values under
+§3.3's key names: `declared` (bool; true whenever a design applies, so always since T108); `fonts.body`, `.heading`, `.mono` (a family or `none`); `text.size`, `.line_height`,
 `.paragraph_spacing`, `.justify`; `colors.text`, `.accent`, `.muted`, `.link`, `.background`;
 `page.paper`, `.margin.top|right|bottom|left`, `.header_offset`, `.footer_offset`; and
 `styles.<declared name>`. Lengths are lengths, colours are colours, a `line_height` is

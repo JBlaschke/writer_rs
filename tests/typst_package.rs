@@ -839,8 +839,10 @@ fn listing_highlights_are_atomic_and_plain_removes_syntax_colors() {
             .map(|run| run.fill.clone())
             .expect("interior string line")
     };
-    assert_ne!(interior_fill(&base), Paint::Solid(Color::BLACK));
-    assert_eq!(interior_fill(&plain), Paint::Solid(Color::BLACK));
+    // Plain lines take the text colour, the built-in design's (T108).
+    let text = Paint::Solid(Color::from_u8(0x23, 0x26, 0x2b, 0xff));
+    assert_ne!(interior_fill(&base), text);
+    assert_eq!(interior_fill(&plain), text);
 }
 
 #[test]

@@ -221,12 +221,17 @@ node scripts/xfmt/cdp-eval.mjs page.html out.json expr.js --media print --width 
   print media like every other, so it has no contents.
 - `r13/residual.html`: R13 §3.2's plain-CSS probe, in Chrome only. Its
   screen column is R13's "Plain CSS" row.
+- `case-a.md` and `case-b.md`: R13's probes (a) and (b), the same eight
+  lines without `[design]` and with a theme-like design (Source Sans 3,
+  10.5 pt, line height 1.4). T108's first criterion reads case-a.
 
 Each document's table is kept in `tests/xfmt/expected/<name>.txt`. The
 tables were recorded with writer at ead21e88 and Chrome 157.0.8103.79 on
-macOS: 9 tables, 223 lines in all, of which 196 are rows. 170 rows are
-compared, and 25 checks are outside tolerance: 22 rows and the printed
-means of p2, p7 and p10. These are the differences M9 sets out to remove,
+macOS, and again with T108's built-in design: 11 tables, 247 lines in all,
+of which 214 are rows. 186 rows are compared, and 25 checks are outside
+tolerance: 22 rows and the printed means of p2, p7 and p10. p10's theme
+sets `text.screen_scale = 1`, so that its screen layout is not 12/11
+larger than the PDF (D8). These are the differences M9 sets out to remove,
 such as lists, quotes and code blocks (p7), the contents and the captions
 (p10), and HTML's space before after a forced page break (p5, p6). Another
 Chrome version or other fonts may move the screen and print columns.

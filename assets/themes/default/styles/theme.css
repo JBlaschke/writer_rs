@@ -1,16 +1,5 @@
 :root {
     color-scheme: light dark;
-    --w-font-body: Charter, "Bitstream Charter", "Sitka Text", Cambria, serif;
-    --w-font-heading: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --w-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --w-font-size: 1rem;
-    --w-line-height: 1.6;
-    --w-measure: 42rem;
-    --w-text: #23262b;
-    --w-bg: #fffefb;
-    --w-muted: #5c626d;
-    --w-accent: #366b76;
-    --w-link: #235c93;
     --w-border: #c8c9c3;
     --w-code-bg: #f2f1ec;
     --w-code-highlight: #fff0b3;
@@ -47,11 +36,6 @@
 
 body {
     margin: 0;
-    background-color: var(--w-bg);
-    color: var(--w-text);
-    font-family: var(--w-font-body);
-    font-size: var(--w-font-size);
-    line-height: var(--w-line-height);
     overflow-wrap: break-word;
 }
 
@@ -93,7 +77,7 @@ a {
 a:hover { color: var(--w-accent); }
 a:focus-visible { outline: 2px solid var(--w-accent); outline-offset: 3px; }
 
-p, ul, ol, dl, blockquote, pre { margin: 0 0 1.15em; }
+ul, ol, dl, blockquote, pre { margin: 0 0 1.15em; }
 li > ul, li > ol { margin-bottom: .35em; }
 li + li { margin-top: .25em; }
 dt { font-weight: bold; }

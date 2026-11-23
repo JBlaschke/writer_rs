@@ -2,11 +2,37 @@
 // turn its values into Typst's, typed tokens for templates, and the named
 // styles `writer-doc` applies to its own elements (design.md §8.7).
 
-// The resolved design is shared with HTML and DOCX. Missing inputs leave every
-// built-in default intact, including standalone exported Typst documents.
+// writer's built-in design (design.md §0.4), as writer passes it for a
+// document without `[design]`: what a template gets that calls `writer-doc`
+// without writer's input (`tests/design_defaults_json.rs` keeps it equal).
+#let writer-defaults = json("writer-defaults.json")
+
+// The built-in design as a build applies it: its paper is `[pdf] paper` when
+// writer passes one (design.md §2.2).
+#let writer-builtin = {
+    let config = json(bytes(sys.inputs.at("writer-config", default: "{}")))
+    let builtin = writer-defaults
+    if "paper" in config { builtin.at("page").insert("paper", config.paper) }
+    builtin
+}
+
+// The resolved design is shared with HTML and DOCX. Without writer's input,
+// the built-in design applies.
 #let writer-design = if "writer-design" in sys.inputs {
     json(bytes(sys.inputs.at("writer-design")))
-} else { (:) }
+} else { writer-builtin }
+
+// `top`'s keys laid over `base`'s, table by table.
+#let design-merge(base, top) = {
+    let merged = base
+    for (key, value) in top {
+        let below = merged.at(key, default: none)
+        merged.insert(key, if (
+            type(value) == dictionary and type(below) == dictionary
+        ) { design-merge(below, value) } else { value })
+    }
+    merged
+}
 
 // A dotted lookup in one design dictionary; `default` stands in for a missing
 // or `none` value.
@@ -22,18 +48,26 @@
 #let from-design(key, default) = design-get(writer-design, key, default)
 
 // The design `writer-doc` applies: its explicit `design:` argument wins over
-// the `writer-design` input, which wins over the package defaults. An exported
+// the `writer-design` input, which wins over the built-in design. An exported
 // source passes the JSON copied beside its main file here, so a plain compile
-// needs no input; `none` ignores the input and keeps the defaults.
+// needs no input; `none` ignores the input and keeps the built-in design. A
+// dictionary is laid over the built-in design, whose em lengths stay those
+// of its own 11pt; its body font is also its heading font unless it names
+// one, as writer resolves a design.
 #let design-value(design) = {
     if design == auto { writer-design }
-    else if design == none { (:) }
+    else if design == none { writer-builtin }
     else {
         assert(
             type(design) == dictionary,
             message: "writer-doc: design must be auto, none or a dictionary"
         )
-        design
+        let fonts = design.at("fonts", default: (:))
+        let own = type(fonts) == dictionary and "heading" not in fonts
+        if own and "body" in fonts {
+            design.insert("fonts", (..fonts, heading: fonts.body))
+        }
+        design-merge(writer-builtin, design)
     }
 }
 

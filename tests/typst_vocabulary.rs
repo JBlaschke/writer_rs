@@ -113,7 +113,7 @@ const TOKENS: &str = concat!(
     "    body: theme.text.size.pt(), accent: theme.colors.accent.to-hex(),\n",
     "    top: theme.page.margin.top.pt(),\n",
     "    right: theme.page.margin.right == none,\n",
-    "    undeclared: design-tokens(design: none).declared,\n",
+    "    builtin: design-tokens(design: none).text.size.pt(),\n",
     "))) <probe>\n",
 );
 
@@ -289,20 +289,21 @@ fn vocabulary_styles_set_writers_elements() {
         &p,
         "heading:[Second]",
         &[("size", 13.2), ("above", 15.84), ("below", 8.25)],
-        &[("weight", "bold"), ("fill", "#000000")],
+        &[("weight", "bold"), ("fill", "#23262b")],
     );
-    assert!(flag(&p, "heading:[Second]", "justify"));
+    // The built-in design sets text ragged right (R13 §4.3).
+    assert!(!flag(&p, "heading:[Second]", "justify"));
     expect(
         &p,
         "heading:[Third]",
         &[("size", 10.0), ("above", 14.4), ("below", 7.5)],
         &[
             ("weight", "bold"),
-            ("fill", "#000000"),
+            ("fill", "#23262b"),
             ("font", "dejavu sans mono"),
         ],
     );
-    assert!(flag(&p, "heading:[Third]", "justify"));
+    assert!(!flag(&p, "heading:[Third]", "justify"));
     expect(
         &p,
         "heading:[Unlisted]",
@@ -352,9 +353,9 @@ fn vocabulary_styles_set_writers_elements() {
         &p,
         "body",
         &[("size", 11.0)],
-        &[("weight", "regular"), ("fill", "#000000")],
+        &[("weight", "regular"), ("fill", "#23262b")],
     );
-    assert!(flag(&p, "body", "justify"));
+    assert!(!flag(&p, "body", "justify"));
     expect(&p, "table", &[("top", 2.0), ("bottom", 3.0), ("left", 5.0)], &[]);
 }
 
@@ -423,28 +424,29 @@ fn last_title_part_space_after_replaces_the_closing_gap() {
     };
     let short = with_after("10pt");
     let long = with_after("40pt");
-    assert_close(short[1], 232.977, "body y with 10pt");
-    assert_close(long[1], 262.977, "body y with 40pt");
+    // The date's 9pt line box at a pitch of 1.6 is 14.4pt, and its space
+    // after replaces the closing 1.5em and the paragraph gap.
+    assert_close(short[1], 270.589, "body y with 10pt");
+    assert_close(long[1], 300.589, "body y with 40pt");
     assert_close(long[1] - short[1], 30.0, "body difference");
-    assert_close(short[0], 211.205, "date y with 10pt");
-    assert_close(long[0], 211.205, "date y with 40pt");
+    assert_close(short[0], 246.189, "date y with 10pt");
+    assert_close(long[0], 246.189, "date y with 40pt");
     let default =
         positions(root, &styled(root, &[]), &titled_document(), &tags);
-    assert_close(default[1], 245.527, "body y without space_after");
+    assert_close(default[1], 289.739, "body y without space_after");
 }
 
 #[test]
 fn designs_without_vocabulary_names_change_nothing() {
     let directory = tempfile::tempdir().unwrap();
     let root = directory.path();
-    // A declared design lays its lines out in Word's line boxes (design.md
-    // §6.2): no leading comes above a contents entry, and a cell's inset is
-    // Typst's 5pt less what the box adds above the capitals and below the
-    // baseline. A document without a design keeps Typst's own layout.
-    for (design, entry, inset) in [
-        (plain(root, &[]), 0.0, [2.404, 0.446]),
-        (Design::default(), 7.15, [5.0, 5.0]),
-    ] {
+    // The package lays its lines out in Word's line boxes (design.md §6.2),
+    // a document without a design in the built-in design's (T108): no
+    // leading comes above a contents entry, and a cell's inset is Typst's
+    // 5pt less what the box adds above the capitals and below the baseline,
+    // which at a pitch of 1.6 is more than 5pt below it.
+    for design in [plain(root, &[]), Design::default()] {
+        let (entry, inset) = (0.0, [2.404, 0.0]);
         let p = probes(&compile(root, &design, &main_document()));
         for tag in
             ["heading:[First]", "heading:[Unlisted]", "heading:[Contents]"]
@@ -453,20 +455,20 @@ fn designs_without_vocabulary_names_change_nothing() {
                 &p,
                 tag,
                 &[("size", 15.4), ("above", 19.8), ("below", 8.25)],
-                &[("weight", "bold"), ("fill", "#000000")],
+                &[("weight", "bold"), ("fill", "#23262b")],
             );
         }
         expect(
             &p,
             "heading:[Second]",
             &[("size", 13.2), ("above", 15.84), ("below", 8.25)],
-            &[("weight", "bold"), ("fill", "#000000")],
+            &[("weight", "bold"), ("fill", "#23262b")],
         );
         expect(
             &p,
             "heading:[Third]",
             &[("size", 11.0), ("above", 15.84), ("below", 8.25)],
-            &[("weight", "bold"), ("fill", "#000000")],
+            &[("weight", "bold"), ("fill", "#23262b")],
         );
         for tag in ["entry:1", "entry:2", "entry:3"] {
             if p.contains_key(tag) {
@@ -509,7 +511,10 @@ fn a_title_style_without_keys_keeps_the_plain_title_block() {
         &plain(root, &[("Date", keep)]),
         &titled_document(),
     ));
-    let expected = [85.039, 113.325, 154.201, 191.139];
+    // The 30mm margin; the title's 17pt line box at a pitch of 1.6 (27.2pt)
+    // and the paragraph gap (12.65pt); the subtitle's and the author's 11pt
+    // boxes (17.6pt) and gaps; the date's box, the closing 1.5em and a gap.
+    let expected = [85.039, 124.889, 185.389, 232.139];
     for (tag, y) in tags.iter().zip(expected) {
         assert_close(number(&base, tag, "y"), y, &format!("{tag} y"));
         assert_close(
@@ -565,7 +570,7 @@ fn template_rules_before_writer_doc_lose_to_declared_keys() {
         &p,
         "heading:[Second]",
         &[("size", 13.2)],
-        &[("fill", "#000000"), ("style", "normal")],
+        &[("fill", "#23262b"), ("style", "normal")],
     );
 }
 
@@ -626,7 +631,8 @@ fn design_tokens_are_typst_values() {
     assert_eq!(string(&p, "tokens", "accent"), "#a96d4b");
     assert_close(number(&p, "tokens", "top"), 85.039, "top");
     assert!(flag(&p, "tokens", "right"));
-    assert!(!flag(&p, "tokens", "undeclared"));
+    // `design: none` is the built-in design (T108).
+    assert_close(number(&p, "tokens", "builtin"), 11.0, "builtin");
 }
 
 /// Size and fill of the first text run containing `marker`.

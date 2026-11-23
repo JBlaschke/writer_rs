@@ -215,12 +215,15 @@ pub fn showcase_document() -> (Document, AssetRegistry) {
 pub fn reference_docx() -> Result<Vec<u8>> {
     let (document, assets) = showcase_document();
     let config = Config::default();
+    // The built-in design, as a document without `[design]` gets it.
+    let design =
+        crate::design::Design::default().view(crate::design::APPLIED)?;
     let output = super::write(
         &document,
         &assets,
         &mut NoRenderer,
         &DocxOptions {
-            design: &Default::default(),
+            design: &design,
             config: &config,
             reference: None,
             source_date_epoch: None,

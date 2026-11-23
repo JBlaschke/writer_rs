@@ -7,7 +7,8 @@ expression: snapshot
     <w:docDefaults>
         <w:rPrDefault>
             <w:rPr>
-                <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>
+                <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                <w:color w:val="23262B"/>
                 <w:sz w:val="22"/>
                 <w:szCs w:val="22"/>
                 <w:lang w:val="en"/>
@@ -15,60 +16,61 @@ expression: snapshot
         </w:rPrDefault>
         <w:pPrDefault>
             <w:pPr>
-                <w:spacing w:after="0" w:line="264" w:lineRule="auto"/>
+                <w:spacing w:after="253" w:line="337" w:lineRule="auto"/>
+                <w:jc w:val="left"/>
             </w:pPr>
         </w:pPrDefault>
     </w:docDefaults>
-    <w:style w:type="paragraph" w:default="1" w:styleId="Normal">
+    <w:style w:default="1" w:styleId="Normal" w:type="paragraph">
         <w:name w:val="Normal"/>
         <w:qFormat/>
     </w:style>
-    <w:style w:type="character" w:default="1" w:styleId="DefaultParagraphFont">
+    <w:style w:default="1" w:styleId="DefaultParagraphFont" w:type="character">
         <w:name w:val="Default Paragraph Font"/>
         <w:uiPriority w:val="1"/>
         <w:semiHidden/>
         <w:unhideWhenUsed/>
     </w:style>
-    <w:style w:type="table" w:default="1" w:styleId="TableNormal">
+    <w:style w:default="1" w:styleId="TableNormal" w:type="table">
         <w:name w:val="Normal Table"/>
         <w:uiPriority w:val="99"/>
         <w:semiHidden/>
         <w:unhideWhenUsed/>
         <w:tblPr>
-            <w:tblInd w:w="0" w:type="dxa"/>
+            <w:tblInd w:type="dxa" w:w="0"/>
             <w:tblCellMar>
-                <w:top w:w="0" w:type="dxa"/>
-                <w:left w:w="108" w:type="dxa"/>
-                <w:bottom w:w="0" w:type="dxa"/>
-                <w:right w:w="108" w:type="dxa"/>
+                <w:top w:type="dxa" w:w="0"/>
+                <w:left w:type="dxa" w:w="108"/>
+                <w:bottom w:type="dxa" w:w="0"/>
+                <w:right w:type="dxa" w:w="108"/>
             </w:tblCellMar>
         </w:tblPr>
     </w:style>
-    <w:style w:type="character" w:styleId="BodyTextChar">
+    <w:style w:styleId="BodyTextChar" w:type="character">
         <w:name w:val="Body Text Char"/>
         <w:basedOn w:val="DefaultParagraphFont"/>
         <w:link w:val="BodyText"/>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="BodyText">
+    <w:style w:styleId="BodyText" w:type="paragraph">
         <w:name w:val="Body Text"/>
         <w:basedOn w:val="Normal"/>
         <w:link w:val="BodyTextChar"/>
         <w:qFormat/>
         <w:pPr>
-            <w:spacing w:before="120" w:after="120"/>
+            <w:spacing w:before="0" w:after="253"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="character" w:styleId="TitleChar">
+    <w:style w:styleId="TitleChar" w:type="character">
         <w:name w:val="Title Char"/>
         <w:basedOn w:val="DefaultParagraphFont"/>
         <w:link w:val="Title"/>
         <w:rPr>
-            <w:rFonts w:ascii="Calibri Light" w:hAnsi="Calibri Light" w:cs="Calibri Light"/>
+            <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
             <w:color w:val="1F2328"/>
             <w:sz w:val="52"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="Title">
+    <w:style w:styleId="Title" w:type="paragraph">
         <w:name w:val="Title"/>
         <w:basedOn w:val="Normal"/>
         <w:next w:val="BodyText"/>
@@ -76,89 +78,91 @@ expression: snapshot
         <w:pPr>
             <w:keepNext/>
             <w:keepLines/>
-            <w:spacing w:before="240" w:after="120"/>
+            <w:spacing w:after="120" w:before="240"/>
             <w:jc w:val="center"/>
         </w:pPr>
         <w:rPr>
-            <w:rFonts w:ascii="Calibri Light" w:hAnsi="Calibri Light" w:cs="Calibri Light"/>
+            <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
             <w:color w:val="1F2328"/>
             <w:sz w:val="52"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:styleId="SubtitleChar">
+    <w:style w:styleId="SubtitleChar" w:type="character">
         <w:name w:val="Subtitle Char"/>
         <w:basedOn w:val="DefaultParagraphFont"/>
         <w:link w:val="Subtitle"/>
         <w:rPr>
+            <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
             <w:color w:val="59636E"/>
             <w:sz w:val="30"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="Subtitle">
+    <w:style w:styleId="Subtitle" w:type="paragraph">
         <w:name w:val="Subtitle"/>
         <w:basedOn w:val="Title"/>
         <w:next w:val="BodyText"/>
         <w:link w:val="SubtitleChar"/>
         <w:pPr>
-            <w:spacing w:before="0" w:after="120"/>
+            <w:spacing w:after="120" w:before="0"/>
         </w:pPr>
         <w:rPr>
+            <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
             <w:color w:val="59636E"/>
             <w:sz w:val="30"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="Author">
+    <w:style w:customStyle="1" w:styleId="Author" w:type="paragraph">
         <w:name w:val="Author"/>
         <w:basedOn w:val="Title"/>
         <w:next w:val="BodyText"/>
         <w:pPr>
-            <w:spacing w:before="0" w:after="0"/>
+            <w:spacing w:after="0" w:before="0"/>
         </w:pPr>
         <w:rPr>
-            <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>
+            <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
             <w:sz w:val="24"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:styleId="Hyperlink">
+    <w:style w:styleId="Hyperlink" w:type="character">
         <w:name w:val="Hyperlink"/>
         <w:basedOn w:val="BodyTextChar"/>
         <w:rPr>
-            <w:color w:val="0969DA"/>
+            <w:color w:val="235C93"/>
             <w:u w:val="single"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="Date">
+    <w:style w:styleId="Date" w:type="paragraph">
         <w:name w:val="Date"/>
         <w:basedOn w:val="Title"/>
         <w:next w:val="BodyText"/>
         <w:pPr>
-            <w:spacing w:before="0" w:after="240"/>
+            <w:spacing w:after="240" w:before="0"/>
         </w:pPr>
         <w:rPr>
-            <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>
+            <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
             <w:color w:val="59636E"/>
             <w:sz w:val="22"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="Abstract">
+    <w:style w:customStyle="1" w:styleId="Abstract" w:type="paragraph">
         <w:name w:val="Abstract"/>
         <w:basedOn w:val="Normal"/>
         <w:next w:val="BodyText"/>
         <w:pPr>
-            <w:spacing w:before="60" w:after="120"/>
+            <w:spacing w:after="120" w:before="60"/>
             <w:ind w:left="720" w:right="720"/>
         </w:pPr>
         <w:rPr>
             <w:sz w:val="20"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="AbstractTitle">
+    <w:style w:customStyle="1" w:styleId="AbstractTitle" w:type="paragraph">
         <w:name w:val="Abstract Title"/>
         <w:basedOn w:val="Normal"/>
         <w:next w:val="Abstract"/>
         <w:pPr>
             <w:keepNext/>
-            <w:spacing w:before="240" w:after="60"/>
+            <w:spacing w:after="60" w:before="240"/>
             <w:jc w:val="center"/>
         </w:pPr>
         <w:rPr>
@@ -167,17 +171,17 @@ expression: snapshot
             <w:sz w:val="20"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:styleId="Heading2Char">
+    <w:style w:styleId="Heading2Char" w:type="character">
         <w:name w:val="Heading 2 Char"/>
         <w:basedOn w:val="DefaultParagraphFont"/>
         <w:link w:val="Heading2"/>
         <w:rPr>
-            <w:rFonts w:ascii="Calibri Light" w:hAnsi="Calibri Light" w:cs="Calibri Light"/>
+            <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
             <w:color w:val="0F4761"/>
             <w:sz w:val="30"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="Heading2">
+    <w:style w:styleId="Heading2" w:type="paragraph">
         <w:name w:val="heading 2"/>
         <w:basedOn w:val="Normal"/>
         <w:next w:val="BodyText"/>
@@ -187,16 +191,16 @@ expression: snapshot
         <w:pPr>
             <w:keepNext/>
             <w:keepLines/>
-            <w:spacing w:before="280" w:after="80"/>
+            <w:spacing w:after="80" w:before="280"/>
             <w:outlineLvl w:val="1"/>
         </w:pPr>
         <w:rPr>
-            <w:rFonts w:ascii="Calibri Light" w:hAnsi="Calibri Light" w:cs="Calibri Light"/>
+            <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
             <w:color w:val="0F4761"/>
             <w:sz w:val="30"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="Heading2Unlisted">
+    <w:style w:customStyle="1" w:styleId="Heading2Unlisted" w:type="paragraph">
         <w:name w:val="Heading 2 Unlisted"/>
         <w:basedOn w:val="Heading2"/>
         <w:next w:val="BodyText"/>
@@ -204,17 +208,17 @@ expression: snapshot
             <w:outlineLvl w:val="9"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="character" w:styleId="Heading1Char">
+    <w:style w:styleId="Heading1Char" w:type="character">
         <w:name w:val="Heading 1 Char"/>
         <w:basedOn w:val="DefaultParagraphFont"/>
         <w:link w:val="Heading1"/>
         <w:rPr>
-            <w:rFonts w:ascii="Calibri Light" w:hAnsi="Calibri Light" w:cs="Calibri Light"/>
+            <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
             <w:color w:val="0F4761"/>
             <w:sz w:val="36"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="Heading1">
+    <w:style w:styleId="Heading1" w:type="paragraph">
         <w:name w:val="heading 1"/>
         <w:basedOn w:val="Normal"/>
         <w:next w:val="BodyText"/>
@@ -224,16 +228,16 @@ expression: snapshot
         <w:pPr>
             <w:keepNext/>
             <w:keepLines/>
-            <w:spacing w:before="360" w:after="120"/>
+            <w:spacing w:after="120" w:before="360"/>
             <w:outlineLvl w:val="0"/>
         </w:pPr>
         <w:rPr>
-            <w:rFonts w:ascii="Calibri Light" w:hAnsi="Calibri Light" w:cs="Calibri Light"/>
+            <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
             <w:color w:val="0F4761"/>
             <w:sz w:val="36"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="TOCHeading">
+    <w:style w:styleId="TOCHeading" w:type="paragraph">
         <w:name w:val="TOC Heading"/>
         <w:basedOn w:val="Heading1"/>
         <w:next w:val="BodyText"/>
@@ -241,71 +245,71 @@ expression: snapshot
             <w:outlineLvl w:val="9"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="TOC1">
+    <w:style w:styleId="TOC1" w:type="paragraph">
         <w:name w:val="toc 1"/>
         <w:basedOn w:val="Normal"/>
         <w:next w:val="BodyText"/>
         <w:uiPriority w:val="39"/>
         <w:pPr>
-            <w:spacing w:before="0" w:after="60"/>
+            <w:spacing w:after="60" w:before="0"/>
             <w:ind w:left="0"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="TOC2">
+    <w:style w:styleId="TOC2" w:type="paragraph">
         <w:name w:val="toc 2"/>
         <w:basedOn w:val="Normal"/>
         <w:next w:val="BodyText"/>
         <w:uiPriority w:val="39"/>
         <w:pPr>
-            <w:spacing w:before="0" w:after="60"/>
+            <w:spacing w:after="60" w:before="0"/>
             <w:ind w:left="240"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="TOC3">
+    <w:style w:styleId="TOC3" w:type="paragraph">
         <w:name w:val="toc 3"/>
         <w:basedOn w:val="Normal"/>
         <w:next w:val="BodyText"/>
         <w:uiPriority w:val="39"/>
         <w:pPr>
-            <w:spacing w:before="0" w:after="60"/>
+            <w:spacing w:after="60" w:before="0"/>
             <w:ind w:left="480"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="TOC4">
+    <w:style w:styleId="TOC4" w:type="paragraph">
         <w:name w:val="toc 4"/>
         <w:basedOn w:val="Normal"/>
         <w:next w:val="BodyText"/>
         <w:uiPriority w:val="39"/>
         <w:pPr>
-            <w:spacing w:before="0" w:after="60"/>
+            <w:spacing w:after="60" w:before="0"/>
             <w:ind w:left="720"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="TOC5">
+    <w:style w:styleId="TOC5" w:type="paragraph">
         <w:name w:val="toc 5"/>
         <w:basedOn w:val="Normal"/>
         <w:next w:val="BodyText"/>
         <w:uiPriority w:val="39"/>
         <w:pPr>
-            <w:spacing w:before="0" w:after="60"/>
+            <w:spacing w:after="60" w:before="0"/>
             <w:ind w:left="960"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="TOC6">
+    <w:style w:styleId="TOC6" w:type="paragraph">
         <w:name w:val="toc 6"/>
         <w:basedOn w:val="Normal"/>
         <w:next w:val="BodyText"/>
         <w:uiPriority w:val="39"/>
         <w:pPr>
-            <w:spacing w:before="0" w:after="60"/>
+            <w:spacing w:after="60" w:before="0"/>
             <w:ind w:left="1200"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="SectionNumber">
+    <w:style w:customStyle="1" w:styleId="SectionNumber" w:type="character">
         <w:name w:val="Section Number"/>
         <w:basedOn w:val="BodyTextChar"/>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="Heading1Unlisted">
+    <w:style w:customStyle="1" w:styleId="Heading1Unlisted" w:type="paragraph">
         <w:name w:val="Heading 1 Unlisted"/>
         <w:basedOn w:val="Heading1"/>
         <w:next w:val="BodyText"/>
@@ -313,19 +317,19 @@ expression: snapshot
             <w:outlineLvl w:val="9"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="character" w:styleId="Heading3Char">
+    <w:style w:styleId="Heading3Char" w:type="character">
         <w:name w:val="Heading 3 Char"/>
         <w:basedOn w:val="DefaultParagraphFont"/>
         <w:link w:val="Heading3"/>
         <w:rPr>
-            <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>
+            <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
             <w:b/>
             <w:bCs/>
             <w:color w:val="0F4761"/>
             <w:sz w:val="26"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="Heading3">
+    <w:style w:styleId="Heading3" w:type="paragraph">
         <w:name w:val="heading 3"/>
         <w:basedOn w:val="Normal"/>
         <w:next w:val="BodyText"/>
@@ -335,18 +339,18 @@ expression: snapshot
         <w:pPr>
             <w:keepNext/>
             <w:keepLines/>
-            <w:spacing w:before="240" w:after="60"/>
+            <w:spacing w:after="60" w:before="240"/>
             <w:outlineLvl w:val="2"/>
         </w:pPr>
         <w:rPr>
-            <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>
+            <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
             <w:b/>
             <w:bCs/>
             <w:color w:val="0F4761"/>
             <w:sz w:val="26"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="Heading3Unlisted">
+    <w:style w:customStyle="1" w:styleId="Heading3Unlisted" w:type="paragraph">
         <w:name w:val="Heading 3 Unlisted"/>
         <w:basedOn w:val="Heading3"/>
         <w:next w:val="BodyText"/>
@@ -354,19 +358,19 @@ expression: snapshot
             <w:outlineLvl w:val="9"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="character" w:styleId="Heading4Char">
+    <w:style w:styleId="Heading4Char" w:type="character">
         <w:name w:val="Heading 4 Char"/>
         <w:basedOn w:val="DefaultParagraphFont"/>
         <w:link w:val="Heading4"/>
         <w:rPr>
-            <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>
+            <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
             <w:b/>
             <w:bCs/>
             <w:color w:val="0F4761"/>
             <w:sz w:val="24"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="Heading4">
+    <w:style w:styleId="Heading4" w:type="paragraph">
         <w:name w:val="heading 4"/>
         <w:basedOn w:val="Normal"/>
         <w:next w:val="BodyText"/>
@@ -376,18 +380,18 @@ expression: snapshot
         <w:pPr>
             <w:keepNext/>
             <w:keepLines/>
-            <w:spacing w:before="200" w:after="40"/>
+            <w:spacing w:after="40" w:before="200"/>
             <w:outlineLvl w:val="3"/>
         </w:pPr>
         <w:rPr>
-            <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>
+            <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
             <w:b/>
             <w:bCs/>
             <w:color w:val="0F4761"/>
             <w:sz w:val="24"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="Heading4Unlisted">
+    <w:style w:customStyle="1" w:styleId="Heading4Unlisted" w:type="paragraph">
         <w:name w:val="Heading 4 Unlisted"/>
         <w:basedOn w:val="Heading4"/>
         <w:next w:val="BodyText"/>
@@ -395,19 +399,19 @@ expression: snapshot
             <w:outlineLvl w:val="9"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="character" w:styleId="Heading5Char">
+    <w:style w:styleId="Heading5Char" w:type="character">
         <w:name w:val="Heading 5 Char"/>
         <w:basedOn w:val="DefaultParagraphFont"/>
         <w:link w:val="Heading5"/>
         <w:rPr>
-            <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>
+            <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
             <w:b/>
             <w:bCs/>
             <w:color w:val="0F4761"/>
             <w:sz w:val="22"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="Heading5">
+    <w:style w:styleId="Heading5" w:type="paragraph">
         <w:name w:val="heading 5"/>
         <w:basedOn w:val="Normal"/>
         <w:next w:val="BodyText"/>
@@ -417,18 +421,18 @@ expression: snapshot
         <w:pPr>
             <w:keepNext/>
             <w:keepLines/>
-            <w:spacing w:before="200" w:after="40"/>
+            <w:spacing w:after="40" w:before="200"/>
             <w:outlineLvl w:val="4"/>
         </w:pPr>
         <w:rPr>
-            <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>
+            <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
             <w:b/>
             <w:bCs/>
             <w:color w:val="0F4761"/>
             <w:sz w:val="22"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="Heading5Unlisted">
+    <w:style w:customStyle="1" w:styleId="Heading5Unlisted" w:type="paragraph">
         <w:name w:val="Heading 5 Unlisted"/>
         <w:basedOn w:val="Heading5"/>
         <w:next w:val="BodyText"/>
@@ -436,19 +440,19 @@ expression: snapshot
             <w:outlineLvl w:val="9"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="character" w:styleId="Heading6Char">
+    <w:style w:styleId="Heading6Char" w:type="character">
         <w:name w:val="Heading 6 Char"/>
         <w:basedOn w:val="DefaultParagraphFont"/>
         <w:link w:val="Heading6"/>
         <w:rPr>
-            <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>
+            <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
             <w:b/>
             <w:bCs/>
             <w:color w:val="0F4761"/>
             <w:sz w:val="22"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="Heading6">
+    <w:style w:styleId="Heading6" w:type="paragraph">
         <w:name w:val="heading 6"/>
         <w:basedOn w:val="Normal"/>
         <w:next w:val="BodyText"/>
@@ -458,18 +462,18 @@ expression: snapshot
         <w:pPr>
             <w:keepNext/>
             <w:keepLines/>
-            <w:spacing w:before="200" w:after="40"/>
+            <w:spacing w:after="40" w:before="200"/>
             <w:outlineLvl w:val="5"/>
         </w:pPr>
         <w:rPr>
-            <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>
+            <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
             <w:b/>
             <w:bCs/>
             <w:color w:val="0F4761"/>
             <w:sz w:val="22"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="Heading6Unlisted">
+    <w:style w:customStyle="1" w:styleId="Heading6Unlisted" w:type="paragraph">
         <w:name w:val="Heading 6 Unlisted"/>
         <w:basedOn w:val="Heading6"/>
         <w:next w:val="BodyText"/>
@@ -477,94 +481,94 @@ expression: snapshot
             <w:outlineLvl w:val="9"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="FirstParagraph">
+    <w:style w:customStyle="1" w:styleId="FirstParagraph" w:type="paragraph">
         <w:name w:val="First Paragraph"/>
         <w:basedOn w:val="BodyText"/>
         <w:next w:val="BodyText"/>
         <w:qFormat/>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="VerbatimChar">
+    <w:style w:customStyle="1" w:styleId="VerbatimChar" w:type="character">
         <w:name w:val="Verbatim Char"/>
         <w:basedOn w:val="BodyTextChar"/>
         <w:rPr>
-            <w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/>
+            <w:rFonts w:ascii="DejaVu Sans Mono" w:hAnsi="DejaVu Sans Mono" w:cs="DejaVu Sans Mono"/>
             <w:sz w:val="20"/>
             <w:szCs w:val="20"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:styleId="FootnoteReference">
+    <w:style w:styleId="FootnoteReference" w:type="character">
         <w:name w:val="Footnote Reference"/>
         <w:basedOn w:val="BodyTextChar"/>
         <w:rPr>
             <w:vertAlign w:val="superscript"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="BlockText">
+    <w:style w:styleId="BlockText" w:type="paragraph">
         <w:name w:val="Block Text"/>
         <w:basedOn w:val="BodyText"/>
         <w:next w:val="BodyText"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="18" w:space="8" w:color="D0D7DE"/>
+                <w:left w:color="D0D7DE" w:space="8" w:sz="18" w:val="single"/>
             </w:pBdr>
-            <w:spacing w:before="100" w:after="100"/>
+            <w:spacing w:after="100" w:before="100"/>
             <w:ind w:left="480" w:right="480"/>
         </w:pPr>
         <w:rPr>
             <w:color w:val="59636E"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="Compact">
+    <w:style w:customStyle="1" w:styleId="Compact" w:type="paragraph">
         <w:name w:val="Compact"/>
         <w:basedOn w:val="BodyText"/>
         <w:pPr>
-            <w:spacing w:before="36" w:after="36"/>
+            <w:spacing w:after="36" w:before="36"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="Definition">
+    <w:style w:customStyle="1" w:styleId="Definition" w:type="paragraph">
         <w:name w:val="Definition"/>
         <w:basedOn w:val="Normal"/>
         <w:pPr>
-            <w:spacing w:before="0" w:after="120"/>
+            <w:spacing w:after="120" w:before="0"/>
             <w:ind w:left="360"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="DefinitionTerm">
+    <w:style w:customStyle="1" w:styleId="DefinitionTerm" w:type="paragraph">
         <w:name w:val="Definition Term"/>
         <w:basedOn w:val="Normal"/>
         <w:next w:val="Definition"/>
         <w:pPr>
             <w:keepNext/>
             <w:keepLines/>
-            <w:spacing w:before="120" w:after="0"/>
+            <w:spacing w:after="0" w:before="120"/>
         </w:pPr>
         <w:rPr>
             <w:b/>
             <w:bCs/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="SourceCode">
+    <w:style w:customStyle="1" w:styleId="SourceCode" w:type="paragraph">
         <w:name w:val="Source Code"/>
         <w:basedOn w:val="Normal"/>
         <w:link w:val="VerbatimChar"/>
         <w:pPr>
-            <w:shd w:val="clear" w:color="auto" w:fill="F6F8FA"/>
+            <w:shd w:color="auto" w:fill="F6F8FA" w:val="clear"/>
             <w:wordWrap w:val="off"/>
-            <w:spacing w:before="120" w:after="120"/>
+            <w:spacing w:after="120" w:before="120"/>
         </w:pPr>
         <w:rPr>
-            <w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/>
+            <w:rFonts w:ascii="DejaVu Sans Mono" w:hAnsi="DejaVu Sans Mono" w:cs="DejaVu Sans Mono"/>
             <w:sz w:val="20"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="CodeLineNumber">
+    <w:style w:customStyle="1" w:styleId="CodeLineNumber" w:type="character">
         <w:name w:val="Code Line Number"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
             <w:color w:val="8C959F"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="DocumentationTok">
+    <w:style w:customStyle="1" w:styleId="DocumentationTok" w:type="character">
         <w:name w:val="DocumentationTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
@@ -572,7 +576,7 @@ expression: snapshot
             <w:color w:val="BA2121"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="AnnotationTok">
+    <w:style w:customStyle="1" w:styleId="AnnotationTok" w:type="character">
         <w:name w:val="AnnotationTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
@@ -581,14 +585,14 @@ expression: snapshot
             <w:color w:val="60A0B0"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="VariableTok">
+    <w:style w:customStyle="1" w:styleId="VariableTok" w:type="character">
         <w:name w:val="VariableTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
             <w:color w:val="19177C"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="KeywordTok">
+    <w:style w:customStyle="1" w:styleId="KeywordTok" w:type="character">
         <w:name w:val="KeywordTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
@@ -596,67 +600,67 @@ expression: snapshot
             <w:color w:val="007020"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="NormalTok">
+    <w:style w:customStyle="1" w:styleId="NormalTok" w:type="character">
         <w:name w:val="NormalTok"/>
         <w:basedOn w:val="VerbatimChar"/>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="DataTypeTok">
+    <w:style w:customStyle="1" w:styleId="DataTypeTok" w:type="character">
         <w:name w:val="DataTypeTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
             <w:color w:val="902000"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="FunctionTok">
+    <w:style w:customStyle="1" w:styleId="FunctionTok" w:type="character">
         <w:name w:val="FunctionTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
             <w:color w:val="06287E"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="OperatorTok">
+    <w:style w:customStyle="1" w:styleId="OperatorTok" w:type="character">
         <w:name w:val="OperatorTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
             <w:color w:val="666666"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="BaseNTok">
+    <w:style w:customStyle="1" w:styleId="BaseNTok" w:type="character">
         <w:name w:val="BaseNTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
             <w:color w:val="40A070"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="FloatTok">
+    <w:style w:customStyle="1" w:styleId="FloatTok" w:type="character">
         <w:name w:val="FloatTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
             <w:color w:val="40A070"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="ConstantTok">
+    <w:style w:customStyle="1" w:styleId="ConstantTok" w:type="character">
         <w:name w:val="ConstantTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
             <w:color w:val="880000"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="StringTok">
+    <w:style w:customStyle="1" w:styleId="StringTok" w:type="character">
         <w:name w:val="StringTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
             <w:color w:val="4070A0"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="SpecialCharTok">
+    <w:style w:customStyle="1" w:styleId="SpecialCharTok" w:type="character">
         <w:name w:val="SpecialCharTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
             <w:color w:val="4070A0"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="CommentTok">
+    <w:style w:customStyle="1" w:styleId="CommentTok" w:type="character">
         <w:name w:val="CommentTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
@@ -664,7 +668,7 @@ expression: snapshot
             <w:color w:val="60A0B0"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="ControlFlowTok">
+    <w:style w:customStyle="1" w:styleId="ControlFlowTok" w:type="character">
         <w:name w:val="ControlFlowTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
@@ -672,7 +676,7 @@ expression: snapshot
             <w:color w:val="007020"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="ImportTok">
+    <w:style w:customStyle="1" w:styleId="ImportTok" w:type="character">
         <w:name w:val="ImportTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
@@ -680,49 +684,49 @@ expression: snapshot
             <w:color w:val="008000"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="BuiltInTok">
+    <w:style w:customStyle="1" w:styleId="BuiltInTok" w:type="character">
         <w:name w:val="BuiltInTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
             <w:color w:val="008000"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="DecValTok">
+    <w:style w:customStyle="1" w:styleId="DecValTok" w:type="character">
         <w:name w:val="DecValTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
             <w:color w:val="40A070"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="PreprocessorTok">
+    <w:style w:customStyle="1" w:styleId="PreprocessorTok" w:type="character">
         <w:name w:val="PreprocessorTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
             <w:color w:val="BC7A00"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="SpecialStringTok">
+    <w:style w:customStyle="1" w:styleId="SpecialStringTok" w:type="character">
         <w:name w:val="SpecialStringTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
             <w:color w:val="BB6688"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="AttributeTok">
+    <w:style w:customStyle="1" w:styleId="AttributeTok" w:type="character">
         <w:name w:val="AttributeTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
             <w:color w:val="7D9029"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="CharTok">
+    <w:style w:customStyle="1" w:styleId="CharTok" w:type="character">
         <w:name w:val="CharTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
             <w:color w:val="4070A0"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="ErrorTok">
+    <w:style w:customStyle="1" w:styleId="ErrorTok" w:type="character">
         <w:name w:val="ErrorTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
@@ -730,26 +734,26 @@ expression: snapshot
             <w:color w:val="FF0000"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="Figure">
+    <w:style w:customStyle="1" w:styleId="Figure" w:type="paragraph">
         <w:name w:val="Figure"/>
         <w:basedOn w:val="Normal"/>
         <w:pPr>
-            <w:spacing w:before="120" w:after="60"/>
+            <w:spacing w:after="60" w:before="120"/>
             <w:jc w:val="center"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="CaptionedFigure">
+    <w:style w:customStyle="1" w:styleId="CaptionedFigure" w:type="paragraph">
         <w:name w:val="Captioned Figure"/>
         <w:basedOn w:val="Figure"/>
         <w:pPr>
             <w:keepNext/>
         </w:pPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="Caption">
+    <w:style w:styleId="Caption" w:type="paragraph">
         <w:name w:val="Caption"/>
         <w:basedOn w:val="Normal"/>
         <w:pPr>
-            <w:spacing w:before="60" w:after="120"/>
+            <w:spacing w:after="120" w:before="60"/>
         </w:pPr>
         <w:rPr>
             <w:i/>
@@ -758,28 +762,28 @@ expression: snapshot
             <w:sz w:val="20"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="ImageCaption">
+    <w:style w:customStyle="1" w:styleId="ImageCaption" w:type="paragraph">
         <w:name w:val="Image Caption"/>
         <w:basedOn w:val="Caption"/>
         <w:pPr>
             <w:jc w:val="center"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="TableCaption">
+    <w:style w:customStyle="1" w:styleId="TableCaption" w:type="paragraph">
         <w:name w:val="Table Caption"/>
         <w:basedOn w:val="Caption"/>
         <w:pPr>
             <w:keepNext/>
         </w:pPr>
     </w:style>
-    <w:style w:type="table" w:styleId="Table">
+    <w:style w:styleId="Table" w:type="table">
         <w:name w:val="Table"/>
         <w:basedOn w:val="TableNormal"/>
         <w:qFormat/>
         <w:tblPr>
             <w:tblBorders>
-                <w:top w:val="single" w:sz="8" w:color="1F2328"/>
-                <w:bottom w:val="single" w:sz="8" w:color="1F2328"/>
+                <w:top w:color="1F2328" w:sz="8" w:val="single"/>
+                <w:bottom w:color="1F2328" w:sz="8" w:val="single"/>
             </w:tblBorders>
         </w:tblPr>
         <w:tblStylePr w:type="firstRow">
@@ -789,43 +793,43 @@ expression: snapshot
             </w:rPr>
             <w:tcPr>
                 <w:tcBorders>
-                    <w:bottom w:val="single" w:sz="4" w:color="1F2328"/>
+                    <w:bottom w:color="1F2328" w:sz="4" w:val="single"/>
                 </w:tcBorders>
                 <w:vAlign w:val="bottom"/>
             </w:tcPr>
         </w:tblStylePr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="Equation">
+    <w:style w:customStyle="1" w:styleId="Equation" w:type="paragraph">
         <w:name w:val="Equation"/>
         <w:basedOn w:val="Normal"/>
         <w:pPr>
-            <w:spacing w:before="120" w:after="120"/>
+            <w:spacing w:after="120" w:before="120"/>
             <w:jc w:val="center"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="Callout">
+    <w:style w:customStyle="1" w:styleId="Callout" w:type="paragraph">
         <w:name w:val="Callout"/>
         <w:basedOn w:val="BodyText"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="24" w:space="8" w:color="8C959F"/>
+                <w:left w:color="8C959F" w:space="8" w:sz="24" w:val="single"/>
             </w:pBdr>
-            <w:shd w:val="clear" w:color="auto" w:fill="F6F8FA"/>
-            <w:spacing w:before="60" w:after="60"/>
+            <w:shd w:color="auto" w:fill="F6F8FA" w:val="clear"/>
+            <w:spacing w:after="60" w:before="60"/>
             <w:ind w:left="240"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="CalloutNote">
+    <w:style w:customStyle="1" w:styleId="CalloutNote" w:type="paragraph">
         <w:name w:val="Callout Note"/>
         <w:basedOn w:val="Callout"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="24" w:space="8" w:color="0969DA"/>
+                <w:left w:color="0969DA" w:space="8" w:sz="24" w:val="single"/>
             </w:pBdr>
-            <w:shd w:val="clear" w:color="auto" w:fill="DDF4FF"/>
+            <w:shd w:color="auto" w:fill="DDF4FF" w:val="clear"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="CalloutTitle">
+    <w:style w:customStyle="1" w:styleId="CalloutTitle" w:type="character">
         <w:name w:val="Callout Title"/>
         <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
@@ -833,104 +837,104 @@ expression: snapshot
             <w:bCs/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="CalloutTip">
+    <w:style w:customStyle="1" w:styleId="CalloutTip" w:type="paragraph">
         <w:name w:val="Callout Tip"/>
         <w:basedOn w:val="Callout"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="24" w:space="8" w:color="1A7F37"/>
+                <w:left w:color="1A7F37" w:space="8" w:sz="24" w:val="single"/>
             </w:pBdr>
-            <w:shd w:val="clear" w:color="auto" w:fill="DAFBE1"/>
+            <w:shd w:color="auto" w:fill="DAFBE1" w:val="clear"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="CalloutImportant">
+    <w:style w:customStyle="1" w:styleId="CalloutImportant" w:type="paragraph">
         <w:name w:val="Callout Important"/>
         <w:basedOn w:val="Callout"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="24" w:space="8" w:color="8250DF"/>
+                <w:left w:color="8250DF" w:space="8" w:sz="24" w:val="single"/>
             </w:pBdr>
-            <w:shd w:val="clear" w:color="auto" w:fill="FBEFFF"/>
+            <w:shd w:color="auto" w:fill="FBEFFF" w:val="clear"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="CalloutWarning">
+    <w:style w:customStyle="1" w:styleId="CalloutWarning" w:type="paragraph">
         <w:name w:val="Callout Warning"/>
         <w:basedOn w:val="Callout"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="24" w:space="8" w:color="9A6700"/>
+                <w:left w:color="9A6700" w:space="8" w:sz="24" w:val="single"/>
             </w:pBdr>
-            <w:shd w:val="clear" w:color="auto" w:fill="FFF8C5"/>
+            <w:shd w:color="auto" w:fill="FFF8C5" w:val="clear"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="CalloutCaution">
+    <w:style w:customStyle="1" w:styleId="CalloutCaution" w:type="paragraph">
         <w:name w:val="Callout Caution"/>
         <w:basedOn w:val="Callout"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="24" w:space="8" w:color="CF222E"/>
+                <w:left w:color="CF222E" w:space="8" w:sz="24" w:val="single"/>
             </w:pBdr>
-            <w:shd w:val="clear" w:color="auto" w:fill="FFEBE9"/>
+            <w:shd w:color="auto" w:fill="FFEBE9" w:val="clear"/>
         </w:pPr>
     </w:style>
     <w:style w:type="paragraph" w:customStyle="1" w:styleId="CalloutExample">
         <w:name w:val="Callout Example"/>
         <w:basedOn w:val="Callout"/>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="CellPrompt">
+    <w:style w:customStyle="1" w:styleId="CellPrompt" w:type="paragraph">
         <w:name w:val="Cell Prompt"/>
         <w:basedOn w:val="Normal"/>
         <w:pPr>
             <w:keepNext/>
-            <w:spacing w:before="120" w:after="0"/>
+            <w:spacing w:after="0" w:before="120"/>
         </w:pPr>
         <w:rPr>
-            <w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/>
+            <w:rFonts w:ascii="DejaVu Sans Mono" w:hAnsi="DejaVu Sans Mono" w:cs="DejaVu Sans Mono"/>
             <w:color w:val="8C959F"/>
             <w:sz w:val="18"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="CellOutput">
+    <w:style w:customStyle="1" w:styleId="CellOutput" w:type="paragraph">
         <w:name w:val="Cell Output"/>
         <w:basedOn w:val="SourceCode"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="8" w:space="8" w:color="D0D7DE"/>
+                <w:left w:color="D0D7DE" w:space="8" w:sz="8" w:val="single"/>
             </w:pBdr>
-            <w:shd w:val="clear" w:color="auto" w:fill="FFFFFF"/>
+            <w:shd w:color="auto" w:fill="FFFFFF" w:val="clear"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="Bibliography">
+    <w:style w:styleId="Bibliography" w:type="paragraph">
         <w:name w:val="Bibliography"/>
         <w:basedOn w:val="Normal"/>
         <w:next w:val="Bibliography"/>
         <w:pPr>
-            <w:spacing w:before="0" w:after="120"/>
+            <w:spacing w:after="120" w:before="0"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="paragraph" w:customStyle="1" w:styleId="HorizontalRule">
+    <w:style w:customStyle="1" w:styleId="HorizontalRule" w:type="paragraph">
         <w:name w:val="Horizontal Rule"/>
         <w:basedOn w:val="Normal"/>
         <w:pPr>
             <w:pBdr>
-                <w:bottom w:val="single" w:sz="6" w:space="1" w:color="D0D7DE"/>
+                <w:bottom w:color="D0D7DE" w:space="1" w:sz="6" w:val="single"/>
             </w:pBdr>
-            <w:spacing w:before="120" w:after="120"/>
+            <w:spacing w:after="120" w:before="120"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="FootnoteText">
+    <w:style w:styleId="FootnoteText" w:type="paragraph">
         <w:name w:val="Footnote Text"/>
         <w:basedOn w:val="Normal"/>
         <w:next w:val="FootnoteText"/>
         <w:pPr>
-            <w:spacing w:before="0" w:after="60"/>
+            <w:spacing w:after="60" w:before="0"/>
         </w:pPr>
         <w:rPr>
             <w:sz w:val="18"/>
             <w:szCs w:val="18"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="FootnoteBlockText">
+    <w:style w:styleId="FootnoteBlockText" w:type="paragraph">
         <w:name w:val="Footnote Block Text"/>
         <w:basedOn w:val="FootnoteText"/>
         <w:next w:val="FootnoteText"/>
@@ -938,10 +942,11 @@ expression: snapshot
             <w:ind w:left="480" w:right="480"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="paragraph" w:styleId="Footer">
+    <w:style w:styleId="Footer" w:type="paragraph">
         <w:name w:val="footer"/>
         <w:basedOn w:val="Normal"/>
         <w:pPr>
+            <w:spacing w:before="0" w:after="0"/>
             <w:jc w:val="center"/>
         </w:pPr>
         <w:rPr>
@@ -949,14 +954,14 @@ expression: snapshot
             <w:sz w:val="18"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="VerbatimStringTok">
+    <w:style w:customStyle="1" w:styleId="VerbatimStringTok" w:type="character">
         <w:name w:val="VerbatimStringTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
             <w:color w:val="4070A0"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="CommentVarTok">
+    <w:style w:customStyle="1" w:styleId="CommentVarTok" w:type="character">
         <w:name w:val="CommentVarTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
@@ -965,22 +970,22 @@ expression: snapshot
             <w:color w:val="60A0B0"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="OtherTok">
+    <w:style w:customStyle="1" w:styleId="OtherTok" w:type="character">
         <w:name w:val="OtherTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
             <w:color w:val="007020"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="ExtensionTok">
+    <w:style w:customStyle="1" w:styleId="ExtensionTok" w:type="character">
         <w:name w:val="ExtensionTok"/>
         <w:basedOn w:val="VerbatimChar"/>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="RegionMarkerTok">
+    <w:style w:customStyle="1" w:styleId="RegionMarkerTok" w:type="character">
         <w:name w:val="RegionMarkerTok"/>
         <w:basedOn w:val="VerbatimChar"/>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="InformationTok">
+    <w:style w:customStyle="1" w:styleId="InformationTok" w:type="character">
         <w:name w:val="InformationTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
@@ -989,7 +994,7 @@ expression: snapshot
             <w:color w:val="60A0B0"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="WarningTok">
+    <w:style w:customStyle="1" w:styleId="WarningTok" w:type="character">
         <w:name w:val="WarningTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
@@ -998,7 +1003,7 @@ expression: snapshot
             <w:color w:val="60A0B0"/>
         </w:rPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="AlertTok">
+    <w:style w:customStyle="1" w:styleId="AlertTok" w:type="character">
         <w:name w:val="AlertTok"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>

@@ -65,7 +65,7 @@ fn defaults_match_spec_section_2() {
             "math": {
                 "html": "katex", "mathml_font": "embed", "katex_options": {}
             },
-            "html": {"theme": "default", "standalone": true},
+            "html": {"theme": "default", "standalone": true, "fonts": "embed"},
             "pdf": {
                 "template": "", "paper": "a4", "engine": "typst",
                 "allow_packages": false, "system_fonts": true,

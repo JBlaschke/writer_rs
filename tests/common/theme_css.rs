@@ -6,6 +6,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use regex::Regex;
+use writer::config::HtmlFonts;
+use writer::design::{APPLIED, Design};
+use writer::html::design::{defaults_css, print_colors_css, tokens_css};
+use writer::html::styles::Targets;
 
 pub fn theme_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/themes/default")
@@ -27,12 +31,24 @@ pub fn stylesheets() -> Vec<String> {
         .collect()
 }
 
-/// Every entry's CSS, concatenated with comments removed.
+/// The built-in design's tokens and rules, which every page carries before
+/// the theme's entries (R13 D16), with its fonts named but not served.
+pub fn builtin_css() -> String {
+    let design = Design::default().view(APPLIED).unwrap();
+    let mut targets = Targets::ServeUrls;
+    let tokens = tokens_css(&design, &mut targets, HtmlFonts::System).unwrap();
+    tokens + &defaults_css(&design)
+}
+
+/// A page's cascade without a document, with comments removed: the built-in
+/// design's CSS, every entry's, then the design's colours for print.
 pub fn css() -> String {
     let comments = Regex::new(r"(?s)/\*.*?\*/").unwrap();
-    stylesheets()
-        .iter()
-        .map(|entry| comments.replace_all(&read(entry), "").into_owned())
+    let design = Design::default().view(APPLIED).unwrap();
+    std::iter::once(builtin_css())
+        .chain(stylesheets().iter().map(|entry| read(entry)))
+        .chain([print_colors_css(&design)])
+        .map(|source| comments.replace_all(&source, "").into_owned())
         .collect::<Vec<_>>()
         .join("\n")
 }

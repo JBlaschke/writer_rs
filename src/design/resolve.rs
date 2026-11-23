@@ -99,7 +99,7 @@ fn text_table(value: &Value) -> Result<Text> {
             ),
         );
     }
-    let size = length(map, "size", path, Pt(0.0))?;
+    let size = font_size(map, "size", path, Pt(0.0))?;
     let em = size.unwrap_or_else(defaults::text_size);
     let lines = |key: &str| {
         optional(map, key, path, |value| {
@@ -235,7 +235,7 @@ fn style(
             "mono" => FontRef::Mono,
             _ => FontRef::Family(family),
         });
-    let size = length(map, "size", &path, body)?;
+    let size = font_size(map, "size", &path, body)?;
     let em = size.unwrap_or(body);
     let case = match string(map, "case", &path)?.as_deref() {
         None => None,
@@ -525,12 +525,14 @@ fn furniture(
     } else {
         Align::Left
     });
-    let size = length(map, "size", path, em)?.or_else(|| {
-        design.text.size.map(
-            |size| {
-                if header { size } else { Pt(size.0 * 0.75) }
-            },
-        )
+    let size = font_size(map, "size", path, em)?.or_else(|| {
+        design.text.size.map(|size| {
+            if header {
+                size
+            } else {
+                round_size(Pt(size.0 * 0.75))
+            }
+        })
     });
     let color = color(map, "color", path, &design.colors)?.or(if header {
         design.colors.text
@@ -725,7 +727,7 @@ fn lines(
                 text,
                 weight: optional(map, "weight", &path, parse_weight)?,
                 italic: boolean(map, "italic", &path)?,
-                size: length(map, "size", &path, em)?,
+                size: font_size(map, "size", &path, em)?,
                 color: color(map, "color", &path, colors)?,
             })
         })
@@ -838,6 +840,22 @@ pub(super) fn length(
         Some(value) => parse::parse_length_em(value, em),
         None => Err(Error::Config(format!("{}, got {value}", parse::LENGTH))),
     })
+}
+
+/// A font size: a length rounded to 0.5 pt for every backend (D19), since
+/// Word holds sizes in half points. A positive size stays positive.
+fn font_size(
+    map: &Map<String, Value>, key: &str, path: &str, em: Pt,
+) -> Result<Option<Pt>> {
+    Ok(length(map, key, path, em)?.map(round_size))
+}
+
+/// Rounds a font size to the nearest 0.5 pt, at least 0.5 pt if positive.
+pub(crate) fn round_size(size: Pt) -> Pt {
+    if size.0 <= 0.0 {
+        return size;
+    }
+    Pt(((size.0 * 2.0).round() / 2.0).max(0.5))
 }
 
 /// A length that may be negative; `em` is what one em is.

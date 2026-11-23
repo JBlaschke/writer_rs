@@ -54,3 +54,13 @@ media = "screen"
 html = "r13/residual.html"
 root = "#doc"
 width = 600
+
+# R13's probes (a) and (b) (T108): writer's built-in design, and a design
+# that sets the fonts, the text keys and the colours over it.
+[[doc]]
+source = "case-a.md"
+config = "case-a.toml"
+
+[[doc]]
+source = "case-b.md"
+config = "case-b.toml"

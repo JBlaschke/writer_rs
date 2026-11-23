@@ -194,12 +194,30 @@ pub struct HtmlConfig {
     pub theme: String,
     /// Emit one self-contained HTML file rather than a site.
     pub standalone: bool,
+    /// Whether pages carry writer's own font files (R13 D7).
+    pub fonts: HtmlFonts,
 }
 
 impl Default for HtmlConfig {
     fn default() -> Self {
-        Self { theme: "default".into(), standalone: true }
+        Self {
+            theme: "default".into(),
+            standalone: true,
+            fonts: HtmlFonts::Embed,
+        }
     }
+}
+
+/// Whether HTML carries the font files writer ships for the built-in
+/// families (Libertinus Serif).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum HtmlFonts {
+    /// `@font-face` rules with writer's WOFF files: inlined in a
+    /// standalone page, copied to `assets/` in a site.
+    Embed,
+    /// The family names only; the reader's installed fonts serve them.
+    System,
 }
 
 /// `[pdf]` configuration (config.md §2).
@@ -1036,6 +1054,8 @@ katex_options = {}         # passed to katex.render (e.g. { macros = { "\\R" = "
 [html]
 theme = "default"          # built-in name or a directory (relative to this file)
 standalone = true          # false → <stem>/index.html + assets/ (site mode)
+fonts = "embed"            # writer's own families (Libertinus Serif): "embed" (WOFF files inlined, +≈1.25 MB as base64
+                           # in a standalone page; copied once in a site) | "system" (font-family names only)
 
 [pdf]
 template = ""              # a .typ file exporting `writer-doc` (typst-dialect.md §4); "" → built-in
@@ -1087,7 +1107,7 @@ open = false
 view = ""                  # "" → "pages" for .typ inputs, "web" otherwise | "web" | "pages"
 
 # [design]                # optional cross-format typography, styles and furniture
-# See docs/spec/design.md for all keys; unset values keep backend defaults.
+# See docs/spec/design.md for all keys; unset values take the built-in design.
 "###;
 
 #[cfg(test)]

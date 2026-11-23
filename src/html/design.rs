@@ -6,25 +6,38 @@ use std::path::Path;
 use typst::text::{FontInfo, FontStyle};
 
 use super::styles::Targets;
+use super::webfonts;
 use crate::assets::emit::{Emitter, OutputMode};
 use crate::assets::registry::AssetRegistry;
+use crate::config::HtmlFonts;
 use crate::design::{
     Align, Color, Design, FontRef, LineHeight, Pt, Style, normalise_style_key,
 };
-use crate::error::Result;
+use crate::error::{Error, Result};
 
-/// Font faces and CSS tokens that form the theme's optional baseline.
+/// Font faces and CSS tokens, before the theme's entries: a baseline the
+/// theme's own CSS may refine (design.md §5.2). `fonts` says whether the
+/// families writer ships (Libertinus Serif) come with their files.
 pub fn tokens_css(
-    design: &Design, targets: &mut Targets<'_>,
+    design: &Design, targets: &mut Targets<'_>, fonts: HtmlFonts,
 ) -> Result<String> {
     if !design.declared {
         return Ok(String::new());
     }
     let mut css = String::from("/* design: tokens */\n");
+    let mut served = Vec::new();
     for font in [&design.fonts.body, &design.fonts.heading, &design.fonts.mono]
         .into_iter()
         .flatten()
     {
+        if font.files.is_empty() {
+            let family = font.family.to_lowercase();
+            if fonts == HtmlFonts::Embed && !served.contains(&family) {
+                web_font_faces(&mut css, &font.family, targets)?;
+                served.push(family);
+            }
+            continue;
+        }
         for file in &font.files {
             let bytes = std::fs::read(file)?;
             let url = file_url(file, targets)?;
@@ -65,6 +78,7 @@ pub fn tokens_css(
             }
         }
     }
+    let units = Units::of(design);
     let mut tokens = Vec::new();
     for (font, property, fallback) in [
         (&design.fonts.body, "--w-font-body", "system-ui,sans-serif"),
@@ -72,17 +86,25 @@ pub fn tokens_css(
         (&design.fonts.mono, "--w-font-mono", "ui-monospace,monospace"),
     ] {
         if let Some(font) = font {
+            // The family writer serves is a serif (Libertinus Serif).
+            let served = !webfonts::faces(&font.family).is_empty();
+            let fallback = if served { "serif" } else { fallback };
             tokens.push(format!(
                 "{property}:{},{fallback}",
                 css_string(&font.family)
             ));
         }
     }
-    if let Some(size) = design.text.size {
-        tokens.push(format!("--w-font-size:{}", css_pt(size)));
+    // The root element has `text.size` (the screen scale's on screen), so
+    // the body text is one rem.
+    if design.text.size.is_some() {
+        tokens.push("--w-font-size:1rem".into());
     }
     if let Some(height) = design.text.line_height {
-        tokens.push(format!("--w-line-height:{}", css_line_height(height)));
+        tokens.push(format!("--w-line-height:{}", units.line_height(height)));
+    }
+    if let Some(measure) = design.text.measure {
+        tokens.push(format!("--w-measure:{}", units.len(measure)));
     }
     tokens.extend(color_tokens(design));
     if !tokens.is_empty() {
@@ -91,7 +113,37 @@ pub fn tokens_css(
     Ok(css)
 }
 
-/// The declared `colors.*` as `--w-*` declarations, in §5.2's order.
+/// `@font-face` rules for the faces writer serves of `family` (none for a
+/// family it does not ship), with the WOFF files registered as assets, or
+/// their helper URLs in serve mode.
+fn web_font_faces(
+    css: &mut String, family: &str, targets: &mut Targets<'_>,
+) -> Result<()> {
+    for face in webfonts::faces(family) {
+        let key = format!("{}{}", webfonts::DIR, face.file);
+        let url = match targets {
+            Targets::Placeholders(registry) => {
+                let bytes = webfonts::get(&key).ok_or_else(|| {
+                    Error::Other(format!("embedded font not found: {key}"))
+                })?;
+                let id = registry.register_bytes(bytes, "font/woff", face.file);
+                AssetRegistry::placeholder(&id)
+            }
+            Targets::ServeUrls => super::paths::serve_url(&key),
+        };
+        let style = if face.italic { "italic" } else { "normal" };
+        let _ = writeln!(
+            css,
+            "@font-face{{font-family:{};src:url({url}) format(\"woff\");\
+             font-weight:{};font-style:{style};font-display:swap}}",
+            css_string(family),
+            face.weight,
+        );
+    }
+    Ok(())
+}
+
+/// The design's colours as `--w-*` declarations, in §5.2's order.
 fn color_tokens(design: &Design) -> Vec<String> {
     [
         (design.colors.text, "--w-text"),
@@ -107,9 +159,10 @@ fn color_tokens(design: &Design) -> Vec<String> {
     .collect()
 }
 
-/// The declared colours once more for print, placed after the default
-/// theme's print sheet, whose light palette and `body { background: #fff;
-/// color: #000 }` would otherwise replace them on paper.
+/// The design's colours once more for print, placed after the default
+/// theme's print sheet, whose light palette would otherwise replace them on
+/// paper, and after the dark-mode block, so a page printed from a dark
+/// browser keeps them.
 pub fn print_colors_css(design: &Design) -> String {
     let tokens = color_tokens(design);
     if !design.declared || tokens.is_empty() {
@@ -133,71 +186,153 @@ pub fn print_colors_css(design: &Design) -> String {
     )
 }
 
-/// Explicit geometry and paragraph layout, after the theme's generic rules.
+/// Which of the design's values a block of rules holds (R13 D16).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Part {
+    /// Values only layer 0 set: before the theme's entries, which win.
+    Builtin,
+    /// Values a layer above set: after the entries, which they beat (D2).
+    User,
+}
+
+impl Part {
+    /// The part of a rule whose values come from the keys at `paths`: the
+    /// user's as soon as a layer above layer 0 set one of them.
+    fn of(design: &Design, paths: &[&[&str]]) -> Part {
+        if paths.iter().any(|path| design.is_user(path)) {
+            Part::User
+        } else {
+            Part::Builtin
+        }
+    }
+}
+
+/// The rules of the design's built-in values, before the theme's entries,
+/// so the theme's own CSS still wins over them (R13 D16): the body text,
+/// the paragraph rule and the page, each where no layer above layer 0 set
+/// its keys.
+pub fn defaults_css(design: &Design) -> String {
+    if !design.declared {
+        return String::new();
+    }
+    let mut css = String::from("/* design: defaults */\n");
+    // The body text takes the tokens, so a theme that names none of them
+    // still sets its text in the design's font, size and colours.
+    let mut body = Vec::new();
+    for (set, declaration) in [
+        (design.colors.background.is_some(), "background-color:var(--w-bg)"),
+        (design.colors.text.is_some(), "color:var(--w-text)"),
+        (design.fonts.body.is_some(), "font-family:var(--w-font-body)"),
+        (design.text.size.is_some(), "font-size:var(--w-font-size)"),
+        (design.text.line_height.is_some(), "line-height:var(--w-line-height)"),
+    ] {
+        if set {
+            body.push(declaration);
+        }
+    }
+    if !body.is_empty() {
+        let _ = writeln!(css, "body{{{}}}", body.join(";"));
+    }
+    rules(&mut css, design, Part::Builtin);
+    css
+}
+
+/// Explicit geometry and paragraph layout, after the theme's generic rules:
+/// the values a layer above layer 0 set (design.md §5.3), then the named
+/// styles, the vocabulary styles, the furniture and the page background.
 pub fn layout_css(
-    design: &Design, _targets: &mut Targets<'_>,
+    design: &Design, targets: &mut Targets<'_>,
 ) -> Result<String> {
     if !design.declared {
         return Ok(String::new());
     }
     let mut css = String::from("/* design: layout */\n");
+    rules(&mut css, design, Part::User);
+    // Layer 0 sets no style, furniture or background that reaches the
+    // backends yet: these are the user's (T109 and later split them).
+    css.push_str(&styles_css(design));
+    css.push_str(&vocabulary_css(design));
+    css.push_str(&furniture_css(design, targets)?);
+    css.push_str(&background_css(design, targets)?);
+    Ok(css)
+}
+
+/// The root size, the alignment, the paragraph rule and the page, each with
+/// the declarations of `part`.
+fn rules(css: &mut String, design: &Design, part: Part) {
+    let units = Units::of(design);
+    // D8: the root element has `text.size` in print and that times
+    // `text.screen_scale` on screen, as a share of the reader's default
+    // (16 px = 12 pt), and design lengths are in rem of it.
+    if let Some(size) = design.text.size
+        && Part::of(design, &[&["text", "size"], &["text", "screen_scale"]])
+            == part
+    {
+        let scale = design.text.screen_scale.unwrap_or(1.0);
+        let _ = writeln!(
+            css,
+            "html{{font-size:{}%}}\n@media print{{html{{font-size:{}}}}}",
+            number(size.0 * scale / 12.0 * 100.0),
+            css_pt(size),
+        );
+    }
     // The alignment sits on the document and is inherited, so `.title-block`
     // and `div.center` still align their paragraphs. The paragraph rule has
-    // one element's specificity and follows the theme: it replaces the
-    // theme's `p` margin and beats a theme's bare `p { text-align }` by
-    // asking for the container's value, while the theme's class rules
-    // (`.date`, a quote's or a cell's last child) keep their own (R13 §1.2).
-    // Code keeps its spaces where print wraps it (`pre-wrap`).
+    // one element's specificity: it replaces a theme's `p` margin and beats
+    // a theme's bare `p { text-align }` by asking for the container's value
+    // where it follows the theme, while the theme's class rules (`.date`, a
+    // quote's or a cell's last child) keep their own (R13 §1.2). Code keeps
+    // its spaces where print wraps it (`pre-wrap`).
     let mut paragraph = Vec::new();
-    if let Some(spacing) = design.text.paragraph_spacing {
-        paragraph.push(format!("margin-block:0 {}", css_pt(spacing)));
+    if let Some(spacing) = design.text.paragraph_spacing
+        && Part::of(design, &[&["text", "paragraph_spacing"]]) == part
+    {
+        paragraph.push(format!("margin-block:0 {}", units.len(spacing)));
     }
-    if let Some(justify) = design.text.justify {
+    if let Some(justify) = design.text.justify
+        && Part::of(design, &[&["text", "justify"]]) == part
+    {
         let align = if justify { "justify" } else { "start" };
         let _ = writeln!(css, "[data-writer-document]{{text-align:{align}}}");
         if justify {
-            push_rule(&mut css, &["pre"], &["text-align:start".into()]);
+            push_rule(css, &["pre"], &["text-align:start".into()]);
         }
         paragraph.push("text-align:inherit".into());
     }
-    push_rule(&mut css, &["p"], &paragraph);
+    push_rule(css, &["p"], &paragraph);
     let mut page = Vec::new();
-    if let Some(paper) = &design.page.paper {
+    if let Some(paper) = &design.page.paper
+        && Part::of(design, &[&["page", "paper"]]) == part
+    {
         page.push(format!("size:{}", css_size(paper)));
     }
     let margin = &design.page.margin;
-    match (margin.top, margin.right, margin.bottom, margin.left) {
-        (Some(top), Some(right), Some(bottom), Some(left)) => {
-            page.push(format!(
-                "margin:{} {} {} {}",
-                css_pt(top),
-                css_pt(right),
-                css_pt(bottom),
-                css_pt(left),
-            ));
-        }
-        _ => {
-            for (side, value) in [
-                ("top", margin.top),
-                ("right", margin.right),
-                ("bottom", margin.bottom),
-                ("left", margin.left),
-            ] {
-                if let Some(value) = value {
-                    page.push(format!("margin-{side}:{}", css_pt(value)));
-                }
-            }
+    let sides: Vec<_> = [
+        ("top", margin.top),
+        ("right", margin.right),
+        ("bottom", margin.bottom),
+        ("left", margin.left),
+    ]
+    .into_iter()
+    .filter(|(side, _)| Part::of(design, &[&["page", "margin", side]]) == part)
+    .filter_map(|(side, value)| value.map(|value| (side, value)))
+    .collect();
+    if let [(_, top), (_, right), (_, bottom), (_, left)] = sides[..] {
+        page.push(format!(
+            "margin:{} {} {} {}",
+            css_pt(top),
+            css_pt(right),
+            css_pt(bottom),
+            css_pt(left),
+        ));
+    } else {
+        for (side, value) in sides {
+            page.push(format!("margin-{side}:{}", css_pt(value)));
         }
     }
     if !page.is_empty() {
         let _ = writeln!(css, "@page{{{}}}", page.join(";"));
     }
-    // Named styles, furniture and the page background append their CSS here.
-    css.push_str(&styles_css(design));
-    css.push_str(&vocabulary_css(design));
-    css.push_str(&furniture_css(design, _targets)?);
-    css.push_str(&background_css(design, _targets)?);
-    Ok(css)
 }
 
 /// A named CSS paper size, or dimensions from Typst's full paper table.
@@ -232,6 +367,39 @@ pub(crate) fn css_line_height(height: LineHeight) -> String {
     match height {
         LineHeight::Multiple(value) => value.to_string(),
         LineHeight::Exact(value) => css_pt(value),
+    }
+}
+
+/// How design lengths are written: in rem of `text.size` when the design
+/// sets it, since the root element then has that size in print and the
+/// screen scale's on screen (D8), else in points.
+#[derive(Debug, Clone, Copy)]
+struct Units(Option<Pt>);
+
+impl Units {
+    fn of(design: &Design) -> Self {
+        Units(design.text.size.filter(|size| size.0 > 0.0))
+    }
+
+    fn len(self, length: Pt) -> String {
+        match self.0 {
+            Some(size) => {
+                let rem = (length.0 / size.0 * 10_000.0).round() / 10_000.0;
+                if rem == 0.0 {
+                    "0".into()
+                } else {
+                    format!("{rem}rem")
+                }
+            }
+            None => css_pt(length),
+        }
+    }
+
+    fn line_height(self, height: LineHeight) -> String {
+        match height {
+            LineHeight::Multiple(value) => value.to_string(),
+            LineHeight::Exact(value) => self.len(value),
+        }
     }
 }
 
@@ -280,7 +448,7 @@ pub(crate) fn file_url(
 
 /// A style's text keys and alignment as CSS declarations, each only when
 /// set, in design.md §8.3's order.
-fn text_declarations(style: &Style) -> Vec<String> {
+fn text_declarations(style: &Style, units: Units) -> Vec<String> {
     let mut declarations = Vec::new();
     if let Some(font) = &style.font {
         let value = match font {
@@ -292,10 +460,10 @@ fn text_declarations(style: &Style) -> Vec<String> {
         declarations.push(format!("font-family:{value}"));
     }
     if let Some(size) = style.size {
-        declarations.push(format!("font-size:{}", css_pt(size)));
+        declarations.push(format!("font-size:{}", units.len(size)));
     }
     if let Some(height) = style.line_height {
-        declarations.push(format!("line-height:{}", css_line_height(height)));
+        declarations.push(format!("line-height:{}", units.line_height(height)));
     }
     if let Some(color) = style.color {
         declarations.push(format!("color:{}", css_color(color)));
@@ -322,23 +490,26 @@ fn text_declarations(style: &Style) -> Vec<String> {
 }
 
 /// A style's spaces as declarations of the two given properties.
-fn space_declarations(style: &Style, before: &str, after: &str) -> Vec<String> {
+fn space_declarations(
+    style: &Style, units: Units, before: &str, after: &str,
+) -> Vec<String> {
     let mut declarations = Vec::new();
     if let Some(space) = style.space_before {
-        declarations.push(format!("{before}:{}", css_pt(space)));
+        declarations.push(format!("{before}:{}", units.len(space)));
     }
     if let Some(space) = style.space_after {
-        declarations.push(format!("{after}:{}", css_pt(space)));
+        declarations.push(format!("{after}:{}", units.len(space)));
     }
     declarations
 }
 
 /// Every key a style sets on a block of its own (design.md §8.3): the text
 /// keys, the spaces as margins and the keep flags.
-fn block_declarations(style: &Style) -> Vec<String> {
-    let mut declarations = text_declarations(style);
-    declarations
-        .extend(space_declarations(style, "margin-top", "margin-bottom"));
+fn block_declarations(style: &Style, units: Units) -> Vec<String> {
+    let mut declarations = text_declarations(style, units);
+    declarations.extend(space_declarations(
+        style, units, "margin-top", "margin-bottom",
+    ));
     if style.keep_together {
         declarations.push("break-inside:avoid".into());
     }
@@ -350,13 +521,14 @@ fn block_declarations(style: &Style) -> Vec<String> {
 
 /// Paragraph style rules selected by the resolved design's declared names.
 pub fn styles_css(design: &Design) -> String {
+    let units = Units::of(design);
     let mut css = String::new();
     for (name, style) in &design.styles {
         let selector = format!("[data-style={}]", css_string(name));
         let _ = writeln!(
             css,
             "{selector}{{{}}}",
-            block_declarations(style).join(";")
+            block_declarations(style, units).join(";")
         );
         if style.align.is_some() {
             let _ = writeln!(css, "{selector} p{{text-align:inherit}}");
@@ -426,6 +598,7 @@ fn layered(base: Option<&Style>, top: Option<&Style>) -> Option<Style> {
 /// (design.md §8.8), as Word and the PDF apply them: headings, the contents
 /// title and entries, captions, table cells and the title block.
 pub fn vocabulary_css(design: &Design) -> String {
+    let units = Units::of(design);
     let style = |name: &str| {
         let key = normalise_style_key(name);
         design
@@ -447,7 +620,7 @@ pub fn vocabulary_css(design: &Design) -> String {
         } else {
             vec![heading.as_str()]
         };
-        push_rule(&mut css, &selectors, &block_declarations(style));
+        push_rule(&mut css, &selectors, &block_declarations(style, units));
     }
     for level in 1..=6 {
         let Some(style) = style(&format!("Heading {level} Unlisted")) else {
@@ -459,16 +632,20 @@ pub fn vocabulary_css(design: &Design) -> String {
             format!(".abstract h{level}"),
         ];
         let selectors: Vec<_> = selectors.iter().map(String::as_str).collect();
-        push_rule(&mut css, &selectors, &block_declarations(style));
+        push_rule(&mut css, &selectors, &block_declarations(style, units));
     }
     if let Some(style) = layered(style("Heading 1"), style("TOC Heading")) {
-        push_rule(&mut css, &["p.toc-title"], &block_declarations(&style));
+        push_rule(
+            &mut css,
+            &["p.toc-title"],
+            &block_declarations(&style, units),
+        );
     }
     for level in 1..=6 {
         let Some(style) = style(&format!("toc {level}")) else {
             continue;
         };
-        let declarations = block_declarations(style);
+        let declarations = block_declarations(style, units);
         if declarations.is_empty() {
             continue;
         }
@@ -488,13 +665,14 @@ pub fn vocabulary_css(design: &Design) -> String {
         ("Image Caption", ".kind-image>figcaption"),
     ] {
         if let Some(style) = style(name) {
-            push_rule(&mut css, &[selector], &text_declarations(style));
+            push_rule(&mut css, &[selector], &text_declarations(style, units));
         }
     }
     if let Some(style) = style("Compact") {
-        let mut declarations = text_declarations(style);
-        declarations
-            .extend(space_declarations(style, "padding-top", "padding-bottom"));
+        let mut declarations = text_declarations(style, units);
+        declarations.extend(space_declarations(
+            style, units, "padding-top", "padding-bottom",
+        ));
         push_rule(&mut css, &["th", "td"], &declarations);
     }
     // An empty cell holds one line, as every cell does in Word.
@@ -505,7 +683,7 @@ pub fn vocabulary_css(design: &Design) -> String {
     );
     let title = style("Title");
     if let Some(style) = title {
-        push_rule(&mut css, &[".title"], &block_declarations(style));
+        push_rule(&mut css, &[".title"], &block_declarations(style, units));
     }
     // Word bases `Subtitle`, `Author` and `Date` on `Title`, and the PDF
     // aligns the title block as `Title` is aligned: a part without an
@@ -516,11 +694,11 @@ pub fn vocabulary_css(design: &Design) -> String {
         part
     };
     let subtitle = part("Subtitle");
-    push_rule(&mut css, &["p.subtitle"], &block_declarations(&subtitle));
+    push_rule(&mut css, &["p.subtitle"], &block_declarations(&subtitle, units));
     // The authors share one block: its edges take the style's spaces, and
     // each author's own margin gives way to them.
     let author = part("Author");
-    let mut declarations = text_declarations(&author);
+    let mut declarations = text_declarations(&author, units);
     if author.space_before.is_some() {
         declarations.push("margin-top:0".into());
     }
@@ -529,7 +707,7 @@ pub fn vocabulary_css(design: &Design) -> String {
     }
     push_rule(&mut css, &["p.author"], &declarations);
     let mut authors =
-        space_declarations(&author, "margin-top", "margin-bottom");
+        space_declarations(&author, units, "margin-top", "margin-bottom");
     let place = match author.align {
         Some(Align::Left) => Some("flex-start"),
         Some(Align::Center) => Some("center"),
@@ -540,7 +718,7 @@ pub fn vocabulary_css(design: &Design) -> String {
         authors.push(format!("justify-content:{place}"));
     }
     push_rule(&mut css, &[".authors"], &authors);
-    push_rule(&mut css, &["p.date"], &block_declarations(&part("Date")));
+    push_rule(&mut css, &["p.date"], &block_declarations(&part("Date"), units));
     css
 }
 
@@ -1104,8 +1282,11 @@ mod tests {
     fn an_undeclared_design_emits_no_css() {
         let mut registry = AssetRegistry::new();
         let mut targets = Targets::Placeholders(&mut registry);
-        assert_eq!(tokens_css(&Design::default(), &mut targets).unwrap(), "");
-        assert_eq!(layout_css(&Design::default(), &mut targets).unwrap(), "");
+        let design = Design::default();
+        let tokens = tokens_css(&design, &mut targets, HtmlFonts::Embed);
+        assert_eq!(tokens.unwrap(), "");
+        assert_eq!(defaults_css(&design), "");
+        assert_eq!(layout_css(&design, &mut targets).unwrap(), "");
         assert!(registry.is_empty());
     }
 
@@ -1113,11 +1294,38 @@ mod tests {
     fn partial_margins_do_not_reset_the_other_sides() {
         let mut design = Design { declared: true, ..Design::default() };
         design.page.margin.left = Some(Pt(22.0));
-        let mut registry = AssetRegistry::new();
-        let css =
-            layout_css(&design, &mut Targets::Placeholders(&mut registry))
-                .unwrap();
+        let css = defaults_css(&design);
         assert!(css.contains("@page{margin-left:22pt}"));
         assert!(!css.contains("margin-top") && !css.contains("size:"));
+    }
+
+    /// A side the user sets follows the theme; layer 0's others precede it.
+    #[test]
+    fn built_in_rules_precede_the_theme_and_the_users_follow_it() {
+        let user = serde_json::json!({"page": {"margin": {"left": "22pt"}}});
+        let design = crate::design::merge(&[
+            crate::design::defaults::layer(crate::design::APPLIED),
+            crate::design::Layer {
+                table: user.as_object().unwrap().clone(),
+                base_dir: std::path::Path::new("/"),
+                origin: crate::design::Origin::FrontMatter,
+            },
+        ])
+        .unwrap();
+        let mut registry = AssetRegistry::new();
+        let mut targets = Targets::Placeholders(&mut registry);
+        let layout = layout_css(&design, &mut targets).unwrap();
+        assert!(layout.contains("@page{margin-left:22pt}"), "{layout}");
+        assert!(!layout.contains("margin-top"), "{layout}");
+        let defaults = defaults_css(&design);
+        assert!(defaults.contains("margin-top:70.866pt"), "{defaults}");
+        assert!(!defaults.contains("margin-left"), "{defaults}");
+        assert!(defaults.contains("html{font-size:"), "{defaults}");
+        let tokens =
+            tokens_css(&design, &mut targets, HtmlFonts::System).unwrap();
+        assert!(!tokens.contains("@font-face"), "{tokens}");
+        let tokens =
+            tokens_css(&design, &mut targets, HtmlFonts::Embed).unwrap();
+        assert_eq!(tokens.matches("@font-face").count(), 4, "{tokens}");
     }
 }

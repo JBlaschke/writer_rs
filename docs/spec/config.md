@@ -74,6 +74,8 @@ katex_options = {}         # passed to katex.render (e.g. { macros = { "\\R" = "
 [html]
 theme = "default"          # built-in name or a directory (relative to this file)
 standalone = true          # false → <stem>/index.html + assets/ (site mode)
+fonts = "embed"            # writer's own families (Libertinus Serif): "embed" (WOFF files inlined, +≈1.25 MB as base64
+                           # in a standalone page; copied once in a site) | "system" (font-family names only)
 
 [pdf]
 template = ""              # a .typ file exporting `writer-doc` (typst-dialect.md §4); "" → built-in
@@ -125,7 +127,7 @@ open = false
 view = ""                  # "" → "pages" for .typ inputs, "web" otherwise | "web" | "pages"
 
 # [design]                # optional cross-format typography, styles and furniture
-# See docs/spec/design.md for all keys; unset values keep backend defaults.
+# See docs/spec/design.md for all keys; unset values take the built-in design.
 ```
 
 > **Contract change (coordinator, 2026-10-24):** `[math] mathml_font` applies whenever MathML is
@@ -218,9 +220,10 @@ pub enum FigureNumbering { Document, Section }
 pub enum EquationNumbering { Labelled, All, None }
 pub enum HtmlMath { Katex, Mathml, Image }
 pub enum MathmlFont { Embed, System }
+pub enum HtmlFonts { Embed, System }                         // [html] fonts (R13 D7, T108)
 pub enum PdfEngine { Typst, Chrome }                         // [pdf] engine, --engine
 pub enum ServeView { Web, Pages }                            // "" in TOML = None (decided per input kind)
-// HtmlMath, MathmlFont, PdfEngine: #[serde(rename_all = "lowercase")] (the §2 strings)
+// HtmlMath, MathmlFont, HtmlFonts, PdfEngine: #[serde(rename_all = "lowercase")] (the §2 strings)
 
 pub struct MathConfig { pub html: HtmlMath, pub mathml_font: MathmlFont,
     pub katex_options: serde_json::Map<String, serde_json::Value> }  // {} by default; math.md §3.6 macros_from_config

@@ -16,7 +16,7 @@ expression: stable_source
 
 #figure(image("/__assets/000000000001.png", width: 50%, alt: "Single-quoted width"), caption: [Single-quoted width])
 
-#link("https://example.org")[A bare path]
+#link("https://example.org")[A bare path]#h(0pt)
 
 `A bare pipe`
 

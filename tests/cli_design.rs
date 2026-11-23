@@ -30,7 +30,10 @@ fn design(root: &Path, input: &str) -> Value {
 fn dump_design_respects_config_and_front_matter_without_writing_outputs() {
     let root = tempfile::tempdir().unwrap();
     fs::write(root.path().join("plain.md"), "# Plain\n").unwrap();
-    assert_eq!(design(root.path(), "plain.md"), Value::Null);
+    // Without `[design]` the backends see the built-in design (T108).
+    let plain = design(root.path(), "plain.md");
+    assert_eq!(plain["text"]["size"], 11.0);
+    assert_eq!(plain["page"]["paper"], "a4");
     fs::write(
         root.path().join("settings.toml"),
         "[design.text]\nsize = '11pt'\nline_height = 1.35\n",

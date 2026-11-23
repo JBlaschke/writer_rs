@@ -1,7 +1,8 @@
 # The default theme
 
-The built-in document theme uses system fonts, a comfortable reading measure,
-light and dark colours, and print styles. It supports prose, figures, tables,
+The built-in document theme uses writer's built-in design (Libertinus Serif,
+whose files writer serves with the page), a comfortable reading measure, light
+and dark colours, and print styles. It supports prose, figures, tables,
 equations, code, references and notebook cells without downloading fonts or
 stylesheets. Dark mode follows the reader's operating-system preference.
 
@@ -26,19 +27,24 @@ default/
 
 Override these CSS custom properties on `:root` in your theme. Colour tokens
 have separate light and dark values; the other tokens apply to both schemes.
-The screen font size assumes the browser's usual 16 px default. Equation images
-are sized for 16 px text, so substantial font-size changes can affect their fit.
+The fonts, sizes and light colours down to `--w-link` are writer's built-in
+design (the `[design]` reference in the configuration guide): every page
+declares them before the theme's stylesheets, so a theme's own values win,
+and a document's `[design]` replaces them. The root font size is the design's
+`text.size` in print and 12 pt (the browser's usual 16 px) on screen; lengths
+are in `rem` of it. Equation images are sized for 16 px text, so substantial
+font-size changes can affect their fit.
 
 | token | default | dark | purpose |
 |---|---|---|---|
-| `--w-font-body` | `Charter, "Bitstream Charter", "Sitka Text", Cambria, serif` | — | Running text and captions. |
-| `--w-font-heading` | `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` | — | Headings, TOC and callout titles. |
-| `--w-font-mono` | `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace` | — | Code and cell prompts. |
-| `--w-font-size` | `1rem` | — | Body font size; print uses an 11 pt root. |
+| `--w-font-body` | `"Libertinus Serif",serif` | — | Running text and captions. |
+| `--w-font-heading` | `"Libertinus Serif",serif` | — | Headings, TOC and callout titles. |
+| `--w-font-mono` | `"DejaVu Sans Mono",ui-monospace,monospace` | — | Code and cell prompts. |
+| `--w-font-size` | `1rem` | — | Body font size. |
 | `--w-line-height` | `1.6` | — | Running-text line height. |
 | `--w-measure` | `42rem` | — | Maximum document content width. |
 | `--w-text` | `#23262b` | `#e9e6de` | Main text and fallback code text. |
-| `--w-bg` | `#fffefb` | `#181c20` | Page background. |
+| `--w-bg` | `#ffffff` | `#181c20` | Page background. |
 | `--w-muted` | `#5c626d` | `#acb3ba` | Captions, metadata, numbers and prompts. |
 | `--w-accent` | `#366b76` | `#a0c7cf` | Hover, focus and checkbox accent. |
 | `--w-link` | `#235c93` | `#8abbe8` | Links and cross-references. |

@@ -1,7 +1,7 @@
-@page { size: A4; margin: 20mm 18mm; @bottom-center { content: counter(page); font: 9pt system-ui; } }
+@page { @bottom-center { content: counter(page); font: 9pt system-ui; } }
 @page :first { @bottom-center { content: none; } }
 @media print {
-  html { font-size: 11pt; } body, [data-writer-document] { max-width: none; } body { background: #fff; color: #000; }
+  body, [data-writer-document] { max-width: none; }
   h1, h2, h3 { break-after: avoid; } .page-break { display: block; break-after: page; }
   figure, table, pre, .callout, .equation, .cell, li { break-inside: avoid; }
   p { orphans: 3; widows: 3; } a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 85%; }
@@ -12,11 +12,6 @@
 @media print {
     :root {
         color-scheme: light;
-        --w-text: #23262b;
-        --w-bg: #fffefb;
-        --w-muted: #5c626d;
-        --w-accent: #366b76;
-        --w-link: #235c93;
         --w-border: #c8c9c3;
         --w-code-bg: #f2f1ec;
         --w-code-highlight: #fff0b3;

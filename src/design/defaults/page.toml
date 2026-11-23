@@ -18,7 +18,7 @@ right  = "25mm"
 bottom = "25mm"
 left   = "25mm"
 
-# The page number on every page (D6 pending: is page 1 numbered?).
+# The page number on every page, page 1 included (D6).
 [design.page.footer]
 lines = ["{page}"]
 align = "center"

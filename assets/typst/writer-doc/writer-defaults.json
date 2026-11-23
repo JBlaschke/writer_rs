@@ -1,0 +1,60 @@
+{
+  "fonts": {
+    "body": {
+      "family": "Libertinus Serif",
+      "files": []
+    },
+    "heading": {
+      "family": "Libertinus Serif",
+      "files": []
+    },
+    "mono": {
+      "family": "DejaVu Sans Mono",
+      "files": []
+    }
+  },
+  "text": {
+    "size": 11.0,
+    "line_height": {
+      "multiple": 1.6
+    },
+    "paragraph_spacing": 12.65,
+    "justify": false,
+    "measure": 462.0,
+    "screen_scale": 1.0909090909090908
+  },
+  "colors": {
+    "text": "#23262b",
+    "accent": "#366b76",
+    "muted": "#5c626d",
+    "link": "#235c93",
+    "background": "#ffffff"
+  },
+  "page": {
+    "paper": "a4",
+    "margin": {
+      "top": 70.866,
+      "right": 70.866,
+      "bottom": 70.866,
+      "left": 70.866
+    },
+    "header_offset": null,
+    "footer_offset": null,
+    "print": "margin-boxes",
+    "columns": null,
+    "background": null,
+    "header": null,
+    "footer": null
+  },
+  "styles": {},
+  "lines": {
+    "dejavu sans mono": {
+      "single": 1.1640625,
+      "ascent": 0.92822265625
+    },
+    "libertinus serif": {
+      "single": 1.14,
+      "ascent": 0.894
+    }
+  }
+}

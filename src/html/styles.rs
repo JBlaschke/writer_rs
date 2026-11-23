@@ -23,6 +23,7 @@ use super::paths::{
 };
 use crate::assets::emit::register_css_urls;
 use crate::assets::registry::{AssetData, AssetRegistry};
+use crate::config::HtmlFonts;
 use crate::error::{Error, Result};
 use crate::ir::Features;
 use crate::theme::Theme;
@@ -81,18 +82,23 @@ pub fn compile_theme_css(
     compile(
         theme,
         design,
+        HtmlFonts::Embed,
         features,
         Targets::Placeholders(registry),
         &mut Vec::new(),
     )
 }
 
-/// Compiles entries with the requested URL targets and records remote imports.
+/// Compiles entries with the requested URL targets and records remote
+/// imports: the design's tokens and built-in rules, the entries, then the
+/// rules of the values a layer above layer 0 set (R13 D16).
 pub(super) fn compile(
-    theme: &Theme, design: &crate::design::Design, features: &Features,
-    mut targets: Targets<'_>, remote: &mut Vec<(String, String)>,
+    theme: &Theme, design: &crate::design::Design, fonts: HtmlFonts,
+    features: &Features, mut targets: Targets<'_>,
+    remote: &mut Vec<(String, String)>,
 ) -> Result<String> {
-    let mut css = super::design::tokens_css(design, &mut targets)?;
+    let mut css = super::design::tokens_css(design, &mut targets, fonts)?;
+    css.push_str(&super::design::defaults_css(design));
     let mut imports = Vec::new();
     for entry in theme.style_entries()? {
         let written = format!("@{}/{}", entry.theme, entry.rel_path);

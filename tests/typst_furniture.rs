@@ -263,13 +263,13 @@ fn image_gap_separates_the_image_from_the_first_line_box() {
     ).unwrap();
     let header = "[design.page.header]\nsize = '9pt'\nlines = ['GAPLINE']\n";
     for (design, expected) in [
-        // Unset: writer-doc's own paragraph spacing, 1.2em of the furniture
-        // text, as HTML's 1em is.
+        // Unset: the design's paragraph spacing, the built-in 1.15em of the
+        // 11pt body (T108), as in HTML.
         (
             format!("{header}image = {{src = 'logo.svg', width = '10mm'}}\n"),
-            1.2 * 9.0,
+            1.15 * 11.0,
         ),
-        // The design's paragraph spacing.
+        // A declared paragraph spacing.
         (
             format!(
                 "[design.text]\nparagraph_spacing = '3.6mm'\n{header}\
@@ -339,7 +339,8 @@ fn unset_footer_size_is_three_quarters_of_the_backend_body_size() {
     let document = compile(directory.path(), "Body.\n");
     let frame = &document.pages()[0].frame;
     assert_eq!(font_size(frame, "HEADERSIZE"), Some(11.0));
-    assert_eq!(font_size(frame, "FOOTERSIZE"), Some(8.25));
+    // Three quarters of 11 pt, rounded to 0.5 pt (D19).
+    assert_eq!(font_size(frame, "FOOTERSIZE"), Some(8.5));
 }
 
 fn rule_geometry(

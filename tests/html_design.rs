@@ -44,7 +44,7 @@ fn letter_tokens_precede_theme_entries_and_layout_follows_them() {
     let css = &rendered.theme_css;
     assert!(css.starts_with("/* design: tokens */\n"));
     assert!(css.contains(
-        ":root{--w-font-body:\"Source Sans 3\",system-ui,sans-serif;--w-font-heading:\"Source Sans 3\",system-ui,sans-serif;--w-font-size:11pt;--w-line-height:1.35;--w-text:#242424;--w-muted:#575757;--w-accent:#a96d4b;--w-link:#a96d4b}"
+        ":root{--w-font-body:\"Source Sans 3\",system-ui,sans-serif;--w-font-heading:\"Source Sans 3\",system-ui,sans-serif;--w-font-mono:\"DejaVu Sans Mono\",ui-monospace,monospace;--w-font-size:1rem;--w-line-height:1.35;--w-measure:42rem;--w-text:#242424;--w-bg:#ffffff;--w-muted:#575757;--w-accent:#a96d4b;--w-link:#a96d4b}"
     ));
     let entries = css.find("/* @default/").unwrap();
     let layout = css.find("/* design: layout */").unwrap();
@@ -58,7 +58,7 @@ fn letter_tokens_precede_theme_entries_and_layout_follows_them() {
     assert!(css[layout..].contains(concat!(
         "[data-writer-document]{text-align:start}\n",
         ":where([data-writer-document]) p{",
-        "margin-block:0 10.205pt;text-align:inherit}\n",
+        "margin-block:0 0.9277rem;text-align:inherit}\n",
     )));
     assert!(css[layout..].contains(
         "@page{size:A4;margin:141.732pt 62.362pt 107.717pt 62.362pt}"
@@ -179,7 +179,7 @@ fn explicit_theme_tokens_override_the_design_after_hoisted_imports() {
     );
     let css = rendered.theme_css;
     let import = css.find("@import").unwrap();
-    let design = css.find(":root{--w-text:#123456}").unwrap();
+    let design = css.find(";--w-text:#123456;").unwrap();
     let defaults = css.find("@layer writer-default").unwrap();
     let explicit = css.find(":root{--w-text:#abcdef}").unwrap();
     assert!(import < design && design < defaults && defaults < explicit);
@@ -210,7 +210,8 @@ fn an_untouched_ejected_default_theme_keeps_the_design_baseline() {
     };
     let html = build();
     assert!(html.contains("@layer writer-default {"));
-    assert!(html.contains("--w-font-size:12pt"));
+    // 12 pt text, on screen at the built-in scale of 12/11 (R13 D8).
+    assert!(html.contains("html{font-size:109.091%}"));
     let family = &prepared.design.fonts.body.as_ref().unwrap().family;
     assert!(html.contains(&format!("--w-font-body:\"{family}\"")));
     let css_path = root.path().join("portable/styles/theme.css");
@@ -241,8 +242,9 @@ fn design_colors_follow_the_default_print_sheet_until_it_is_edited() {
         BuildInfo::build(true),
     );
     let css = rendered.theme_css;
-    // The default print sheet sets its own light palette and black text;
-    // the declared colours follow it, before the design's layout rules.
+    // The default print sheet sets its own light palette, and the theme's
+    // dark one may apply in print: the design's colours follow both, before
+    // the design's layout rules.
     let print = css.find("/* @default/styles/print.css */").unwrap();
     let colors = css.find("/* design: print colors */\n").unwrap();
     let layout = css.find("/* design: layout */").unwrap();
@@ -252,11 +254,11 @@ fn design_colors_follow_the_default_print_sheet_until_it_is_edited() {
     assert_eq!(
         block,
         "@media print{:root{--w-text:#123456;--w-bg:#fffefb;\
-         --w-accent:#a96d4b}body{background:var(--w-bg);\
-         color:var(--w-text)}}"
+         --w-muted:#5c626d;--w-accent:#a96d4b;--w-link:#235c93}\
+         body{background:var(--w-bg);color:var(--w-text)}}"
     );
 
-    // Without declared colours the print sheet keeps its own palette.
+    // Without declared colours the built-in design's follow the print sheet.
     fs::write(
         root.path().join("writer.toml"),
         "[design.text]\nsize = '12pt'\n[pdf]\nsystem_fonts = false\n",
@@ -269,7 +271,11 @@ fn design_colors_follow_the_default_print_sheet_until_it_is_edited() {
         OutputMode::Standalone,
         BuildInfo::build(true),
     );
-    assert!(!rendered.theme_css.contains("design: print colors"));
+    assert!(
+        rendered
+            .theme_css
+            .contains("@media print{:root{--w-text:#23262b;--w-bg:#ffffff;")
+    );
 }
 
 #[test]
@@ -299,7 +305,7 @@ fn an_edited_ejected_print_sheet_keeps_its_own_print_colors() {
         fs::read_to_string(root.path().join("result.html")).unwrap()
     };
     // An untouched copy of the default print sheet is treated as the default.
-    assert!(build().contains("@media print{:root{--w-text:#123456}"));
+    assert!(build().contains("@media print{:root{--w-text:#123456;"));
     let print = root.path().join("portable/styles/print.css");
     let mut css = fs::read_to_string(&print).unwrap();
     css.push_str("\n@media print{body{color:#000}}\n");
@@ -321,7 +327,12 @@ fn design(table: serde_json::Value) -> Design {
 /// One style for every element the vocabulary reaches in HTML, and three
 /// (`Recipient`, `Closing`, `Note`) that only divs use.
 fn vocabulary_design() -> Design {
-    design(serde_json::json!({
+    design(vocabulary_table())
+}
+
+/// [`vocabulary_design`]'s table.
+fn vocabulary_table() -> serde_json::Value {
+    serde_json::json!({
         "text": {"size": "11pt"},
         "styles": {
             "Heading 1": {
@@ -364,7 +375,7 @@ fn vocabulary_design() -> Design {
             },
             "Note": {"align": "center"},
         },
-    }))
+    })
 }
 
 #[test]
@@ -372,23 +383,23 @@ fn vocabulary_styles_write_scoped_rules_in_a_fixed_order() {
     assert_eq!(
         vocabulary_css(&vocabulary_design()),
         concat!(
-            ":where([data-writer-document]) h1:where(:not(.title)),:where([data-writer-document]) .references-title{font-size:14pt;color:#0a2f41;font-weight:700;text-align:left;margin-top:20pt;margin-bottom:6pt;break-after:avoid}\n",
-            ":where([data-writer-document]) h2{font-size:12pt;line-height:1.2}\n",
-            ":where([data-writer-document]) h1.unlisted,:where([data-writer-document]) h1.notoc,:where([data-writer-document]) .abstract h1{font-size:18pt}\n",
-            ":where([data-writer-document]) p.toc-title{font-size:16pt;color:#0a2f41;font-weight:400;text-align:left;margin-top:20pt;margin-bottom:6pt;break-after:avoid}\n",
-            ":where([data-writer-document]) nav.toc>ol>li>a{display:block;font-weight:700;margin-top:6pt}\n",
+            ":where([data-writer-document]) h1:where(:not(.title)),:where([data-writer-document]) .references-title{font-size:1.2727rem;color:#0a2f41;font-weight:700;text-align:left;margin-top:1.8182rem;margin-bottom:0.5455rem;break-after:avoid}\n",
+            ":where([data-writer-document]) h2{font-size:1.0909rem;line-height:1.2}\n",
+            ":where([data-writer-document]) h1.unlisted,:where([data-writer-document]) h1.notoc,:where([data-writer-document]) .abstract h1{font-size:1.6364rem}\n",
+            ":where([data-writer-document]) p.toc-title{font-size:1.4545rem;color:#0a2f41;font-weight:400;text-align:left;margin-top:1.8182rem;margin-bottom:0.5455rem;break-after:avoid}\n",
+            ":where([data-writer-document]) nav.toc>ol>li>a{display:block;font-weight:700;margin-top:0.5455rem}\n",
             ":where([data-writer-document]) nav.toc>ol,:where([data-writer-document]) nav.toc>ol>li{margin-top:0}\n",
             ":where([data-writer-document]) nav.toc>ol>li>ol>li>a{display:block;font-style:italic}\n",
-            ":where([data-writer-document]) figcaption{font-size:9pt;font-style:italic}\n",
+            ":where([data-writer-document]) figcaption{font-size:0.8182rem;font-style:italic}\n",
             ":where([data-writer-document]) .kind-table>figcaption{font-weight:700}\n",
             ":where([data-writer-document]) .kind-image>figcaption{color:#575757}\n",
-            ":where([data-writer-document]) th,:where([data-writer-document]) td{font-size:9pt;text-align:left;padding-top:2pt;padding-bottom:3pt}\n",
+            ":where([data-writer-document]) th,:where([data-writer-document]) td{font-size:0.8182rem;text-align:left;padding-top:0.1818rem;padding-bottom:0.2727rem}\n",
             ":where([data-writer-document]) td:empty::before,:where([data-writer-document]) th:empty::before{content:\"\\200b\"}\n",
-            ":where([data-writer-document]) .title{font-size:30pt;font-weight:400;text-align:left;margin-top:40pt}\n",
-            ":where([data-writer-document]) p.subtitle{font-size:13pt;text-align:left}\n",
-            ":where([data-writer-document]) p.author{font-size:10pt;text-align:left;margin-top:0;margin-bottom:0}\n",
-            ":where([data-writer-document]) .authors{margin-top:4pt;margin-bottom:8pt;justify-content:flex-start}\n",
-            ":where([data-writer-document]) p.date{font-size:9pt;text-align:left;margin-bottom:12pt}\n",
+            ":where([data-writer-document]) .title{font-size:2.7273rem;font-weight:400;text-align:left;margin-top:3.6364rem}\n",
+            ":where([data-writer-document]) p.subtitle{font-size:1.1818rem;text-align:left}\n",
+            ":where([data-writer-document]) p.author{font-size:0.9091rem;text-align:left;margin-top:0;margin-bottom:0}\n",
+            ":where([data-writer-document]) .authors{margin-top:0.3636rem;margin-bottom:0.7273rem;justify-content:flex-start}\n",
+            ":where([data-writer-document]) p.date{font-size:0.8182rem;text-align:left;margin-bottom:1.0909rem}\n",
         )
     );
 }
@@ -450,7 +461,7 @@ fn a_divs_spaces_replace_its_first_and_last_childs_margins() {
     let css = styles_css(&vocabulary_design());
     let has = |expected: &str| css.lines().any(|line| line == expected);
     assert!(has(
-        "[data-style=\"Closing\"]{margin-top:17.008pt;margin-bottom:22.677pt;break-after:avoid}"
+        "[data-style=\"Closing\"]{margin-top:1.5462rem;margin-bottom:2.0616rem;break-after:avoid}"
     ));
     assert!(has("[data-style=\"Closing\"]>:first-child{margin-top:0}"));
     assert!(has("[data-style=\"Closing\"]>:last-child{margin-bottom:0}"));
@@ -485,7 +496,7 @@ fn vocabulary_rules_stand_between_named_styles_and_furniture() {
         css.find(":where([data-writer-document]) td:empty::before,").unwrap();
     let date = css
         .find(
-            ":where([data-writer-document]) p.date{font-size:10pt;margin-bottom:8.504pt}",
+            ":where([data-writer-document]) p.date{font-size:0.9091rem;margin-bottom:0.7731rem}",
         )
         .unwrap();
     let furniture = css.find(".w-furniture{").unwrap();
@@ -662,12 +673,13 @@ fn the_themes_class_rules_outrank_the_paragraph_rule() {
 
 #[test]
 fn vocabulary_rules_follow_the_paragraph_rule_and_outrank_it() {
-    let mut full = vocabulary_design();
-    full.text.paragraph_spacing = Some(writer::design::Pt(6.0));
-    full.text.justify = Some(true);
+    let mut table = vocabulary_table();
+    table["text"]["paragraph_spacing"] = "6pt".into();
+    table["text"]["justify"] = true.into();
+    let full = design(table);
     let css = layout(&full);
     let rule = ":where([data-writer-document]) p{\
-                margin-block:0 6pt;text-align:inherit}\n";
+                margin-block:0 0.5455rem;text-align:inherit}\n";
     let paragraph = css.find(rule).unwrap();
     let vocabulary = vocabulary_css(&full);
     assert!(paragraph + rule.len() <= css.find(&vocabulary).unwrap());

@@ -1,7 +1,12 @@
 # T108 — Body text, fonts, page and colours: the first switch
 
-**Status: brief, not ready for hand-off.** Eight decisions and a measured prototype come first
-(see "Before hand-off").
+**Status: done (branch `claude/m9-defaults`, 2026-11-23).** Decided as signed: D3 1.6, D4
+1.15em, D5 25 mm, D7 Option B (Libertinus Serif served to HTML as WOFF, `[html] fonts`), D8
+(`text.screen_scale` 12/11), D13, D16, D19. Two additions: the built-in heading font follows a
+declared body font (`fonts.heading` unset above layer 0, design.md §1.1), and a PDF paragraph
+that is only a link gets `#h(0pt)` or, from raw Typst, falls back to an untagged PDF with
+`pdf-untagged` (Typst 0.15.1's tagging bug, design.md §6.6). Probes (a) and (b) are
+`tests/xfmt/case-a.md` and `case-b.md`.
 
 | | |
 |---|---|

@@ -14,8 +14,8 @@ use writer::pipeline::{self, BuildOptions};
 mod common_docx;
 
 const PNG: &[u8] = include_bytes!("fixtures/docx/images/dpi144.png");
-/// A4 with Word's one-inch margins.
-const TEXT_WIDTH: u64 = 11_906 - 2 * 1_440;
+/// A4 with the built-in design's 25 mm (1417 twip) margins (T108).
+const TEXT_WIDTH: u64 = 11_906 - 2 * 1_417;
 /// Two columns 7 mm (397 twips) apart.
 const COLUMN_WIDTH: u64 = (TEXT_WIDTH - 397) / 2;
 const EMU_PER_TWIP: u64 = 635;
@@ -369,5 +369,6 @@ fn a_reference_section_wins_over_columns() {
     let sections = sections(&xml);
     assert_eq!(sections.len(), 1);
     assert_eq!(layout(sections[0]), (1, false));
-    assert_eq!(extents(&xml), [TEXT_WIDTH * EMU_PER_TWIP; 2]);
+    // The reference's own one-inch margins hold.
+    assert_eq!(extents(&xml), [(11_906 - 2 * 1_440) * EMU_PER_TWIP; 2]);
 }

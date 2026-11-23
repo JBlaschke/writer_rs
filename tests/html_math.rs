@@ -510,7 +510,9 @@ fn build_per_route() {
                 if font == "embed" {
                     assert!(page.contains("data:font/woff2;base64,"));
                 } else {
-                    assert!(!page.contains("@font-face"));
+                    // The body's Libertinus Serif still comes with the page.
+                    assert!(!page.contains("\"Latin Modern Math\"; src:"));
+                    assert!(!page.contains("data:font/woff2;base64,"));
                 }
             }
             "image" => {

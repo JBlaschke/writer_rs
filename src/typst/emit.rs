@@ -462,7 +462,7 @@ impl<'a> Emitter<'a> {
                     self.image(alt, url, attrs, true)?;
                     self.label(attrs, false);
                 } else {
-                    self.inlines(inlines, indent, false, false)?;
+                    self.paragraph(inlines, indent)?;
                 }
             }
             Block::BlockQuote { blocks, .. } => {
@@ -626,11 +626,20 @@ impl<'a> Emitter<'a> {
         Ok(())
     }
 
+    /// A paragraph's inlines, and `#h(0pt)` after a lone link (`only_a_link`).
+    fn paragraph(&mut self, inlines: &[Inline], indent: usize) -> Result<()> {
+        self.inlines(inlines, indent, false, false)?;
+        if only_a_link(inlines) {
+            self.write("#h(0pt)");
+        }
+        Ok(())
+    }
+
     fn first_blocks(&mut self, blocks: &[Block], indent: usize) -> Result<()> {
         if let Some((first, rest)) = blocks.split_first() {
             if let Block::Paragraph { inlines, .. } = first {
                 let old = self.enter(first);
-                self.inlines(inlines, indent, false, false)?;
+                self.paragraph(inlines, indent)?;
                 self.write("\n");
                 self.leave(old);
             } else {
@@ -1639,6 +1648,29 @@ fn cite_form(mode: CiteMode) -> &'static str {
 
 fn label_character(c: char) -> bool {
     typst_syntax::is_id_continue(c) || matches!(c, '-' | ':' | '.')
+}
+
+/// Whether a paragraph is one link, citation or cross-reference, alone or in
+/// one wrapper. Typst's tagged PDF export fails on such a paragraph when a
+/// show rule follows paragraphs with a block, as writer-doc's `par-end` does
+/// (design.md §6.2); text after the link avoids it.
+fn only_a_link(inlines: &[Inline]) -> bool {
+    match inlines {
+        [Inline::Link { .. } | Inline::Cite { .. } | Inline::Ref { .. }] => {
+            true
+        }
+        [
+            Inline::Emph { inlines }
+            | Inline::Strong { inlines }
+            | Inline::Strikeout { inlines }
+            | Inline::Subscript { inlines }
+            | Inline::Superscript { inlines }
+            | Inline::Underline { inlines }
+            | Inline::SmallCaps { inlines }
+            | Inline::Span { inlines, .. },
+        ] => only_a_link(inlines),
+        _ => false,
+    }
 }
 
 fn citation_space(inline: &Inline) -> bool {

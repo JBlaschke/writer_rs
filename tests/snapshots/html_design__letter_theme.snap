@@ -3,22 +3,13 @@ source: tests/html_design.rs
 expression: css
 ---
 /* design: tokens */
-:root{--w-font-body:"Source Sans 3",system-ui,sans-serif;--w-font-heading:"Source Sans 3",system-ui,sans-serif;--w-font-size:11pt;--w-line-height:1.35;--w-text:#242424;--w-muted:#575757;--w-accent:#a96d4b;--w-link:#a96d4b}
+:root{--w-font-body:"Source Sans 3",system-ui,sans-serif;--w-font-heading:"Source Sans 3",system-ui,sans-serif;--w-font-mono:"DejaVu Sans Mono",ui-monospace,monospace;--w-font-size:1rem;--w-line-height:1.35;--w-measure:42rem;--w-text:#242424;--w-bg:#ffffff;--w-muted:#575757;--w-accent:#a96d4b;--w-link:#a96d4b}
+/* design: defaults */
+body{background-color:var(--w-bg);color:var(--w-text);font-family:var(--w-font-body);font-size:var(--w-font-size);line-height:var(--w-line-height)}
 /* @default/styles/theme.css */
 @layer writer-default {
 :root {
     color-scheme: light dark;
-    --w-font-body: Charter, "Bitstream Charter", "Sitka Text", Cambria, serif;
-    --w-font-heading: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --w-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --w-font-size: 1rem;
-    --w-line-height: 1.6;
-    --w-measure: 42rem;
-    --w-text: #23262b;
-    --w-bg: #fffefb;
-    --w-muted: #5c626d;
-    --w-accent: #366b76;
-    --w-link: #235c93;
     --w-border: #c8c9c3;
     --w-code-bg: #f2f1ec;
     --w-code-highlight: #fff0b3;
@@ -56,11 +47,6 @@ expression: css
 
 body {
     margin: 0;
-    background-color: var(--w-bg);
-    color: var(--w-text);
-    font-family: var(--w-font-body);
-    font-size: var(--w-font-size);
-    line-height: var(--w-line-height);
     overflow-wrap: break-word;
 }
 
@@ -102,7 +88,7 @@ a {
 a:hover { color: var(--w-accent); }
 a:focus-visible { outline: 2px solid var(--w-accent); outline-offset: 3px; }
 
-p, ul, ol, dl, blockquote, pre { margin: 0 0 1.15em; }
+ul, ol, dl, blockquote, pre { margin: 0 0 1.15em; }
 li > ul, li > ol { margin-bottom: .35em; }
 li + li { margin-top: .25em; }
 dt { font-weight: bold; }
@@ -397,10 +383,10 @@ nav.toc {
     }
 }
 /* @default/styles/print.css */
-@page { size: A4; margin: 20mm 18mm; @bottom-center { content: counter(page); font: 9pt system-ui; } }
+@page { @bottom-center { content: counter(page); font: 9pt system-ui; } }
 @page :first { @bottom-center { content: none; } }
 @media print {
-  html { font-size: 11pt; } body, [data-writer-document] { max-width: none; } body { background: #fff; color: #000; }
+  body, [data-writer-document] { max-width: none; }
   h1, h2, h3 { break-after: avoid; } .page-break { display: block; break-after: page; }
   figure, table, pre, .callout, .equation, .cell, li { break-inside: avoid; }
   p { orphans: 3; widows: 3; } a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 85%; }
@@ -411,11 +397,6 @@ nav.toc {
 @media print {
     :root {
         color-scheme: light;
-        --w-text: #23262b;
-        --w-bg: #fffefb;
-        --w-muted: #5c626d;
-        --w-accent: #366b76;
-        --w-link: #235c93;
         --w-border: #c8c9c3;
         --w-code-bg: #f2f1ec;
         --w-code-highlight: #fff0b3;
@@ -459,27 +440,29 @@ nav.toc {
     }
 }
 /* design: print colors */
-@media print{:root{--w-text:#242424;--w-muted:#575757;--w-accent:#a96d4b;--w-link:#a96d4b}body{color:var(--w-text)}}
+@media print{:root{--w-text:#242424;--w-bg:#ffffff;--w-muted:#575757;--w-accent:#a96d4b;--w-link:#a96d4b}body{background:var(--w-bg);color:var(--w-text)}}
 /* design: layout */
+html{font-size:100%}
+@media print{html{font-size:11pt}}
 [data-writer-document]{text-align:start}
-:where([data-writer-document]) p{margin-block:0 10.205pt;text-align:inherit}
+:where([data-writer-document]) p{margin-block:0 0.9277rem;text-align:inherit}
 @page{size:A4;margin:141.732pt 62.362pt 107.717pt 62.362pt}
-[data-style="Closing"]{margin-top:17.008pt;margin-bottom:22.677pt;break-after:avoid}
+[data-style="Closing"]{margin-top:1.5462rem;margin-bottom:2.0616rem;break-after:avoid}
 [data-style="Closing"]>:first-child{margin-top:0}
 [data-style="Closing"]>:last-child{margin-bottom:0}
-[data-style="Date"]{font-size:10pt;margin-bottom:8.504pt}
+[data-style="Date"]{font-size:0.9091rem;margin-bottom:0.7731rem}
 [data-style="Date"]>:last-child{margin-bottom:0}
 [data-style="Inside Address"]{break-inside:avoid}
-[data-style="Recipient"]{line-height:12.1pt;margin-bottom:17.008pt;break-inside:avoid}
+[data-style="Recipient"]{line-height:1.1rem;margin-bottom:1.5462rem;break-inside:avoid}
 [data-style="Recipient"]>:last-child{margin-bottom:0}
-[data-style="Salutation"]{margin-top:17.008pt;margin-bottom:8.504pt}
+[data-style="Salutation"]{margin-top:1.5462rem;margin-bottom:0.7731rem}
 [data-style="Salutation"]>:first-child{margin-top:0}
 [data-style="Salutation"]>:last-child{margin-bottom:0}
-[data-style="Signature"]{line-height:12.1pt;margin-top:0pt;margin-bottom:0pt;break-inside:avoid}
+[data-style="Signature"]{line-height:1.1rem;margin-top:0;margin-bottom:0;break-inside:avoid}
 [data-style="Signature"]>:first-child{margin-top:0}
 [data-style="Signature"]>:last-child{margin-bottom:0}
 :where([data-writer-document]) td:empty::before,:where([data-writer-document]) th:empty::before{content:"\200b"}
-:where([data-writer-document]) p.date{font-size:10pt;margin-bottom:8.504pt}
+:where([data-writer-document]) p.date{font-size:0.9091rem;margin-bottom:0.7731rem}
 .w-furniture{display:grid;grid-template-columns:1fr auto;gap:0 1em}
 .w-furniture[data-align=left]{text-align:left}
 .w-furniture[data-align=center]{text-align:center}

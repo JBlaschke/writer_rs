@@ -161,7 +161,8 @@ fn image_only_svg_margin_boxes_reserve_the_logo_width_and_aspect_ratio() {
     .unwrap();
     assert!(css.contains("content:\"\""));
     assert!(css.contains("min-width:56.693pt"));
-    assert!(css.contains("padding-top:calc(5.669pt + 1em)"));
+    // The logo's 5.669pt and the built-in paragraph spacing, 12.65pt.
+    assert!(css.contains("padding-top:18.319pt"));
     assert!(css.contains("/56.693pt auto"));
     let output = render(&prepared, &opts).unwrap();
     assert!(output.html.contains("data:image/svg+xml"));
@@ -177,13 +178,14 @@ fn image_gap_is_the_screen_margin_and_grows_the_print_padding() {
         r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 20"><rect width="200" height="20"/></svg>"#,
     ).unwrap();
     for (design, margin, padding) in [
-        // An unset gap is the backend's paragraph spacing.
+        // An unset gap is the design's paragraph spacing, here the built-in
+        // 1.15em of 11pt (T108).
         (
             "[design.page.header]\nimage = { src = 'logo.svg', width = '20mm' }\nlines = ['Line']\n",
-            "margin-bottom:1em",
-            "padding-top:calc(5.669pt + 1em)",
+            "margin-bottom:12.65pt",
+            "padding-top:18.319pt",
         ),
-        // The design's paragraph spacing fills the gap in.
+        // A declared paragraph spacing fills the gap in.
         (
             "[design.text]\nparagraph_spacing = '6pt'\n[design.page.header]\nimage = { src = 'logo.svg', width = '20mm' }\nlines = ['Line']\n",
             "margin-bottom:6pt",

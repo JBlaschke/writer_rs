@@ -12,7 +12,10 @@ expression: snapshot
       "family": "Source Sans 3",
       "files": []
     },
-    "mono": null
+    "mono": {
+      "family": "DejaVu Sans Mono",
+      "files": []
+    }
   },
   "text": {
     "size": 11.0,
@@ -20,14 +23,16 @@ expression: snapshot
       "multiple": 1.35
     },
     "paragraph_spacing": 10.205,
-    "justify": false
+    "justify": false,
+    "measure": 462.0,
+    "screen_scale": 1.0909090909090908
   },
   "colors": {
     "text": "#242424",
     "accent": "#a96d4b",
     "muted": "#575757",
     "link": "#a96d4b",
-    "background": null
+    "background": "#ffffff"
   },
   "page": {
     "paper": "a4",
@@ -299,6 +304,10 @@ expression: snapshot
     }
   },
   "lines": {
+    "dejavu sans mono": {
+      "single": 1.1640625,
+      "ascent": 0.92822265625
+    },
     "source sans 3": {
       "single": 1.424,
       "ascent": 1.024

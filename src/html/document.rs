@@ -71,6 +71,7 @@ fn render_document(mut input: RenderInput<'_>) -> Result<RenderedDocument> {
     let mut state = HelperState {
         theme: input.theme.clone(),
         design: input.design.clone(),
+        fonts: input.config.html.fonts,
         mode: input.output.clone(),
         registry: AssetRegistry::new(),
         files: Vec::new(),
@@ -145,6 +146,7 @@ fn script_safe_json(json: &str) -> String {
 struct HelperState {
     theme: Theme,
     design: crate::design::Design,
+    fonts: crate::config::HtmlFonts,
     mode: OutputMode,
     registry: AssetRegistry,
     files: Vec<EmittedFile>,
@@ -196,7 +198,8 @@ impl HelperState {
             _ => Targets::Placeholders(&mut self.registry),
         };
         let css = styles::compile(
-            &self.theme, &self.design, features, targets, &mut remote,
+            &self.theme, &self.design, self.fonts, features, targets,
+            &mut remote,
         )?;
         for (key, url) in remote {
             self.warn_remote_import(

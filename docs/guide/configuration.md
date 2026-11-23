@@ -89,6 +89,8 @@ katex_options = {}         # passed to katex.render (e.g. { macros = { "\\R" = "
 [html]
 theme = "default"          # built-in name or a directory (relative to this file)
 standalone = true          # false → <stem>/index.html + assets/ (site mode)
+fonts = "embed"            # writer's own families (Libertinus Serif): "embed" (WOFF files inlined, +≈1.25 MB as base64
+                           # in a standalone page; copied once in a site) | "system" (font-family names only)
 
 [pdf]
 template = ""              # a .typ file exporting `writer-doc` (typst-dialect.md §4); "" → built-in
@@ -140,7 +142,7 @@ open = false
 view = ""                  # "" → "pages" for .typ inputs, "web" otherwise | "web" | "pages"
 
 # [design]                # optional cross-format typography, styles and furniture
-# See docs/spec/design.md for all keys; unset values keep backend defaults.
+# See docs/spec/design.md for all keys; unset values take the built-in design.
 ```
 
 ## `[document]`
@@ -208,6 +210,7 @@ LaTeX export requires `.bib` resources even when YAML resolves in other formats.
 |---|---|---|
 | `theme` | `"default"` | Built-in theme or directory |
 | `standalone` | `true` | One HTML file instead of a site directory |
+| `fonts` | `"embed"` | `"embed"` inlines writer's Libertinus fonts (about 1.25 MB in a standalone page); `"system"` names the families only |
 
 ## `[pdf]`
 

@@ -1814,7 +1814,8 @@ expression: ctx
     },
     "html": {
       "theme": "default",
-      "standalone": true
+      "standalone": true,
+      "fonts": "embed"
     },
     "pdf": {
       "template": "",

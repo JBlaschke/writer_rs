@@ -51,7 +51,9 @@ pub fn resolve_helper_path(
         return Ok(None);
     };
     let bytes = match path_form(&key) {
-        PathForm::Builtin => crate::vendor::get(&key).map(Cow::into_owned),
+        PathForm::Builtin => crate::vendor::get(&key)
+            .map(Cow::into_owned)
+            .or_else(|| super::webfonts::get(&key)),
         PathForm::Theme { name, rel } => match theme.dir(name) {
             Some(dir) => dir.read(rel)?,
             None => None,
@@ -87,7 +89,9 @@ pub fn normalize_helper_path(path: &str) -> Option<String> {
 /// files are only stat'ed).
 pub(super) fn helper_path_exists(theme: &Theme, key: &str) -> bool {
     match path_form(key) {
-        PathForm::Builtin => crate::vendor::get(key).is_some(),
+        PathForm::Builtin => {
+            crate::vendor::get(key).is_some() || super::webfonts::serves(key)
+        }
         PathForm::Theme { name, rel } => {
             theme.dir(name).is_some_and(|dir| dir.exists(rel))
         }

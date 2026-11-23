@@ -693,7 +693,9 @@ fn mixed_exports_share_one_directory_and_common_names_always_hold_the_same_bytes
             report.targets
         );
         let shared = inventory(&root.path().join("out/document_assets"));
-        assert_eq!(shared.len(), 4);
+        // The Typst export adds the built-in design (T108).
+        assert_eq!(shared.len(), 5);
+        assert!(shared.contains_key(Path::new("writer-design.json")));
         assert_eq!(shared[Path::new("plot.png")], PNG);
         assert_eq!(shared[Path::new("diagram.svg")], SVG);
         assert_eq!(shared[Path::new("refs.bib")], BIB);

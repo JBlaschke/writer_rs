@@ -1016,6 +1016,16 @@ impl Design {
         found
     }
 
+    /// Whether a layer above layer 0 set a key at, below or above `path`.
+    pub fn is_user(&self, path: &[&str]) -> bool {
+        self.origins.iter().any(|(key, origin)| {
+            // A key below `path`, or a table above it that replaced
+            // layer 0's.
+            *origin != Origin::Builtin
+                && key.iter().zip(path).all(|(key, part)| key == part)
+        })
+    }
+
     /// The origin of every leaf, nested like the `[design]` table, each
     /// leaf an [`Origin::label`].
     pub fn origins_json(&self) -> Value {

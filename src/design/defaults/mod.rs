@@ -15,9 +15,12 @@ use serde_json::{Map, Value};
 
 use super::{Layer, Origin, Pt};
 
-/// The groups whose built-in values reach the backends. Empty until T108:
-/// the view then equals the design without layer 0, `declared` included.
-pub const APPLIED: Domains = Domains::NONE;
+/// The groups whose built-in values reach the backends: body text, fonts,
+/// colours and page geometry since T108.
+pub const APPLIED: Domains = Domains::TEXT
+    .union(Domains::FONTS)
+    .union(Domains::COLORS)
+    .union(Domains::PAGE);
 
 /// A set of key groups of the built-in design, one bit per group.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]

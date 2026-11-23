@@ -102,7 +102,7 @@ Generated from PLAN.md §5 (titles shortened); PLAN.md is authoritative.
 | T105 | Built-in defaults layer behind a switch (`APPLIED` empty) | M9 | L | T101 | done (PR #90) |
 | T106 | Bundled line metrics and a missing-family warning | M9 | M | T103, T105 | done (`claude/m9-defaults`) |
 | T107 | `@writer/doc` 0.6.0: the package version wherever it is named; no behaviour change | M9 | S | T101 | done (PR #90) |
-| T108 | Body text, fonts, page and colours: the first switch | M9 | L | T102, T104, T105, T106, T123 | brief |
+| T108 | Body text, fonts, page and colours: the first switch | M9 | L | T102, T104, T105, T106, T123 | done (`claude/m9-defaults`) |
 | T109 | Headings, title block and contents | M9 | M | T108 | brief |
 | T110 | Captions, figures and images | M9 | M | T109, T120 | brief |
 | T111 | Links and colour palette | M9 | M | T110 | brief |

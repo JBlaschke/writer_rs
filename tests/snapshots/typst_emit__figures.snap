@@ -24,9 +24,9 @@ expression: stable_source
 
 #image("/__assets/000000000001.png")
 
-#link("https://example.org")[#box(image("/__assets/000000000001.png", alt: "nested img"))]
+#link("https://example.org")[#box(image("/__assets/000000000001.png", alt: "nested img"))]#h(0pt)
 
-#link("https://example.org")[#box(image("/__assets/000000000001.png", width: 10%, alt: "alt"))]
+#link("https://example.org")[#box(image("/__assets/000000000001.png", width: 10%, alt: "alt"))]#h(0pt)
 
 #image("/__assets/000000000001.png")
 

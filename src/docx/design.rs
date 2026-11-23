@@ -122,9 +122,7 @@ fn run_props(
                     .find(|n| n.name == tag)
                     .and_then(|n| n.attr("w:val"))
                     .and_then(|n| n.parse::<f64>().ok())
-                    .map(|old| {
-                        ((old * size.0 / 11.0 / 2.0).round() * 2.0) as u32
-                    })
+                    .map(|old| half_points(Pt(old / 2.0 * size.0 / 11.0)))
             } else {
                 None
             };

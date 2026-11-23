@@ -32,6 +32,7 @@ katex_options = { macros = { "\\R" = "\\mathbb{R}" } }
 [html]
 theme = "document-theme"
 standalone = false
+fonts = "system"
 
 [pdf]
 template = "templates/document.typ"

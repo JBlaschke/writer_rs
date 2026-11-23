@@ -106,7 +106,7 @@ expression: snapshot
                     <w:pPr>
                         <w:pStyle w:val="TOC1"/>
                         <w:tabs>
-                            <w:tab w:val="right" w:leader="dot" w:pos="9026"/>
+                            <w:tab w:val="right" w:leader="dot" w:pos="9072"/>
                         </w:tabs>
                     </w:pPr>
                     <w:r>
@@ -149,7 +149,7 @@ expression: snapshot
                     <w:pPr>
                         <w:pStyle w:val="TOC2"/>
                         <w:tabs>
-                            <w:tab w:val="right" w:leader="dot" w:pos="9026"/>
+                            <w:tab w:val="right" w:leader="dot" w:pos="9072"/>
                         </w:tabs>
                     </w:pPr>
                     <w:hyperlink w:anchor="_5612c18280d1bf6727fe2d6b65feae3efd9f11e" w:history="1">
@@ -183,7 +183,7 @@ expression: snapshot
                     <w:pPr>
                         <w:pStyle w:val="TOC3"/>
                         <w:tabs>
-                            <w:tab w:val="right" w:leader="dot" w:pos="9026"/>
+                            <w:tab w:val="right" w:leader="dot" w:pos="9072"/>
                         </w:tabs>
                     </w:pPr>
                     <w:hyperlink w:anchor="_6a3aa69c14fad3b5891f740dd36db9690f15627" w:history="1">
@@ -217,7 +217,7 @@ expression: snapshot
                     <w:pPr>
                         <w:pStyle w:val="TOC4"/>
                         <w:tabs>
-                            <w:tab w:val="right" w:leader="dot" w:pos="9026"/>
+                            <w:tab w:val="right" w:leader="dot" w:pos="9072"/>
                         </w:tabs>
                     </w:pPr>
                     <w:hyperlink w:anchor="_be7d5860e6e2bf5217ecb6871e60ec99049444e" w:history="1">
@@ -251,7 +251,7 @@ expression: snapshot
                     <w:pPr>
                         <w:pStyle w:val="TOC5"/>
                         <w:tabs>
-                            <w:tab w:val="right" w:leader="dot" w:pos="9026"/>
+                            <w:tab w:val="right" w:leader="dot" w:pos="9072"/>
                         </w:tabs>
                     </w:pPr>
                     <w:hyperlink w:anchor="_b703da864371140189e031aaff5d7fd9ce4069a" w:history="1">
@@ -285,7 +285,7 @@ expression: snapshot
                     <w:pPr>
                         <w:pStyle w:val="TOC6"/>
                         <w:tabs>
-                            <w:tab w:val="right" w:leader="dot" w:pos="9026"/>
+                            <w:tab w:val="right" w:leader="dot" w:pos="9072"/>
                         </w:tabs>
                     </w:pPr>
                     <w:hyperlink w:anchor="_ac413f6029628fbd8ac6d5e7195f9f8223f8cf3" w:history="1">
@@ -2809,8 +2809,8 @@ expression: snapshot
                 <w:tblCaption w:val="This caption uses Table Caption."/>
             </w:tblPr>
             <w:tblGrid>
-                <w:gridCol w:w="4513"/>
-                <w:gridCol w:w="4513"/>
+                <w:gridCol w:w="4536"/>
+                <w:gridCol w:w="4536"/>
             </w:tblGrid>
             <w:tr>
                 <w:trPr>
@@ -2818,7 +2818,7 @@ expression: snapshot
                 </w:trPr>
                 <w:tc>
                     <w:tcPr>
-                        <w:tcW w:w="4513" w:type="dxa"/>
+                        <w:tcW w:w="4536" w:type="dxa"/>
                     </w:tcPr>
                     <w:p>
                         <w:pPr>
@@ -2832,7 +2832,7 @@ expression: snapshot
                 </w:tc>
                 <w:tc>
                     <w:tcPr>
-                        <w:tcW w:w="4513" w:type="dxa"/>
+                        <w:tcW w:w="4536" w:type="dxa"/>
                     </w:tcPr>
                     <w:p>
                         <w:pPr>
@@ -2848,7 +2848,7 @@ expression: snapshot
             <w:tr>
                 <w:tc>
                     <w:tcPr>
-                        <w:tcW w:w="4513" w:type="dxa"/>
+                        <w:tcW w:w="4536" w:type="dxa"/>
                     </w:tcPr>
                     <w:p>
                         <w:pPr>
@@ -2862,7 +2862,7 @@ expression: snapshot
                 </w:tc>
                 <w:tc>
                     <w:tcPr>
-                        <w:tcW w:w="4513" w:type="dxa"/>
+                        <w:tcW w:w="4536" w:type="dxa"/>
                     </w:tcPr>
                     <w:p>
                         <w:pPr>
@@ -2878,7 +2878,7 @@ expression: snapshot
             <w:tr>
                 <w:tc>
                     <w:tcPr>
-                        <w:tcW w:w="4513" w:type="dxa"/>
+                        <w:tcW w:w="4536" w:type="dxa"/>
                     </w:tcPr>
                     <w:p>
                         <w:pPr>
@@ -2892,7 +2892,7 @@ expression: snapshot
                 </w:tc>
                 <w:tc>
                     <w:tcPr>
-                        <w:tcW w:w="4513" w:type="dxa"/>
+                        <w:tcW w:w="4536" w:type="dxa"/>
                     </w:tcPr>
                     <w:p>
                         <w:pPr>
@@ -3009,9 +3009,9 @@ expression: snapshot
                 <w:tblLook w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1" w:val="0600"/>
             </w:tblPr>
             <w:tblGrid>
-                <w:gridCol w:w="902"/>
-                <w:gridCol w:w="7222"/>
-                <w:gridCol w:w="902"/>
+                <w:gridCol w:w="907"/>
+                <w:gridCol w:w="7258"/>
+                <w:gridCol w:w="907"/>
             </w:tblGrid>
             <w:tr>
                 <w:trPr>
@@ -3364,7 +3364,7 @@ expression: snapshot
                 <w:numRestart w:val="eachSect"/>
             </w:footnotePr>
             <w:pgSz w:w="11906" w:h="16838"/>
-            <w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>
+            <w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417" w:header="720" w:footer="720" w:gutter="0"/>
             <w:cols w:space="720"/>
         </w:sectPr>
     </w:body>

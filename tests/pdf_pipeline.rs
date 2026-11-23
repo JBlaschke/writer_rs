@@ -469,6 +469,44 @@ fn csl_path_mount_is_distinct_from_a_named_style_and_is_watched() {
     );
 }
 
+/// Typst's tagged export fails on a paragraph that is one link once
+/// writer-doc follows every paragraph with a block (T108): writer's own
+/// output writes `#h(0pt)` after such a link, and a raw Typst one gets an
+/// untagged PDF and a warning.
+#[test]
+fn a_paragraph_that_is_only_a_link_still_builds() {
+    let dir = project(concat!(
+        "# Links {#sec-top}\n\n<https://example.com>\n\n**[Top](#sec-top)**\n\n",
+        "@sec-top\n\n@alpha\n\n- one\n\n- [Top](#sec-top)\n",
+    ));
+    fs::write(
+        dir.path().join("refs.bib"),
+        "@book{alpha, author={Writer, A.}, title={Links}, year={2026}}\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.path().join("writer.toml"),
+        format!("{CONFIG}[references]\nbibliography=['refs.bib']\n"),
+    )
+    .unwrap();
+    let mut worlds = WorldSlot::new();
+    let untagged = |report: &pipeline::BuildReport| {
+        report.diagnostics.iter().filter(|d| d.code == "pdf-untagged").count()
+    };
+    let report = build_pdf(dir.path(), &mut worlds);
+    successful_pdf(&report);
+    assert_eq!(untagged(&report), 0, "{:?}", report.diagnostics);
+
+    fs::write(
+        dir.path().join("document.md"),
+        "# Raw {#sec-top}\n\n```{=typst}\n#link(<sec-top>)[Top]\n```\n",
+    )
+    .unwrap();
+    let report = build_pdf(dir.path(), &mut worlds);
+    successful_pdf(&report);
+    assert_eq!(untagged(&report), 1, "{:?}", report.diagnostics);
+}
+
 #[test]
 fn template_errors_keep_real_locations_and_scaffolding_errors_name_the_input() {
     let dir = project("# Failure locations\n");

@@ -910,7 +910,13 @@ pub fn pdf_timestamp(pdf: &PdfConfig, meta: &DocMeta, source_date_epoch: Option<
 `compile_pdf` calls `typst_pdf::pdf` with `typst_pdf::PdfOptions { ident: opts.ident → Smart::Custom
 or Smart::Auto, creator: Smart::Custom(Some(format!("writer {}", env!("CARGO_PKG_VERSION")))),
 timestamp: Some(Timestamp::new_utc(opts.timestamp)), page_ranges: None, standards: default, tagged:
-true, pretty: false }`.
+true, pretty: false }`. When the tagged export fails with Typst's internal error "expected link
+ancestor in logical tree" (a paragraph that is only a link, citation or reference, followed by
+`par-end`'s block; design.md §6.6), `compile_pdf` exports again with `tagged: false` and adds the
+warning `pdf-untagged` (no location) with the hint to write text, or `#h(0pt)`, after the link.
+The emitter writes `#h(0pt)` after a paragraph that is one link (alone or in one wrapper:
+emphasis, strong, strike-out, sub- or superscript, underline, small capitals, span), so
+Markdown and notebooks never reach the fallback.
 
 ### 8.2 Diagnostics
 Each `SourceDiagnostic` becomes a `Diagnostic { level: Error|Warning, code: "typst-error" |

@@ -508,7 +508,20 @@ fn with_design_layers<T>(
 pub fn resolve_design(
     prepared: &Prepared, opts: &BuildOptions,
 ) -> Result<(crate::design::Design, Diagnostics)> {
-    with_design_layers(prepared, opts, crate::design::merge)
+    let (design, diagnostics) =
+        with_design_layers(prepared, opts, crate::design::merge)?;
+    Ok((follow_pdf_paper(design, &prepared.config), diagnostics))
+}
+
+/// Layer 0's paper gives way to `[pdf] paper`: `page.paper` that no source
+/// above layer 0 sets is the configured paper (design.md §2.2).
+pub fn follow_pdf_paper(
+    mut design: crate::design::Design, config: &Config,
+) -> crate::design::Design {
+    if design.is_builtin(&["page", "paper"]) {
+        design.page.paper = Some(config.pdf.paper.clone());
+    }
+    design
 }
 
 /// The validated design table with paths resolved per contributing source.

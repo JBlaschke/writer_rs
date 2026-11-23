@@ -118,7 +118,8 @@ pub fn merged_table(layers: &[Layer<'_>]) -> Result<Map<String, Value>> {
 /// records the origin of each leaf and keeps the layers above layer 0 for
 /// [`Design::view`]; `user_declared` is true when one of them has a key.
 pub fn merge(layers: &[Layer<'_>]) -> Result<Design> {
-    let Collected { table, errors, leaves } = collect(layers)?;
+    let Collected { mut table, errors, mut leaves } = collect(layers)?;
+    heading_follows_body(&mut table, &mut leaves);
     let result = super::resolve::resolve(&table).and_then(|design| {
         // Keep the public serde schema authoritative too. The contextual pass
         // runs first so untagged forms never erase a useful key-path error.
@@ -140,6 +141,43 @@ pub fn merge(layers: &[Layer<'_>]) -> Result<Design> {
     design.origins = leaves;
     design.sources = Sources(Arc::new(sources));
     Ok(design)
+}
+
+/// Layer 0's heading font is its body font (R13 §2.1, row 0.1): a source
+/// that sets `fonts.body` and leaves `fonts.heading` to layer 0 gets its body
+/// font for headings too, with the body font's origin.
+fn heading_follows_body(
+    table: &mut Map<String, Value>, leaves: &mut BTreeMap<Vec<String>, Origin>,
+) {
+    let role = |path: &[String], role: &str| {
+        path.len() >= 2 && path[0] == "fonts" && path[1] == role
+    };
+    let body: Vec<_> = leaves
+        .iter()
+        .filter(|(path, _)| role(path, "body"))
+        .map(|(path, origin)| (path.clone(), origin.clone()))
+        .collect();
+    let builtin = |origin: &Origin| *origin == Origin::Builtin;
+    let heading_builtin = leaves
+        .iter()
+        .filter(|(path, _)| role(path, "heading"))
+        .all(|(_, origin)| builtin(origin));
+    if !heading_builtin || body.iter().all(|(_, origin)| builtin(origin)) {
+        return;
+    }
+    let Some(fonts) = table.get_mut("fonts").and_then(Value::as_object_mut)
+    else {
+        return;
+    };
+    let Some(family) = fonts.get("body").cloned() else {
+        return;
+    };
+    fonts.insert("heading".into(), family);
+    leaves.retain(|path, _| !role(path, "heading"));
+    for (mut path, origin) in body {
+        path[1] = "heading".into();
+        leaves.insert(path, origin);
+    }
 }
 
 type Origins = BTreeMap<String, Origin>;

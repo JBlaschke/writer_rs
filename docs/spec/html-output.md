@@ -488,8 +488,17 @@ built-ins, `attrs` (a map → ` k="v"` pairs, escaped, `none` skipped), `json` (
 
 Helper paths (one resolver, `html::paths::resolve_helper_path`, also behind the `/__writer/asset/{*path}` route) are
 normalized (`/`, `\`, `.`, `..`; climbing out finds nothing), then resolved by first segment: `vendor/…` → the embedded
-vendor tree; `writer/…` → `assets/writer/`; `@<theme>/<path>` → that theme's root directory; else the chain's `assets/`,
-child first. Nothing found → `Error::Template` naming the path and where it looked.
+vendor tree; `writer/…` → `assets/writer/`, and `writer/fonts/<face>.woff` → the WOFF files of `html::webfonts`;
+`@<theme>/<path>` → that theme's root directory; else the chain's `assets/`, child first. Nothing found →
+`Error::Template` naming the path and where it looked.
+
+> **Contract change (T108, 2026-11-23; R13 D7).** `html::webfonts` serves the four faces of Libertinus Serif, the
+> built-in body and heading family, at `writer/fonts/LibertinusSerif-{Regular,Italic,Bold,BoldItalic}.woff`: WOFF 1.0
+> files made from the fonts every build embeds on first use (one zlib stream per table) and kept for the process.
+> With `[html] fonts = "embed"` (the default; config.md) `design::tokens_css` writes an `@font-face` for each face of
+> a design font without `files` that writer serves: an `asset:` placeholder (standalone `data:`, site
+> `assets/<name>-<hash>.woff`) or, in serve mode, `/__writer/asset/writer/fonts/<face>.woff`. `"system"` writes the
+> family names only. A served family's fallback is `serif`.
 
 > **Contract change (coordinator, 2026-11-01):** new helper `design_furniture(slot, variant)` (`slot`
 > `"header"` | `"footer"`, `variant` `"first"` | `"rest"`) returning the screen furniture of
@@ -606,7 +615,9 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 ### 6.2 What each mode contains
 - **Standalone:** one file, no request at load time except remote URLs the author wrote and absolute `@import`s
   (warning); KaTeX (JS, CSS, 20 woff2 as `data:`) only when `Emitted.math.katex`, Latin Modern Math (+≈ 518 KB) only
-  when `Emitted.math.mathml || Emitted.math.typst_mathml` and `mathml_font = "embed"`; no `asset:` and no `/__writer/`
+  when `Emitted.math.mathml || Emitted.math.typst_mathml` and `mathml_font = "embed"`, Libertinus Serif's four WOFF
+  faces (+≈ 1.25 MB) when the design's body or heading family is one writer serves and `[html] fonts = "embed"`
+  (T108); no `asset:` and no `/__writer/`
   substring remains (tested). **Site:** the same page with
   files under `assets/` (theme CSS `assets/theme-<hash>.css`). **Serve:** dev-server URLs (§4.2, §6.1), positions on,
   `live_reload()` scripts; the server keeps `RenderedDocument.theme_css` for `/__writer/theme.css` and, for
@@ -622,6 +633,7 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 | document without math | ≈ 45–60 KB; T16 asserts `minimal.md` ≤ 60 KB |
 | KaTeX inlined (only `math.katex`) | +644,746 B (js 273,081 + css 24,793 + 20 woff2 as data URIs 346,872; vendored-assets.md §6); T16 asserts `math.md` ≤ 700,000 B (KaTeX + theme entries ≤ 24 KiB + head, scripts and markup ≤ 30 KB; the fixture has no code, so no code CSS) |
 | MathML (math-core or typst) with `mathml_font = "embed"` | +≈ 518 KB (388 KB × 4/3); `system`: +≈ 2 KB |
+| Libertinus Serif with `[html] fonts = "embed"` (T108) | +1,254,968 B (four WOFF faces, 941,224 B, as data URIs); T16 counts them apart and asserts ≤ 1,300,000 B; `"system"`: 0 |
 | images | bytes × 4/3 |
 
 ## 7. Default theme obligations — T19 (`assets/themes/default/`; T15 writes the first `theme.toml` and templates)
@@ -649,7 +661,8 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
   `--w-bg`, `--w-muted`, `--w-accent`, `--w-link`, `--w-border`, `--w-code-bg`, `--w-code-highlight`,
   `--w-callout-{note,tip,important,warning,caution,other}` (T19 may add more); every colour token is redefined in
   `@media (prefers-color-scheme: dark) { :root { … } }`.
-- **Self-contained:** system font stacks, no `@font-face`, no `@import`, no remote `url()`.
+- **Self-contained:** no `@font-face`, no `@import`, no remote `url()` in the entries; the fonts are the design's
+  (`design::tokens_css`, before the entries), whose web fonts writer serves itself (§4, T108).
 - **Print** (R6 §A.3, with `h1 { break-before: page }` dropped, page breaks added and the measure reset on the
   morph root, where this theme puts it):
 ```css
@@ -672,6 +685,15 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 > `html.main` (design.md §9.3); with no design both render `""` and the default output is
 > unchanged (T86; the §6.3 budget check still passes). `theme.toml` of the default theme does not
 > declare `[design]`: its tokens stay in `styles/theme.css` (design.md §4.2).
+
+> **Contract change (T108, 2026-11-23; R13 D5, D8, D16).** Every page carries the built-in design, whose tokens and
+> rules come before the entries (design.md §5.2–§5.3), so the default theme no longer declares what the design
+> does: `theme.css` drops the light values of `--w-font-body` … `--w-link` and the `body` font, size, colour and
+> background, and the `p` margin; `print.css` drops `@page { size; margin }` (the design's `@page`, 25 mm), the
+> 11 pt root (the design's `@media print { html { font-size } }`), `body { background: #fff; color: #000 }` and its
+> light copies of the design's colours (the design's print colours follow it). The dark values and the tokens the
+> design has no key for yet stay in the entries. In the print block above, read `@page { @bottom-center { … } }`
+> and no `html` or `body` colour rule.
 
 ## 8. Diagnostics
 | code | level | raised by | when |

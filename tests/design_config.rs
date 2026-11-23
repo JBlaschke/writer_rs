@@ -2,8 +2,8 @@ use std::path::Path;
 
 use serde_json::json;
 use writer::design::{
-    Align, BackgroundPages, ColumnStart, Columns, Fit, Frame, FrameAnchor,
-    Layer, Origin, PathMode, Pt, VerticalAlign, merge,
+    APPLIED, Align, BackgroundPages, ColumnStart, Columns, Design, Fit, Frame,
+    FrameAnchor, Layer, Origin, PathMode, Pt, VerticalAlign, merge,
 };
 use writer::pipeline::{self, BuildOptions, ChangeKind, InputRole};
 
@@ -144,12 +144,20 @@ fn image_gap_defaults_to_the_paragraph_spacing() {
 }
 
 #[test]
-fn undeclared_design_is_null_and_does_not_add_inputs() {
+fn an_undeclared_design_is_the_built_in_one_and_reads_no_files() {
     let dir = tempfile::tempdir().unwrap();
     let input = dir.path().join("plain.md");
     std::fs::write(&input, "# Plain\n").unwrap();
     let prepared = pipeline::prepare(&BuildOptions::new(input)).unwrap();
-    assert_eq!(prepared.design.to_json(PathMode::Real), json!(null));
+    let builtin = pipeline::follow_pdf_paper(
+        Design::default().view(APPLIED).unwrap(),
+        &prepared.config,
+    );
+    assert!(prepared.design.declared && !prepared.design.user_declared);
+    assert_eq!(
+        prepared.design.to_json(PathMode::Real),
+        builtin.to_json(PathMode::Real)
+    );
     assert!(prepared.design.referenced_files().is_empty());
 }
 

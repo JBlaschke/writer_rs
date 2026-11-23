@@ -181,6 +181,40 @@ fn every_prefix_of_the_task_order_resolves() {
     }
 }
 
+/// Layer 0's heading font is its body font, so a declared body font is the
+/// heading font too until a source names one (R13 §2.1, row 0.1).
+#[test]
+fn the_built_in_heading_font_follows_a_declared_body_font() {
+    let family = |design: &Design, role: &str| {
+        let font = match role {
+            "body" => &design.fonts.body,
+            _ => &design.fonts.heading,
+        };
+        font.as_ref().unwrap().family.clone()
+    };
+    let builtin = merge(&[defaults::layer(Domains::ALL)]).unwrap();
+    assert_eq!(family(&builtin, "heading"), "Libertinus Serif");
+    assert!(builtin.is_builtin(&["fonts", "heading"]));
+
+    let body = front(json!({"fonts": {"body": "Source Sans 3"}}));
+    let design = merge(&[defaults::layer(Domains::ALL), body]).unwrap();
+    assert_eq!(family(&design, "heading"), "Source Sans 3");
+    assert!(!design.is_builtin(&["fonts", "heading"]));
+    assert_eq!(
+        design.origin(&["fonts", "heading"]),
+        Some(&Origin::FrontMatter)
+    );
+
+    let both = front(json!({"fonts": {"body": "A", "heading": "B"}}));
+    let design = merge(&[defaults::layer(Domains::ALL), both]).unwrap();
+    assert_eq!(family(&design, "heading"), "B");
+
+    let heading = front(json!({"fonts": {"heading": "B"}}));
+    let design = merge(&[defaults::layer(Domains::ALL), heading]).unwrap();
+    assert_eq!(family(&design, "body"), "Libertinus Serif");
+    assert_eq!(family(&design, "heading"), "B");
+}
+
 #[test]
 fn layer_0_resolves_to_r13s_proposed_values() {
     let design = Design::default().view(Domains::ALL).unwrap();
@@ -197,16 +231,19 @@ fn layer_0_resolves_to_r13s_proposed_values() {
     close(design.page.margin.left, 25.0 * 72.0 / 25.4);
     let footer = design.page.footer.as_ref().unwrap();
     let footer = footer.first.as_ref().unwrap();
-    close(footer.size, 8.25);
+    // Three quarters of 11 pt, rounded to 0.5 pt (D19).
+    close(footer.size, 8.5);
     assert_eq!(footer.color, design.colors.muted);
     let heading = &design.styles["Heading 1"];
-    close(heading.size, 20.35);
-    close(heading.space_before, 40.7);
-    close(heading.space_after, 0.65 * 20.35);
+    // 1.85em of 11 pt is 20.35 pt, rounded to 20.5 pt (D19); its own ems
+    // follow the rounded size.
+    close(heading.size, 20.5);
+    close(heading.space_before, 41.0);
+    close(heading.space_after, 0.65 * 20.5);
     assert!(heading.keep_with_next);
     let abstract_title = &design.styles["Abstract Title"];
     assert_eq!(abstract_title.case, Some(Case::Upper));
-    close(abstract_title.letter_spacing, 0.08 * 0.85 * 11.0);
+    close(abstract_title.letter_spacing, 0.08 * 9.5);
     let quote = &design.styles["Block Text"];
     assert_eq!(
         quote.border,
@@ -221,10 +258,11 @@ fn layer_0_resolves_to_r13s_proposed_values() {
     assert_eq!(quote.indent, Some(Indent { left: zero, right: zero }));
     close(design.styles["toc 3"].indent.unwrap().left, 26.4);
     close(design.code.padding.unwrap().top, 9.35);
-    // Image and table captions are 0.6em of Caption's size from the body.
-    let caption = design.styles["Caption"].size.unwrap().0;
-    close(design.styles["Image Caption"].space_before, 0.6 * caption);
-    close(design.styles["Table Caption"].space_after, 0.6 * caption);
+    // Image and table captions are 0.6em of Caption's 0.9em from the body:
+    // 0.54em of the body, 5.94 pt, though D19 rounds Caption to 10 pt.
+    close(design.styles["Caption"].size, 10.0);
+    close(design.styles["Image Caption"].space_before, 0.54 * 11.0);
+    close(design.styles["Table Caption"].space_after, 0.54 * 11.0);
     // No key holds R13's hanging indent yet, and a left indent is not one.
     assert_eq!(design.styles["Bibliography"].indent, None);
     assert_eq!(design.code.background, design.colors.code_bg);
@@ -467,7 +505,8 @@ fn dump_design_defaults_lists_every_key_with_its_origin() {
     let keys: Vec<_> = value.as_object().unwrap().keys().collect();
     assert_eq!(keys, ["design", "origins"]);
     assert_eq!(value["design"]["text"]["size"], 12.0);
-    assert_eq!(value["design"]["styles"]["Heading 1"]["size"], 22.2);
+    // 1.85em of 12 pt, rounded to 0.5 pt (D19).
+    assert_eq!(value["design"]["styles"]["Heading 1"]["size"], 22.0);
     let origins = &value["origins"];
     assert_eq!(origins["text"]["size"], "front matter");
     let mut paths = Vec::new();

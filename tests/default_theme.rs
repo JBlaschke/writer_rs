@@ -353,7 +353,13 @@ fn print_rules() {
     let css = css();
     let rules = rules(&css);
     let text = normalize(&css);
-    assert!(text.contains("@page { size: A4; margin: 20mm 18mm; @bottom-center { content: counter(page); font: 9pt system-ui; } }"));
+    // The paper and margins are the built-in design's (R13 D5).
+    assert!(
+        text.contains(
+            "@page{size:A4;margin:70.866pt 70.866pt 70.866pt 70.866pt}"
+        )
+    );
+    assert!(text.contains("@page { @bottom-center { content: counter(page); font: 9pt system-ui; } }"));
     assert!(
         text.contains("@page :first { @bottom-center { content: none; } }")
     );
@@ -364,8 +370,8 @@ fn print_rules() {
     for selector in ["body", "[data-writer-document]"] {
         print(selector, "max-width", "none");
     }
-    print("body", "background", "#fff");
-    print("body", "color", "#000");
+    print("body", "background", "var(--w-bg)");
+    print("body", "color", "var(--w-text)");
     for heading in ["h1", "h2", "h3"] {
         print(heading, "break-after", "avoid");
     }
