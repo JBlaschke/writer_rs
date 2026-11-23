@@ -549,10 +549,11 @@ fn config_default_cells_compare_values_without_layout_assumptions() {
 #[test]
 fn design_reference_covers_the_serialized_schema_shapes() {
     use writer::design::{
-        BackgroundImageDetailsSpec, BackgroundSpec, ColumnsDetailsSpec,
-        DesignSpec, FontDetailsSpec, FrameSpec, FurnitureSpec,
-        ImageDetailsSpec, LineDetailsSpec, MarginSidesSpec, RuleDetailsSpec,
-        StyleSpec,
+        BackgroundImageDetailsSpec, BackgroundSpec, BorderSpec,
+        ColumnsDetailsSpec, DesignSpec, FontDetailsSpec, FrameSpec,
+        FurnitureSpec, ImageDetailsSpec, IndentSpec, LineDetailsSpec,
+        MarginSidesSpec, MarginSpec, RuleDetailsSpec, StyleSpec,
+        TitleBlockSpec,
     };
     fn keys(
         value: &serde_json::Value, prefix: &str, into: &mut BTreeSet<String>,
@@ -612,7 +613,6 @@ fn design_reference_covers_the_serialized_schema_shapes() {
             "page.<slot>.rule",
             serde_json::to_value(RuleDetailsSpec::default()).unwrap(),
         ),
-        ("styles.<Name>", serde_json::to_value(StyleSpec::default()).unwrap()),
         (
             "styles.<Name>.frame",
             serde_json::to_value(FrameSpec::default()).unwrap(),
@@ -621,6 +621,25 @@ fn design_reference_covers_the_serialized_schema_shapes() {
     for (prefix, shape) in shapes {
         keys(&shape, prefix, &mut expected);
     }
+    // Keys added for the built-in design serialize only when set
+    // (src/design/mod.rs, `spec!`). The guide documents the style keys and
+    // `[design.title_block]` so far; T122 documents the rest. A style key
+    // is one row whatever its value's shape.
+    let style = StyleSpec {
+        case: Some(String::new()),
+        letter_spacing: Some(String::new()),
+        indent: Some(IndentSpec::Both(String::new())),
+        border: Some(BorderSpec::default()),
+        fill: Some(String::new()),
+        padding: Some(MarginSpec::All(String::new())),
+        ..StyleSpec::default()
+    };
+    let style = serde_json::to_value(style).unwrap();
+    for name in style.as_object().unwrap().keys() {
+        expected.insert(format!("styles.<Name>.{name}"));
+    }
+    let title_block = serde_json::to_value(TitleBlockSpec::default()).unwrap();
+    keys(&title_block, "title_block", &mut expected);
     let text = read(&guide("configuration.md"));
     let heading = text.split_once("## `[design]`").unwrap().1;
     let section = heading.split_once("## Strictness").unwrap().0;
