@@ -1,0 +1,21 @@
+# T110's probe (d): the built-in design's captions, figures and images,
+# with no [design] (T110). Only what the harness needs.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false

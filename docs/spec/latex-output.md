@@ -396,8 +396,13 @@ Images: `\includegraphics[<opts>]{<stem>_assets/<name>}` for an `asset:` URL wit
 trailing zeros and point removed (`0.5\linewidth`, `3.125in`, `1\linewidth`).
 
 Width only → `width=W,height=\textheight,keepaspectratio`; height only → `height=H,width=\linewidth,keepaspectratio`;
-both → `width=W,height=H`; neither → `width=\linewidth,height=\textheight,keepaspectratio` for a figure image and
-no options (natural size) for an inline image. No `alt=` (graphicx ≥ 2021 only). Any other URL (remote, `data:`,
+both → `width=W,height=H`; neither → the natural size of design.md §4.5 (T110; `[design.image] dpi` of the
+effective design; the stored pixels, which pdfLaTeX and XeLaTeX draw whatever the EXIF
+Orientation), as `width=\ifdim Wbp>\linewidth\linewidth\else Wbp\fi,height=\textheight,keepaspectratio` for
+a figure image and the `width=…` part alone for an inline image (W in big points, at most 4 decimals); an image
+without one (PDF) → `width=\linewidth,height=\textheight,keepaspectratio` in a figure and no options inline.
+(Until T110 every figure image filled the line and inline images kept graphicx's natural size, 72 dpi for an
+untagged PNG.) No `alt=` (graphicx ≥ 2021 only). Any other URL (remote, `data:`,
 root-absolute, a kept `missing-asset` URL) or MIME → the alt text, text-escaped (`\href{<url>}{<alt>}` for
 `http(s)`), + `unsupported-construct`.
 

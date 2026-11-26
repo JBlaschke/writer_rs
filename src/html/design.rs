@@ -8,6 +8,7 @@ use typst::text::{FontInfo, FontStyle};
 use super::styles::Targets;
 use super::webfonts;
 use crate::assets::emit::{Emitter, OutputMode};
+use crate::assets::natural_size::design_image_size;
 use crate::assets::registry::AssetRegistry;
 use crate::config::HtmlFonts;
 use crate::design::{
@@ -825,15 +826,7 @@ fn vocabulary_part(design: &Design, part: Part) -> String {
             push_rule(&mut css, &[&list, &item], &["margin-top:0".into()]);
         }
     }
-    for (name, selector) in [
-        ("Caption", "figcaption"),
-        ("Table Caption", ".kind-table>figcaption"),
-        ("Image Caption", ".kind-image>figcaption"),
-    ] {
-        if let Some(style) = style(name) {
-            push_rule(&mut css, &[selector], &text_declarations(&style, units));
-        }
-    }
+    figure_rules(&mut css, design, part, &style);
     if let Some(style) = style("Compact") {
         let mut declarations = text_declarations(&style, units);
         declarations.extend(space_declarations(
@@ -851,6 +844,73 @@ fn vocabulary_part(design: &Design, part: Part) -> String {
     }
     title_block_rules(&mut css, design, part, &style);
     css
+}
+
+/// The figure and caption rules for the keys `part` holds (design.md §8.8):
+/// `Figure`'s spaces around every figure, each caption's text keys and the
+/// gap it keeps from the figure's body, and the label's weight
+/// (`[design.caption]`). A sub-figure group's caption is an image caption,
+/// as in Word and the PDF.
+fn figure_rules(
+    css: &mut String, design: &Design, part: Part,
+    style: &dyn Fn(&str) -> Option<Style>,
+) {
+    let units = Units::of(design);
+    if let Some(figure) = style("Figure") {
+        let declarations =
+            space_declarations(&figure, units, "margin-top", "margin-bottom");
+        push_rule(css, &["figure.figure"], &declarations);
+    }
+    let image = [".kind-image>figcaption", ".kind-other>figcaption"];
+    let captions = [
+        ("Caption", &["figcaption"][..]),
+        ("Table Caption", &[".kind-table>figcaption"][..]),
+        ("Image Caption", &image[..]),
+    ];
+    let (mut table, mut listing, mut image_gap) = (false, false, false);
+    for (name, selectors) in captions {
+        let Some(style) = style(name) else {
+            continue;
+        };
+        let mut declarations = text_declarations(&style, units);
+        declarations.extend(space_declarations(
+            &style, units, "margin-top", "margin-bottom",
+        ));
+        push_rule(css, selectors, &declarations);
+        let after = style.space_after.is_some();
+        table |= after && name != "Image Caption";
+        listing |= after && name == "Caption";
+        image_gap |= style.space_before.is_some() && name != "Table Caption";
+    }
+    // A caption's space is the whole gap between it and the figure's body:
+    // the body's own margin at that edge gives way, as a div's first and
+    // last blocks do.
+    let mut follow = Vec::new();
+    if table {
+        follow.push(".kind-table>figcaption+*");
+    }
+    if listing {
+        follow.push(".kind-listing>figcaption+*");
+    }
+    if !follow.is_empty() {
+        push_rule(css, &follow, &["margin-top:0".into()]);
+    }
+    if image_gap {
+        push_rule(
+            css,
+            &[".kind-other>:has(+figcaption)"],
+            &["margin-bottom:0".into()],
+        );
+    }
+    let label = design.caption.label_weight;
+    let ours = Part::of_key(design, &["caption", "label_weight"]) == part;
+    if let Some(weight) = label.filter(|_| ours) {
+        push_rule(
+            css,
+            &[".caption-label"],
+            &[format!("font-weight:{}", weight.0)],
+        );
+    }
 }
 
 /// The left indent of the contents entries at `level`, as the design sets
@@ -1077,7 +1137,12 @@ pub fn furniture_html(
     if let Some(image) = &furniture.image {
         let url = file_url(&image.path, targets)?;
         let mut style = Vec::new();
-        if let Some(width) = image.width {
+        // Without a width the image has its natural size, which the
+        // theme's `img{max-width:100%}` clamps to the text width.
+        let width = image.width.or_else(|| {
+            design_image_size(design, &image.path).map(|size| size.width)
+        });
+        if let Some(width) = width {
             style.push(format!("width:{}", css_pt(width)));
         }
         if let Some(align) = image.align {
@@ -1357,11 +1422,16 @@ fn margin_box(
     props.push("white-space:pre-line".into());
     if image_and_rule && let Some(image) = &furniture.image {
         let url = file_url(&image.path, targets)?;
-        let bytes = std::fs::read(&image.path)?;
-        let dimensions = furniture_image_dimensions(&bytes);
-        let width = image
-            .width
-            .or_else(|| dimensions.map(|(width, _)| Pt(width * 0.75)));
+        let natural = design_image_size(design, &image.path);
+        // Without a width the image has its natural size, at most the text
+        // width, as in Word and the PDF.
+        let width = image.width.or_else(|| {
+            let width = natural?.width;
+            Some(
+                text_width(design)
+                    .map_or(width, |text| Pt(width.0.min(text.0))),
+            )
+        });
         let align = furniture_align(image.align.unwrap_or(furniture.align));
         props.push(format!(
             "background:url({url}) no-repeat top {align}/{} auto",
@@ -1372,10 +1442,8 @@ fn margin_box(
         if let Some(width) = width {
             props.push(format!("min-width:{}", css_pt(width)));
         }
-        if let (Some(width), Some((pixel_width, pixel_height))) =
-            (width, dimensions)
-        {
-            let height = width.0 * pixel_height / pixel_width;
+        if let (Some(width), Some(natural)) = (width, natural) {
+            let height = width.0 * natural.height.0 / natural.width.0;
             let extra = furniture
                 .rule
                 .filter(|rule| {
@@ -1453,22 +1521,17 @@ fn margin_box(
     Ok(props.join(";"))
 }
 
-// Raster metadata is cheap; Typst's existing SVG decoder also handles
-// viewBox-only documents and compressed SVG without another parser.
-fn furniture_image_dimensions(bytes: &[u8]) -> Option<(f64, f64)> {
-    let dimensions = imagesize::blob_size(bytes)
-        .ok()
-        .map(|size| (size.width as f64, size.height as f64))
-        .or_else(|| {
-            typst::visualize::SvgImage::new(typst::foundations::Bytes::new(
-                bytes.to_owned(),
-            ))
-            .ok()
-            .map(|image| (image.width(), image.height()))
-        });
-    dimensions.filter(|(width, height)| {
-        width.is_finite() && height.is_finite() && *width > 0.0 && *height > 0.0
-    })
+/// The paper width less the left and right margins, when the design sets
+/// both; A4 for an unset or unknown paper name.
+fn text_width(design: &Design) -> Option<Pt> {
+    let paper = design
+        .page
+        .paper
+        .as_deref()
+        .and_then(|paper| paper.parse::<typst::layout::Paper>().ok())
+        .map_or(595.28, |paper| paper.width().to_pt());
+    let margin = &design.page.margin;
+    Some(Pt(paper - margin.left?.0 - margin.right?.0))
 }
 
 fn furniture_content(lines: &[crate::design::Line]) -> String {

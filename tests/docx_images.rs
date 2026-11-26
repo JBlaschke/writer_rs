@@ -261,9 +261,11 @@ fn vector_and_converted_formats_use_display_width() {
     let document = xml(&parts, "word/document.xml");
     assert!(document.contains("<asvg:svgBlip"));
     assert_eq!(extents(&document), [(1_828_800, 914_400); 4]);
+    // The SVG's natural size is its own width and height (design.md §4.5);
+    // only the PDF needs the renderer for its size.
     assert_eq!(
         renderer.calls.iter().filter(|(_, width)| width.is_none()).count(),
-        2
+        1
     );
     assert!(
         renderer
@@ -291,9 +293,10 @@ fn svg_fallback_failure_keeps_vector_and_warns_once_at_source() {
     let parts = parts(&output);
     assert_eq!(parts["word/media/w1.svg"], SVG);
     assert!(!parts.contains_key("word/media/w2.png"));
+    // The size comes from the SVG itself, 144 x 72 CSS px, not the renderer.
     assert_eq!(
         extents(&xml(&parts, "word/document.xml")),
-        [(5_486_400, 3_657_600)]
+        [(1_371_600, 685_800)]
     );
     let warnings: Vec<_> = output.diagnostics.iter().collect();
     assert_eq!(warnings.len(), 1);
@@ -327,7 +330,8 @@ fn non_svg_bytes_use_alt_text_while_svg_preambles_keep_the_vector_fallback() {
     let output = emit(&doc, &assets, &mut renderer);
     let parts = parts(&output);
     assert_eq!(parts["word/media/w1.svg"], valid);
-    assert_eq!(renderer.calls.len(), 2);
+    // One fallback render: the SVG's size needs none.
+    assert_eq!(renderer.calls.len(), 1);
     assert_eq!(
         output
             .diagnostics

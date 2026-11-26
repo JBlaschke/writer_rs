@@ -17,7 +17,7 @@ expression: stable_source
 
 See @sec-x, @sec-x[Chapter], @fig-x[Fig.], #ref(<eq-x>, form: "page"), and #ref(<eq-x>, supplement: []);.
 
-#figure(image("/__assets/000000000001.png", alt: "A referenced figure"), caption: [A referenced figure]) <fig-x>
+#figure(std.layout(region => image("/__assets/000000000001.png", width: calc.min(0.75pt, region.width, region.height * 0.75 / 0.75), alt: "A referenced figure")), caption: [A referenced figure]) <fig-x>
 
 #mitex(`x = 1`) <eq-x>
 
@@ -29,9 +29,9 @@ A reference to an unnumbered heading: #link(<sec-unnumbered>)[An unnumbered head
 
 See #link(<results-and-discussion>)[the results];.
 
-#figure(image("/__assets/000000000001.png", alt: "First figure"), caption: [First figure]) <fig-a>
+#figure(std.layout(region => image("/__assets/000000000001.png", width: calc.min(0.75pt, region.width, region.height * 0.75 / 0.75), alt: "First figure")), caption: [First figure]) <fig-a>
 
-#figure(image("/__assets/000000000002.svg", alt: "Second figure"), caption: [Second figure]) <fig-b>
+#figure(std.layout(region => image("/__assets/000000000002.svg", width: calc.min(30pt, region.width, region.height * 30 / 22.5), alt: "Second figure")), caption: [Second figure]) <fig-b>
 
 A label group @fig-a, #ref(<fig-b>);.
 

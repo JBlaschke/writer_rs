@@ -205,6 +205,26 @@ impl Emitter<'_> {
         }
     }
 
+    /// Keeps the recorded paragraph offsets in step with `removed` bytes
+    /// taken out at `at`, as [`Self::body_grew`] does for bytes written
+    /// (a sub-figure group's last space after, `Emitter::set_last_after`).
+    pub(crate) fn body_shrank(&mut self, at: usize, removed: usize) {
+        if self.part != super::Part::Document {
+            return;
+        }
+        if self.section.paragraph_start > at {
+            self.section.paragraph_start -= removed;
+        }
+        if let Some((start, end)) = &mut self.section.paragraph {
+            if *start > at {
+                *start -= removed;
+            }
+            if *end > at {
+                *end -= removed;
+            }
+        }
+    }
+
     /// An empty open section changes its columns without a break, or
     /// takes back the break that began it when the section before it had
     /// the columns asked for.

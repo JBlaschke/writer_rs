@@ -145,13 +145,16 @@ struct Emitter<'a> {
     unicode_span: Option<SourceSpan>,
     once: BTreeSet<String>,
     subfigure_labels: Vec<String>,
+    /// The design's `image.dpi`, for the natural size of rasters.
+    dpi: f64,
 }
 
 /// Emits content and a pure resource plan without I/O or compiler evaluation.
 pub fn emit(
     document: &Document, registry: &AssetRegistry, config: &Config, stem: &str,
 ) -> Emitted {
-    emit_with_unicode(document, registry, config, stem).0
+    let dpi = crate::assets::natural_size::DEFAULT_DPI;
+    emit_with_unicode(document, registry, config, stem, dpi).0
 }
 
 /// Complete, untruncated IR inventory for a template's deferred summary.
@@ -161,8 +164,11 @@ pub(crate) struct UnicodeInventory {
     pub(crate) span: Option<SourceSpan>,
 }
 
+/// [`emit`] with the design's `image.dpi`, which sizes rasters without a
+/// width or height (design.md §4.5).
 pub(crate) fn emit_with_unicode(
     document: &Document, registry: &AssetRegistry, config: &Config, stem: &str,
+    dpi: f64,
 ) -> (Emitted, UnicodeInventory) {
     let mut assets = export::assets(document, registry);
     let bibliography = export::bibliography(&mut assets.namespace, config);
@@ -189,6 +195,7 @@ pub(crate) fn emit_with_unicode(
         unicode_span: None,
         once: BTreeSet::new(),
         subfigure_labels: Vec::new(),
+        dpi,
     };
     visit(document, config, &mut |inline| {
         if let Inline::FootnoteRef { number: Some(number), .. } = inline {

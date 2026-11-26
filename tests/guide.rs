@@ -549,11 +549,11 @@ fn config_default_cells_compare_values_without_layout_assumptions() {
 #[test]
 fn design_reference_covers_the_serialized_schema_shapes() {
     use writer::design::{
-        BackgroundImageDetailsSpec, BackgroundSpec, BorderSpec,
+        BackgroundImageDetailsSpec, BackgroundSpec, BorderSpec, CaptionsSpec,
         ColumnsDetailsSpec, DesignSpec, FontDetailsSpec, FrameSpec,
-        FurnitureSpec, ImageDetailsSpec, IndentSpec, LineDetailsSpec,
-        MarginSidesSpec, MarginSpec, RuleDetailsSpec, StyleSpec,
-        TitleBlockSpec,
+        FurnitureSpec, ImageDetailsSpec, ImagesSpec, IndentSpec,
+        LineDetailsSpec, MarginSidesSpec, MarginSpec, RuleDetailsSpec,
+        StyleSpec, TitleBlockSpec,
     };
     fn keys(
         value: &serde_json::Value, prefix: &str, into: &mut BTreeSet<String>,
@@ -622,9 +622,10 @@ fn design_reference_covers_the_serialized_schema_shapes() {
         keys(&shape, prefix, &mut expected);
     }
     // Keys added for the built-in design serialize only when set
-    // (src/design/mod.rs, `spec!`). The guide documents the style keys and
-    // `[design.title_block]` so far; T122 documents the rest. A style key
-    // is one row whatever its value's shape.
+    // (src/design/mod.rs, `spec!`). The guide documents the style keys,
+    // `[design.title_block]`, `[design.caption]` and `[design.image]` so
+    // far; T122 documents the rest. A style key is one row whatever its
+    // value's shape.
     let style = StyleSpec {
         case: Some(String::new()),
         letter_spacing: Some(String::new()),
@@ -640,6 +641,10 @@ fn design_reference_covers_the_serialized_schema_shapes() {
     }
     let title_block = serde_json::to_value(TitleBlockSpec::default()).unwrap();
     keys(&title_block, "title_block", &mut expected);
+    let caption = serde_json::to_value(CaptionsSpec::default()).unwrap();
+    keys(&caption, "caption", &mut expected);
+    let image = serde_json::to_value(ImagesSpec::default()).unwrap();
+    keys(&image, "image", &mut expected);
     let text = read(&guide("configuration.md"));
     let heading = text.split_once("## `[design]`").unwrap().1;
     let section = heading.split_once("## Strictness").unwrap().0;

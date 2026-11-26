@@ -7,12 +7,12 @@ expression: stable_asset_ids(&emitted.main)
 <h1 class="title">Numbering</h1>
 </header>
 <figure id="fig-zero" class="figure kind-image">
-<img src="asset:000000000001" alt="before">
+<img src="asset:000000000001" alt="before" style="width:1px">
 <figcaption><span class="caption-label">Figure 0.1:</span> before</figcaption>
 </figure>
 <h1 id="sec-one"><span class="number">1.</span> One</h1>
 <figure id="fig-a" class="figure kind-image">
-<img src="asset:000000000001" alt="a">
+<img src="asset:000000000001" alt="a" style="width:1px">
 <figcaption><span class="caption-label">Figure 1.1:</span> a</figcaption>
 </figure>
 <figure id="tbl-a" class="figure kind-table">
@@ -44,13 +44,13 @@ expression: stable_asset_ids(&emitted.main)
 <h3 id="sec-deep"><span class="number">1.1.1.</span> Deep</h3>
 <h1 id="sec-interlude" class="unnumbered">Interlude</h1>
 <figure id="fig-int" class="figure kind-image">
-<img src="asset:000000000001" alt="in interlude">
+<img src="asset:000000000001" alt="in interlude" style="width:1px">
 <figcaption><span class="caption-label">Figure 1.3:</span> in interlude</figcaption>
 </figure>
 <h2 id="sec-under"><span class="number">1.2.</span> Under interlude</h2>
 <h1 id="sec-two"><span class="number">2.</span> Two</h1>
 <figure id="fig-c" class="figure kind-image">
-<img src="asset:000000000001" alt="c">
+<img src="asset:000000000001" alt="c" style="width:1px">
 <figcaption><span class="caption-label">Figure 2.1:</span> c</figcaption>
 </figure>
 <div id="eq-b" class="equation numbered"><span class="math display" data-math-style="display" data-tex="z = 3">z = 3</span><span class="equation-number">(2.1)</span></div>

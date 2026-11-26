@@ -17,12 +17,14 @@ use super::{Layer, Origin, Pt};
 
 /// The groups whose built-in values reach the backends: body text, fonts,
 /// colours and page geometry since T108; headings, the title block and the
-/// contents since T109.
+/// contents since T109; captions, figure spaces and image sizing since T110.
 pub const APPLIED: Domains = Domains::TEXT
     .union(Domains::FONTS)
     .union(Domains::COLORS)
     .union(Domains::PAGE)
-    .union(Domains::HEADINGS);
+    .union(Domains::HEADINGS)
+    .union(Domains::CAPTIONS)
+    .union(Domains::IMAGES);
 
 /// A set of key groups of the built-in design, one bit per group.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -44,8 +46,8 @@ impl Domains {
     /// The heading, title block, abstract and contents styles and
     /// `[design.title_block]`. Switched on by T109.
     pub const HEADINGS: Self = Self(1 << 4);
-    /// The Caption, Image Caption and Table Caption styles. Switched on by
-    /// T110.
+    /// The Figure, Caption, Image Caption and Table Caption styles and
+    /// `[design.caption]`. Switched on by T110.
     pub const CAPTIONS: Self = Self(1 << 5);
     /// `[design.image]`. Switched on by T110.
     pub const IMAGES: Self = Self(1 << 6);
@@ -175,6 +177,7 @@ pub fn group(path: &[&str]) -> Domains {
         ["footnotes", ..] => Domains::FOOTNOTES,
         ["links", ..] => Domains::LINKS,
         ["title_block", ..] => Domains::HEADINGS,
+        ["caption", ..] => Domains::CAPTIONS,
         _ => Domains::NONE,
     }
 }
@@ -185,7 +188,9 @@ fn style_group(name: &str) -> Domains {
         | "Heading 6" | "Title" | "Subtitle" | "Author" | "Date"
         | "Abstract Title" | "Abstract" | "TOC Heading" | "toc 1" | "toc 2"
         | "toc 3" | "toc 4" | "toc 5" | "toc 6" => Domains::HEADINGS,
-        "Caption" | "Image Caption" | "Table Caption" => Domains::CAPTIONS,
+        "Figure" | "Caption" | "Image Caption" | "Table Caption" => {
+            Domains::CAPTIONS
+        }
         "Block Text" | "Horizontal Rule" | "Definition Term" | "Definition" => {
             Domains::QUOTES
         }
@@ -199,7 +204,7 @@ fn style_group(name: &str) -> Domains {
 }
 
 /// The defaults files in schema order, each a `[design.<domain>]` table.
-const FILES: [(&str, &str); 13] = [
+const FILES: [(&str, &str); 14] = [
     ("fonts.toml", include_str!("fonts.toml")),
     ("text.toml", include_str!("text.toml")),
     ("colors.toml", include_str!("colors.toml")),
@@ -213,6 +218,7 @@ const FILES: [(&str, &str); 13] = [
     ("footnotes.toml", include_str!("footnotes.toml")),
     ("links.toml", include_str!("links.toml")),
     ("title_block.toml", include_str!("title_block.toml")),
+    ("caption.toml", include_str!("caption.toml")),
 ];
 
 #[derive(Deserialize)]

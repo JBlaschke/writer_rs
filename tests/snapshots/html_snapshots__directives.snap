@@ -15,7 +15,7 @@ expression: stable_asset_ids(&emitted.main)
 </aside>
 </aside>
 <figure id="fig-container" class="figure kind-image">
-<img src="asset:000000000001" alt="Figure content">
+<img src="asset:000000000001" alt="Figure content" style="width:1px">
 <figcaption><span class="caption-label">Figure 1:</span> A container figure</figcaption>
 </figure>
 <div class="page-break"></div>

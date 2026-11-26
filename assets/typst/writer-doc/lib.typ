@@ -280,15 +280,18 @@
             // The lines are a paragraph of their own below the image: its
             // `gap` (the paragraph spacing unless set) separates the image's
             // bottom edge from the first line's box. The block spans the
-            // text width so that `align` can place the image.
+            // text width so that `align` can place the image. Without a
+            // width the image has its natural one (design.md §4.5), no
+            // wider than the text.
             let gap = img.at("gap", default: none)
+            let natural = img.at("natural_width", default: none)
+            let width = if img.width != none { img.width * 1pt }
+                else if natural != none { calc.min(natural * 1pt, text-width) }
+                else { auto }
             block(width: 100%,
                 below: if gap == none { spacing } else { gap * 1pt },
-                align(furniture-align(alignment), image(
-                    img.path,
-                    width: if img.width == none { auto }
-                        else { img.width * 1pt },
-                )))
+                align(furniture-align(alignment),
+                    image(img.path, width: width)))
         }
         #if spec.right_lines.len() > 0 {
             grid(

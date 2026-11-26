@@ -1,6 +1,7 @@
 //! DOCX image and picture runs (docx-output.md §4.16).
 //! Owner: T41.
 
+use crate::assets::natural_size::{design_dpi, natural_size};
 use crate::error::Error;
 use crate::ir::{Attrs, Inlines, plain_text};
 
@@ -139,9 +140,14 @@ impl Emitter<'_> {
             self.image_warning("invalid SVG image; using alt text".into());
             return None;
         }
+        // The stored pixels' size, as before T110: whether Word turns a
+        // picture by its EXIF Orientation is not verified.
+        let natural = natural_size(&bytes, mime, design_dpi(self.design))
+            .map(|size| size.stored())
+            .map(|size| Size::points(size.width.0, size.height.0));
         let intrinsic = match mime {
             "image/png" | "image/jpeg" | "image/gif" | "image/webp" => {
-                let Some(size) = pixel_size(&bytes, mime) else {
+                let Some(size) = natural else {
                     self.image_warning(format!(
                         "invalid {mime} image; using alt text"
                     ));
@@ -149,13 +155,14 @@ impl Emitter<'_> {
                 };
                 size
             }
-            "image/svg+xml" | "application/pdf" => self
-                .renderer
-                .image(&bytes, mime, None)
-                .map(|picture| {
-                    Size::points(picture.width_pt, picture.height_pt)
+            "image/svg+xml" | "application/pdf" => natural
+                .or_else(|| {
+                    let picture = self.renderer.image(&bytes, mime, None);
+                    picture.ok().map(|picture| {
+                        Size::points(picture.width_pt, picture.height_pt)
+                    })
                 })
-                .unwrap_or_else(|_| Size::fallback()),
+                .unwrap_or_else(Size::fallback),
             _ => {
                 self.image_warning(format!(
                     "unsupported image MIME {mime}; using alt text"
@@ -333,110 +340,6 @@ fn dimension(value: &str, available: f64) -> Option<f64> {
     value.is_finite().then_some(value)
 }
 
-fn pixel_size(bytes: &[u8], mime: &str) -> Option<Size> {
-    let kind = imagesize::image_type(bytes).ok()?;
-    let matches_mime = matches!(
-        (mime, kind),
-        ("image/png", imagesize::ImageType::Png)
-            | ("image/jpeg", imagesize::ImageType::Jpeg)
-            | ("image/gif", imagesize::ImageType::Gif)
-            | ("image/webp", imagesize::ImageType::Webp)
-    );
-    if !matches_mime {
-        return None;
-    }
-    let size = imagesize::blob_size(bytes).ok()?;
-    if size.width == 0 || size.height == 0 {
-        return None;
-    }
-    let (x, y) = match mime {
-        "image/png" => png_dpi(bytes),
-        "image/jpeg" => jpeg_dpi(bytes),
-        _ => (96.0, 96.0),
-    };
-    Some(Size {
-        width: size.width as f64 * EMU_PER_INCH / x,
-        height: size.height as f64 * EMU_PER_INCH / y,
-    })
-}
-
-fn valid_dpi(dpi: f64) -> f64 {
-    if (10.0..=2_400.0).contains(&dpi) {
-        dpi
-    } else {
-        96.0
-    }
-}
-
-fn png_dpi(bytes: &[u8]) -> (f64, f64) {
-    let mut offset = 8;
-    while let Some(header) = bytes.get(offset..offset + 8) {
-        let length =
-            u32::from_be_bytes([header[0], header[1], header[2], header[3]])
-                as usize;
-        let Some(end) =
-            offset.checked_add(12).and_then(|n| n.checked_add(length))
-        else {
-            break;
-        };
-        let Some(data) = bytes.get(offset + 8..end.saturating_sub(4)) else {
-            break;
-        };
-        if &header[4..] == b"pHYs" && data.len() == 9 && data[8] == 1 {
-            let x = u32::from_be_bytes([data[0], data[1], data[2], data[3]]);
-            let y = u32::from_be_bytes([data[4], data[5], data[6], data[7]]);
-            return (
-                valid_dpi((f64::from(x) * 0.0254).round()),
-                valid_dpi((f64::from(y) * 0.0254).round()),
-            );
-        }
-        offset = end;
-    }
-    (96.0, 96.0)
-}
-
-fn jpeg_dpi(bytes: &[u8]) -> (f64, f64) {
-    let mut offset = 2;
-    while bytes.get(offset) == Some(&0xff) {
-        offset += 1;
-        while bytes.get(offset) == Some(&0xff) {
-            offset += 1;
-        }
-        let Some(&marker) = bytes.get(offset) else {
-            break;
-        };
-        offset += 1;
-        if matches!(marker, 0xd9 | 0xda) {
-            break;
-        }
-        if matches!(marker, 0x01 | 0xd0..=0xd7) {
-            continue;
-        }
-        let Some(length) = bytes.get(offset..offset + 2) else {
-            break;
-        };
-        let length = usize::from(u16::from_be_bytes([length[0], length[1]]));
-        if length < 2 {
-            break;
-        }
-        let Some(data) = bytes.get(offset + 2..offset + length) else {
-            break;
-        };
-        if marker == 0xe0 && data.len() >= 12 && data.starts_with(b"JFIF\0") {
-            let factor = match data[7] {
-                1 => 1.0,
-                2 => 2.54,
-                _ => return (96.0, 96.0),
-            };
-            let x = f64::from(u16::from_be_bytes([data[8], data[9]]));
-            let y = f64::from(u16::from_be_bytes([data[10], data[11]]));
-            return (valid_dpi(x * factor), valid_dpi(y * factor));
-        }
-        offset += length;
-    }
-    (96.0, 96.0)
-}
-
 pub(crate) fn normal_scale(source: &str) -> f64 {
     let Ok(tree) = parse_xml(source) else {
         return 1.0;
@@ -542,44 +445,6 @@ mod tests {
 
     const PNG: &[u8] =
         include_bytes!("../../tests/fixtures/docx/images/dpi144.png");
-    const JPEG: &[u8] =
-        include_bytes!("../../tests/fixtures/docx/images/jfif300.jpg");
-
-    #[test]
-    fn png_density_units_ranges_and_truncation() {
-        assert_eq!(png_dpi(PNG), (144.0, 144.0));
-        let offset =
-            PNG.windows(4).position(|bytes| bytes == b"pHYs").unwrap() + 4;
-        let mut bytes = PNG.to_vec();
-        bytes[offset..offset + 4].copy_from_slice(&1_u32.to_be_bytes());
-        assert_eq!(png_dpi(&bytes), (96.0, 144.0));
-        bytes[offset..offset + 4].copy_from_slice(&200_000_u32.to_be_bytes());
-        assert_eq!(png_dpi(&bytes), (96.0, 144.0));
-        bytes[offset + 8] = 0;
-        assert_eq!(png_dpi(&bytes), (96.0, 96.0));
-        for end in 0..PNG.len() {
-            let _ = png_dpi(&PNG[..end]);
-        }
-    }
-
-    #[test]
-    fn jpeg_density_units_ranges_and_truncation() {
-        assert_eq!(jpeg_dpi(JPEG), (300.0, 300.0));
-        let offset =
-            JPEG.windows(5).position(|bytes| bytes == b"JFIF\0").unwrap();
-        let mut bytes = JPEG.to_vec();
-        bytes[offset + 7] = 2;
-        bytes[offset + 8..offset + 10].copy_from_slice(&100_u16.to_be_bytes());
-        bytes[offset + 10..offset + 12].copy_from_slice(&100_u16.to_be_bytes());
-        assert_eq!(jpeg_dpi(&bytes), (254.0, 254.0));
-        bytes[offset + 8..offset + 10].copy_from_slice(&1_u16.to_be_bytes());
-        assert_eq!(jpeg_dpi(&bytes), (96.0, 254.0));
-        bytes[offset + 7] = 0;
-        assert_eq!(jpeg_dpi(&bytes), (96.0, 96.0));
-        for end in 0..JPEG.len() {
-            let _ = jpeg_dpi(&JPEG[..end]);
-        }
-    }
 
     #[test]
     fn picture_font_scaling_prefers_normal_then_defaults() {

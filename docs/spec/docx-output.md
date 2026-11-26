@@ -227,9 +227,9 @@ No `asciiTheme`/`hAnsiTheme`/`eastAsiaTheme`/`cstheme`/`themeColor`/`themeShade`
 | Footnote Block Text | FootnoteBlockText | p | FootnoteText | FootnoteText | — | | ind left 480 right 480 |
 | Definition Term | DefinitionTerm | p | Normal | Definition | — | ✓ | keepNext keepLines, sp 120/0; b bCs |
 | Definition | Definition | p | Normal | — | — | ✓ | ind left 360, sp 0/120 |
-| Caption | Caption | p | Normal | — | — | | sp 60/120; i iCs, sz 20, color 59636E |
-| Table Caption / Image Caption | TableCaption / ImageCaption | p | Caption | — | — | ✓ | keepNext / jc center |
-| Figure / Captioned Figure | Figure / CaptionedFigure | p | Normal / Figure | — | — | ✓ | jc center, sp 120/60 / keepNext |
+| Caption | Caption | p | Normal | — | — | | — (the design's since T110, design.md §8.5; until then sp 60/120; i iCs, sz 20, color 59636E) |
+| Table Caption / Image Caption | TableCaption / ImageCaption | p | Caption | — | — | ✓ | keepNext / — (the design's centring since T110) |
+| Figure / Captioned Figure | Figure / CaptionedFigure | p | Normal / Figure | — | — | ✓ | jc center (spaces and single line spacing the design's since T110) / keepNext |
 | TOC Heading | TOCHeading | p | Heading1 | BodyText | — | | outlineLvl 9 |
 | toc 1 … toc 6 | TOC1 … TOC6 | p | Normal | BodyText | — | | ind left (N−1)×240, sp 0/60; uiPriority 39 |
 | Source Code | SourceCode | p | Normal | — | VerbatimChar | ✓ | wordWrap off, shd clear fill F6F8FA, sp 120/120; font M, sz 20 |
@@ -462,14 +462,17 @@ ordinary footnote (§4.8); `c.note` is not read and the emitter never makes foot
 | `Image` | paragraph Captioned Figure (Figure when neither caption nor number) with the drawing, then the caption paragraph (Image Caption) |
 | `Table` | caption paragraph (Table Caption) first, then the table with `<w:tblCaption w:val="{plain caption}"/>` |
 | `Listing` | caption paragraph (Caption) first, then the code paragraph |
-| `Other` | the body blocks (sub-figures are ordinary figures; their SEQ fields precede the parent's, §4.11 `\r`), then the caption paragraph (Caption) |
+| `Other` | the body blocks (sub-figures are ordinary figures; their SEQ fields precede the parent's, §4.11 `\r`), then the caption paragraph (Image Caption since T110, as in HTML and the PDF; Caption before) |
 
 With `[design.page] columns` above one, a top-level figure is a one-column section of its own between
 the body's sections in columns, so it spans them at the text width (design.md §7.5).
 
 Caption paragraph content (html-output.md §1.6's text): when `number` is `Some`: bookmark start (if
 labelled), runs `SUP` and U+00A0, the number fields of §4.11, bookmark end, then (if caption) a run
-`resolve::caption_separator(&lang)` and the caption runs; when `number` is `None`: the caption runs
+`resolve::caption_separator(&lang)` and the caption runs; when `number` is `Some` and `[design.caption]
+label_weight` is 600 or more, the label runs (`SUP` U+00A0, the number and its field runs, and the
+separator up to its trailing spaces) carry `<w:b/>` and the trailing spaces a plain run of their own
+(design.md §8.5, T110); when `number` is `None`: the caption runs
 (bookmark around them if labelled); no caption and no number → no caption paragraph. `SUP` =
 `doc.resolved.labels[id].supplement` for a labelled figure, else `resolve::supplement(kind, &lang)`
 (`Image`/`Other` → `LabelKind::Figure`, `Table` → `Table`, `Listing` → `Listing`).
@@ -599,10 +602,14 @@ is `Some`) at `width_pt × s × 12 700` by `height_pt × s × 12 700`, clamped a
 Normal style's `w:sz` (else `w:docDefaults`' `w:rPrDefault`, else 22) / 22, i.e. the body size over
 the renditions' 11 pt (math.md §5.3; built-in styles: 1). Media parts are deduplicated
 by (asset id or content hash, variant) and named `w{n}.{png|jpeg|svg}` in first-use order.
-Size (EMU): intrinsic = pixels (`imagesize::blob_size`) × 914 400 / dpi, dpi from PNG `pHYs`
-(unit 1: px per metre × 0.0254, rounded) or JPEG JFIF APP0 (units 1 dpi, 2 dpcm × 2.54), else 96;
-values outside 10–2400 ignored; SVG/PDF intrinsic = `renderer.image(…, None)`'s `width_pt/height_pt`
-× 12 700 (render error: 6 × 4 in). `attrs.pairs` `width`/`height` (markdown-dialect.md grammar): px × 9 525, pt × 12 700,
+Size (EMU): intrinsic = the natural size of design.md §4.5 (`assets::natural_size`, T110) × 12 700:
+pixels (`imagesize::blob_size`) × 914 400 / dpi for PNG, JPEG, GIF and WebP, dpi from PNG `pHYs`
+(unit 1: px per metre × 0.0254, rounded) or JPEG JFIF APP0 (units 1 dpi, 2 dpcm × 2.54), else
+`[design.image] dpi` (layer 0: 96); one density for both axes, the larger within 10–2400;
+the stored pixels, whatever the EXIF Orientation (whether Word turns a JPEG is not verified);
+SVG = its own `width`/`height`/
+`viewBox` in CSS px × 0.75 pt; PDF (and an SVG without a size) = `renderer.image(…, None)`'s
+`width_pt/height_pt` × 12 700 (render error: 6 × 4 in). `attrs.pairs` `width`/`height` (markdown-dialect.md grammar): px × 9 525, pt × 12 700,
 cm × 360 000, mm × 36 000, in × 914 400, em × 152 400 (12 pt), `%` of the available width (width)
 or text height (height). One given → the other keeps the aspect ratio; none → intrinsic. Clamp:
 scale both down so width ≤ available width, then so height ≤ text height; round to integers ≥ 1.

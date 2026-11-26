@@ -70,7 +70,30 @@ impl Emitter<'_> {
                     }
                 }
             }
-            FigureKind::Listing | FigureKind::Other => self.blocks(body),
+            FigureKind::Listing => {
+                self.content.body.listing_before = if captioned {
+                    None
+                } else {
+                    self.figure_before()
+                };
+                self.content.body.listing_after = self.figure_after();
+                self.blocks(body);
+                self.content.body.listing_before = None;
+                self.content.body.listing_after = None;
+            }
+            FigureKind::Other => {
+                // A sub-figure group is a block of the design's `Figure`
+                // spaces, as an image figure is (design.md §8.5).
+                let start = self.buffer().len();
+                self.content.body.figure_before = self.figure_before();
+                self.blocks(body);
+                self.content.body.figure_before = None;
+                let after = self.figure_after();
+                self.end_figure_group(start, captioned, after);
+            }
+        }
+        if *kind == FigureKind::Table {
+            self.content.body.table_after = self.figure_after();
         }
         if matches!(kind, FigureKind::Image | FigureKind::Other) {
             self.caption(*kind, caption, attrs, number.as_deref());
@@ -89,7 +112,7 @@ impl Emitter<'_> {
             FigureKind::Image => ("Image Caption", LabelKind::Figure, "Figure"),
             FigureKind::Table => ("Table Caption", LabelKind::Table, "Table"),
             FigureKind::Listing => ("Caption", LabelKind::Listing, "Listing"),
-            FigureKind::Other => ("Caption", LabelKind::Figure, "Figure"),
+            FigureKind::Other => ("Image Caption", LabelKind::Figure, "Figure"),
         };
         let style = self.styles.ensure(style, StyleKind::Paragraph);
         self.start_paragraph(xml::ParaProps {
@@ -105,12 +128,22 @@ impl Emitter<'_> {
                 .and_then(|id| self.doc.resolved.labels.get(id))
                 .map(|label| label.supplement.clone())
                 .unwrap_or_else(|| supplement(label_kind, &self.lang));
-            self.text_run(&supplement);
-            self.text_run("\u{a0}");
-            self.sequence_number(sequence, number);
+            // The label is bold at `[design.caption] label_weight`; the
+            // separator's trailing spaces stay plain (design.md §8.5).
+            let bold = self
+                .design
+                .caption
+                .label_weight
+                .is_some_and(|weight| weight.0 >= 600);
+            let label = xml::RunProps { bold, ..Default::default() }.to_xml();
+            self.label_run(&format!("{supplement}\u{a0}"), &label);
+            self.styled_sequence_number(sequence, number, &label);
             self.end_bookmark(bookmark);
             if let Some(caption) = caption {
-                self.text_run(caption_separator(&self.lang));
+                let separator = caption_separator(&self.lang);
+                let head = separator.trim_end_matches(' ');
+                self.label_run(head, &label);
+                self.text_run(&separator[head.len()..]);
                 self.inlines(caption, &xml::RunProps::default());
             }
         } else {
@@ -122,14 +155,46 @@ impl Emitter<'_> {
         self.end_paragraph();
     }
 
+    /// The design's `Figure` space before, in twips (design.md §8.5).
+    fn figure_before(&self) -> Option<u32> {
+        super::design::figure_style(self.design)
+            .and_then(|style| style.space_before)
+            .map(super::design::twips)
+    }
+
+    /// The design's `Figure` space after, in twips (design.md §8.5).
+    fn figure_after(&self) -> Option<u32> {
+        super::design::figure_style(self.design)
+            .and_then(|style| style.space_after)
+            .map(super::design::twips)
+    }
+
     fn section_sequences(&self) -> bool {
         self.config.numbering.figures == FigureNumbering::Section
             && self.config.numbering.headings != HeadingNumbering::Off
     }
 
+    /// A text run with the given serialized `w:rPr`, if the text is not empty.
+    fn label_run(&mut self, text: &str, props: &str) {
+        if text.is_empty() {
+            return;
+        }
+        self.buffer().push_str(&format!(
+            "<w:r>{props}<w:t xml:space=\"preserve\">{}</w:t></w:r>",
+            xml::escape(text),
+        ));
+    }
+
     /// Keeps the cached number and Word's next recomputed value in agreement.
     pub(crate) fn sequence_number(
         &mut self, identifier: &'static str, number: &str,
+    ) {
+        self.styled_sequence_number(identifier, number, "");
+    }
+
+    /// [`Self::sequence_number`] with the serialized `w:rPr` of every run.
+    fn styled_sequence_number(
+        &mut self, identifier: &'static str, number: &str, props: &str,
     ) {
         let section = self.section_sequences();
         let (chapter, counter) = if section {
@@ -141,12 +206,12 @@ impl Emitter<'_> {
         };
         let Ok(value) = counter.parse::<u32>() else {
             // Resolved numbers are numeric; retain malformed hand-written IR.
-            self.text_run(number);
+            self.label_run(number, props);
             return;
         };
         if let Some(chapter) = chapter {
-            self.text_run(chapter);
-            self.text_run(".");
+            self.label_run(chapter, props);
+            self.label_run(".", props);
         }
         let next = self
             .fields
@@ -164,9 +229,10 @@ impl Emitter<'_> {
         }
         self.fields.sequences.insert(identifier, value);
         let cached = format!(
-            "<w:r><w:t xml:space=\"preserve\">{}</w:t></w:r>",
+            "<w:r>{props}<w:t xml:space=\"preserve\">{}</w:t></w:r>",
             xml::escape(counter),
         );
-        self.buffer().push_str(&xml::field(&instruction, &cached));
+        let field = xml::formatted_field(&instruction, props, &cached);
+        self.buffer().push_str(&field);
     }
 }

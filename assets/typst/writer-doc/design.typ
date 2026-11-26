@@ -513,6 +513,78 @@
     else { pad(rest: inset, sym.zws) }
 }
 
+// A caption's label, "Figure 1:", in `weight` (`[design.caption]`), the
+// separator's trailing space after it, then the caption's text. An empty
+// caption is the label alone, as writer writes a numbered figure without a
+// caption. `number` is the figure's own, read at the figure (`figure-layout`):
+// a sub-figure group's caption follows its sub-figures, which step the same
+// counter, so the caption's own context would read theirs. `it` is the
+// caption.
+#let caption-label(weight, number, it) = {
+    if it.numbering == none or it.supplement == none { return it }
+    let empty = it.body == []
+    let separator = if empty { "" }
+        else if it.separator.has("text") { it.separator.text }
+        else { none }
+    let head = if separator == none { it.separator }
+        else { separator.trim(" ", at: end) }
+    let tail = if separator == none { "" }
+        else { separator.slice(head.len()) }
+    let label = [#it.supplement#sym.space.nobreak#number#head]
+    if weight != none { label = text(weight: weight, label) }
+    if empty { label } else { [#label#tail#it.body] }
+}
+
+// The figures' spaces and captions (design.md §8.7; R13 §3.3). `Figure`
+// holds the space around every figure block, so that the larger of it and
+// a neighbouring paragraph's spacing holds; the gap between a figure's body
+// and its caption is the caption's: Image Caption's space before, Table
+// Caption's space after, and Caption's space after above a listing. A
+// caption spans the column, so that its alignment is the column's.
+#let figure-layout(design, body) = {
+    let style(name) = design-style(design, name)
+    // The set keys among `keys`, each a style key and the argument it is.
+    let lengths(spec, keys) = {
+        let found = (:)
+        for (key, argument) in keys {
+            let value = style-value(spec, key)
+            if value != none { found.insert(argument, value * 1pt) }
+        }
+        found
+    }
+    let caption = style("Caption")
+    let image = style-over(caption, style("Image Caption"))
+    let table = style-over(caption, style("Table Caption"))
+    let weight = design-get(design, "caption.label_weight", none)
+    show figure: set block(..lengths(
+        style("Figure"),
+        (("space_before", "above"), ("space_after", "below")),
+    ))
+    show figure.where(kind: std.image): set figure(
+        ..lengths(image, (("space_before", "gap"),))
+    )
+    show figure.where(kind: std.table): set figure(
+        ..lengths(table, (("space_after", "gap"),))
+    )
+    show figure.where(kind: raw): set figure(
+        ..lengths(caption, (("space_after", "gap"),))
+    )
+    show figure.caption: set block(width: 100%)
+    // Each figure styles its own caption with its own number; a nested
+    // figure's rule is the innermost for its caption.
+    show figure: it => {
+        if it.numbering == none or it.caption == none { return it }
+        context {
+            let number = std.numbering(
+                it.numbering, ..it.counter.at(it.location())
+            )
+            show figure.caption: caption-label.with(weight, number)
+            it
+        }
+    }
+    body
+}
+
 #let apply-rules(entries, body) = {
     if entries.len() == 0 { return body }
     let rules = entries.first()
@@ -533,6 +605,7 @@
     let entries = vocabulary(design, pitch)
     set table(..cell-inset(design, pitch))
     set outline(indent: toc-indent(design))
+    show: figure-layout.with(design)
     if entries.any(rules => (
         rules.target == heading.where(supplement: contents-title)
     )) {

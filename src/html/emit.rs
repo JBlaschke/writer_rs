@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use serde::Serialize;
 
 use super::highlight::{SyntaxChoice, code_lines, resolve_syntax};
+use crate::assets::natural_size::{asset_natural_size, design_dpi};
 use crate::assets::registry::AssetRegistry;
 use crate::config::{Config, Toc};
 use crate::error::{Diagnostic, Diagnostics};
@@ -612,7 +613,7 @@ impl<'d> Emitter<'d, '_, '_> {
         if let Some(title) = title {
             own.push(value("title", title));
         }
-        let styles: Vec<_> = ["width", "height"]
+        let mut styles: Vec<_> = ["width", "height"]
             .into_iter()
             .filter_map(|key| {
                 let size = attrs.pairs.get(key)?;
@@ -627,6 +628,18 @@ impl<'d> Emitter<'d, '_, '_> {
                 Some(format!("{key}:{size}{unit}"))
             })
             .collect();
+        // An image without a size has its natural size (design.md §4.5),
+        // which the theme's `max-width:100%` clamps to the column.
+        if styles.is_empty()
+            && let Some(id) = url.strip_prefix("asset:")
+            && let Some(size) = asset_natural_size(
+                self.opts.assets,
+                id.split(['?', '#']).next().unwrap_or(id),
+                design_dpi(self.opts.design),
+            )
+        {
+            styles.push(format!("width:{}px", css_px(size.width)));
+        }
         if !styles.is_empty() {
             own.push(value("style", styles.join(";")));
         }
@@ -1643,4 +1656,10 @@ impl<'d> Emitter<'d, '_, '_> {
         out.push_str("</ol>\n</section>\n");
         out
     }
+}
+
+/// A length in CSS pixels, 4/3 of a point, with at most three decimals.
+pub(crate) fn css_px(length: crate::design::Pt) -> String {
+    let px = format!("{:.3}", length.0 * 4.0 / 3.0);
+    px.trim_end_matches('0').trim_end_matches('.').to_owned()
 }

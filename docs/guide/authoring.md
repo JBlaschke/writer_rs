@@ -41,7 +41,10 @@ blank line before it when you want a thematic break instead.
 
 An image alone in a paragraph becomes a figure. Its alt text is the caption;
 attributes provide its label and size. Paths are relative to the source file
-that contains the image.
+that contains the image. An image without a `width` or `height` has the same
+natural size in every output: its pixels at the file's own resolution, else
+at 96 per inch (`[design.image] dpi`), and no wider than the text. A 400 × 200
+pixel PNG without a resolution is 300 pt wide.
 
 ```markdown
 ![Throughput by node count](figures/plot.png){#fig-throughput width=70%}

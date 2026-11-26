@@ -20,8 +20,8 @@ use crate::ir::Attrs;
 
 pub use defaults::{APPLIED, Domains};
 pub use elements::{
-    Callouts, Code, Footnotes, Images, Links, Lists, Separator, TableRules,
-    TableWidth, Tables, TitleBlock,
+    Callouts, Captions, Code, Footnotes, Images, Links, Lists, Separator,
+    TableRules, TableWidth, Tables, TitleBlock,
 };
 pub use json::{ExportPaths, PathMode};
 pub use merge::{absolutise_paths, merge, merged_table};
@@ -59,6 +59,7 @@ spec!(DesignSpec {
     code: Option<CodeSpec>, callout: Option<CalloutsSpec>,
     image: Option<ImagesSpec>, footnotes: Option<FootnotesSpec>,
     links: Option<LinksSpec>, title_block: Option<TitleBlockSpec>,
+    caption: Option<CaptionsSpec>,
 });
 spec!(FontsSpec {
     body: Option<FontSpec>, heading: Option<FontSpec>, mono: Option<FontSpec>;
@@ -173,6 +174,7 @@ spec!(TitleBlockSpec {
     rule_color: Option<String>, rule_gap: Option<String>,
     space_after: Option<String>,
 });
+spec!(CaptionsSpec { label_weight: Option<WeightSpec> });
 
 /// A font role's family string or file-bearing table.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -325,6 +327,9 @@ pub struct Design {
     /// (`[design.title_block]`).
     #[serde(skip_serializing_if = "is_unset")]
     pub title_block: TitleBlock,
+    /// The caption label's run (`[design.caption]`).
+    #[serde(skip_serializing_if = "is_unset")]
+    pub caption: Captions,
     /// The layer that set each leaf of the merged table, keyed by its key
     /// path below `[design]`. A leaf is a value that is not a table, or an
     /// empty table. Tells built-in values from the user's.

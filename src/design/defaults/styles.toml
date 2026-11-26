@@ -159,15 +159,24 @@ size        = "1em"
 space_after = "0.25em"
 indent      = { left = "6em" }
 
-# CAPTIONS (T110). Image and table captions lay their keys over Caption's.
-# R13's bold label is a run, which no style key reaches yet. A style without
-# a size takes em of text.size, so their 0.54em is 0.6em of Caption's 0.9em.
+# CAPTIONS (T110). Image and table captions lay their keys over Caption's;
+# the bold label is [design.caption]'s. A style without a size takes em of
+# text.size, so their 0.54em is 0.6em of Caption's 0.9em, 5.94 pt; Caption's
+# own em is its 10 pt, so its 0.594em is the same 5.94 pt. Figure holds the
+# space around every figure, table and listing block (R13 §3.3); the
+# captions hold the gaps inside: image to caption, caption to table, caption
+# to code.
+
+[design.styles.Figure]
+space_before = "1.75em"
+space_after  = "1.75em"
 
 [design.styles.Caption]
-size   = "0.9em"
-color  = "muted"
-italic = false
-align  = "left"
+size        = "0.9em"
+color       = "muted"
+italic      = false
+align       = "left"
+space_after = "0.594em"
 
 [design.styles."Image Caption"]
 align        = "center"

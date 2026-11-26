@@ -668,6 +668,120 @@ fn check_captionless(language: &str) {
 }
 
 #[test]
+fn caption_labels_are_bold_and_number_their_own_figure() {
+    // A sub-figure group's caption follows its sub-figures, which step the
+    // same counter; its label still reads the group's own number, as its
+    // references, HTML and Word do (design.md §8.7).
+    let figures = "\
+        #figure(image(\"figure.svg\"), caption: [Plain]) <fig-plain>\n\n\
+        #figure(kind: image, [\n\
+        #figure(image(\"figure.svg\"), caption: [Left]) <fig-left>\n\n\
+        #figure(image(\"figure.svg\"), caption: [Right]) <fig-right>\n\
+        ], caption: [Group]) <fig-group>\n\nSee @fig-group.\n";
+    for (numbering, heading, prefix) in [
+        ("", "", ""),
+        (
+            ", numbering: (headings: true, figures: \"section\")",
+            "= Heading\n",
+            "1.",
+        ),
+    ] {
+        let source = format!(
+            "{IMPORT}#show: writer-doc.with(lang: \"en\"{numbering})\n\
+             {heading}{figures}"
+        );
+        let document = compile(&source, &Config::default(), true);
+        let group = format!("{prefix}2");
+        expect_number(&document, "fig-group", "figure", Some(&group));
+        let text = visible(&document);
+        let captions = [
+            format!("Figure{prefix}1:Plain"),
+            format!("Figure{prefix}3:Left"),
+            format!("Figure{prefix}4:Right"),
+            format!("Figure{prefix}2:Group"),
+            format!("SeeFigure{prefix}2."),
+        ];
+        for caption in &captions {
+            assert!(text.contains(caption.as_str()), "{caption}: {text}");
+        }
+        let mut runs = Vec::new();
+        for page in document.pages() {
+            text_runs(&page.frame, &mut runs);
+        }
+        let bold: String = runs
+            .iter()
+            .filter(|run| run.font.info().variant.weight.to_number() >= 600)
+            .flat_map(|run| run.text.chars())
+            .filter(|ch| !ch.is_whitespace())
+            .collect();
+        // The heading is bold as well.
+        let heading = heading.trim_start_matches("= ").trim_end();
+        let labels: String =
+            [1, 3, 4, 2].map(|n| format!("Figure{prefix}{n}:")).concat();
+        let expected =
+            format!("{}{heading}{labels}", prefix.trim_end_matches('.'));
+        assert_eq!(bold, expected, "{numbering}");
+    }
+}
+
+#[test]
+fn captionless_labels_take_their_kinds_caption_style() {
+    // A hand-written figure without a caption shows its label as the
+    // empty caption writer writes would: in the caption style of its kind,
+    // with the same space around it (design.md §8.7).
+    let margin = 25.0 * 72.0 / 25.4;
+    for (kind, body, label, centred) in [
+        ("image", "image(\"figure.svg\")", "Figure", true),
+        ("table", "table(columns: 1, [TableBody])", "Table", false),
+        ("raw", "raw(\"ListingBody\", block: true)", "Listing", false),
+    ] {
+        let page = |caption: &str| {
+            let source = format!(
+                "{IMPORT}#show: writer-doc\n#set page(width: 420pt)\n\
+                 Before.\n\n#figure({body}, kind: {kind}{caption}) <x>\n\n\
+                 After.\n"
+            );
+            let document = compile(&source, &Config::default(), false);
+            let mut runs = Vec::new();
+            positioned_runs(
+                &document.pages()[0].frame,
+                Transform::identity(),
+                &mut runs,
+            );
+            runs.iter()
+                .map(|(point, run)| {
+                    (
+                        run.text.to_string(),
+                        (point.x.to_pt() * 100.0).round() / 100.0,
+                        (point.y.to_pt() * 100.0).round() / 100.0,
+                        run.size.to_pt(),
+                        run.fill.clone(),
+                        run.font.info().variant.weight.to_number(),
+                        run.width().to_pt(),
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        let captionless = page("");
+        assert_eq!(captionless, page(", caption: []"), "{kind}");
+        let (_, x, _, size, fill, weight, width) = captionless
+            .iter()
+            .find(|run| run.0.starts_with(label))
+            .unwrap_or_else(|| panic!("{kind}: {captionless:?}"));
+        assert_eq!(*size, 10.0, "{kind}");
+        let muted = Paint::Solid(Color::from_u8(0x5c, 0x62, 0x6d, 0xff));
+        assert_eq!(*fill, muted, "{kind}");
+        assert!(*weight >= 600, "{kind}: {weight}");
+        let off = if centred {
+            x + width / 2.0 - 210.0
+        } else {
+            x - margin
+        };
+        assert!(off.abs() < 0.01, "{kind}: label at {x}, {width}");
+    }
+}
+
+#[test]
 fn listing_lines_stay_left_aligned_inside_figures() {
     for options in ["numbered: true", "highlight: \"2\""] {
         for wrapper in ["bare", "captioned", "captionless"] {
@@ -725,21 +839,21 @@ fn listing_lines_stay_left_aligned_inside_figures() {
                     .iter()
                     .find(|(_, run)| run.text.contains(marker))
                     .expect("listing caption");
-                let (left, right) = runs
+                let left = runs
                     .iter()
                     .filter(|(point, _)| {
                         (point.y - caption.y).to_pt().abs() < 0.01
                     })
-                    .fold((f64::INFINITY, f64::NEG_INFINITY), |bounds, run| {
-                        let (point, text) = run;
-                        (
-                            bounds.0.min(point.x.to_pt()),
-                            bounds.1.max((point.x + text.width()).to_pt()),
-                        )
-                    });
+                    .map(|(point, _)| point.x.to_pt())
+                    .fold(f64::INFINITY, f64::min);
+                // A listing's caption is a Caption, flush left at the
+                // built-in 25 mm margin (design.md §8.7), and so is the
+                // label the package writes for a hand-written figure
+                // without a caption.
+                let margin = 25.0 * 72.0 / 25.4;
                 assert!(
-                    (left + right - page.frame.width().to_pt()).abs() < 0.01,
-                    "{options}, {wrapper}: caption bounds {left}, {right}"
+                    (left - margin).abs() < 0.01,
+                    "{options}, {wrapper}: caption starts at {left}"
                 );
             }
         }

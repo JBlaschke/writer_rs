@@ -8,7 +8,7 @@ expression: html(&parsed)
 <div class="cell-outputs">
 <div class="output output-display" data-mime="image/png">
 <figure id="fig-one" class="figure kind-image">
-<img src="asset:[id]" alt="One image">
+<img src="asset:[id]" alt="One image" style="width:1px">
 <figcaption><span class="caption-label">Figure 1:</span> One image</figcaption>
 </figure>
 </div>
@@ -24,11 +24,11 @@ expression: html(&parsed)
 <div class="cell" data-cell="2">
 <div class="cell-outputs">
 <div class="output output-display" data-mime="image/png">
-<p><img src="asset:[id]" alt="Left alt"></p>
+<p><img src="asset:[id]" alt="Left alt" style="width:1px"></p>
 <p><span class="subcaption">Left</span></p>
 </div>
 <div class="output output-display" data-mime="image/png">
-<p><img src="asset:[id]" alt="Right alt"></p>
+<p><img src="asset:[id]" alt="Right alt" style="width:1px"></p>
 <p><span class="subcaption">Right</span></p>
 </div>
 </div>
@@ -43,13 +43,13 @@ expression: html(&parsed)
 <div class="cell-outputs">
 <div class="output output-display" data-mime="image/png">
 <figure id="fig-list-1" class="figure kind-image">
-<img src="asset:[id]" alt="First image">
+<img src="asset:[id]" alt="First image" style="width:1px">
 <figcaption><span class="caption-label">Figure 3:</span> First image</figcaption>
 </figure>
 </div>
 <div class="output output-display" data-mime="image/png">
 <figure id="fig-list-2" class="figure kind-image">
-<img src="asset:[id]" alt="Second image">
+<img src="asset:[id]" alt="Second image" style="width:1px">
 <figcaption><span class="caption-label">Figure 4:</span> Second image</figcaption>
 </figure>
 </div>
@@ -62,7 +62,7 @@ expression: html(&parsed)
 </div>
 <div class="cell-outputs">
 <div class="output output-display" data-mime="image/png">
-<p><img src="asset:[id]" alt="Plain image"></p>
+<p><img src="asset:[id]" alt="Plain image" style="width:1px"></p>
 </div>
 </div>
 </div>
@@ -234,7 +234,7 @@ expression: html(&parsed)
 <div class="cell" data-cell="10">
 <div class="cell-outputs">
 <div class="output output-display" data-mime="image/png">
-<p><img src="asset:[id]" alt=""></p>
+<p><img src="asset:[id]" alt="" style="width:1px"></p>
 </div>
 <div class="output output-display" data-mime="text/html">
 <table>
@@ -260,7 +260,7 @@ expression: html(&parsed)
 </table>
 </div>
 <div class="output output-display" data-mime="image/png">
-<p><img src="asset:[id]" alt=""></p>
+<p><img src="asset:[id]" alt="" style="width:1px"></p>
 </div>
 <div class="output output-display" data-mime="text/html">
 <table>
@@ -297,7 +297,7 @@ expression: html(&parsed)
 <div class="cell-outputs">
 <div class="output output-display" data-mime="image/png">
 <figure id="fig:x" class="figure kind-image">
-<img src="asset:[id]" alt="Colon label">
+<img src="asset:[id]" alt="Colon label" style="width:1px">
 <figcaption><span class="caption-label">Figure 7:</span> Colon label</figcaption>
 </figure>
 </div>
@@ -341,7 +341,7 @@ expression: html(&parsed)
 <div class="cell-outputs">
 <div class="output output-display" data-mime="image/png">
 <figure class="figure kind-image" data-fig-align="center">
-<img src="asset:[id]" alt="Source caption">
+<img src="asset:[id]" alt="Source caption" style="width:1px">
 <figcaption><span class="caption-label">Figure 8:</span> Source caption</figcaption>
 </figure>
 </div>
@@ -373,7 +373,7 @@ expression: html(&parsed)
 <div class="cell-outputs">
 <div class="output output-display" data-mime="image/png">
 <figure class="figure kind-image">
-<img src="asset:[id]" alt="Valid metadata caption">
+<img src="asset:[id]" alt="Valid metadata caption" style="width:1px">
 <figcaption><span class="caption-label">Figure 9:</span> Valid metadata caption</figcaption>
 </figure>
 </div>

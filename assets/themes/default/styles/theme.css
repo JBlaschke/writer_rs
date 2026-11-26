@@ -118,12 +118,12 @@ th > :last-child, td > :last-child { margin-bottom: 0; }
 .align-center { text-align: center; }
 .align-right { text-align: right; }
 
-figure.figure { margin: 1.75em 0; }
+/* The figure's spaces and the captions' look are the design's (Figure,
+   Caption, Image Caption, Table Caption and [design.caption]). */
+figure.figure { margin-inline: 0; }
 .kind-image, .kind-other { text-align: center; }
 .kind-image > img { display: block; margin: 0 auto; }
 .kind-table, .kind-listing { text-align: left; }
-figcaption { margin: .6em 0; font-size: .9em; color: var(--w-muted); }
-.caption-label { font-weight: bold; }
 
 .hl-code {
     background-color: var(--w-code-bg);

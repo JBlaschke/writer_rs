@@ -103,6 +103,22 @@ expression: snapshot
             <w:szCs w:val="22"/>
         </w:rPr>
     </w:style>
+    <w:style w:styleId="Caption" w:type="paragraph">
+        <w:name w:val="Caption"/>
+        <w:basedOn w:val="Normal"/>
+        <w:qFormat/>
+        <w:pPr>
+            <w:spacing w:before="385" w:after="119"/>
+            <w:jc w:val="left"/>
+        </w:pPr>
+        <w:rPr>
+            <w:i w:val="0"/>
+            <w:iCs w:val="0"/>
+            <w:color w:val="5C626D"/>
+            <w:sz w:val="20"/>
+            <w:szCs w:val="20"/>
+        </w:rPr>
+    </w:style>
     <w:style w:styleId="Date" w:type="paragraph">
         <w:name w:val="Date"/>
         <w:basedOn w:val="Normal"/>
@@ -117,6 +133,15 @@ expression: snapshot
             <w:sz w:val="22"/>
             <w:szCs w:val="22"/>
         </w:rPr>
+    </w:style>
+    <w:style w:customStyle="1" w:styleId="Figure" w:type="paragraph">
+        <w:name w:val="Figure"/>
+        <w:basedOn w:val="Normal"/>
+        <w:qFormat/>
+        <w:pPr>
+            <w:spacing w:before="385" w:after="385" w:line="240" w:lineRule="auto"/>
+            <w:jc w:val="center"/>
+        </w:pPr>
     </w:style>
     <w:style w:styleId="Heading1Char" w:type="character">
         <w:name w:val="Heading 1 Char"/>
@@ -328,6 +353,15 @@ expression: snapshot
             <w:szCs w:val="22"/>
         </w:rPr>
     </w:style>
+    <w:style w:customStyle="1" w:styleId="ImageCaption" w:type="paragraph">
+        <w:name w:val="Image Caption"/>
+        <w:basedOn w:val="Caption"/>
+        <w:qFormat/>
+        <w:pPr>
+            <w:spacing w:before="119" w:after="385"/>
+            <w:jc w:val="center"/>
+        </w:pPr>
+    </w:style>
     <w:style w:styleId="SubtitleChar" w:type="character">
         <w:name w:val="Subtitle Char"/>
         <w:basedOn w:val="DefaultParagraphFont"/>
@@ -376,6 +410,16 @@ expression: snapshot
             <w:sz w:val="41"/>
             <w:szCs w:val="41"/>
         </w:rPr>
+    </w:style>
+    <w:style w:customStyle="1" w:styleId="TableCaption" w:type="paragraph">
+        <w:name w:val="Table Caption"/>
+        <w:basedOn w:val="Caption"/>
+        <w:qFormat/>
+        <w:pPr>
+            <w:keepNext/>
+            <w:spacing w:after="119"/>
+            <w:jc w:val="left"/>
+        </w:pPr>
     </w:style>
     <w:style w:styleId="TitleChar" w:type="character">
         <w:name w:val="Title Char"/>
@@ -818,46 +862,12 @@ expression: snapshot
             <w:color w:val="FF0000"/>
         </w:rPr>
     </w:style>
-    <w:style w:customStyle="1" w:styleId="Figure" w:type="paragraph">
-        <w:name w:val="Figure"/>
-        <w:basedOn w:val="Normal"/>
-        <w:pPr>
-            <w:spacing w:after="60" w:before="120"/>
-            <w:jc w:val="center"/>
-        </w:pPr>
-    </w:style>
     <w:style w:customStyle="1" w:styleId="CaptionedFigure" w:type="paragraph">
         <w:name w:val="Captioned Figure"/>
         <w:basedOn w:val="Figure"/>
         <w:pPr>
             <w:keepNext/>
-        </w:pPr>
-    </w:style>
-    <w:style w:styleId="Caption" w:type="paragraph">
-        <w:name w:val="Caption"/>
-        <w:basedOn w:val="Normal"/>
-        <w:pPr>
-            <w:spacing w:after="120" w:before="60"/>
-        </w:pPr>
-        <w:rPr>
-            <w:i/>
-            <w:iCs/>
-            <w:color w:val="59636E"/>
-            <w:sz w:val="20"/>
-        </w:rPr>
-    </w:style>
-    <w:style w:customStyle="1" w:styleId="ImageCaption" w:type="paragraph">
-        <w:name w:val="Image Caption"/>
-        <w:basedOn w:val="Caption"/>
-        <w:pPr>
-            <w:jc w:val="center"/>
-        </w:pPr>
-    </w:style>
-    <w:style w:customStyle="1" w:styleId="TableCaption" w:type="paragraph">
-        <w:name w:val="Table Caption"/>
-        <w:basedOn w:val="Caption"/>
-        <w:pPr>
-            <w:keepNext/>
+            <w:spacing w:after="0"/>
         </w:pPr>
     </w:style>
     <w:style w:styleId="Table" w:type="table">

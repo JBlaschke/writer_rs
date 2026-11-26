@@ -236,3 +236,29 @@ fn heading_font_covers_every_level_linked_character_title_and_subtitle() {
         .to_xml();
     assert_eq!(preserved, original);
 }
+
+#[test]
+fn table_caption_space_before_takes_the_figure_floor() {
+    // A table figure starts with its Table Caption, so its space before is
+    // the figure's, at least, as in HTML and the PDF (design.md §8.5).
+    let directory = tempfile::tempdir().unwrap();
+    let input = directory.path().join("document.md");
+    std::fs::write(&input, "Text.\n").unwrap();
+    let prepared = pipeline::prepare(&BuildOptions::new(&input)).unwrap();
+    let table_caption = |design: &Design| {
+        let bytes = write(&prepared.document, design, &prepared.config, None);
+        let styles = part(&bytes, "word/styles.xml");
+        let start = styles.find("w:styleId=\"TableCaption\"").unwrap();
+        styles[start..].split_once("</w:style>").unwrap().0.to_owned()
+    };
+    // At the built-in design it has no space before of its own and
+    // inherits Caption's.
+    let built_in = table_caption(&prepared.design);
+    assert!(!built_in.contains("w:before="), "{built_in}");
+    let mut design = prepared.design.clone();
+    design.styles.get_mut("Table Caption").unwrap().space_before =
+        Some(writer::design::Pt(2.0));
+    let own = table_caption(&design);
+    // Figure's 1.75em of 11 pt: 19.25 pt, 385 twips.
+    assert!(own.contains("w:before=\"385\""), "{own}");
+}

@@ -13,11 +13,11 @@ expression: stable_source
   toc: false,
 )
 
-#figure(image("/__assets/000000000001.png", alt: "before"), caption: [before]) <fig-zero>
+#figure(std.layout(region => image("/__assets/000000000001.png", width: calc.min(0.75pt, region.width, region.height * 0.75 / 0.75), alt: "before")), caption: [before]) <fig-zero>
 
 = One <sec-one>
 
-#figure(image("/__assets/000000000001.png", alt: "a"), caption: [a]) <fig-a>
+#figure(std.layout(region => image("/__assets/000000000001.png", width: calc.min(0.75pt, region.width, region.height * 0.75 / 0.75), alt: "a")), caption: [a]) <fig-a>
 
 #figure(table(
     columns: (auto,),
@@ -47,13 +47,13 @@ expression: stable_source
 
 #heading(level: 1, numbering: none)[Interlude] <sec-interlude>
 
-#figure(image("/__assets/000000000001.png", alt: "in interlude"), caption: [in interlude]) <fig-int>
+#figure(std.layout(region => image("/__assets/000000000001.png", width: calc.min(0.75pt, region.width, region.height * 0.75 / 0.75), alt: "in interlude")), caption: [in interlude]) <fig-int>
 
 == Under interlude <sec-under>
 
 = Two <sec-two>
 
-#figure(image("/__assets/000000000001.png", alt: "c"), caption: [c]) <fig-c>
+#figure(std.layout(region => image("/__assets/000000000001.png", width: calc.min(0.75pt, region.width, region.height * 0.75 / 0.75), alt: "c")), caption: [c]) <fig-c>
 
 #mitex(`z = 3`) <eq-b>
 

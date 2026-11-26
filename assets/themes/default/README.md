@@ -97,12 +97,12 @@ styles without changing the document structure.
 - `.numbered` — Code line counter.
 - `.line` — One code line, preserving horizontal scrolling.
 - `.highlight` — Background highlight for code lines or inline text.
-- `.figure` — Figure spacing.
+- `.figure` — Figure block; its spacing is the design's `Figure` style.
 - `.kind-image` — Centred image figure.
 - `.kind-table` — Table figure with caption above its body.
 - `.kind-listing` — Code listing with caption above its body.
 - `.kind-other` — Centred general-purpose figure.
-- `.caption-label` — Bold figure, table or listing label.
+- `.caption-label` — Figure, table or listing label; its weight is the design's `[design.caption] label_weight`.
 - `.align-left` — Left-aligned table cell.
 - `.align-center` — Centred table cell.
 - `.align-right` — Right-aligned table cell.

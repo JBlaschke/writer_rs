@@ -146,6 +146,14 @@ pub struct TitleBlock {
     pub space_after: Option<Pt>,
 }
 
+/// A caption's label (`[design.caption]`): the run "Figure 1:" that no
+/// paragraph style of a caption holds.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct Captions {
+    /// Weight of the label; the caption's text has its style's.
+    pub label_weight: Option<Weight>,
+}
+
 /// Resolves the element tables of `table` into `design`; `em` is the body
 /// size.
 pub(super) fn resolve(
@@ -184,6 +192,19 @@ pub(super) fn resolve(
     }
     if let Some(value) = table.get("title_block") {
         design.title_block = title_block(value, em, &colors)?;
+    }
+    if let Some(value) = table.get("caption") {
+        let path = "design.caption";
+        let map = object(value, path)?;
+        keys(map, path, &["label_weight"])?;
+        design.caption = Captions {
+            label_weight: optional(
+                map,
+                "label_weight",
+                path,
+                parse::parse_weight,
+            )?,
+        };
     }
     Ok(())
 }

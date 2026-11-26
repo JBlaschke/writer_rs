@@ -11,7 +11,7 @@ expression: html(&parsed)
 </div>
 <div class="cell-outputs">
 <div class="output output-display" data-mime="image/png">
-<p><img src="asset:[id]" alt=""></p>
+<p><img src="asset:[id]" alt="" style="width:1px"></p>
 </div>
 </div>
 </div>
@@ -78,7 +78,7 @@ expression: html(&parsed)
 <div class="cell-outputs">
 <div class="output output-display" data-mime="text/markdown">
 <p><strong>Bold</strong> and <em>italic</em>.</p>
-<p><img src="asset:[id]" alt="inside"> <img src="../md/images/plot.png" alt="outside"> <img src="images/missing.png" alt="missing"></p>
+<p><img src="asset:[id]" alt="inside" style="width:1px"> <img src="../md/images/plot.png" alt="outside"> <img src="images/missing.png" alt="missing"></p>
 </div>
 </div>
 </div>

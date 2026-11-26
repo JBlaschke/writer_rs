@@ -15,6 +15,7 @@ use typst::utils::LazyHash;
 use typst::{Feature, Library, LibraryExt, World};
 use typst_kit::fonts::{FontPath, FontStore};
 
+use crate::assets::natural_size::design_image_size;
 use crate::assets::registry::{AssetData, AssetRegistry};
 use crate::config::{Config, Toc};
 use crate::design::{Design, PathMode};
@@ -631,11 +632,26 @@ pub fn world_inputs(
 /// The design as the Typst package reads it: the design's JSON (design.md
 /// §3.3) and, under `lines`, the line metrics of the font families it names
 /// (§6.2), read from the PDF's font sources. `null` for an undeclared
-/// design.
+/// design. A header or footer image without a width carries its natural
+/// width in points as `natural_width` (§4.5), which Typst's own reading of
+/// a raster (72 dpi unless tagged) would not give.
 pub fn design_input(
     config: &Config, design: &Design, paths: PathMode<'_>,
 ) -> serde_json::Value {
     let mut json = design.to_json(paths);
+    for (slot, path) in design.image_slots() {
+        let furniture = !slot.starts_with("page.background");
+        let image = slot
+            .split('.')
+            .try_fold(&mut json, |node, key| node.get_mut(key))
+            .and_then(serde_json::Value::as_object_mut);
+        if let Some(image) = image.filter(|_| furniture)
+            && image.get("width").is_none_or(serde_json::Value::is_null)
+            && let Some(size) = design_image_size(design, path)
+        {
+            image.insert("natural_width".into(), size.width.0.into());
+        }
+    }
     if let Some(object) = json.as_object_mut() {
         let lines = WordLines::load_declared(
             design, &config.pdf.font_paths, config.pdf.system_fonts,

@@ -17,7 +17,7 @@ const STYLE: &[&str] = &[
 ];
 const TOP: &[&str] = &[
     "fonts", "text", "colors", "page", "styles", "lists", "table", "code",
-    "callout", "image", "footnotes", "links", "title_block",
+    "callout", "image", "footnotes", "links", "title_block", "caption",
 ];
 const TEXT: &[&str] = &[
     "size", "line_height", "paragraph_spacing", "justify", "hyphenate",

@@ -24,10 +24,7 @@ expression: snapshot
             </w:pPr>
             <w:bookmarkStart w:id="1" w:name="_56aa8e51d5d2edf96a4189591e526043d3337ac"/>
             <w:r>
-                <w:t xml:space="preserve">Table</w:t>
-            </w:r>
-            <w:r>
-                <w:t xml:space="preserve"> </w:t>
+                <w:t xml:space="preserve">Table </w:t>
             </w:r>
             <w:r>
                 <w:fldChar w:fldCharType="begin"/>
@@ -46,7 +43,10 @@ expression: snapshot
             </w:r>
             <w:bookmarkEnd w:id="1"/>
             <w:r>
-                <w:t xml:space="preserve">: </w:t>
+                <w:t xml:space="preserve">:</w:t>
+            </w:r>
+            <w:r>
+                <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:t xml:space="preserve">Values &amp; </w:t>

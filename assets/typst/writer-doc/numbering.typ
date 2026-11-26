@@ -1,5 +1,9 @@
 #import "oracle.typ": oracle, oracle-on, figure-kind
 #import "callout.typ": localized-term
+#import "design.typ": (
+    design-state, design-style, design-get, style-over, style-rules,
+    inherited-pitch, letter-case,
+)
 
 // bibliography-terms below mirrors typst-library 0.15.1 translations/*.txt.
 // Writer-only words live separately in callout.typ, matching assets/l10n/.
@@ -110,14 +114,42 @@
     bibliography-terms, "bibliography", lang, region: region
 )
 
+// The label of a numbered figure without a caption, "Figure 1", as
+// `writer-doc` styles the caption of the figure's kind (design.md §8.7): its
+// caption style, alignment and label weight. Outside `writer-doc`, the plain
+// centred label. Needs context.
+#let captionless-label(it, label) = {
+    let design = design-state.get()
+    if design == none { return align(center, label) }
+    let spec = design-style(design, "Caption")
+    let own = if it.kind == image { "Image Caption" }
+        else if it.kind == table { "Table Caption" }
+    if own != none { spec = style-over(spec, design-style(design, own)) }
+    let weight = design-get(design, "caption.label_weight", none)
+    if weight != none { label = text(weight: weight, label) }
+    let rules = style-rules(design, spec, inherited-pitch())
+    let side = if rules.align.len() > 0 { rules.align } else { (center,) }
+    block(width: 100%, {
+        set text(..rules.text)
+        set par(..rules.par)
+        set align(..side)
+        letter-case(rules.case, label)
+    })
+}
+
+// A numbered figure without a caption shows its label where the caption
+// would be. The gap is weak, as in Typst's own figure: it replaces the
+// figure's block spacing next to the label instead of adding to it.
 #let captionless-figure(it) = context {
     if it.caption == none and it.numbering != none {
         let n = std.numbering(it.numbering, ..it.counter.at(it.location()))
-        let caption = align(center)[#it.supplement#sym.space.nobreak#n]
+        let caption = captionless-label(
+            it, [#it.supplement#sym.space.nobreak#n]
+        )
         if it.kind == table or it.kind == raw {
-            block[#caption#v(it.gap)#it]
+            block[#caption#v(it.gap, weak: true)#it]
         } else {
-            block[#it#v(it.gap)#caption]
+            block[#it#v(it.gap, weak: true)#caption]
         }
     } else { it }
 }

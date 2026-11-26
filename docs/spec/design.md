@@ -10,9 +10,10 @@ one spacing model for Word, PDF and HTML: §3.3 and §6.1 the `lines` key, §6.2
 boxes, §8.8 vocabulary styles in HTML, §8.5 a Word div as one block, package `0.5.0`), M9's first
 wave T104, T105 and T107 (§5.3's paragraph rule, §1.1's built-in layer 0 with no domain applied,
 package `0.6.0`), T108 (§0.2 and §0.4: layer 0's text, fonts, colours and page geometry in every
-backend), T109 (§0.4 and §8.7: headings, title block, abstract and contents), T123 (package
-`0.7.0`) and T120 (§0.4: the LaTeX template reads the design, latex-output.md §2.2). Planned and
-not in force: T110–T119, T121 and T122 (§0.4 one set of defaults). Consumers:
+backend), T109 (§0.4 and §8.7: headings, title block, abstract and contents), T110 (§0.4, §4.5,
+§8.5, §8.7 and §8.8: captions, the space around figures and images' natural size), T123
+(package `0.7.0`) and T120 (§0.4: the LaTeX template reads the design, latex-output.md §2.2).
+Planned and not in force: T111–T119, T121 and T122 (§0.4 one set of defaults). Consumers:
 `check` (§10, extends T71's passes), live reload (§12), T74's guide pages (T89 edits them).
 
 The design layer is one table, `[design]`, that describes a document's typography, colours, page
@@ -97,22 +98,25 @@ does not add up down the page. The pitch and the spaces cannot remove it; shifti
 lines by its constant can (R12 §6), which the generated CSS does not do.
 
 **Scope.** The model covers body paragraphs, divs of named styles and the vocabulary styles of
-§8.7 (headings, the title block, the contents list, captions, table cells). Lists, block quotes,
-code blocks, the space around tables and figures, footnotes, callouts, equations and headings no
-style declares keep each backend's own spacing for now; R12 §8 lists what a follow-up needs. In
+§8.7 (headings, the title block, the contents list, captions, table cells). Since T110 a figure
+(image, table, listing or sub-figure group) is a block of the `Figure` style (§8.5, §8.7, §8.8).
+Lists, block quotes, code blocks, the space around a table outside a figure, footnotes, callouts,
+equations and headings no style declares keep each backend's own spacing for now; R12 §8 lists
+what a follow-up needs. In
 the PDF those spaces are Typst's own or `P`, between line boxes like every other space, so they
 are not where package `0.4.0` had them (R12 §7), and footnotes and display equations get rules
 of their own so that their lines keep a pitch (§6.2). Since T108 that holds for a document
 without `[design]` too. The tasks of §0.4's table bring the rest into the model; §0.4 lists the
 residuals.
 
-### 0.4 One set of defaults (M9; T102–T123; in force for the domains of T108, T109 and T120)
+### 0.4 One set of defaults (M9; T102–T123; in force for the domains of T108, T109, T110 and T120)
 **In force domain by domain.** This section records a contract change that milestone M9 makes
 (`docs/research/R13-single-source-defaults.md`). The owner signed it on 2026-11-22 (R13 decisions
 D13, the built-in design applies to every document, and D14, package `0.6.0`; T123 moved the
 package to `0.7.0` on 2026-11-23) and decisions D3–D19 on 2026-11-23. T105 added the built-in
 design as layer 0 (§1.1's contract-change box); T108 (2026-11-23) applies text, fonts, colours
-and page geometry, T109 (2026-11-23) headings, the title block, abstract and contents, and T120
+and page geometry, T109 (2026-11-23) headings, the title block, abstract and contents, T110
+(2026-11-26) captions, the space around figures and every image's natural size, and T120
 (2026-11-23) the LaTeX template's text, fonts, page, colours, language and metadata. Until the
 task named for a domain below has merged, §0.2's "Absent means unchanged" and "Unset means the
 backend's default" hold for that domain as written.
@@ -158,7 +162,7 @@ from its merge the old invariants no longer hold for them:
 |---|---|---|
 | T108 | text, fonts, page, colours; in the PDF, the line boxes and block spaces of §0.3 for every element (the package has one gate), so R12 §7's moves reach undeclared headings, quotes, code, figures, tables, equations and footnotes from here | §0.2's first two invariants; §0.3's restriction to a declared design; §6.2's no-design branch; §6.7's "An undeclared design reserves nothing and leaves the export byte-identical"; the introduction's last sentence |
 | T109 | headings, title block, abstract, contents | §8.7's "Absent means unchanged" |
-| T110 | captions, figures, images | image size from the engine's own DPI default |
+| T110 | captions, figures, images | image size from the engine's own DPI default; §8.7's and §8.8's "a caption's spaces" and `Figure` among the names not applied; the space around figures in §0.3's Scope and open point 16 |
 | T111 | links, the full colour palette | the backends' own colour literals |
 | T112 | lists, block quotes, rules, definitions | their exclusion from §0.3's Scope; open point 14; open point 16, with T113–T117 |
 | T113 | code, math, callouts, notebook cells | their exclusion from §0.3's Scope |
@@ -182,6 +186,22 @@ kind. The heading font is not used, and font files a design names are not loaded
 LuaLaTeX look the families up by name and load Libertinus Serif and DejaVu Sans Mono from TeX
 Live's files when the name is not found, pdfLaTeX loads a package for those two only, and Latin
 Modern stands in otherwise.
+
+**Captions, figures and images (T110, 2026-11-26).** Layer 0 declares `Figure` (1.75em above and
+below every image, table and listing figure, R13 §3.3's one rule), `Caption` (0.9em, muted,
+upright, left, 0.594em of its own size below it: 5.94 pt), `Image Caption` (centred, 0.54em
+above it) and `Table Caption` (left, 0.54em below it), and `[design.caption] label_weight =
+"bold"` for the label "Figure 1:" (§2.2). The captions' spaces are the gaps inside a figure: image
+to caption, table caption to table, listing caption to code; `Figure`'s are the gaps outside,
+and the larger of `Figure`'s and a neighbouring paragraph's space holds. A listing's caption
+takes `Caption`, a sub-figure group's caption (kind `Other`) takes `Image Caption` in every
+format, and a numbered figure without a caption shows its label in the caption's style. The
+three formats draw them as §8.5, §8.7 and §8.8 say; Word sets `Figure`'s picture paragraphs to
+single line spacing, so a picture's line is its own height, and writes the space below a table
+or a listing's code, which no style of theirs holds, on the paragraph that follows the table and
+on the code paragraph. Every image that sets neither a width nor a height has the natural size
+of §4.5 in Word, the PDF, HTML and LaTeX, no wider than the column. LaTeX's captions keep the
+article class's look (as above); its images take the natural width.
 
 The new wording of §0.2 is written in before T108's hand-off, with the old invariants kept for
 the domains not yet in `APPLIED`, except the PDF's spacing, which T108 puts under §0.3 for every
@@ -266,7 +286,7 @@ native Typst document are not a design source either (§6.6).
 > T108); the package's `design-value` does the same for a `design:` dictionary.
 >
 > - **Layer 0.** `src/design/defaults/<domain>.toml` (text, fonts, colors, page, styles, lists,
->   table, code, callout, image, footnotes, links, title_block), compiled into the binary, together form one
+>   table, code, callout, image, footnotes, links, title_block, caption), compiled into the binary, together form one
 >   `[design]` table with R13 §4.3's proposed values. Keys whose default is "none" stay unset:
 >   `page.columns`, `page.background`, `page.header`, `table.header_fill` and style frames.
 >   `with_design_layers` pushes layer 0 first; `merge` records `Origin::Builtin` for its keys.
@@ -286,7 +306,7 @@ native Typst document are not a design source either (§6.6).
 >   (`border_width`, `fill` = a tint from 0 to 1, `padding`, `radius`), `[design.image]`
 >   (`dpi`), `[design.footnotes]` (`separator = { length = "<n>%", width, color }`, `gap`,
 >   `clearance`) and `[design.links]` (`underline`, `print_url`); T109 adds `[design.title_block]`
->   (§2.2). `merge` validates and resolves
+>   and T110 `[design.caption]` (§2.2). `merge` validates and resolves
 >   them; no backend reads them before its domain task (§0.4). §3.3 leaves each of them out
 >   while it is unset, so the JSON of every design that does not set them is unchanged.
 > - **em lengths.** Every Length (§2.1) also takes `em`: inside a style, of the style's resolved
@@ -301,8 +321,9 @@ native Typst document are not a design source either (§6.6).
 >   `MATH_FONT` (T113), `TABLES` (T114), `FOOTNOTES` (T115), `PAGE_NUMBERS` (T116),
 >   `DIV_CLASSES` (T117) and `TYPOGRAPHY` (T118). `APPLIED: Domains` lists the groups whose
 >   built-in values the backends see: T105 left it empty, T108 sets `TEXT | FONTS | COLORS |
->   PAGE` and T109 adds `HEADINGS` (the headings, the title block, the abstract and the
->   contents). Some groups' values name another
+>   PAGE`, T109 adds `HEADINGS` (the headings, the title block, the abstract and the
+>   contents) and T110 `CAPTIONS | IMAGES` (captions, the space around figures and image
+>   sizing). Some groups' values name another
 >   group's colour tokens (`Domains::needs`); a test keeps `APPLIED` closed under them.
 > - **The view and two flags.** The design the pipeline resolves is the view
 >   `Design::view(APPLIED)`: layer 0 cut to the applied groups, under sources 1–3. Its
@@ -466,6 +487,12 @@ rule_width        = "0.75pt"   # Length of the rule that closes the block; "0pt"
 rule_color        = "border"   # Color of the rule
 rule_gap          = "2em"      # Length between the block's last line and the rule
 space_after       = "2.5em"    # Length between the rule and what follows (the abstract, the contents or the body)
+
+[design.caption]               # the caption's label "Figure 1:", which no style key reaches (§8.5, §8.7, §8.8; T110); layer 0's value shown
+label_weight = "bold"          # Weight of the label and the separator's head; the caption's text keeps its style's
+
+[design.image]                 # images that set neither a width nor a height (§4.5; T110); layer 0's value shown
+dpi = 96.0                     # pixels per inch of a raster without a density of its own (PNG pHYs, JPEG JFIF); a number > 0
 ```
 `first`/`rest` tables must not contain `first`/`rest` themselves (`design.page.header.first.rest:
 unknown key`). Unknown keys anywhere are errors with the usual hint (§4.4). Furniture `size`,
@@ -598,8 +625,9 @@ None` for the page classes it covers), which still *declares* the slot (§9.1).
 - `rule = true` → `Rule { position: Below (header) | Above (footer), color: colors.accent else
   colors.text else #000000, width: 0.5pt }`.
 - `image = "path"` → `FurnitureImage { path, width: None, align: None, gap }`; a `None` width means
-  the image's natural size at 96 dpi for raster images (HTML: intrinsic size; Typst: `image(..)`
-  default; DOCX: pixel size × 9525 EMU), `align: None` → the furniture's `align`.
+  the image's natural size (§4.5), no wider than the text, in every backend (T110; HTML a
+  `width` in pt, Typst the JSON's `natural_width`, §6.1, DOCX the extent), `align: None` → the
+  furniture's `align`. Until T110 the PDF read an untagged raster at Typst's 72 dpi.
 - Image `gap` (T90): `text.paragraph_spacing` when it is set and the image table has no `gap`;
   unset otherwise, and each backend then uses its own paragraph spacing (HTML `1em` of the
   furniture text, Typst `writer-doc`'s `spacing`, `1.2em` of the furniture text, DOCX the
@@ -658,7 +686,8 @@ no entry, and the package then measures the face Typst selects (§6.2). A family
 in a weight word (`Source Sans 3 SemiBold`, §8.7) and that no source holds under that name is
 looked up without the word and recorded under both names. `lines` is always present for a
 declared design (`{}` when no family is read) and is not part of `Design::to_json`: `dump
---design` and the HTML context (§5.1) do not carry it.
+--design` and the HTML context (§5.1) do not carry it. Nor do they carry `natural_width`, which
+`design_input` also adds to each header or footer image without a `width` (§4.5, §6.1; T110).
 
 ## 4. CLI, errors and ejection
 
@@ -701,6 +730,32 @@ this purpose: the merge records, for every leaf path, the last layer that set it
 expected a length with a unit such as "11pt" or "22mm", got 6`. Presenter-era spellings have no
 special hints. Two style names that normalise equal (§8.1) → `design.styles: "Inside Address" and
 "inside-address" are the same style name`.
+
+### 4.5 Natural image size (`src/assets/natural_size.rs`; T110)
+An image that sets neither `width` nor `height` has one natural size in every backend
+(`natural_size::natural_size`, R13 §3.4 M6): a raster's own density (a PNG's `pHYs` in pixels per
+metre, a JPEG's JFIF density in dots per inch or centimetre), one density for both axes, the
+larger of the two within 10–2400 dpi as Typst reads it, so every backend keeps the pixel aspect;
+else `[design.image] dpi` (§2.2; layer 0 96), else 96; an SVG's `width`, `height` and `viewBox`
+as CSS pixels, 96 to the inch. EXIF densities are not read. A JPEG or other raster whose EXIF
+Orientation is 5–8 is a quarter turn: Typst and HTML (Chrome) draw it turned, so they take the
+turned size; pdfLaTeX and XeLaTeX draw the stored pixels, so LaTeX takes the stored size, and
+Word takes the stored size too (whether Word turns it is not verified). A PDF image has no
+natural size here and each
+backend keeps its own handling (Word converts it at the renderer's size, LaTeX fills the line in
+a figure, Typst and HTML read it themselves). Each backend writes the size explicitly and clamps
+it to the column:
+
+| backend | an image without a size |
+|---|---|
+| HTML | `style="width:<px>px"` (pt × 4/3, at most three decimals); the theme's `img{max-width:100%}` clamps it |
+| PDF | `std.layout(region => image("…", width: calc.min(<W>pt, region.width, region.height * <W> / <H>), alt: …))`, inline inside `box(..)` as before; `std.` because `writer-doc`'s `layout` shadows Typst's. The typst frontend reads it back as an image without a size |
+| DOCX | the extent in EMU (pt × 12 700), clamped to the column as before (docx-output.md §4.16) |
+| LaTeX | in a figure `width=\ifdim <W>bp>\linewidth\linewidth\else <W>bp\fi,height=\textheight,keepaspectratio`; inline the width alone (latex-output.md §4.5) |
+
+Header and footer images (§9) without a `width` take the same size; a page background (§9.6) is
+not sized this way. An image with a `width` or a `height` keeps today's handling in every
+backend.
 
 ## 5. HTML (`src/html/design.rs` new, `src/html/styles.rs`, `src/html/context.rs`, `src/html/emit.rs`; T81, T85, T86)
 
@@ -861,7 +916,11 @@ is (§0.2: layer 0's applied domains are in it), so every build passes the key; 
 `Design::default()`, which a caller outside the pipeline may pass, leaves it out. `world_inputs`
 stays the only producer. Furniture images are registered in the
 `AssetRegistry` before the inputs are built (they are served as `/__assets/<id>.<ext>`, typst-dialect.md
-§6.3). `set_inputs` sees a new map only when the design changes (§12).
+§6.3). `set_inputs` sees a new map only when the design changes (§12). A header or footer image
+without a `width` carries its natural width in points (§4.5) as `natural_width` beside `width`
+(T110), which `writer-furniture` uses, no wider than the text; the key is `design_input`'s (the
+Typst input and the exported `writer-design.json`), not §3.3's, so `dump --design` does not show
+it.
 
 ### 6.2 `writer-doc` defaults from the design (`lib.typ`, T82; furniture T88; styles T85)
 `from-design(key)` (next to `from-config`) reads the applied design (`design:` below) and, for a
@@ -1067,7 +1126,8 @@ one gets an untagged PDF with the warning `pdf-untagged` (typst-dialect.md §8.1
 `--format typ` export carries the design itself (2026-11-09; every export since T108, whose
 built-in design every build applies), so the tree compiles with the plain Typst CLI and no
 `--input`:
-- `<stem>_assets/writer-design.json` is the §3.3 JSON with its `lines` key (`design_input`,
+- `<stem>_assets/writer-design.json` is the §3.3 JSON with its `lines` key and the furniture
+  images' `natural_width` (§6.1) (`design_input`,
   `PathMode::Export`, pretty-printed, one trailing newline; the line metrics travel with the
   tree, so the plain Typst CLI draws the same line boxes) with every registered furniture and background image and every
   `fonts.*.files` entry rewritten to its path inside the tree, relative to the main file;
@@ -1095,7 +1155,9 @@ otherwise took from the machine). Precedence is unchanged: an explicit `writer-d
 over `design:`, which wins
 over `sys.inputs.writer-design`, which wins over the package defaults, so a `--input` given as well
 loses to the export's own design. A template that reads `sys.inputs` itself (§6.3) still needs
-`--input writer-design="$(writer dump --design DOC)"` outside writer. The frontend's structured
+`--input writer-design="$(writer dump --design DOC)"` outside writer; `dump --design` gives
+neither `lines` nor `natural_width` (§3.3), so such a template draws a header or footer image
+without a width at Typst's own size. The frontend's structured
 readback skips `design` like the other typography arguments (typst-dialect.md §3).
 
 ## 7. DOCX (`src/docx/{styles,reference,mod}.rs`, `src/docx/design.rs` new; T83, T85, T87)
@@ -1111,7 +1173,7 @@ the generator rewrites these elements of the asset's XML (docx-output.md §2.2�
 | `fonts.body` | `rPrDefault/w:rFonts` `ascii`/`hAnsi`/`cs` = family (replaces `Calibri`); Author and Date, whose `w:rFonts` name `Calibri` only to undo Title's heading font, follow it (T92) |
 | `fonts.heading` | Heading 1–9, Title, Subtitle and their linked character styles = family (the asset uses both `Calibri Light` and `Calibri`) |
 | `fonts.mono` | every `w:rFonts` naming `Consolas` (Source Code, Verbatim Char, …) = family |
-| `text.size` | `rPrDefault` `w:sz`/`w:szCs` = half-points; styles whose `w:sz` is relative to the body in §2.3 (headings, Title, captions, footnotes, code) are scaled by `new/22` and rounded to even half-points |
+| `text.size` | `rPrDefault` `w:sz`/`w:szCs` = half-points; styles whose `w:sz` is relative to the body in §2.3 (footnotes, code) are scaled by `new/22` and rounded to even half-points; the headings, the title block (T109) and the captions (T110) have no `w:sz` in the asset and take their size from layer 0's styles, whose em sizes follow `text.size` (§8.5) |
 | `text.line_height` | `pPrDefault/w:spacing` `w:line` = `round(240 × n / s)` with `w:lineRule="auto"`, or twips with `w:lineRule="exact"`. Word's `auto` rule multiplies the font's single line, not its size; `s` is that line in ems (§7.4) for the body font, else for the family the document defaults' `w:rFonts w:ascii` names. A Word line is then `n × size` as in HTML, and still scales with each paragraph's size. For 1.35 in Source Sans 3 (single line 1.424) `w:line` is 228; `round(1.35 × 240)` = 324 drew 7.5 mm lines at 11 pt |
 | `text.paragraph_spacing` | `pPrDefault/w:spacing` `w:after` = twips, and Body Text's `w:spacing` becomes `w:before="0"` `w:after` = twips (its §2.3 `sp 120/120` would otherwise override the default); First Paragraph, based on Body Text, inherits it. Body paragraphs are therefore the spacing apart, with none before them, as HTML's `margin-block: 0 <spacing>` and Typst's `par(spacing:)` set them. Every other §2.3 style keeps its own `sp b/a` values (Compact, Block Text, captions, headings, …); one without them inherits the default `w:after`, except `footer`, whose lines sit together (§9.5) |
 | `text.justify` | `pPrDefault/w:jc` `both` when true (`left` when false) |
@@ -1435,6 +1497,32 @@ Word then shows what §0.3 says: `(0, P)` between a div's paragraphs and the lar
 spaces between adjacent blocks, two divs of one style included (Word itself takes the larger of
 `w:after` and the next paragraph's `w:before`).
 
+**Figures and captions (T110).** Word has no block around a figure, so `Figure`'s spaces go on
+the styles of a figure's first and last paragraphs (`figure_spacing` in `src/docx/design.rs`):
+`Figure` has them as its own (an image without a caption is one `Figure` paragraph);
+`Captioned Figure`, based on `Figure`, keeps `w:after="0"`, so the gap to the caption is
+`Image Caption`'s `w:before`; `Caption`'s `w:before` (and so `Table Caption`'s, the first
+paragraph of a table or listing figure, which inherits Caption's floored value or, when a layer
+gives it a space before of its own, has that raised to the same floor) is at least `Figure`'s
+space before; `Image Caption`'s
+`w:after` is at least `Figure`'s space after. `Figure` gets `w:line="240" w:lineRule="auto"`
+unless a layer sets its `line_height`: Word's auto line box of a picture alone is its height
+plus (L − 1) font lines (readings C2 and D31 of `docs/dev/word-record`), so single spacing makes
+it the image's height, as in the PDF and HTML. Two spaces no style holds are direct formatting
+(`src/docx/body.rs`): the code paragraph of a listing figure gets `<w:spacing w:before="B"
+w:after="A"/>`, A the larger of `Figure`'s space after and `Source Code`'s, B 0 under a caption,
+so the gap above the code is `Caption`'s `w:after`, and without one the larger of `Figure`'s
+space before and `Source Code`'s; and the paragraph after a table figure gets `w:before` = the
+larger of `Figure`'s space after and its style's own `w:before`, since a table holds no space
+after. A sub-figure group (kind `Other`) is one block of `Figure`'s spaces too: its first
+paragraph's `w:before` is raised to `Figure`'s space before; with a caption, the last paragraph
+of its last block gets `w:after="0"`, so the gap to the caption is `Image Caption`'s
+`w:before`, and `Image Caption`'s floored `w:after` holds the space below the group; without
+one, that last paragraph's `w:after` is raised to `Figure`'s space after (a table there passes
+the space on to the paragraph after it, as above). The caption's label runs are bold when
+`[design.caption] label_weight` is 600 or more (`w:b`; Word has no other weights), the
+separator's trailing space excepted (docx-output.md §4.10).
+
 ### 8.6 DOCX frames (`styles.<Name>.frame`)
 A style's `frame` floats the div's paragraphs that take the style in a Word frame (ECMA-376
 §17.3.1.11 `framePr`), the DOCX counterpart of a theme that floats the div with CSS or in its Typst
@@ -1489,8 +1577,9 @@ in R11 (`docs/research/R11-typst-vocabulary-styles.md`).
 | `Heading N Unlisted` | headings of level N with `outlined: false` | `show heading.where(level: N, outlined: false): set …`, after every `Heading N` rule, so it is laid over `Heading N` key by key as Word's `basedOn` does |
 | `TOC Heading` | the contents title | `show outline: set heading(supplement: [writer-contents-title])` marks the title and `show heading.where(supplement: [writer-contents-title]): set …` styles it, with `Heading 1`'s keys under `TOC Heading`'s: Word bases the style on `heading 1`, and the title is an unlisted level-1 heading too, so `Heading 1` is restored over `Heading 1 Unlisted` |
 | `toc N` | contents entries of level N | `show outline.entry.where(level: N): set …` |
-| `Caption` | every caption | `show figure.caption: set …` with the text keys, `align` and `line_height` only |
-| `Table Caption`, `Image Caption` | captions of tables, of images | `show figure.caption.where(kind: table): set …`, `.where(kind: image)`, after `Caption`, the same keys |
+| `Figure` | every figure block | `show figure: set block(above: space_before, below: space_after)` (package `0.7.0`, T110); the figures and captions below |
+| `Caption` | every caption | `show figure.caption: set …` with the text keys, `align` and `line_height` only; its `space_after` is the gap above a listing's code |
+| `Table Caption`, `Image Caption` | captions of tables, of images (writer writes a sub-figure group as `kind: image`) | `show figure.caption.where(kind: table): set …`, `.where(kind: image)`, after `Caption`, the same keys; `Table Caption`'s `space_after` and `Image Caption`'s `space_before` are the figure's `gap` |
 | `Compact` | table cells | `show table.cell: set …` (text keys, `align`, `line_height`) and `set table(inset: (top: space_before, bottom: space_after))` around the cell's line box, as Word's rows are built (package `0.5.0`). A side whose space is unset, and both sides under a declared design without `Compact`, is Typst's `5pt` less what the line box adds outside the capitals (`line-trim`: the top edge minus the cap height above, the bottom edge's depth below; never below `0pt`), so such a cell looks as before: 2.404 pt and 0.446 pt at 11 pt Libertinus Serif without a `line_height`. Left and right stay `5pt` |
 | `Title`, `Subtitle`, `Author`, `Date` | the parts of the title block | the title block below |
 | `Abstract`, `Abstract Title` | the abstract and its title | the abstract below (package `0.7.0`) |
@@ -1585,11 +1674,23 @@ name these instead of repeating the theme's values:
 }
 ```
 
+**Figures and captions** (package `0.7.0`, T110). `Figure`'s `space_before` and `space_after` are
+the block spaces of every figure, so the larger of them and a neighbouring paragraph's space
+holds (R13 §3.3). The gap between a figure's body and its caption is the caption's own space on
+that side, as Typst's `figure(gap:)`: `Image Caption`'s `space_before` for an image figure,
+`Table Caption`'s `space_after` for a table, `Caption`'s `space_after` for a listing (`kind:
+raw`), each laid over `Caption`'s keys as Word's `basedOn` does. A caption is a full-width block,
+so its `align` places it in the column (a table caption is flush left under a narrower table).
+The label "Figure 1:" is set in `[design.caption] label_weight` and the separator's trailing
+space after it in the caption's own weight; writer writes `caption: []` for a numbered figure
+without a caption, which shows the label alone (the separator dropped), as Word and HTML do.
+`0.6.0` and earlier left a figure's spaces and gap at Typst's and centred every caption.
+
 **Not applied in the PDF** (these names restyle Word only): `Body Text`, `First Paragraph`,
 `Block Text`, `Footnote Text`, `Bibliography`, `Definition Term`,
-`Definition`, `Source Code`, `Figure`, `Captioned Figure`; `Compact` on tight lists; a caption's
-`space_before`/`space_after`. `writer-div` applies a style to a div (§8.4), with a style's
-`font` going through the face rule above.
+`Definition`, `Source Code`, `Captioned Figure`; `Compact` on tight lists; a caption's space on
+the side away from the figure's body. `writer-div` applies a style to a div (§8.4), with a
+style's `font` going through the face rule above.
 
 **Layer 0 declares them** (§0.4; T109 retired "Absent means unchanged"). Every build's design
 names the headings, `TOC Heading`, `toc 1`–`6`, the title block's parts and the abstract's, so
@@ -1630,8 +1731,12 @@ rule's specificity is therefore the selector's own (`h2` is one element), which 
 | `Heading N Unlisted` | `hN.unlisted`, `hN.notoc`, `.abstract hN` | block |
 | `TOC Heading` | `p.toc-title` | block, of `Heading 1`'s keys with `TOC Heading`'s laid over them (Word's `basedOn`); written when either is declared |
 | `toc N` | `nav.toc>ol>li>a` for N = 1, one more `>ol>li` per level | `display:block`, then block, without `indent`. The `indent`'s left goes on that level's list (`nav.toc>ol` for N = 1) as `padding-left:0` and `margin-left`, less `toc N−1`'s left, so a nested list adds the difference and every entry sits its own indent from the contents' edge, as in Word and the PDF (T109). With `space_before`, a second rule sets `margin-top:0` on that level's list and items (`nav.toc>ol` and `nav.toc>ol>li` for N = 1), so the entry's own space replaces the theme's list margins above it |
-| `Caption` | `figcaption` | text |
-| `Table Caption`, `Image Caption` | `.kind-table>figcaption`, `.kind-image>figcaption` | text |
+| `Figure` | `figure.figure` | `margin-top` (`space_before`), `margin-bottom` (`space_after`) (T110) |
+| `Caption` | `figcaption` | text, then `margin-top`, `margin-bottom` |
+| `Table Caption`, `Image Caption` | `.kind-table>figcaption`; `.kind-image>figcaption`, `.kind-other>figcaption` (a sub-figure group's caption is an image caption, as in Word and the PDF) | text, then `margin-top`, `margin-bottom` |
+| `Table Caption` or `Caption` with `space_after`; `Caption` with `space_after` | `.kind-table>figcaption+*`; `.kind-listing>figcaption+*` | `margin-top:0`: the caption's space is the whole gap above the table or the code |
+| `Image Caption` or `Caption` with `space_before` | `.kind-other>:has(+figcaption)` | `margin-bottom:0`: the caption's space is the whole gap below a sub-figure group's last block |
+| `[design.caption] label_weight` | `.caption-label` | `font-weight` |
 | `Compact` | `th`, `td` | text, then `padding-top` (`space_before`) and `padding-bottom` (`space_after`) |
 | (always) | `td:empty::before`, `th:empty::before` | `content:"\200b"`: an empty cell holds one line, as every cell does in Word |
 | `Title` | `.title` | block |
@@ -1667,9 +1772,12 @@ nothing else above layer 0 (the empty-cell rule is in the built-in part):
 
 CSS collapses the vertical margins of adjacent blocks to the larger one, which is §0.3's rule,
 so the margins are the style's numbers as written. HTML keeps its own line box (§0.3,
-"Agreement"). Not applied in HTML: the names §8.7 lists as not applied in the PDF, a caption's
-spaces, `keep_together` and `keep_with_next` on captions and cells, and `Header` and `footer`
-(the furniture's own rules, §9.3).
+"Agreement"). Not applied in HTML: the names §8.7 lists as not applied in the PDF,
+`keep_together` and `keep_with_next` on captions and cells, and `Header` and `footer` (the
+furniture's own rules, §9.3). A caption's space on the side away from the figure's body is
+written and collapses with `Figure`'s larger margin. The theme keeps the figures' alignment
+(`.kind-image, .kind-other { text-align: center; }`) and `figure.figure { margin-inline: 0; }`;
+since T110 it holds no caption or figure spacing, size, colour or label weight.
 
 ## 9. Page furniture (T86 HTML, T87 DOCX, T88 Typst; T90 image gap, T91 page background)
 
@@ -1739,7 +1847,7 @@ lines; `white-space: pre-line`), `font: <weight> <italic> <size>/<line-height> <
 `vertical-align: bottom` plus `margin-bottom: <footer_offset>` for bottom boxes; no `width` (margin
 boxes size themselves from their content). The image becomes `background: url(…)
 no-repeat top center / <width> auto` with `padding-top: <image height + gap>` (height from the image's
-pixel size and the width, read with `imagesize::blob_size` as `src/docx/images.rs` does, Verified API hints;
+natural size and the width, read with `natural_size` (§4.5; a missing `width` is the natural one, no wider than the text, T110);
 `calc(<height> + 1em)` when the gap is unset), the rule a
 `border-top`/`border-bottom: <width> solid <color>` with `padding` to separate it. Per-line
 weight/colour cannot be expressed in one `content:` string: lines whose own `weight`, `italic`,
@@ -1761,7 +1869,8 @@ A declared slot sets `page(header: none, footer: none, numbering: none)` and
 #let writer-furniture(spec, text-width, spacing: 1.2em, line-height: none) = {
     // spec: the §3.3 furniture dictionary; returns content: optional rule above,
     // block(below: gap, image(spec.image.path, width:)) with gap = spec.image.gap * 1pt or
-    // `spacing` when null, grid(columns: (1fr, auto)) of lines / right_lines joined by
+    // `spacing` when null, width = spec.image.width, else calc.min(natural_width, text width)
+    // (§6.1, T110), else auto, grid(columns: (1fr, auto)) of lines / right_lines joined by
     // linebreak(), optional rule below; text(size:, fill:, weight:, style:) per line;
     // set text(..line-edges(design, line-height, face)) and set par(leading: 0pt), so the
     // lines are §6.2's line boxes at the design's `text.line_height` pitch and the
@@ -1832,7 +1941,10 @@ one-point paragraph mark, `w:rPr/w:sz w:val="2"`. Part body, in order:
   image's resolved `gap`, else the document defaults' `w:after`, and `w:line="240"
   w:lineRule="auto"`, so the line is as high as the picture) with an inline drawing in a
   one-point run
-  (`wp:inline`, extent EMU from `width` and the image's aspect ratio; `wp:docPr/@id` from
+  (`wp:inline`, extent EMU from `width`, else the natural width of §4.5 no wider than the text (T110;
+  GIF and WebP too, which Word gets as the renderer's PNG; a PDF, which has none, at the renderer's
+  size), and the
+  image's aspect ratio; `wp:docPr/@id` from
   `Ids.doc_pr`; `r:embed` → `word/_rels/header<k>.xml.rels` → `word/media/<name>`; content type
   by extension as docx-output.md §4.16 does for figures);
 - lines: one `w:p` per line of `lines`, `w:pStyle` Header / Footer (`ensure`d; `footer` is a §2.3
@@ -2134,14 +2246,14 @@ so an edit elsewhere keeps the Libraries.
     R12 §7).
 14. **Tight lists and `Compact`.** Word uses `Compact` for tight-list paragraphs as well as table
     cells; the PDF and HTML apply it to cells only. Recommended: the follow-up that brings lists,
-    quotes, code blocks and the space around tables and figures into §0.3's model decides it
-    (R12 §8).
+    quotes, code blocks and the space around tables into §0.3's model decides it (R12 §8; T110
+    brought figures in).
 15. **A weight Word cannot select.** A theme reaches a semibold face in Word by naming it
     (`font = "Source Sans 3 SemiBold"`), which §8.7 translates for Typst. Recommended: a follow-up
     lets DOCX choose the face from `font` plus `weight` (family name lookup in the declared font
     files), so that a theme writes `weight = 600` and no backend needs the face's name.
-16. **Blocks outside §0.3's model.** Lists, block quotes, code blocks, the space around tables
-    and figures, footnotes, callouts, equations and headings no style declares keep each
+16. **Blocks outside §0.3's model.** Lists, block quotes, code blocks, the space around a table
+    outside a figure, footnotes, callouts, equations and headings no style declares keep each
     backend's own spacing: an undeclared `Heading 3` sits 29.0 pt (Word), 30.9 pt (PDF) and
     42.7 pt (HTML, default theme) below the paragraph before it. Recommended: a follow-up
     milestone with its own measurements (R12 §8 lists the differences found so far).

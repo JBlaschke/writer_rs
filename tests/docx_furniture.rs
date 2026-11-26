@@ -603,3 +603,70 @@ fn page_background_is_a_behind_text_picture_in_the_first_page_header() {
         );
     }
 }
+
+/// A renderer that reads a 40 x 20 px raster at Typst's 72 px to the inch,
+/// as the real one reads a GIF or WebP without a density.
+struct PixelRenderer;
+impl Renderer for PixelRenderer {
+    fn equation(
+        &mut self, _: &str, _: MathDialect, _: bool,
+    ) -> Result<Picture> {
+        Err(Error::Other("no equations in fixture".into()))
+    }
+    fn image(
+        &mut self, _: &[u8], _: &str, width: Option<f64>,
+    ) -> Result<Picture> {
+        let width = width.unwrap_or(40.0);
+        Ok(Picture {
+            png: png_header(40, 20),
+            svg: None,
+            width_pt: width,
+            height_pt: width / 2.0,
+            baseline_pt: width / 2.0,
+        })
+    }
+    fn typst_mathml(&mut self, _: &str, _: bool) -> Result<String> {
+        Err(Error::Other("no equations in fixture".into()))
+    }
+}
+
+#[test]
+fn gif_furniture_takes_the_natural_size_of_html_and_the_pdf() {
+    // A GIF has no density: it takes the design's, 96 dpi unless set, as
+    // the HTML margin box and the PDF's `natural_width` do (design.md
+    // §4.5), not the renderer's 72 dpi.
+    let directory = tempfile::tempdir().unwrap();
+    let gif = directory.path().join("anim.gif");
+    let mut bytes = b"GIF89a".to_vec();
+    bytes.extend(40_u16.to_le_bytes());
+    bytes.extend(20_u16.to_le_bytes());
+    bytes.extend([0, 0, 0, b';']);
+    std::fs::write(&gif, bytes).unwrap();
+    let mut prepared = letter();
+    let header = prepared.design.page.header.as_mut().unwrap();
+    let image = header.first.as_mut().unwrap().image.as_mut().unwrap();
+    image.path = gif.clone();
+    image.width = None;
+    for (dpi, emu) in [(None, 381_000), (Some(150.0), 243_840)] {
+        prepared.design.image.dpi = dpi;
+        let natural = writer::assets::natural_size::design_image_size(
+            &prepared.design, &gif,
+        )
+        .unwrap();
+        assert_eq!((natural.width.0 * 12700.0).round(), f64::from(emu));
+        let options = DocxOptions {
+            config: &prepared.config,
+            design: &prepared.design,
+            reference: None,
+            source_date_epoch: None,
+            all_styles: false,
+        };
+        let output = writer::docx::write(
+            &prepared.document, &prepared.assets, &mut PixelRenderer, &options,
+        )
+        .unwrap();
+        let first = part(&output.bytes, "word/header1.xml");
+        let extent = format!("<wp:extent cx=\"{emu}\" cy=\"{}\"/>", emu / 2);
+        assert!(first.contains(&extent), "{dpi:?}: {first}");
+    }
+}

@@ -16,4 +16,4 @@ expression: main
 
 Undecorated body.
 
-#figure(image("plain_assets/image.svg", alt: "Picture"), caption: [Picture])
+#figure(std.layout(region => image("plain_assets/image.svg", width: calc.min(18pt, region.width, region.height * 18 / 9), alt: "Picture")), caption: [Picture])

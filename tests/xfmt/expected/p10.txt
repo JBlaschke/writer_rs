@@ -22,14 +22,14 @@
       -   19.00   19.71       -   20.25  -                  HH1 EFH HH2 EFH → HK1 EFH HK2 EFH (td)
       -   38.00   37.92       -   37.50  -                  HK1 EFH HK2 EFH → HM1 EFH HM2 EFH (td)
       -   27.53   34.72       -   35.25  -                  HM1 EFH HM2 EFH → HP1 EFH (FirstParagraph)
-  22.79   22.79   31.84   31.80   31.50  H+9.01             HP1 EFH → Table 1: HN1 EFH (TableCaption)
-      -   22.79   34.18       -   34.50  -                  Table 1: HN1 EFH → HS1 EFH HS2 EFH (th)
-      -   19.00   19.71       -   19.50  -                  HS1 EFH HS2 EFH → HT1 EFH HT2 EFH (td)
-      -   27.53   37.46       -   37.50  -                  HT1 EFH HT2 EFH → HU1 EFH (FirstParagraph)
-      -   87.77   91.14   91.10       -  Pr page 2 H+3.33   HU1 EFH → Figure 1: HV1 EFH (ImageCaption)
-  19.99   24.17   33.19   33.23   33.75  W-4.18 H+9.06      Figure 1: HV1 EFH → HW1 EFH (FirstParagraph)
+  31.84   31.84   31.84   31.80   31.50  ok                 HP1 EFH → Table 1: HN1 EFH (TableCaption)
+      -   21.57   23.61       -   23.25  -                  Table 1: HN1 EFH → HS1 EFH HS2 EFH (th)
+      -   19.00   19.71       -   20.25  -                  HS1 EFH HS2 EFH → HT1 EFH HT2 EFH (td)
+      -   36.58   37.46       -   37.50  -                  HT1 EFH HT2 EFH → HU1 EFH (FirstParagraph)
+  95.62   95.61   91.68   91.63   95.25  H-3.98             HU1 EFH → Figure 1: HV1 EFH (ImageCaption)
       -  832.73       -       -       -  -                  p1 at: 1
-      -   42.15       -       -  163.50  Pr page 2 Pr+120.89 p2 top: HQ1 EFH (Heading1)
-  22.09   22.07   21.45   22.11   21.75  ok                 HQ1 EFH → HR1 EFH (FirstParagraph)
+      -   39.02       -       -   39.00  ok                 p2 top: HW1 EFH (FirstParagraph)
+  29.97   29.98   30.59   29.93   30.75  ok                 HW1 EFH → HQ1 EFH (Heading1)
+  22.09   22.07   21.45   22.11   21.00  ok                 HQ1 EFH → HR1 EFH (FirstParagraph)
       -  832.73       -       -  831.00  Pr-1.73            p2 at: 2
-xfmt result: p10: 24 gaps checked, 6 outside tolerance; print: 32 baselines, 0 off the 0.75 pt grid, mean gap after c +0.94 pt against the PDF over 20 gaps outside
+xfmt result: p10: 24 gaps checked, 2 outside tolerance; print: 32 baselines, 0 off the 0.75 pt grid, mean gap after c -0.04 pt against the PDF over 21 gaps ok

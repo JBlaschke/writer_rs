@@ -145,6 +145,7 @@ only). A required argument missing or of the wrong shape is `E-TYP-ARG-INVALID`;
 |---|---|---|
 | `figure(body, caption:, kind:, numbering:)` | `Figure { kind, caption, body, attrs }` | kind: explicit `image`→Image, `table`→Table, `raw`→Listing, any string→Other + `W-TYP-FIGURE-KIND`; else from body (a content block holding only one such child counts as that child): `image(..)`→Image, `table(..)`→Table, `Raw`/`raw(..)`/`listing(..)`→Listing, anything else (incl. `Equation`) → Other; a body not matching ir.md §2.2's shape for the kind → Other; `numbering: none` → class `unnumbered` (references.md §2.3) · *placement, scope, gap, outlined* (`supplement`, other `numbering` values warn) |
 | `image(path, width:, height:, alt:)` | `Paragraph[Image]` at block level; inside `box(..)` → inline `Image` | path `Str` or `path(Str)`, relative to the file (`/x` = World root, §6.1), registered with `AssetRegistry::register_file`; missing → `missing-asset` (markdown-dialect.md §4.3); width/height `Numeric` in pt/mm/cm/in/em or `%` → `attrs.pairs` (`"70%"`, `"3cm"`), `auto` → none; alt `Str` → `[Text]` · *fit, scaling, format, page* |
+| `std.layout(region => image(path, width: calc.min(..), ..))` | as `image(..)`, without a width | writer's own form of an image with a natural size (design.md §4.5, T110), at block level or inside `box(..)`: the closure's body must be one `image(..)` call, whose `calc.min(..)` width is dropped and whose other arguments map as for `image`; any other `std.layout(..)` is `E-TYP-ARG-INVALID` |
 | `table(columns:, align:, ..cells)` | `Table` | columns: `Int` n, or an array of tracks (`auto` → `width: None`; `x%` → `Some(x/100)`; all-`fr` arrays → `fr/sum`); align: one alignment or an array per column (`left`/`start`→Left, `center`→Center, `right`/`end`→Right, `auto`→Default; `x + y` takes the horizontal part); cells fill a column×row grid row-major honouring colspan/rowspan, short last row padded with empty cells; cell content must be one paragraph (else paragraphs joined with `LineBreak`, other blocks dropped, `W-TYP-TABLE-CELL`); `Str` cells → `Text` · *rows, stroke, inset, fill, gutter, column-gutter, row-gutter* |
 | `table.header(..cells)`, `table.footer(..cells)`, `table.cell(colspan:, rowspan:, align:)[..]` | `head` / `foot` rows, `TableCell` | `header: true` for header cells · *repeat, fill, stroke, inset*; `x:`/`y:` warn |
 | `table.hline(..)`, `table.vline(..)`, `v(..)`, `h(..)`, `colbreak(..)` | nothing | silent |
@@ -423,8 +424,14 @@ citation-locale `title:` of the bibliography the package places.
   `n` = `numbering(it.numbering, ..it.counter.at(it.location()))` in a `context`, with no separator,
   where the caption would go: directly above `it` for `kind: table` and `raw`, directly below
   otherwise (spacing `it.gap`). T31 implements it inside `writer-numbering`'s `show figure` rule of
-  references.md §3, keeping the oracle call (CROSS: references.md §3's code gains this branch). The
-  emitter (§5.4) still writes no `caption:` argument, so §7's round trip is unchanged. A T31 test
+  references.md §3, keeping the oracle call (CROSS: references.md §3's code gains this branch).
+  Since T110, with a design applied, that line takes the style of its kind's caption (`Caption`
+  with `Image Caption` or `Table Caption` over it, the label weight of `[design.caption]`), and
+  the space is a weak `v(it.gap)`. Since T110 the emitter (§5.4) writes `caption: []` for such a
+  figure, so writer's own output shows the label through `writer-doc`'s `figure.caption` rule in
+  the caption's style (design.md §8.7), not through this branch. The frontend reads an empty
+  caption back as none, so §7's round trip is unchanged; this branch serves hand-written figures
+  without `caption:`. A T31 test
   compiles a labelled caption-less image under both figure policies (with heading numbering on)
   and finds "Figure 1" / "Figure 1.1" in the PDF's text.
 - `listing(numbered: false, start: 1, highlight: "", plain: false, body)`: wraps one raw block;
@@ -572,8 +579,8 @@ spaces, final newline.
 | `List` | `- ` / `+ ` items (first ordered item `N. ` when start ≠ 1); continuation and nested blocks indented 2; loose lists: blank line between items; task items: `Text("☐ ")`/`Text("☒ ")` prepended |
 | `DefinitionList` | `/ term: ` (§5.2 term escaping, §5.5 breaks) + the definitions' blocks (first paragraph inline, the rest indented 2) |
 | `CodeBlock` | raw fence (§5.2); non-default code attributes (markdown-dialect.md §4.6: `plain`, `numbered`, `start`, `highlight`) → `#listing(numbered: true, start: 3, highlight: "1-3,5")[` fence `]` |
-| `Figure` Image / Table / Listing | `#figure(image(..) \| table(..) \| fence, caption: [..]) <id>`; class `unnumbered` adds `numbering: none` (references.md §2.3) |
-| `Figure` Other | `#figure(kind: image, [` ⏎ blocks ⏎ `], caption: [..]) <id>` (`numbering: none` likewise); inner figures nest |
+| `Figure` Image / Table / Listing | `#figure(image(..) \| table(..) \| fence, caption: [..]) <id>`, or `caption: []` for a numbered figure without a caption (T110, §5.5); class `unnumbered` adds `numbering: none` (references.md §2.3) |
+| `Figure` Other | `#figure(kind: image, [` ⏎ blocks ⏎ `], caption: [..]) <id>` (`caption: []` and `numbering: none` likewise); inner figures nest |
 | `Table` | `#table(columns: (auto, 30%), align: (left, right), table.header([..], ..), cells.., table.footer(..))`; widths `Some(w)` → `w×100%`; `align` omitted when all `Default`; a cell with spans or `align` → `table.cell(colspan:, rowspan:, align:)[..]` |
 | `Math` | typst `$ src $`; LaTeX `#mitex(a)`, `a = latex_source::for_typst(source, &macros_from_config(&config.math.katex_options)).0` written per §5.2 (`math-tag-ignored` when it removed something); `mitex::convert_math(&a, None)` erring → `$ #raw("<source>") $` + `math-conversion-failed` (math.md §6); class `unnumbered` → `#math.equation(block: true, numbering: none, $ src $)` / `#mitex(a, numbering: none)` (references.md §2.4); then ` <id>` |
 | `Callout` | `#callout(kind: "warning", title: [..])[` ⏎ blocks ⏎ `] <id>` (`title` omitted when `None`) |
@@ -609,7 +616,13 @@ sub-captions, notebook-mapping.md §9), any other `Span` → its inlines (labels
 `Footnote` → `#footnote[..]` (block form when not one paragraph) + ` <flabel>`; `FootnoteRef` →
 `#footnote(<flabel>)` (§5.6). Image arguments: path per `AssetPaths`; `width`/`height` with `px`
 or no unit converted at 0.75 pt/px, other units verbatim;
-`alt` = `plain_text(alt)` when non-empty. An image URL that is not `asset:` (remote, `data:`) →
+`alt` = `plain_text(alt)` when non-empty. An `asset:` image with neither `width` nor `height`
+that has a natural size (design.md §4.5, T110) is written `std.layout(region => image("..",
+width: calc.min(Wpt, region.width, region.height * W / H), alt: ".."))` (`#` before it in markup,
+inside `#box(..)` inline as before), so it has that size at most the region's width and, at its
+aspect ratio, height; Typst alone would read an untagged raster at 72 dpi. A numbered figure
+without a caption gets `caption: []`, so `writer-doc` shows its label as Word and HTML do (design.md
+§8.7); the frontend reads an empty caption as none. An image URL that is not `asset:` (remote, `data:`) →
 `#link("url")[alt]` plus `unsupported-construct` (typst cannot fetch URLs).
 
 ### 5.6 References, citations, footnotes

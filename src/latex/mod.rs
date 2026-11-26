@@ -135,8 +135,10 @@ pub(crate) fn render_detailed(
         });
     }
 
+    let design = design::effective(design, config);
+    let dpi = crate::assets::natural_size::design_dpi(&design);
     let (mut emitted, mut unicode) =
-        emit::emit_with_unicode(document, registry, config, stem);
+        emit::emit_with_unicode(document, registry, config, stem, dpi);
     if map
         && !emitted.usage.math
         && (metadata_has_mapping(&document.meta)
@@ -181,7 +183,6 @@ pub(crate) fn render_detailed(
     if emitted.toc > 0 && !variables.contains("toc") {
         emitted.body.insert_str(0, "\\tableofcontents\n\n");
     }
-    let design = design::effective(design, config);
     let context =
         render_context(document, config, &design, &emitted, stem, map);
     let rendered = template.render(&context);

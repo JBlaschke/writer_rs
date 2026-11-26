@@ -61,7 +61,7 @@ expression: stable_source
   ```python
   print("labelled")
   ```
-], kind: raw) <lst-uncaptioned>
+], kind: raw, caption: []) <lst-uncaptioned>
 
 ```python
 print("invalid attributes are retained but ignored")

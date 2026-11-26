@@ -34,7 +34,8 @@ pub(super) fn is_block<'a>(ctx: &Context<'a>, call: ast::FuncCall<'a>) -> bool {
         "figure" | "image" | "table" | "list" | "enum" | "terms" | "align"
         | "block" | "par" | "pagebreak" | "colbreak" | "line" | "outline"
         | "bibliography" | "v" | "heading" | "callout" | "mitex"
-        | "listing" | "code-cell" | "include-notebook" | "writer-div" => true,
+        | "listing" | "code-cell" | "include-notebook" | "writer-div"
+        | "std.layout" => true,
         "quote" | "raw" | "math.equation" => call.args().items().any(|arg| {
             matches!(arg, ast::Arg::Named(named)
                 if named.name().as_str() == "block" &&
@@ -82,6 +83,14 @@ pub(super) fn call<'a>(
                 span: Some(ctx.span(args.node)),
             }])
         }),
+        "std.layout" => {
+            natural_image(ctx, &args).map_or(Nodes::Ignored, |image| {
+                Nodes::Blocks(vec![Block::Paragraph {
+                    inlines: vec![image],
+                    span: Some(ctx.span(args.node)),
+                }])
+            })
+        }
         "table" => tables::table(ctx, &args)
             .map_or(Nodes::Ignored, |table| Nodes::Blocks(vec![table])),
         "table.header" | "table.footer" | "table.cell" | "terms.item" => {
@@ -339,7 +348,10 @@ fn figure<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> Nodes {
     if !figure_shape(kind, &body) {
         kind = FigureKind::Other;
     }
-    let caption = optional_inlines(ctx, args.named("caption"));
+    // An empty caption is writer's numbered figure without one: the label
+    // alone, as the IR's numbered figure without a caption shows it.
+    let caption = optional_inlines(ctx, args.named("caption"))
+        .filter(|caption| !caption.is_empty());
     let mut attrs = Attrs::default();
     unnumbered(ctx, args.named("numbering"), &mut attrs);
     Nodes::Blocks(vec![Block::Figure {
@@ -367,6 +379,39 @@ fn infer_figure(body: &[Block]) -> FigureKind {
 
 fn figure_shape(kind: FigureKind, body: &[Block]) -> bool {
     kind == FigureKind::Other || infer_figure(body) == kind
+}
+
+/// The image in writer's natural-size form, `std.layout(region =>
+/// image(path, width: calc.min(..), ..))` (design.md §4.5): the width that
+/// form computes is the image's natural size, not one the author set.
+fn natural_image<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> Option<Inline> {
+    const SHAPE: &str = "`region => image(..)`";
+    args.check_named(ctx, &[], &[]);
+    let expr = required(ctx, args, 0, "func")?;
+    let ast::Expr::Closure(closure) = expr else {
+        wrong(ctx, expr.to_untyped(), SHAPE);
+        return None;
+    };
+    let ast::Expr::FuncCall(call) = closure.body() else {
+        wrong(ctx, expr.to_untyped(), SHAPE);
+        return None;
+    };
+    if ctx.callee(call.callee()).as_deref() != Some("image") {
+        wrong(ctx, expr.to_untyped(), SHAPE);
+        return None;
+    }
+    let mut image_args = Args::new(ctx, call);
+    if let Some(ast::Expr::FuncCall(min)) = image_args.named("width")
+        && let ast::Expr::FieldAccess(access) = min.callee()
+        && access.field().as_str() == "min"
+        && matches!(
+            access.target(),
+            ast::Expr::Ident(calc) if calc.as_str() == "calc"
+        )
+    {
+        image_args.remove("width");
+    }
+    image(ctx, &image_args)
 }
 
 fn image<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> Option<Inline> {
@@ -594,10 +639,16 @@ fn writer_div<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> Nodes {
 fn wrapper<'a>(ctx: &mut Context<'a>, args: &Args<'a>, name: &str) -> Nodes {
     if name == "box"
         && let Some(ast::Expr::FuncCall(call)) = args.pos(0)
-        && ctx.callee(call.callee()).as_deref() == Some("image")
+        && let Some(callee) = ctx.callee(call.callee())
+        && matches!(callee.as_str(), "image" | "std.layout")
     {
         let image_args = Args::new(ctx, call);
-        return image(ctx, &image_args)
+        let image = if callee == "image" {
+            image(ctx, &image_args)
+        } else {
+            natural_image(ctx, &image_args)
+        };
+        return image
             .map_or(Nodes::Ignored, |image| Nodes::Inlines(vec![image]));
     }
     let index = usize::from(name == "align");

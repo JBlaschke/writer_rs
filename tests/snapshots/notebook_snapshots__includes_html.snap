@@ -9,7 +9,7 @@ expression: html(&parsed)
 <p>Part A keeps its own file-scoped note.<sup class="footnote-ref"><a id="fnref-2" href="#fn-2" role="doc-noteref">2</a></sup></p>
 <h1 id="part-b">Part B</h1>
 <figure id="fig-part-b" class="figure kind-image">
-<img src="asset:[id]" alt="Part B">
+<img src="asset:[id]" alt="Part B" style="width:1px">
 <figcaption><span class="caption-label">Figure 1:</span> Part B</figcaption>
 </figure>
 <p>After the chain, see <a class="ref" href="#fig-part-b">Figure 1</a>.</p>

@@ -2768,29 +2768,57 @@ expression: snapshot
             </w:pPr>
             <w:bookmarkStart w:id="14" w:name="_c09731d9e9a305fda45db37cf31fd839f72b1d6"/>
             <w:r>
-                <w:t xml:space="preserve">Figure</w:t>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
+                <w:t xml:space="preserve">Figure </w:t>
             </w:r>
             <w:r>
-                <w:t xml:space="preserve"> </w:t>
-            </w:r>
-            <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="begin"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:instrText xml:space="preserve"> SEQ Figure \* ARABIC </w:instrText>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="separate"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:t xml:space="preserve">1</w:t>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="end"/>
             </w:r>
             <w:bookmarkEnd w:id="14"/>
             <w:r>
-                <w:t xml:space="preserve">: </w:t>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
+                <w:t xml:space="preserve">:</w:t>
+            </w:r>
+            <w:r>
+                <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:t xml:space="preserve">This caption uses Image Caption.</w:t>
@@ -2802,29 +2830,57 @@ expression: snapshot
             </w:pPr>
             <w:bookmarkStart w:id="15" w:name="_98c0d0ce6bac9ce8e4faa3b85ddd6d30ba24396"/>
             <w:r>
-                <w:t xml:space="preserve">Table</w:t>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
+                <w:t xml:space="preserve">Table </w:t>
             </w:r>
             <w:r>
-                <w:t xml:space="preserve"> </w:t>
-            </w:r>
-            <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="begin"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:instrText xml:space="preserve"> SEQ Table \* ARABIC </w:instrText>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="separate"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:t xml:space="preserve">1</w:t>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="end"/>
             </w:r>
             <w:bookmarkEnd w:id="15"/>
             <w:r>
-                <w:t xml:space="preserve">: </w:t>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
+                <w:t xml:space="preserve">:</w:t>
+            </w:r>
+            <w:r>
+                <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:t xml:space="preserve">This caption uses Table Caption.</w:t>
@@ -2939,32 +2995,61 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="Caption"/>
+                <w:spacing w:before="385"/>
             </w:pPr>
             <w:bookmarkStart w:id="16" w:name="_84f1beeb7f8bf710c30079eca6c6044f3f1140d"/>
             <w:r>
-                <w:t xml:space="preserve">Listing</w:t>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
+                <w:t xml:space="preserve">Listing </w:t>
             </w:r>
             <w:r>
-                <w:t xml:space="preserve"> </w:t>
-            </w:r>
-            <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="begin"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:instrText xml:space="preserve"> SEQ Listing \* ARABIC </w:instrText>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="separate"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:t xml:space="preserve">1</w:t>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="end"/>
             </w:r>
             <w:bookmarkEnd w:id="16"/>
             <w:r>
-                <w:t xml:space="preserve">: </w:t>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
+                <w:t xml:space="preserve">:</w:t>
+            </w:r>
+            <w:r>
+                <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:t xml:space="preserve">This listing caption uses Caption.</w:t>
@@ -2973,6 +3058,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="SourceCode"/>
+                <w:spacing w:before="0" w:after="385"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
@@ -2984,6 +3070,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="FirstParagraph"/>
+                <w:spacing w:before="385" w:after="0"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">This figure contains ordinary First Paragraph text.</w:t>
@@ -2991,33 +3078,61 @@ expression: snapshot
         </w:p>
         <w:p>
             <w:pPr>
-                <w:pStyle w:val="Caption"/>
+                <w:pStyle w:val="ImageCaption"/>
             </w:pPr>
             <w:bookmarkStart w:id="17" w:name="_0547f1167637ab2162c0784364215797e73d5f2"/>
             <w:r>
-                <w:t xml:space="preserve">Figure</w:t>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
+                <w:t xml:space="preserve">Figure </w:t>
             </w:r>
             <w:r>
-                <w:t xml:space="preserve"> </w:t>
-            </w:r>
-            <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="begin"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:instrText xml:space="preserve"> SEQ Figure \* ARABIC </w:instrText>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="separate"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:t xml:space="preserve">2</w:t>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="end"/>
             </w:r>
             <w:bookmarkEnd w:id="17"/>
             <w:r>
-                <w:t xml:space="preserve">: </w:t>
+                <w:rPr>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
+                <w:t xml:space="preserve">:</w:t>
+            </w:r>
+            <w:r>
+                <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:t xml:space="preserve">This generic figure uses Caption.</w:t>

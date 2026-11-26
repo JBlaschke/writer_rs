@@ -42,7 +42,7 @@ expression: html(&parsed)
 <div class="cell-outputs">
 <div class="output output-display" data-mime="image/png">
 <figure id="fig-later" class="figure kind-image">
-<img src="asset:[id]" alt="Later image">
+<img src="asset:[id]" alt="Later image" style="width:1px">
 <figcaption><span class="caption-label">Figure 3:</span> Later image</figcaption>
 </figure>
 </div>
@@ -66,7 +66,7 @@ expression: html(&parsed)
 </li>
 <li id="fn-4">
 <figure class="figure kind-image">
-<img src="asset:[id]" alt="own attachment">
+<img src="asset:[id]" alt="own attachment" style="width:1px">
 <figcaption><span class="caption-label">Figure 2:</span> own attachment</figcaption>
 </figure>
 <p><a class="footnote-back" href="#fnref-4" role="doc-backlink">↩︎</a></p>

@@ -263,6 +263,20 @@ expression: value
       "keep_with_next": false,
       "frame": null
     },
+    "Caption": {
+      "font": null,
+      "size": 10.0,
+      "line_height": null,
+      "color": "#575757",
+      "weight": null,
+      "italic": false,
+      "align": "left",
+      "space_before": null,
+      "space_after": 5.94,
+      "keep_together": false,
+      "keep_with_next": false,
+      "frame": null
+    },
     "Closing": {
       "font": null,
       "size": null,
@@ -287,6 +301,20 @@ expression: value
       "align": "center",
       "space_before": 10.0,
       "space_after": 8.504,
+      "keep_together": false,
+      "keep_with_next": false,
+      "frame": null
+    },
+    "Figure": {
+      "font": null,
+      "size": null,
+      "line_height": null,
+      "color": null,
+      "weight": null,
+      "italic": null,
+      "align": null,
+      "space_before": 19.25,
+      "space_after": 19.25,
       "keep_together": false,
       "keep_with_next": false,
       "frame": null
@@ -387,6 +415,20 @@ expression: value
       "keep_with_next": true,
       "frame": null
     },
+    "Image Caption": {
+      "font": null,
+      "size": null,
+      "line_height": null,
+      "color": null,
+      "weight": null,
+      "italic": null,
+      "align": "center",
+      "space_before": 5.94,
+      "space_after": null,
+      "keep_together": false,
+      "keep_with_next": false,
+      "frame": null
+    },
     "Inside Address": {
       "font": null,
       "size": null,
@@ -475,6 +517,20 @@ expression: value
       "space_after": 13.325,
       "keep_together": false,
       "keep_with_next": true,
+      "frame": null
+    },
+    "Table Caption": {
+      "font": null,
+      "size": null,
+      "line_height": null,
+      "color": null,
+      "weight": null,
+      "italic": null,
+      "align": "left",
+      "space_before": null,
+      "space_after": 5.94,
+      "keep_together": false,
+      "keep_with_next": false,
       "frame": null
     },
     "Title": {
@@ -602,6 +658,9 @@ expression: value
       }
     }
   },
+  "image": {
+    "dpi": 96.0
+  },
   "title_block": {
     "name_weight": 700,
     "affiliation_size": 10.0,
@@ -610,5 +669,8 @@ expression: value
     "rule_color": "#c8c9c3",
     "rule_gap": 22.0,
     "space_after": 27.5
+  },
+  "caption": {
+    "label_weight": 700
   }
 }

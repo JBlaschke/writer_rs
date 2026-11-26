@@ -23,9 +23,15 @@ not run.
   its width (`w:sz`, eighths of a point) above the first line, its bottom
   border the same below the last line, before the space after. Word's
   grouping of adjacent paragraphs with equal borders is not modelled.
-- A table, a drawing, an equation or a frame has no modelled height: the
-  lines after it get positions relative to each other again only, until the
-  next page starts.
+- A paragraph that holds one inline picture (`wp:inline`) and no text, at
+  an `auto` line rule, is one line whose box is the picture's height plus
+  (L - 1) times the paragraph mark's natural height. T103 read 71.45 and
+  73.35 pt for 72 pt images at L = 0.95 and 1.1 (docs/dev/word-record,
+  readings C2 and D31); this gives 71.22 and 73.34. The line has no text
+  to match.
+- A table, any other drawing, an equation or a frame has no modelled
+  height: the lines after it get positions relative to each other again
+  only, until the next page starts.
 
 Fonts: s and A of each family come from `metrics`, a dict family (lower
 case) -> (s, A)."""
@@ -34,6 +40,8 @@ import xml.etree.ElementTree as ET
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 M = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
+WP = "{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}"
+EMU = 1 / 12700
 TWIP = 1 / 20
 OPAQUE = (
     W + "drawing", W + "pict", W + "object", M + "oMath", M + "oMathPara"
@@ -197,6 +205,25 @@ def blocks(body):
             yield from blocks(content if content is not None else child)
 
 
+def picture(paragraph):
+    """The height in pt of the one inline picture a paragraph holds, else
+    None: for a paragraph with text, another picture, an anchored drawing
+    or anything else opaque."""
+    drawings = list(paragraph.iter(W + "drawing"))
+    others = (
+        next(paragraph.iter(tag), None) is not None
+        for tag in OPAQUE if tag != W + "drawing"
+    )
+    text = "".join(t.text or "" for t in paragraph.iter(W + "t"))
+    if len(drawings) != 1 or any(others) or text.strip():
+        return None
+    inline = drawings[0].find(WP + "inline")
+    extent = inline.find(WP + "extent") if inline is not None else None
+    if extent is None or extent.get("cy") is None:
+        return None
+    return int(extent.get("cy")) * EMU
+
+
 def paragraph_lines(paragraph, styles):
     """The paragraph's properties and its lines: each a dict with `text`,
     `fonts` (family, size in pt) and `page_break` (a forced break follows
@@ -268,6 +295,21 @@ def box(props, fonts, metrics):
     return None
 
 
+def picture_box(props, fonts, metrics, height):
+    """(above, below) the baseline in pt of a line that holds only an
+    inline picture `height` pt high, or None at a rule other than `auto`:
+    the picture's height plus (L - 1) times the paragraph mark's natural
+    height (T103, C2 and D31)."""
+    if props.line is not None and props.rule != "auto":
+        return None
+    edges = box(props, fonts, metrics)
+    if edges is None:
+        return None
+    multiple = (props.line or 240) / 240
+    extra = (multiple - 1) * sum(edges) / multiple
+    return height + min(extra, 0.0), max(extra, 0.0)
+
+
 def model(path, metrics, wrap=None):
     """Word's lines for the DOCX at `path`: (page geometry, lines), each line
     a dict with `text`, `style`, `page`, `segment`, `y` (pt, from the page
@@ -303,9 +345,10 @@ def model(path, metrics, wrap=None):
             segment=state["segment"] + 1, y=0.0, anchored=False, fresh=False
         )
 
-    def place(text, edges, sid, below, space):
+    def place(text, edges, sid, below, space, record=True):
         """Places one line; returns the part of its box below the
-        baseline."""
+        baseline. A line not recorded (a picture's) only takes its
+        space."""
         above, down = edges
         y = state["y"] + below + space + above
         if (
@@ -314,11 +357,12 @@ def model(path, metrics, wrap=None):
         ):
             new_page()
             y = state["y"] + above
-        result.append({
-            "text": text, "style": sid, "page": state["page"],
-            "segment": state["segment"], "y": y, "above": above,
-            "anchored": state["anchored"], "first": state["fresh"],
-        })
+        if record:
+            result.append({
+                "text": text, "style": sid, "page": state["page"],
+                "segment": state["segment"], "y": y, "above": above,
+                "anchored": state["anchored"], "first": state["fresh"],
+            })
         state.update(y=y, fresh=False, start=False)
         return down
 
@@ -331,7 +375,8 @@ def model(path, metrics, wrap=None):
         props, lines, opaque = paragraph_lines(paragraph, styles)
         if props.frame:
             continue
-        if opaque:
+        height = picture(paragraph)
+        if opaque and height is None:
             lose()
             last = None
             continue
@@ -355,6 +400,15 @@ def model(path, metrics, wrap=None):
             space = below = 0.0
         below += props.border_top
         for line in lines:
+            if height is not None:
+                edges = picture_box(props, line["fonts"], metrics, height)
+                if edges is None:
+                    lose()
+                    below = space = 0.0
+                else:
+                    below = place("", edges, sid, below, space, False)
+                    space = 0.0
+                continue
             edges = box(props, line["fonts"], metrics)
             if edges is None:
                 lose()

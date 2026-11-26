@@ -247,7 +247,6 @@ expression: snapshot
         <w:name w:val="Figure"/>
         <w:basedOn w:val="Normal"/>
         <w:pPr>
-            <w:spacing w:before="120" w:after="60"/>
             <w:jc w:val="center"/>
         </w:pPr>
     </w:style>
@@ -261,22 +260,10 @@ expression: snapshot
     <w:style w:type="paragraph" w:styleId="Caption">
         <w:name w:val="Caption"/>
         <w:basedOn w:val="Normal"/>
-        <w:pPr>
-            <w:spacing w:before="60" w:after="120"/>
-        </w:pPr>
-        <w:rPr>
-            <w:i/>
-            <w:iCs/>
-            <w:color w:val="59636E"/>
-            <w:sz w:val="20"/>
-        </w:rPr>
     </w:style>
     <w:style w:type="paragraph" w:customStyle="1" w:styleId="ImageCaption">
         <w:name w:val="Image Caption"/>
         <w:basedOn w:val="Caption"/>
-        <w:pPr>
-            <w:jc w:val="center"/>
-        </w:pPr>
     </w:style>
     <w:style w:type="paragraph" w:customStyle="1" w:styleId="TableCaption">
         <w:name w:val="Table Caption"/>

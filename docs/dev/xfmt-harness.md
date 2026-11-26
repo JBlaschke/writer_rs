@@ -77,10 +77,14 @@ For each document of `tests/xfmt/xfmt.toml`:
    R12 §2. An exact line height h puts 0.8 h above the baseline and 0.2 h
    below. An auto line L = `line`/240 makes a box of L times the font's
    natural height, with min(1, L) times the ascent above the baseline. The
-   larger of space after and space before separates paragraphs.
-   `contextualSpacing` applies. The first block on a page keeps its space
-   before only at the start of the document. Forced and natural page breaks
-   apply. Word is not run.
+   larger of space after and space before separates paragraphs. A paragraph
+   that holds one inline picture and no text, at an auto line rule, is one
+   line of the picture's height (`wp:extent`) plus (L − 1) times the
+   paragraph mark's natural height, which fits T103's readings C2 and D31
+   (`docs/dev/word-record`) within 0.23 pt; that line has no text, so it is
+   placed but not compared. `contextualSpacing` applies. The first block on
+   a page keeps its space before only at the start of the document. Forced
+   and natural page breaks apply. Word is not run.
 
 Word's single line s and ascent A per font come from the build's
 `writer-design.json` (`lines`), else from the font files (the document's
@@ -172,7 +176,8 @@ only reads it.
 - **Wrapping.** The model does not break lines. A paragraph whose text is
   the exact join of several PDF lines takes the PDF's line breaks;
   otherwise it is one line.
-- **Tables, drawings, equations and frames** are opaque. Lines on either
+- **Tables, drawings, equations and frames** are opaque, except a
+  paragraph that holds one inline picture alone (above). Lines on either
   side keep their positions relative to their own segment, but no gap is
   computed across them.
 - **Widow control and keep rules** are not modelled, so Word's page breaks
@@ -235,18 +240,31 @@ node scripts/xfmt/cdp-eval.mjs page.html out.json expr.js --media print --width 
   `[design]`. Its viewport is 800 px, a desktop's: at the DOCX's text width
   the default theme's narrow-screen rule (`max-width: 40rem`) sets the
   title at 2em. T109's criteria 2 to 4 read it.
+- `case-d.md`: T110's probe (d), the built-in design's figures and
+  captions, no `[design]`: three image figures (an untagged 200 × 100 px
+  PNG, 150 pt wide; a 300 × 150 px PNG tagged at 300 dpi, 72 pt; a
+  2000 × 100 px one, clamped to the text width), a table figure and a code
+  listing, between body paragraphs. It fits one page in every format.
+  Word's picture lines and its table are not compared; the rows across
+  the table and the listing's code carry T113's and T114's differences.
 
 Each document's table is kept in `tests/xfmt/expected/<name>.txt`. The
 tables were recorded with writer at ead21e88 and Chrome 157.0.8103.79 on
-macOS, again with T108's built-in design, and again with T109's: 12
-tables, 274 lines in all. 209 rows are compared, and 22 checks are outside
-tolerance: 20 rows and the printed means of p7 and p10. p10's theme
-sets `text.screen_scale = 1`, so that its screen layout is not 12/11
-larger than the PDF (D8). These are the differences M9 sets out to remove,
-such as lists, quotes and code blocks (p7), the contents and the captions
-(p10), and HTML's space before after a forced page break (p5, p6). Another
-Chrome version or other fonts may move the screen and print columns.
-Record the tables again (`--update`) and say so in the commit.
+macOS, again with T108's built-in design, again with T109's, and with
+T110's under Chrome 158.0.8127.37 (case-d added; p10 recorded again, as
+only T110 moved it: the gap above its table caption now agrees in every
+format, and printed HTML no longer moves its figure to page 2): 13 tables,
+292 lines in all. 220 rows are compared, and 23 checks are outside
+tolerance: 21 rows and the printed means of p7 and case-d. p10's theme sets
+`text.screen_scale = 1`, so that its screen layout is not 12/11 larger
+than the PDF (D8). These are the differences M9 sets out to remove, such
+as lists, quotes and code blocks (p7, case-d), tables (case-d), and HTML's
+space before after a forced page break (p5, p6). p10's figure row keeps a
+screen-only difference: its `width=30%` image is 30% of a column that the
+default theme's narrow-viewport padding makes 44 px narrower than the
+print's. Another Chrome version or other fonts may move the screen and
+print columns. Record the tables again (`--update`) and say so in the
+commit.
 
 To add a document, put it and its `writer.toml` under `tests/xfmt/`, add a
 `[[doc]]` entry, run `--update` and check the new table by hand before

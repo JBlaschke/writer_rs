@@ -96,6 +96,20 @@
       "keep_with_next": false,
       "frame": null
     },
+    "Caption": {
+      "font": null,
+      "size": 10.0,
+      "line_height": null,
+      "color": "#5c626d",
+      "weight": null,
+      "italic": false,
+      "align": "left",
+      "space_before": null,
+      "space_after": 5.94,
+      "keep_together": false,
+      "keep_with_next": false,
+      "frame": null
+    },
     "Date": {
       "font": null,
       "size": 11.0,
@@ -106,6 +120,20 @@
       "align": "center",
       "space_before": 11.0,
       "space_after": 0.0,
+      "keep_together": false,
+      "keep_with_next": false,
+      "frame": null
+    },
+    "Figure": {
+      "font": null,
+      "size": null,
+      "line_height": null,
+      "color": null,
+      "weight": null,
+      "italic": null,
+      "align": null,
+      "space_before": 19.25,
+      "space_after": 19.25,
       "keep_together": false,
       "keep_with_next": false,
       "frame": null
@@ -206,6 +234,20 @@
       "keep_with_next": true,
       "frame": null
     },
+    "Image Caption": {
+      "font": null,
+      "size": null,
+      "line_height": null,
+      "color": null,
+      "weight": null,
+      "italic": null,
+      "align": "center",
+      "space_before": 5.94,
+      "space_after": null,
+      "keep_together": false,
+      "keep_with_next": false,
+      "frame": null
+    },
     "Subtitle": {
       "font": "heading",
       "size": 13.0,
@@ -234,6 +276,20 @@
       "space_after": 13.325,
       "keep_together": false,
       "keep_with_next": true,
+      "frame": null
+    },
+    "Table Caption": {
+      "font": null,
+      "size": null,
+      "line_height": null,
+      "color": null,
+      "weight": null,
+      "italic": null,
+      "align": "left",
+      "space_before": null,
+      "space_after": 5.94,
+      "keep_together": false,
+      "keep_with_next": false,
       "frame": null
     },
     "Title": {
@@ -361,6 +417,9 @@
       }
     }
   },
+  "image": {
+    "dpi": 96.0
+  },
   "title_block": {
     "name_weight": 700,
     "affiliation_size": 10.0,
@@ -369,6 +428,9 @@
     "rule_color": "#c8c9c3",
     "rule_gap": 22.0,
     "space_after": 27.5
+  },
+  "caption": {
+    "label_weight": 700
   },
   "lines": {
     "dejavu sans mono": {

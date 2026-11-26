@@ -83,6 +83,23 @@ pub(crate) struct BodyState {
     pending_page_break: bool,
     /// The open divs of design styles with a space key, innermost last.
     divs: Vec<DivBlock>,
+    /// The space after (twips) of the listing figure whose code comes
+    /// next, which that code paragraph carries (design.md §8.5).
+    pub(crate) listing_after: Option<u32>,
+    /// The space before (twips) of an uncaptioned listing figure whose
+    /// code comes next, which that code paragraph carries, at least.
+    pub(crate) listing_before: Option<u32>,
+    /// The space after (twips) of the table figure just written, which the
+    /// next paragraph carries as its space before (design.md §8.5).
+    pub(crate) table_after: Option<u32>,
+    /// The space before (twips) of the sub-figure group whose first
+    /// paragraph comes next, which that paragraph carries, at least
+    /// (design.md §8.5).
+    pub(crate) figure_before: Option<u32>,
+    /// Where the last paragraph's properties start in its buffer (just
+    /// after `<w:p>`) and what they are, so a sub-figure group can lay its
+    /// space after on its last block (design.md §8.5).
+    last_paragraph: Option<(usize, ParaProps)>,
 }
 
 /// An open div of a design style with a space key (design.md §8.5).
@@ -549,16 +566,21 @@ impl Emitter<'_> {
                 Some(compact) if paragraph.tight => compact,
                 _ => block.inner,
             };
-            let mut attrs = String::new();
+            // A sub-figure group's last paragraph keeps the space after
+            // `set_last_after` gave it.
+            let mut spacing = paragraph.props.spacing.clone();
             if index > 0 {
-                attrs.push_str(&format!(" w:before=\"{before}\""));
+                spacing =
+                    Some(respaced(spacing.as_deref(), "w:before", before));
             }
-            if index < last {
-                attrs.push_str(&format!(" w:after=\"{after}\""));
+            if index < last
+                && spacing_value(spacing.as_deref(), "w:after").is_none()
+            {
+                spacing = Some(respaced(spacing.as_deref(), "w:after", after));
             }
             let old = paragraph.props.to_xml();
             let mut props = paragraph.props.clone();
-            props.spacing = Some(format!("<w:spacing{attrs}/>"));
+            props.spacing = spacing;
             let new = props.to_xml();
             let range = paragraph.at..paragraph.at + old.len();
             if self.buffer().get(range.clone()) != Some(old.as_str()) {
@@ -567,7 +589,82 @@ impl Emitter<'_> {
             }
             self.buffer().replace_range(range, &new);
             self.body_grew(paragraph.at, new.len() - old.len());
+            if let Some((at, last)) = &mut self.content.body.last_paragraph {
+                if *at == paragraph.at {
+                    *last = props;
+                } else if *at > paragraph.at {
+                    *at += new.len() - old.len();
+                }
+            }
         }
+    }
+
+    /// The end of a sub-figure group's body, written since `since` in the
+    /// buffer (design.md §8.5). Under the group's caption its last block
+    /// keeps no space after: the caption's space before is the whole gap,
+    /// as in the PDF and HTML. Without a caption the group's space after,
+    /// `figure_after` twips, holds there, at least. A table cannot hold a
+    /// space after, so the next paragraph's space before takes it.
+    pub(crate) fn end_figure_group(
+        &mut self, since: usize, captioned: bool, figure_after: Option<u32>,
+    ) {
+        if last_element_is_table(&self.buffer()[since..]) {
+            self.content.body.table_after = if captioned {
+                None
+            } else {
+                self.content.body.table_after.max(figure_after)
+            };
+        } else if captioned {
+            self.set_last_after(since, |_| 0);
+        } else if let Some(space) = figure_after {
+            self.set_last_after(since, |own| own.max(space));
+        }
+    }
+
+    /// Sets the space after of the last paragraph, if it started at or
+    /// after `since` in the buffer, to `after` of its own (its direct or
+    /// its style's), as direct formatting over its other spacing.
+    fn set_last_after(&mut self, since: usize, after: impl FnOnce(u32) -> u32) {
+        let Some((at, props)) = self.content.body.last_paragraph.clone() else {
+            return;
+        };
+        if at < since {
+            return;
+        }
+        let own = spacing_value(props.spacing.as_deref(), "w:after")
+            .unwrap_or_else(|| {
+                props
+                    .style
+                    .as_deref()
+                    .map_or(0, |style| self.styles.spacing_of(style).1)
+            });
+        let mut new_props = props.clone();
+        new_props.spacing =
+            Some(respaced(props.spacing.as_deref(), "w:after", after(own)));
+        let old = props.to_xml();
+        let new = new_props.to_xml();
+        let range = at..at + old.len();
+        // A section break may have joined the paragraph's properties since;
+        // it then keeps its spacing.
+        if self.buffer().get(range.clone()) != Some(old.as_str()) {
+            return;
+        }
+        self.buffer().replace_range(range, &new);
+        if new.len() >= old.len() {
+            self.body_grew(at, new.len() - old.len());
+        } else {
+            self.body_shrank(at, old.len() - new.len());
+        }
+        // A div's record of the paragraph follows, so that `space_div`
+        // finds it and keeps this space after (it is the last paragraph).
+        for block in &mut self.content.body.divs {
+            for paragraph in &mut block.paragraphs {
+                if paragraph.at == at {
+                    paragraph.props = new_props.clone();
+                }
+            }
+        }
+        self.content.body.last_paragraph = Some((at, new_props));
     }
 
     fn definitions(&mut self, items: &[DefinitionItem]) {
@@ -585,6 +682,33 @@ impl Emitter<'_> {
     pub(crate) fn start_paragraph(&mut self, mut props: ParaProps) {
         props.page_break_before |=
             std::mem::take(&mut self.content.body.pending_page_break);
+        // A table cannot hold a space after, so the paragraph after a
+        // table figure holds the figure's, at least, as its space before.
+        if let Some(space) = self.content.body.table_after.take()
+            && props.spacing.is_none()
+        {
+            let own = props
+                .style
+                .as_deref()
+                .map_or(0, |style| self.styles.spacing_of(style).0);
+            let before = space.max(own);
+            props.spacing = Some(format!("<w:spacing w:before=\"{before}\"/>"));
+        }
+        // A sub-figure group's first paragraph holds the group's space
+        // before, at least: Word has no block around the group.
+        if let Some(space) = self.content.body.figure_before.take() {
+            let own = spacing_value(props.spacing.as_deref(), "w:before")
+                .unwrap_or_else(|| {
+                    props
+                        .style
+                        .as_deref()
+                        .map_or(0, |style| self.styles.spacing_of(style).0)
+                });
+            if space > own {
+                props.spacing =
+                    Some(respaced(props.spacing.as_deref(), "w:before", space));
+            }
+        }
         if props.style.as_deref().is_some_and(|style| {
             self.styles.id_for("heading 1", StyleKind::Paragraph) == Some(style)
         }) {
@@ -616,6 +740,8 @@ impl Emitter<'_> {
         };
         self.mark_paragraph_start();
         self.record_div_paragraph(&props);
+        let at = self.buffer().len() + "<w:p>".len();
+        self.content.body.last_paragraph = Some((at, props.clone()));
         self.buffer().push_str(&format!("<w:p>{}", props.to_xml()));
         let prefix = std::mem::take(&mut self.content.paragraph_prefix);
         self.buffer().push_str(&prefix);
@@ -804,8 +930,20 @@ impl Emitter<'_> {
         });
         let name = if output { "Cell Output" } else { "Source Code" };
         let style = self.styles.ensure(name, StyleKind::Paragraph);
+        // The code of a listing figure follows its caption, whose space
+        // after is the gap, or opens an uncaptioned figure, whose space
+        // before it holds, at least; it ends the figure, whose space after
+        // it holds, at least.
+        let (own_before, own_after) = self.styles.spacing_of(&style);
+        let before = self.content.body.listing_before.take();
+        let spacing = self.content.body.listing_after.take().map(|space| {
+            let before = before.map_or(0, |space| space.max(own_before));
+            let after = space.max(own_after);
+            format!("<w:spacing w:before=\"{before}\" w:after=\"{after}\"/>")
+        });
         self.start_paragraph(ParaProps {
             style: Some(style),
+            spacing,
             ..Default::default()
         });
         if let Some(pair) = attrs.pairs.get("ansi") {
@@ -963,6 +1101,10 @@ impl Emitter<'_> {
     }
 
     pub(crate) fn separate_table(&mut self) {
+        self.content.body.table_after = None;
+        // A group that starts with a table has no first paragraph to hold
+        // its space before.
+        self.content.body.figure_before = None;
         self.ensure_list_marker();
         if last_element_is_table(self.buffer()) {
             self.buffer().push_str("<w:p/>");
@@ -972,10 +1114,37 @@ impl Emitter<'_> {
     /// OOXML bodies, footnotes and cells must not end with a table.
     pub(crate) fn finish_block_sequence(&mut self) {
         debug_assert!(!self.content.body.pending_page_break);
+        self.content.body.table_after = None;
         if last_element_is_table(self.buffer()) {
             self.buffer().push_str("<w:p/>");
         }
     }
+}
+
+/// The value of attribute `key` of a `w:spacing` element.
+fn spacing_value(spacing: Option<&str>, key: &str) -> Option<u32> {
+    let spacing = spacing?;
+    let start = spacing.find(&format!(" {key}=\""))? + key.len() + 3;
+    let end = start + spacing[start..].find('"')?;
+    spacing[start..end].parse().ok()
+}
+
+/// A `w:spacing` element, `spacing`'s or a new one, with attribute `key`
+/// set to `value` and its other attributes kept.
+fn respaced(spacing: Option<&str>, key: &str, value: u32) -> String {
+    let set = format!("{key}=\"{value}\"");
+    let mut attrs: Vec<String> = spacing
+        .map(|s| s.trim_start_matches("<w:spacing").trim_end_matches("/>"))
+        .unwrap_or_default()
+        .split_whitespace()
+        .map(str::to_owned)
+        .collect();
+    match attrs.iter_mut().find(|a| a.starts_with(&format!("{key}="))) {
+        Some(attr) => *attr = set,
+        None if key == "w:before" => attrs.insert(0, set),
+        None => attrs.push(set),
+    }
+    format!("<w:spacing {}/>", attrs.join(" "))
 }
 
 /// Whether the first element the remaining blocks write is a paragraph of

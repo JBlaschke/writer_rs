@@ -20,7 +20,7 @@ expression: stable_source
   ]
 ]
 
-#figure(image("/__assets/000000000001.png", alt: "Figure content"), caption: [A container figure]) <fig-container>
+#figure(std.layout(region => image("/__assets/000000000001.png", width: calc.min(0.75pt, region.width, region.height * 0.75 / 0.75), alt: "Figure content")), caption: [A container figure]) <fig-container>
 
 #pagebreak()
 

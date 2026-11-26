@@ -3,6 +3,7 @@
 
 use std::path::Path;
 
+use crate::assets::natural_size::{design_dpi, natural_size};
 use crate::design::{
     Align, Background, BackgroundPages, Color, Design, Fit, Furniture, Line,
     Pt, Rule, RulePosition, Segment, Slot, VerticalAlign, segments,
@@ -396,31 +397,38 @@ fn load_picture(
 ) -> Result<Picture> {
     let bytes = std::fs::read(path)?;
     let mime = mime_guess::from_path(path).first_or_octet_stream();
-    let (raster, svg, natural_width, natural_height) = match mime.essence_str()
-    {
+    let essence = mime.essence_str();
+    // The natural size every format gives an image without a width
+    // (design.md §4.5), of the stored pixels as in the body (images.rs); a
+    // PDF has none, and its rendition sets it.
+    let natural = natural_size(&bytes, essence, design_dpi(context.design))
+        .map(|size| size.stored());
+    let (raster, svg, natural_width, natural_height) = match essence {
         "image/png" | "image/jpeg" => {
-            let size = imagesize::blob_size(&bytes).map_err(|error| {
+            let size = natural.ok_or_else(|| {
                 Error::Config(format!(
-                    "invalid design image {}: {error}",
+                    "invalid design image {}",
                     path.display()
                 ))
             })?;
-            let ext = if mime.essence_str() == "image/png" {
+            let ext = if essence == "image/png" {
                 "png"
             } else {
                 "jpeg"
             };
-            (
-                (ext, bytes),
-                None,
-                size.width as f64 * 0.75,
-                size.height as f64 * 0.75,
-            )
+            ((ext, bytes), None, size.width.0, size.height.0)
         }
         other => {
+            // Word cannot embed this type: the renderer rasterises it at
+            // the size it is shown.
+            let width = width.or(natural.map(|size| size.width.0));
             let rendered = context.renderer.image(&bytes, other, width)?;
             let svg = (other == "image/svg+xml").then_some(bytes);
-            (("png", rendered.png), svg, rendered.width_pt, rendered.height_pt)
+            let (w, h) = natural
+                .map_or((rendered.width_pt, rendered.height_pt), |size| {
+                    (size.width.0, size.height.0)
+                });
+            (("png", rendered.png), svg, w, h)
         }
     };
     if natural_width <= 0.0 || natural_height <= 0.0 {
@@ -451,7 +459,10 @@ fn image_paragraph(
     let image = furniture.image.as_ref().expect("image is present");
     let picture =
         load_picture(&image.path, image.width.map(|pt| pt.0), context, part)?;
-    let width = image.width.map_or(picture.width, |pt| pt.0);
+    // An image without a width has its natural size, as wide as the text
+    // at most, as in HTML and the PDF.
+    let text_width = f64::from(context.text_width) / 20.0;
+    let width = image.width.map_or(picture.width.min(text_width), |pt| pt.0);
     let height = width * picture.height / picture.width;
     let id = context.ids.doc_pr;
     context.ids.doc_pr += 1;

@@ -438,10 +438,7 @@ expression: snapshot
             </w:pPr>
             <w:bookmarkStart w:id="3" w:name="_ac87de141ca58dd95b2a3b4464269f29b5ca70e"/>
             <w:r>
-                <w:t xml:space="preserve">Figure</w:t>
-            </w:r>
-            <w:r>
-                <w:t xml:space="preserve"> </w:t>
+                <w:t xml:space="preserve">Figure </w:t>
             </w:r>
             <w:r>
                 <w:fldChar w:fldCharType="begin"/>
@@ -460,7 +457,10 @@ expression: snapshot
             </w:r>
             <w:bookmarkEnd w:id="3"/>
             <w:r>
-                <w:t xml:space="preserve">: </w:t>
+                <w:t xml:space="preserve">:</w:t>
+            </w:r>
+            <w:r>
+                <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:t xml:space="preserve">Throughput per node</w:t>
@@ -472,10 +472,7 @@ expression: snapshot
             </w:pPr>
             <w:bookmarkStart w:id="4" w:name="_b1cb2cdaf4be367cdd1d996797f75590521e3fe"/>
             <w:r>
-                <w:t xml:space="preserve">Table</w:t>
-            </w:r>
-            <w:r>
-                <w:t xml:space="preserve"> </w:t>
+                <w:t xml:space="preserve">Table </w:t>
             </w:r>
             <w:r>
                 <w:fldChar w:fldCharType="begin"/>
@@ -494,7 +491,10 @@ expression: snapshot
             </w:r>
             <w:bookmarkEnd w:id="4"/>
             <w:r>
-                <w:t xml:space="preserve">: </w:t>
+                <w:t xml:space="preserve">:</w:t>
+            </w:r>
+            <w:r>
+                <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:t xml:space="preserve">Throughput per node</w:t>
@@ -684,10 +684,7 @@ expression: snapshot
             </w:pPr>
             <w:bookmarkStart w:id="5" w:name="_4c42af6f94689bdcfc07e7aae087a11b923a91c"/>
             <w:r>
-                <w:t xml:space="preserve">Listing</w:t>
-            </w:r>
-            <w:r>
-                <w:t xml:space="preserve"> </w:t>
+                <w:t xml:space="preserve">Listing </w:t>
             </w:r>
             <w:r>
                 <w:fldChar w:fldCharType="begin"/>
@@ -706,7 +703,10 @@ expression: snapshot
             </w:r>
             <w:bookmarkEnd w:id="5"/>
             <w:r>
-                <w:t xml:space="preserve">: </w:t>
+                <w:t xml:space="preserve">:</w:t>
+            </w:r>
+            <w:r>
+                <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:t xml:space="preserve">Throughput per node</w:t>
@@ -809,10 +809,7 @@ expression: snapshot
             </w:pPr>
             <w:bookmarkStart w:id="6" w:name="_725babdec4502ee8615c106e49f9c29ab37dc26"/>
             <w:r>
-                <w:t xml:space="preserve">Figure</w:t>
-            </w:r>
-            <w:r>
-                <w:t xml:space="preserve"> </w:t>
+                <w:t xml:space="preserve">Figure </w:t>
             </w:r>
             <w:r>
                 <w:fldChar w:fldCharType="begin"/>
@@ -831,7 +828,10 @@ expression: snapshot
             </w:r>
             <w:bookmarkEnd w:id="6"/>
             <w:r>
-                <w:t xml:space="preserve">: </w:t>
+                <w:t xml:space="preserve">:</w:t>
+            </w:r>
+            <w:r>
+                <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:t xml:space="preserve">Throughput per node</w:t>
@@ -891,13 +891,11 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="ImageCaption"/>
+                <w:spacing w:after="0"/>
             </w:pPr>
             <w:bookmarkStart w:id="7" w:name="_b664c84ac8c655e850685b89a1829b3922a98d2"/>
             <w:r>
-                <w:t xml:space="preserve">Figure</w:t>
-            </w:r>
-            <w:r>
-                <w:t xml:space="preserve"> </w:t>
+                <w:t xml:space="preserve">Figure </w:t>
             </w:r>
             <w:r>
                 <w:fldChar w:fldCharType="begin"/>
@@ -916,7 +914,10 @@ expression: snapshot
             </w:r>
             <w:bookmarkEnd w:id="7"/>
             <w:r>
-                <w:t xml:space="preserve">: </w:t>
+                <w:t xml:space="preserve">:</w:t>
+            </w:r>
+            <w:r>
+                <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:t xml:space="preserve">Throughput per node</w:t>
@@ -924,14 +925,11 @@ expression: snapshot
         </w:p>
         <w:p>
             <w:pPr>
-                <w:pStyle w:val="Caption"/>
+                <w:pStyle w:val="ImageCaption"/>
             </w:pPr>
             <w:bookmarkStart w:id="8" w:name="_27fc46cf7320723b1931ed163bdc6f464ba2683"/>
             <w:r>
-                <w:t xml:space="preserve">Other</w:t>
-            </w:r>
-            <w:r>
-                <w:t xml:space="preserve"> </w:t>
+                <w:t xml:space="preserve">Other </w:t>
             </w:r>
             <w:r>
                 <w:fldChar w:fldCharType="begin"/>
@@ -950,7 +948,10 @@ expression: snapshot
             </w:r>
             <w:bookmarkEnd w:id="8"/>
             <w:r>
-                <w:t xml:space="preserve">: </w:t>
+                <w:t xml:space="preserve">:</w:t>
+            </w:r>
+            <w:r>
+                <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:t xml:space="preserve">Throughput per node</w:t>

@@ -4,6 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
 
+use crate::assets::natural_size::{asset_natural_size, design_dpi};
 use crate::assets::registry::{Asset, AssetData, AssetRegistry, resolve_path};
 use crate::config::{
     Config, EquationNumbering, FigureNumbering, HeadingNumbering,
@@ -796,12 +797,18 @@ impl<'a> Emitter<'a> {
         if let Some(old) = old {
             self.leave(old);
         }
+        let unnumbered = class(attrs, "unnumbered");
         if let Some(caption) = caption {
             self.write(", caption: [");
             self.inlines(caption, indent, false, false)?;
             self.write("]");
+        } else if !unnumbered {
+            // A numbered figure without a caption shows its label in the
+            // caption's style, as in Word and HTML: `writer-doc`'s caption
+            // rule writes the label alone for an empty caption.
+            self.write(", caption: []");
         }
-        if class(attrs, "unnumbered") {
+        if unnumbered {
             self.write(", numbering: none");
         }
         self.write(")");
@@ -1399,8 +1406,35 @@ impl<'a> Emitter<'a> {
             return self.remote_image(alt, url, markup);
         }
         let path = self.asset_url(url)?;
-        self.write(if markup { "#image(" } else { "image(" });
+        // An image without a size has its natural size (design.md §4.5),
+        // at most as wide as the region and, at its aspect, as high: Typst
+        // would otherwise read a raster without a density at 72 dpi.
+        // `std.` because `writer-doc`'s own `layout` shadows Typst's.
+        let natural = ["width", "height"]
+            .iter()
+            .all(|key| !attrs.pairs.contains_key(*key))
+            .then(|| {
+                let id = url.strip_prefix("asset:")?;
+                let id = id.split(['?', '#']).next().unwrap_or(id);
+                let dpi = design_dpi(self.opts.design);
+                asset_natural_size(self.registry, id, dpi)
+            })
+            .flatten();
+        let call = if natural.is_some() {
+            "std.layout(region => image("
+        } else {
+            "image("
+        };
+        self.write(if markup { "#" } else { "" });
+        self.write(call);
         self.write(&string(&path));
+        if let Some(size) = natural {
+            let (width, height) =
+                (decimal(size.width.0), decimal(size.height.0));
+            self.write(&format!(
+                ", width: calc.min({width}pt, region.width, region.height * {width} / {height})"
+            ));
+        }
         for key in ["width", "height"] {
             if let Some(value) = attrs.pairs.get(key) {
                 self.write(&format!(", {key}: {}", dimension(value)));
@@ -1410,7 +1444,7 @@ impl<'a> Emitter<'a> {
         if !alt.is_empty() {
             self.write(&format!(", alt: {}", string(&alt)));
         }
-        self.write(")");
+        self.write(if natural.is_some() { "))" } else { ")" });
         Ok(())
     }
 

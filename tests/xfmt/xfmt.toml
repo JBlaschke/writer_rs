@@ -76,3 +76,16 @@ config = "case-b.toml"
 source = "case-c.md"
 config = "case-c.toml"
 width = 800
+
+# T110's probe (d): the built-in captions (Image Caption, Table Caption,
+# Caption) and the natural size of three images (case-d/): 200 x 100 px
+# untagged, 300 x 150 px with pHYs at 300 dpi, and 2000 x 100 px, wider
+# than the text. The images come first and the table and listing last, so
+# that the whole probe fits one page in every format, the table's and the
+# code block's own differences (T113, T114) included. Print media, as for
+# (a) to (c). The viewport is the DOCX's text width (the default): the
+# probe has no title, and print media drops the narrow rule's padding, so
+# the column is the PDF's.
+[[doc]]
+source = "case-d.md"
+config = "case-d.toml"

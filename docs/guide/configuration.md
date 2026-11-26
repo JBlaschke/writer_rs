@@ -519,7 +519,7 @@ below works in both `lines` and `right_lines`.
 | Key | Type / unit | Default and effect |
 |---|---|---|
 | `page.<slot>.image.src` | File path | Required in an image table |
-| `page.<slot>.image.width` | Length | Unset: natural size; raster images use 96 dpi |
+| `page.<slot>.image.width` | Length | Unset: natural size (the file's resolution, else `image.dpi`), no wider than the text |
 | `page.<slot>.image.align` | `left`, `center` or `right` | Slot alignment |
 | `page.<slot>.image.gap` | Length | `text.paragraph_spacing`, else the backend's paragraph spacing; space between the image and the lines |
 | `page.<slot>.lines[].text` | String | Required in a line table |
@@ -554,8 +554,9 @@ names to the elements listed below.
 | Headings left out of the contents list | `Heading 1 Unlisted` to `Heading 6 Unlisted`, laid over `Heading N` |
 | The title of the contents list | `TOC Heading`, laid over `Heading 1` |
 | Contents entries of a level | `toc 1` to `toc 6` |
-| Figure and table captions | `Caption` |
-| Captions of tables and of images | `Table Caption` and `Image Caption`, laid over `Caption` |
+| The space around every figure, table and code listing block | `Figure` (`space_before`, `space_after`) |
+| Every caption; a code listing's caption | `Caption` |
+| Captions of tables and of images (and of a group of sub-figures) | `Table Caption` and `Image Caption`, laid over `Caption` |
 | Table cells | `Compact` |
 | The lines of the title block | `Title`, `Subtitle`, `Author`, `Date` |
 | The abstract and its title | `Abstract`, `Abstract Title` |
@@ -575,8 +576,12 @@ contents entry and the abstract, so a style that sets one of them keeps the
 built-in value of the other, the same in all three outputs. Each line of the
 title block takes its own style's keys only: `Subtitle`, `Author` and `Date`
 do not follow `Title`'s `align` or any other key, in any output. A caption
-uses the style's text keys, `align` and `line_height` only, and a table cell
-takes `space_before` and `space_after` as padding above and below its text.
+uses the style's text keys, `align` and `line_height`, and its space towards
+the figure's body is the gap between them: `Image Caption`'s `space_before`
+below an image, `Table Caption`'s `space_after` above a table, `Caption`'s
+`space_after` above a listing's code. `Figure`'s spaces surround the whole
+figure, caption included. A table cell takes `space_before` and `space_after`
+as padding above and below its text.
 
 A font name that ends in a weight, such as `Source Sans 3 SemiBold`, selects
 that face in both outputs: Word by the name, the PDF as the family `Source
@@ -584,8 +589,8 @@ Sans 3` at weight 600.
 
 These names restyle Word only: `Body Text`, `First Paragraph`, `Block Text`,
 `Footnote Text`, `Bibliography`, `Definition Term`, `Definition`, `Source
-Code`, `Figure` and `Captioned Figure`. writer's built-in design declares
-every name in the table, so its rules reach every document. In a Typst
+Code` and `Captioned Figure`. writer's built-in design declares every name in
+the table, so its rules reach every document. In a Typst
 template, a rule for one of these elements written before `show:
 base.writer-doc.with(..args)` loses to the design's; write it after that
 line.
@@ -638,6 +643,17 @@ email lines below it, and the rule that closes the block.
 A theme whose cover has its own look, such as a title page, can drop the rule
 with `[design.title_block] rule_width = "0pt"`; `rule_gap` and `space_after`
 then add up to the space below the block.
+
+A caption's label, such as "Figure 1:", has its weight under
+`[design.caption]`; the caption's text takes its style's. An image that sets
+neither a width nor a height has its natural size in every output, no wider
+than the text: its file's own resolution, else `[design.image] dpi`; an SVG's
+size is in CSS pixels, 96 to the inch.
+
+| Key | Type / unit | Default and effect |
+|---|---|---|
+| `caption.label_weight` | Weight | `bold`: the label and the separator before the caption's text; Word uses bold at 600 or above |
+| `image.dpi` | Positive number | `96`: pixels per inch of a PNG or JPEG without a resolution of its own, and of GIF and WebP images |
 
 The [customization guide](customization.md#cross-format-design) shows complete
 examples, precedence, font handling and the inspection/ejection workflow.

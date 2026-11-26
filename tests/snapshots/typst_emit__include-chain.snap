@@ -24,6 +24,6 @@ Part A keeps its own file-scoped note.#footnote[This note belongs to part-a.md, 
 
 = Part B <part-b>
 
-#figure(image("/__assets/000000000001.png", alt: "Part B"), caption: [Part B]) <fig-part-b>
+#figure(std.layout(region => image("/__assets/000000000001.png", width: calc.min(0.75pt, region.width, region.height * 0.75 / 0.75), alt: "Part B")), caption: [Part B]) <fig-part-b>
 
 The root continues after the included notebook.

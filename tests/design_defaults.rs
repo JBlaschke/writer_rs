@@ -263,6 +263,12 @@ fn layer_0_resolves_to_r13s_proposed_values() {
     close(design.styles["Caption"].size, 10.0);
     close(design.styles["Image Caption"].space_before, 0.54 * 11.0);
     close(design.styles["Table Caption"].space_after, 0.54 * 11.0);
+    // Caption's own em is its 10 pt, so its 0.594em is the same 5.94 pt.
+    close(design.styles["Caption"].space_after, 0.54 * 11.0);
+    // The space around a figure (T110): 1.75em of the body.
+    close(design.styles["Figure"].space_before, 1.75 * 11.0);
+    close(design.styles["Figure"].space_after, 1.75 * 11.0);
+    assert_eq!(design.caption.label_weight, Some(Weight(700)));
     // No key holds R13's hanging indent yet, and a left indent is not one.
     assert_eq!(design.styles["Bibliography"].indent, None);
     assert_eq!(design.code.background, design.colors.code_bg);
@@ -284,7 +290,8 @@ fn layer_0_resolves_to_r13s_proposed_values() {
         keys,
         [
             "fonts", "text", "colors", "page", "styles", "lists", "table",
-            "code", "callout", "image", "footnotes", "links", "title_block"
+            "code", "callout", "image", "footnotes", "links", "title_block",
+            "caption"
         ]
     );
     assert_eq!(json["styles"]["Abstract Title"]["case"], "upper");

@@ -194,7 +194,7 @@ Second paragraph in the definition.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth,height=\textheight,keepaspectratio]{tour_assets/anim.gif.pdf}
+\includegraphics[width=\ifdim 30bp>\linewidth\linewidth\else 30bp\fi,height=\textheight,keepaspectratio]{tour_assets/anim.gif.pdf}
 \caption{GIF animation}\label{_162e0bb7071c90aa0f6b07e542a10a25237a278}
 \end{figure}
 

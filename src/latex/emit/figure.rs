@@ -1,5 +1,6 @@
 //! Figure contexts, moving captions and portable graphic uses.
 
+use crate::assets::natural_size::{NaturalSize, asset_natural_size};
 use crate::ir::FigureKind;
 
 use super::math::UnicodeContext;
@@ -242,7 +243,11 @@ impl Emitter<'_> {
                     render: planned.render,
                 });
             }
-            let options = image_options(attrs, figure_image);
+            // pdfLaTeX and XeLaTeX draw a raster's stored pixels, whatever
+            // its EXIF Orientation.
+            let natural = asset_natural_size(self.registry, id, self.dpi)
+                .map(NaturalSize::stored);
+            let options = image_options(attrs, figure_image, natural);
             return format!(
                 "\\includegraphics{}{{{}_assets/{}}}",
                 if options.is_empty() {
@@ -287,11 +292,28 @@ impl Emitter<'_> {
     }
 }
 
-fn image_options(attrs: &Attrs, figure: bool) -> String {
+/// The `\includegraphics` options of an image. One with neither a width
+/// nor a height takes its natural size (design.md §4.5), no wider than the
+/// line, and in a figure no taller than the text; a type without one (PDF)
+/// fills the line in a figure and keeps its own size inline.
+fn image_options(
+    attrs: &Attrs, figure: bool, natural: Option<NaturalSize>,
+) -> String {
     let width =
         attrs.pairs.get("width").and_then(|value| dimension(value, false));
     let height =
         attrs.pairs.get("height").and_then(|value| dimension(value, true));
+    if let (None, None, Some(natural)) = (&width, &height, natural) {
+        let width = format!("{}bp", decimal(natural.width.0));
+        let width = format!(
+            "width=\\ifdim {width}>\\linewidth\\linewidth\\else {width}\\fi"
+        );
+        return if figure {
+            format!("{width},height=\\textheight,keepaspectratio")
+        } else {
+            width
+        };
+    }
     match (width, height) {
         (Some(width), Some(height)) => format!("width={width},height={height}"),
         (Some(width), None) => {
@@ -341,14 +363,19 @@ fn dimension(value: &str, height: bool) -> Option<String> {
         }
         other => other,
     };
+    Some(format!("{}{unit}", decimal(number)))
+}
+
+/// A number with at most four decimals and no trailing zeros.
+fn decimal(number: f64) -> String {
     let number = format!("{number:.4}");
-    let number = number.trim_end_matches('0').trim_end_matches('.');
-    Some(format!("{number}{unit}"))
+    number.trim_end_matches('0').trim_end_matches('.').to_owned()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::design::Pt;
     use crate::ir::{
         Cell, CellOutput, ColumnSpec, DocMeta, Features, MathDialect,
         OutputCandidate, Resolved, Row, SourceInfo, SourceKind, TableCell,
@@ -424,26 +451,52 @@ mod tests {
             assert!(dimension(source, false).is_none(), "{source}");
         }
         let mut attrs = Attrs::default();
-        assert!(image_options(&attrs, false).is_empty());
+        assert!(image_options(&attrs, false, None).is_empty());
         assert_eq!(
-            image_options(&attrs, true),
+            image_options(&attrs, true, None),
             "width=\\linewidth,height=\\textheight,keepaspectratio"
         );
         attrs.pairs.insert("width".into(), "50%".into());
         assert_eq!(
-            image_options(&attrs, false),
+            image_options(&attrs, false, None),
             "width=0.5\\linewidth,height=\\textheight,keepaspectratio"
         );
         attrs.pairs.insert("height".into(), "96px".into());
         assert_eq!(
-            image_options(&attrs, true),
+            image_options(&attrs, true, None),
             "width=0.5\\linewidth,height=1in"
         );
         attrs.pairs.remove("width");
         assert_eq!(
-            image_options(&attrs, false),
+            image_options(&attrs, false, None),
             "height=1in,width=\\linewidth,keepaspectratio"
         );
+    }
+
+    #[test]
+    fn images_without_a_size_take_their_natural_width_up_to_the_line() {
+        let natural =
+            NaturalSize { width: Pt(300.0), height: Pt(150.0), turned: false };
+        let mut attrs = Attrs::default();
+        let width =
+            "width=\\ifdim 300bp>\\linewidth\\linewidth\\else 300bp\\fi";
+        assert_eq!(image_options(&attrs, false, Some(natural)), width);
+        assert_eq!(
+            image_options(&attrs, true, Some(natural)),
+            format!("{width},height=\\textheight,keepaspectratio")
+        );
+        attrs.pairs.insert("width".into(), "50%".into());
+        assert_eq!(
+            image_options(&attrs, false, Some(natural)),
+            "width=0.5\\linewidth,height=\\textheight,keepaspectratio"
+        );
+        let odd = NaturalSize {
+            width: Pt(100.0 / 3.0),
+            height: Pt(1.0),
+            turned: false,
+        };
+        attrs.pairs.clear();
+        assert!(image_options(&attrs, false, Some(odd)).contains("33.3333bp>"));
     }
 
     #[test]

@@ -1,0 +1,5 @@
+# Layer 0, the caption's label "Figure 1:" (R13 §2.3 row 1.32 and §4.3).
+# Group: CAPTIONS (T110).
+
+[design.caption]
+label_weight = "bold"

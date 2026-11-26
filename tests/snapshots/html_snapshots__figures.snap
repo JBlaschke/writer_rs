@@ -15,15 +15,15 @@ expression: stable_asset_ids(&emitted.main)
 <figcaption><span class="caption-label">Figure 2:</span> Caption</figcaption>
 </figure>
 <figure class="figure kind-image">
-<img src="asset:000000000001" alt="Caption" data-src="images/diagram.svg">
+<img src="asset:000000000001" alt="Caption" style="width:1px" data-src="images/diagram.svg">
 <figcaption><span class="caption-label">Figure 3:</span> Caption</figcaption>
 </figure>
-<p><img id="fig:z" class="cls" src="asset:000000000001" alt="Caption"> trailing text</p>
-<p><img src="asset:000000000001" alt="One"> <img src="asset:000000000002" alt="Two"></p>
-<p><img class="bare" src="asset:000000000001" alt=""></p>
-<p><a class="wrap" href="https://example.org"><img src="asset:000000000001" alt="nested img"></a></p>
+<p><img id="fig:z" class="cls" src="asset:000000000001" alt="Caption" style="width:1px"> trailing text</p>
+<p><img src="asset:000000000001" alt="One" style="width:1px"> <img src="asset:000000000002" alt="Two" style="width:40px"></p>
+<p><img class="bare" src="asset:000000000001" alt="" style="width:1px"></p>
+<p><a class="wrap" href="https://example.org"><img src="asset:000000000001" alt="nested img" style="width:1px"></a></p>
 <p><a class="wrap" href="https://example.org"><img class="x" src="asset:000000000001" alt="alt" style="width:10%"></a></p>
-<p><img src="asset:000000000001" alt=""></p>
+<p><img src="asset:000000000001" alt="" style="width:1px"></p>
 <figure id="fig-panels" class="figure kind-other">
 <figure id="fig-left" class="figure kind-image">
 <img src="asset:000000000001" alt="Left" style="width:45%">
@@ -36,7 +36,7 @@ expression: stable_asset_ids(&emitted.main)
 <figcaption><span class="caption-label">Figure 4:</span> Two panels</figcaption>
 </figure>
 <figure class="figure kind-image">
-<img src="asset:000000000001" alt="Invalid dimension">
+<img src="asset:000000000001" alt="Invalid dimension" style="width:1px">
 <figcaption><span class="caption-label">Figure 7:</span> Invalid dimension</figcaption>
 </figure>
 </main>

@@ -385,9 +385,10 @@ impl<'a> Context<'a> {
                 match self.callee(call.callee()).as_deref() {
                     Some("box") => flow.image_target(),
                     Some(
-                        "heading" | "figure" | "image" | "table" | "raw"
-                        | "listing" | "math.equation" | "mitex" | "callout"
-                        | "code-cell" | "link" | "footnote" | "metadata",
+                        "heading" | "figure" | "image" | "std.layout" | "table"
+                        | "raw" | "listing" | "math.equation" | "mitex"
+                        | "callout" | "code-cell" | "link" | "footnote"
+                        | "metadata",
                     ) => true,
                     _ => false,
                 }

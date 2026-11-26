@@ -195,6 +195,16 @@ fn paragraph_defaults(
 /// paragraphs. The page furniture's footer lines take none, so they sit one
 /// line apart as in the PDF and HTML rather than a paragraph apart.
 fn spaced_paragraph(node: &XmlNode, after: u32) -> String {
+    respaced_paragraph(node, |attrs| {
+        attrs.insert("w:before".into(), "0".into());
+        attrs.insert("w:after".into(), after.to_string());
+    })
+}
+
+/// A style's `w:pPr` with its `w:spacing` attributes changed by `change`.
+fn respaced_paragraph(
+    node: &XmlNode, change: impl FnOnce(&mut BTreeMap<String, String>),
+) -> String {
     let mut props = seeded("w:pPr", PPR, Some(node));
     let mut attrs = node
         .children
@@ -202,10 +212,74 @@ fn spaced_paragraph(node: &XmlNode, after: u32) -> String {
         .find(|n| n.name == "w:spacing")
         .map(|n| n.attrs.clone())
         .unwrap_or_default();
-    attrs.insert("w:before".into(), "0".into());
-    attrs.insert("w:after".into(), after.to_string());
+    change(&mut attrs);
     props.set("w:spacing", property("w:spacing", &spacing_attrs(&attrs)));
     props.to_xml()
+}
+
+/// The paragraph styles of a figure that take the design's `Figure` spaces
+/// (design.md §8.5), by lower-case name.
+const FIGURE_PARTS: [&str; 4] =
+    ["figure", "caption", "image caption", "captioned figure"];
+
+/// The design's `Figure` style, whose spaces surround each figure, table
+/// and listing block.
+pub(crate) fn figure_style(design: &Design) -> Option<&crate::design::Style> {
+    design
+        .styles
+        .iter()
+        .find(|(name, _)| crate::design::normalise_style_key(name) == "figure")
+        .map(|(_, style)| style)
+}
+
+/// Lays the design's `Figure` spaces on the `w:spacing` attributes of the
+/// paragraph style `name` (lower case) of a figure (design.md §8.5).
+///
+/// Word has no block around a figure's paragraphs, so the figure's space
+/// before is its first paragraph's and its space after its last's, at
+/// least, as HTML's margins collapse through `figure.figure`. A listing or
+/// table figure starts with its caption (Table Caption is based on
+/// Caption); an image figure ends with Image Caption, or is one Figure
+/// paragraph, which has the spaces as its own. A captioned image keeps no
+/// space after, so the gap to its caption is Image Caption's space before.
+/// The code that ends a listing and the table that ends a table figure
+/// take the space after as direct formatting (`Emitter::figure`). Table
+/// Caption inherits Caption's floored space before; a space before of its
+/// own takes the same floor.
+///
+/// An image's line is single spaced unless the design sets `Figure`'s
+/// line height: Word's auto line box of a picture alone is its height plus
+/// (L - 1) font lines, so at L = 1 it is the image's height, as in the
+/// PDF and HTML (docs/dev/word-record, readings C2 and D31).
+fn figure_spacing(
+    name: &str, design: &Design, attrs: &mut BTreeMap<String, String>,
+) {
+    let Some(figure) = figure_style(design) else {
+        return;
+    };
+    let own_before = attrs.contains_key("w:before");
+    let mut at_least = |key: &str, space: Option<Pt>| {
+        if let Some(space) = space {
+            let old = attrs.get(key).and_then(|value| value.parse().ok());
+            let new = twips(space).max(old.unwrap_or(0));
+            attrs.insert(key.into(), new.to_string());
+        }
+    };
+    match name {
+        "figure" => {
+            attrs.entry("w:line".into()).or_insert_with(|| "240".into());
+            attrs.entry("w:lineRule".into()).or_insert_with(|| "auto".into());
+        }
+        "caption" => at_least("w:before", figure.space_before),
+        "table caption" if own_before => {
+            at_least("w:before", figure.space_before);
+        }
+        "image caption" => at_least("w:after", figure.space_after),
+        "captioned figure" => {
+            attrs.entry("w:after".into()).or_insert_with(|| "0".into());
+        }
+        _ => {}
+    }
 }
 
 fn rewrite(
@@ -218,6 +292,7 @@ fn rewrite(
                 n.name == "w:name" && n.attr("w:val") == Some("Hyperlink")
             }));
     let mut spaced = None;
+    let mut figure = None;
     let scale = if node.name == "w:style" {
         let name = node
             .children
@@ -230,15 +305,14 @@ fn rewrite(
             spaced = design.text.paragraph_spacing.map(twips);
         } else if name == "footer" {
             spaced = Some(0);
+        } else if FIGURE_PARTS.contains(&name.as_str()) {
+            figure = Some(name.clone());
         }
-        // The asset's sizes that follow the body size; the headings and
-        // the title block have none of their own (T109).
+        // The asset's sizes that follow the body size; the headings, the
+        // title block (T109) and the captions (T110) have none of their own.
         matches!(
             name.as_str(),
-            "caption"
-                | "table caption"
-                | "image caption"
-                | "footnote text"
+            "footnote text"
                 | "footnote block text"
                 | "footnote reference"
                 | "source code"
@@ -271,8 +345,15 @@ fn rewrite(
         escape(&node.text),
         node.children
             .iter()
-            .map(|n| match spaced {
-                Some(after) if n.name == "w:pPr" => spaced_paragraph(n, after),
+            .map(|n| match (spaced, &figure) {
+                (Some(after), _) if n.name == "w:pPr" => {
+                    spaced_paragraph(n, after)
+                }
+                (_, Some(name)) if n.name == "w:pPr" => {
+                    respaced_paragraph(n, |attrs| {
+                        figure_spacing(name, design, attrs);
+                    })
+                }
                 _ => rewrite(n, design, line, &node.name, hyperlink, scale,),
             })
             .collect::<String>()
@@ -518,6 +599,7 @@ pub fn style_xml(
     if let Some(space) = style.space_after {
         spacing.insert("w:after".into(), twips(space).to_string());
     }
+    figure_spacing(&name.to_ascii_lowercase(), design, &mut spacing);
     let family = match &style.font {
         Some(FontRef::Family(family)) => Some(family.as_str()),
         Some(role) => design.font_for(role).map(|font| font.family.as_str()),

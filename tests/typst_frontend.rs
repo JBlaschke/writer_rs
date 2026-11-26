@@ -643,6 +643,28 @@ fn image_paths_dimensions_and_missing_resources_keep_the_asset_contract() {
 }
 
 #[test]
+fn natural_size_images_read_back_without_their_computed_width() {
+    // Writer's own Typst for an image without a size (design.md §4.5).
+    let natural = "std.layout(region => image(\"image.png\", width: calc.min(72pt, region.width, region.height * 72 / 36)";
+    let parsed = clean(&format!(
+        "#{natural}, alt: \"Plot\")) <plot>\n\nA #box({natural}))) b\n\n#figure({natural})), caption: [])\n"
+    ));
+    let value = json_doc(&parsed);
+    let images = nodes(&value, "image");
+    assert_eq!(images.len(), 3);
+    for image in &images {
+        assert!(image["attrs"]["pairs"].get("width").is_none());
+    }
+    assert_eq!(images[0]["attrs"]["id"], "plot");
+    assert_eq!(images[0]["alt"][0]["text"], "Plot");
+    let figure = &nodes(&value, "figure")[0];
+    assert_eq!(figure["kind"], "image");
+    assert!(figure["caption"].is_null());
+    let wrong = parse("#std.layout(region => [x])\n");
+    assert!(codes(&wrong.diagnostics).contains(&"E-TYP-ARG-INVALID"));
+}
+
+#[test]
 fn figure_kinds_are_inferred_then_downgraded_to_preserve_exact_body_shapes() {
     let parsed = clean(
         "#figure(image(\"image.png\"))\n#figure([#image(\"image.png\")])\n#figure(table(columns: 1, [A]))\n#figure(raw(\"x\", block: true))\n#figure([$ x $])\n#figure([A paragraph], kind: image)\n#figure([#figure(image(\"image.png\"))], kind: image)\n",

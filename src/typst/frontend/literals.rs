@@ -126,6 +126,14 @@ impl<'a> Env<'a> {
                             return Some(field.into());
                         }
                         (Some(_), _) | (None, true) => return None,
+                        // Typst's library under the name no package can
+                        // shadow: writer's natural-size images call
+                        // `std.layout` (design.md §4.5).
+                        (None, false)
+                            if ident.as_str() == "std" && field == "layout" =>
+                        {
+                            return Some("std.layout".into());
+                        }
                         _ => {}
                     }
                 }
@@ -817,6 +825,10 @@ impl<'a> Args<'a> {
     }
     pub(super) fn named(&self, name: &str) -> Option<ast::Expr<'a>> {
         self.named.iter().find(|(key, _)| key == name).map(|(_, value)| *value)
+    }
+    pub(super) fn remove(&mut self, name: &str) -> Option<ast::Expr<'a>> {
+        let index = self.named.iter().position(|(key, _)| key == name)?;
+        Some(self.named.remove(index).1)
     }
     pub(super) fn named_items(
         &self,
