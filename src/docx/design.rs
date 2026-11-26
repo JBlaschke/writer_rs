@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::design::{BackgroundPages, Design, LineHeight, Pt};
+use crate::design::{BackgroundPages, Color, Design, LineHeight, Pt, defaults};
 
 use super::lines::WordLines;
 use super::validate::{XmlNode, parse_xml};
@@ -284,13 +284,8 @@ fn figure_spacing(
 
 fn rewrite(
     node: &XmlNode, design: &Design, line: Option<(u32, &str)>, parent: &str,
-    hyperlink: bool, scale: bool,
+    scale: bool,
 ) -> String {
-    let hyperlink = hyperlink
-        || (node.name == "w:style"
-            && node.children.iter().any(|n| {
-                n.name == "w:name" && n.attr("w:val") == Some("Hyperlink")
-            }));
     let mut spaced = None;
     let mut figure = None;
     let scale = if node.name == "w:style" {
@@ -322,15 +317,7 @@ fn rewrite(
         scale
     };
     if node.name == "w:rPr" {
-        let mut result =
-            run_props(node, design, parent == "w:rPrDefault", scale);
-        if hyperlink && let Some(color) = design.colors.link {
-            let tree = fragment(&result);
-            let mut props = seeded("w:rPr", RPR, Some(&tree));
-            props.set("w:color", property("w:color", &[("w:val", hex(color))]));
-            result = props.to_xml();
-        }
-        return result;
+        return run_props(node, design, parent == "w:rPrDefault", scale);
     }
     if node.name == "w:pPr" && parent == "w:pPrDefault" {
         return paragraph_defaults(node, design, line);
@@ -354,7 +341,7 @@ fn rewrite(
                         figure_spacing(name, design, attrs);
                     })
                 }
-                _ => rewrite(n, design, line, &node.name, hyperlink, scale,),
+                _ => rewrite(n, design, line, &node.name, scale),
             })
             .collect::<String>()
     );
@@ -365,31 +352,43 @@ fn rewrite(
     }
 }
 
-pub(crate) fn hex(color: crate::design::Color) -> String {
+pub(crate) fn hex(color: Color) -> String {
     format!("{:02X}{:02X}{:02X}", color.0[0], color.0[1], color.0[2])
 }
 
-/// Applies declared tokens to parsed writer style definitions, retaining order.
+/// Applies a design's tokens to parsed writer style definitions.
+///
+/// A declared design writes its tokens and edits, with the palette and the
+/// Hyperlink underline taken from layer 0 where it sets none, and the
+/// styles are rewritten in order. An undeclared design (a caller's
+/// `Design::default()`) gets only layer 0's palette and Hyperlink underline
+/// (T111); the asset's bytes are kept everywhere else.
 ///
 /// `lines` converts a `line_height` multiple for Word's `auto` rule, in the
 /// body font or, without one, the font the document defaults name.
 pub fn apply_tokens(
     styles_xml: &str, design: &Design, lines: &WordLines,
 ) -> String {
-    if !design.declared {
-        return styles_xml.to_owned();
-    }
-    let (tree, prefix) = match parse_xml(styles_xml) {
-        Ok(tree) => {
-            let prefix = &styles_xml[..tree.range.start];
-            (tree, prefix)
-        }
+    // A lone style is parsed inside a wrapper; `offset` is where the
+    // style's source starts in what was parsed.
+    let wrapped;
+    let (mut tree, source, offset) = match parse_xml(styles_xml) {
+        Ok(tree) => (tree, styles_xml, 0),
         Err(_) => {
-            let tree = fragment(styles_xml);
-            let prefix = &styles_xml[..styles_xml.find('<').unwrap_or(0)];
-            (tree, prefix)
+            let offset;
+            (wrapped, offset) = wrapper(styles_xml);
+            (fragment(styles_xml), wrapped.as_str(), offset)
         }
     };
+    let (start, end) = (tree.range.start - offset, tree.range.end - offset);
+    let prefix = &styles_xml[..start];
+    // The asset names no colours (see above).
+    if !design.declared {
+        let original = tree.clone();
+        paint(&mut tree, defaults::builtin());
+        let painted = preserved(&tree, &original, source);
+        return format!("{prefix}{painted}{}", &styles_xml[end..]);
+    }
     let family = design
         .fonts
         .body
@@ -398,7 +397,170 @@ pub fn apply_tokens(
         .or_else(|| default_family(&tree));
     let line =
         design.text.line_height.map(|height| word_line(height, lines, family));
-    format!("{prefix}{}", rewrite(&tree, design, line, "", false, false))
+    paint(&mut tree, design);
+    format!("{prefix}{}", rewrite(&tree, design, line, "", false))
+}
+
+/// The palette properties of writer's built-in styles (T111): the style's
+/// lowercase name, the elements below `w:style`, the attribute and the
+/// colour token. The asset names none of these colours; a border without
+/// its colour would be Word's `auto`, so each is always written.
+const PALETTE: &[(&str, &[&str], &str, &str)] = &[
+    ("block text", &["w:pPr", "w:pBdr", "w:left"], "w:color", "border"),
+    ("block text", &["w:rPr", "w:color"], "w:val", "muted"),
+    ("source code", &["w:pPr", "w:shd"], "w:fill", "code_bg"),
+    ("footer", &["w:rPr", "w:color"], "w:val", "muted"),
+    ("hyperlink", &["w:rPr", "w:color"], "w:val", "link"),
+    ("table", &["w:tblPr", "w:tblBorders", "w:top"], "w:color", "text"),
+    ("table", &["w:tblPr", "w:tblBorders", "w:bottom"], "w:color", "text"),
+    (
+        "table",
+        &["w:tblStylePr", "w:tcPr", "w:tcBorders", "w:bottom"],
+        "w:color",
+        "text",
+    ),
+    ("callout", &["w:pPr", "w:pBdr", "w:left"], "w:color", "callout.other"),
+    ("callout note", &["w:pPr", "w:pBdr", "w:left"], "w:color", "callout.note"),
+    ("callout tip", &["w:pPr", "w:pBdr", "w:left"], "w:color", "callout.tip"),
+    (
+        "callout important",
+        &["w:pPr", "w:pBdr", "w:left"],
+        "w:color",
+        "callout.important",
+    ),
+    (
+        "callout warning",
+        &["w:pPr", "w:pBdr", "w:left"],
+        "w:color",
+        "callout.warning",
+    ),
+    (
+        "callout caution",
+        &["w:pPr", "w:pBdr", "w:left"],
+        "w:color",
+        "callout.caution",
+    ),
+    ("horizontal rule", &["w:pPr", "w:pBdr", "w:bottom"], "w:color", "border"),
+    ("cell prompt", &["w:rPr", "w:color"], "w:val", "muted"),
+    ("cell output", &["w:pPr", "w:pBdr", "w:left"], "w:color", "border"),
+    ("cell output", &["w:pPr", "w:shd"], "w:fill", "background"),
+    ("code line number", &["w:rPr", "w:color"], "w:val", "muted"),
+];
+
+/// A `colors` token by its key below `colors.`.
+fn token(colors: &crate::design::Colors, key: &str) -> Option<Color> {
+    let callout = &colors.callout;
+    match key {
+        "text" => colors.text,
+        "accent" => colors.accent,
+        "muted" => colors.muted,
+        "link" => colors.link,
+        "background" => colors.background,
+        "border" => colors.border,
+        "code_bg" => colors.code_bg,
+        "highlight" => colors.highlight,
+        "error" => colors.error,
+        "callout.note" => callout.note,
+        "callout.tip" => callout.tip,
+        "callout.important" => callout.important,
+        "callout.warning" => callout.warning,
+        "callout.caution" => callout.caution,
+        "callout.other" => callout.other,
+        _ => None,
+    }
+}
+
+/// A palette colour as Word's hex: the design's, else layer 0's, so a
+/// design built without layer 0 still names every colour (T111).
+pub(crate) fn palette(design: &Design, key: &str) -> String {
+    let color = token(&design.colors, key)
+        .or_else(|| token(&defaults::builtin().colors, key))
+        .expect("layer 0 sets every palette token");
+    hex(color)
+}
+
+/// Whether links and resolved references are underlined (R13 D20).
+pub(crate) fn underlined(design: &Design) -> bool {
+    design
+        .links
+        .underline
+        .or(defaults::builtin().links.underline)
+        .unwrap_or(true)
+}
+
+/// Writes the palette into the built-in styles' properties, and the
+/// Hyperlink style's underline from `[design.links] underline`.
+/// `tree` is a whole `w:styles` part or a single `w:style`.
+fn paint(tree: &mut XmlNode, design: &Design) {
+    if tree.name == "w:style" {
+        return paint_style(tree, design);
+    }
+    for style in tree.children.iter_mut().filter(|n| n.name == "w:style") {
+        paint_style(style, design);
+    }
+}
+
+fn paint_style(style: &mut XmlNode, design: &Design) {
+    let name = style
+        .children
+        .iter()
+        .find(|n| n.name == "w:name")
+        .and_then(|n| n.attr("w:val"))
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    for (_, path, attr, key) in PALETTE.iter().filter(|e| e.0 == name) {
+        let node = descend(style, path);
+        node.attrs.insert((*attr).to_owned(), palette(design, key));
+    }
+    if name == "hyperlink" {
+        let rpr = descend(style, &["w:rPr"]);
+        rpr.children.retain(|n| n.name != "w:u");
+        if underlined(design) {
+            let u = descend(rpr, &["w:u"]);
+            u.attrs.insert("w:val".to_owned(), "single".to_owned());
+        }
+    }
+}
+
+/// The element at `path` below `node`, appending any that is missing. The
+/// run properties are reordered when written; the asset holds every other
+/// element a [`PALETTE`] path names.
+fn descend<'a>(node: &'a mut XmlNode, path: &[&str]) -> &'a mut XmlNode {
+    path.iter().fold(node, |node, name| {
+        let index = match node.children.iter().position(|n| n.name == *name) {
+            Some(index) => index,
+            None => {
+                // In schema order, which an undeclared design's styles
+                // keep without the rewrite that reorders run properties.
+                let order = match node.name.as_str() {
+                    "w:rPr" => RPR,
+                    "w:pPr" => PPR,
+                    _ => &[],
+                };
+                let rank = |name: &str| order.iter().position(|&n| n == name);
+                let index = match rank(name) {
+                    Some(own) => node
+                        .children
+                        .iter()
+                        .position(|n| rank(&n.name).is_some_and(|r| r > own))
+                        .unwrap_or(node.children.len()),
+                    None => node.children.len(),
+                };
+                let child = XmlNode {
+                    name: (*name).to_owned(),
+                    attrs: BTreeMap::new(),
+                    children: Vec::new(),
+                    text: String::new(),
+                    range: 0..0,
+                    open_end: 0,
+                    close_start: 0,
+                };
+                node.children.insert(index, child);
+                index
+            }
+        };
+        &mut node.children[index]
+    })
 }
 
 /// The `w:ascii` family of the document defaults' run properties.
@@ -428,10 +590,87 @@ pub(crate) fn word_line(
 // A style/rPr extracted from the asset relies on its root's w namespace.
 // The wrapper supplies that binding without adding xmlns to the fragment.
 fn fragment(source: &str) -> XmlNode {
-    let wrapper =
-        format!("<root xmlns:w=\"{}\">{source}</root>", super::xml::NS_W,);
+    let (wrapper, _) = wrapper(source);
     let root = parse_xml(&wrapper).expect("writer style fragment is valid");
     root.children.into_iter().next().expect("one style fragment")
+}
+
+/// `source` inside a root that binds the w namespace, and where `source`
+/// starts in it.
+fn wrapper(source: &str) -> (String, usize) {
+    let open = format!("<root xmlns:w=\"{}\">", super::xml::NS_W);
+    let offset = open.len();
+    (format!("{open}{source}</root>"), offset)
+}
+
+/// `node` as XML, with `source`'s bytes wherever it still equals
+/// `original`, and elsewhere `original`'s attribute order and the text
+/// between its children: an undeclared design's styles then differ from
+/// the asset only by the palette written into them (T111).
+fn preserved(node: &XmlNode, original: &XmlNode, source: &str) -> String {
+    if node == original {
+        return source[node.range.clone()].to_owned();
+    }
+    let order =
+        attribute_order(&source[original.range.start..original.open_end]);
+    let attrs = order
+        .iter()
+        .filter_map(|name| node.attrs.get_key_value(*name))
+        .chain(
+            node.attrs
+                .iter()
+                .filter(|(name, _)| !order.contains(&name.as_str())),
+        )
+        .map(|(name, value)| format!(" {name}=\"{}\"", escape(value)))
+        .collect::<String>();
+    // The text before an original child is what followed its original
+    // predecessor; a new child has none.
+    let gap = |index: usize| {
+        let from = match index {
+            0 => original.open_end,
+            _ => original.children[index - 1].range.end,
+        };
+        let to = original
+            .children
+            .get(index)
+            .map_or(original.close_start, |child| child.range.start);
+        &source[from..to]
+    };
+    let mut contents = String::new();
+    for child in &node.children {
+        let old = original
+            .children
+            .iter()
+            .position(|old| !old.range.is_empty() && old.range == child.range);
+        match old {
+            Some(index) => {
+                contents.push_str(gap(index));
+                contents.push_str(&preserved(
+                    child, &original.children[index], source,
+                ));
+            }
+            None => contents.push_str(&element(child)),
+        }
+    }
+    contents.push_str(gap(original.children.len()));
+    if contents.is_empty() {
+        format!("<{}{attrs}/>", node.name)
+    } else {
+        format!("<{}{attrs}>{contents}</{}>", node.name, node.name)
+    }
+}
+
+/// The attribute names of an element's start tag, in their order.
+fn attribute_order(tag: &str) -> Vec<&str> {
+    let mut names = Vec::new();
+    let mut rest = tag;
+    while let Some(equals) = rest.find("=\"") {
+        let name = rest[..equals].rsplit(char::is_whitespace).next();
+        names.push(name.unwrap_or_default());
+        let value = &rest[equals + 2..];
+        rest = &value[value.find('"').map_or(value.len(), |end| end + 1)..];
+    }
+    names
 }
 
 /// Page size in twips: the design paper, else the configured paper; A4 for
@@ -1237,6 +1476,36 @@ mod tests {
             descendant(&root, &["w:rPr", "w:color"]).attr("w:val"),
             Some("A96D4B")
         );
+    }
+
+    #[test]
+    fn undeclared_styles_keep_the_asset_bytes_besides_the_palette() {
+        let source = concat!(
+            "<w:style w:type=\"paragraph\" w:styleId=\"BlockText\">",
+            "<w:name w:val=\"Block Text\"/><w:pPr><w:pBdr>",
+            "<w:left w:val=\"single\" w:sz=\"18\" w:space=\"8\"/></w:pBdr>",
+            "<w:ind w:left=\"480\" w:right=\"480\"/></w:pPr><w:rPr/></w:style>",
+        );
+        let xml =
+            apply_tokens(source, &Design::default(), &WordLines::default());
+        assert_eq!(
+            xml,
+            concat!(
+                "<w:style w:type=\"paragraph\" w:styleId=\"BlockText\">",
+                "<w:name w:val=\"Block Text\"/><w:pPr><w:pBdr>",
+                "<w:left w:val=\"single\" w:sz=\"18\" w:space=\"8\" ",
+                "w:color=\"C8C9C3\"/></w:pBdr>",
+                "<w:ind w:left=\"480\" w:right=\"480\"/></w:pPr>",
+                "<w:rPr><w:color w:val=\"5C626D\"/></w:rPr></w:style>",
+            )
+        );
+        let normal = concat!(
+            "\n<w:style w:type=\"paragraph\" w:default=\"1\" ",
+            "w:styleId=\"Normal\"><w:name w:val=\"Normal\"/></w:style>\n",
+        );
+        let xml =
+            apply_tokens(normal, &Design::default(), &WordLines::default());
+        assert_eq!(xml, normal);
     }
 
     #[test]

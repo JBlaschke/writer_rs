@@ -37,6 +37,24 @@ paper = "a4"
 margin = { top = "50mm", right = "22mm", bottom = "38mm", left = "22mm" }
 ```
 
+The color table is the whole palette: besides the text, accent, muted, link
+and background colors it holds `border`, `code_bg`, `highlight`, `error` and
+one `callout.<kind>` edge per callout kind, and no output names a color of its
+own for these elements. Links and resolved cross-references take `link` with
+the body font's own underline in Word, HTML and the PDF; unresolved
+references take `error`. `[design.links]` drops the underline or prints
+external addresses in printed HTML:
+
+```toml
+[design.colors]
+error = "#b00020"
+callout = { warning = "#8a5a00" }
+
+[design.links]
+underline = false
+print_url = true
+```
+
 Named paragraph styles select document divs by `custom-style` first, then by
 class. Matching ignores case and punctuation: `Inside Address` also matches
 `:::inside-address`. When `custom-style` does not name a design style, the
@@ -422,7 +440,13 @@ the geometry package (paper and margins in `mm`); `design.size` and
 design's points), and `design.parskip`, which already ends in `bp`, for the
 body text; `design.fonts` for the families, `design.font_files` for
 loading the built-in fonts from TeX Live's files when XeLaTeX cannot find
-them by name, and `design.colors` as hex values for xcolor. `labels` holds the caption, contents, abstract and
+them by name, and `design.colors` and `design.callouts` as hex values for
+xcolor. The sample defines them as `writertext`, `writermuted`,
+`writeraccent`, `writerlink`, `writerborder`, `writererror` and
+`writercallout<kind>`; hyperref's links take `writerlink`, while contents
+entries and footnote marks keep `writertext`, and an unresolved reference is
+set in `writererror`, which falls back to the text's color in a template that
+does not define it. `labels` holds the caption, contents, abstract and
 bibliography names for the document's language; the sample sets them when
 the document begins, so rename a caption in that `\AtBeginDocument` block
 rather than earlier in the preamble. `description` holds the front matter's

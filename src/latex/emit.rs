@@ -92,8 +92,10 @@ pub struct Usage {
     pub math: bool,
     /// Additional math packages, unique in first-use order.
     pub math_packages: Vec<&'static str>,
-    /// Highlighted code or math uses color.
+    /// Highlighted code, math or an unresolved reference uses color.
     pub color: bool,
+    /// An unresolved reference is in `writererror` (R13 D22).
+    pub unresolved: bool,
     /// Unicode definitions, unique in first-use order; math mappings win.
     pub newunicodechar: Vec<(char, &'static str)>,
     /// Deepest numbered heading depth, when any.
@@ -830,7 +832,10 @@ mod tests {
         let emitted =
             emit(&document, &AssetRegistry::new(), &Config::default(), "paper");
         assert!(
-            emitted.body.starts_with("\\section[ and {[}?missing{]}]{"),
+            emitted.body.starts_with(concat!(
+                "\\section[ and \\protect\\textcolor{writererror}",
+                "{{[}?missing{]}}]{"
+            )),
             "{}",
             emitted.body
         );

@@ -62,7 +62,9 @@ pub(super) fn call<'a>(
         | "footnote" | "cite" | "ref" | "bibliography" | "callout" | "mi"
         | "mitex" | "listing" | "include-notebook" | "strong" | "emph"
         | "underline" | "strike" | "smallcaps" | "super" | "sub"
-        | "overline" | "highlight" | "writer-div" => Some(1),
+        | "overline" | "highlight" | "writer-div" | "writer-unresolved" => {
+            Some(1)
+        }
         "link" => Some(2),
         _ => None,
     };
@@ -111,7 +113,9 @@ pub(super) fn call<'a>(
             wrapper(ctx, &args, &name)
         }
         "strong" | "emph" | "underline" | "strike" | "smallcaps" | "super"
-        | "sub" | "overline" | "highlight" => formatting(ctx, &args, &name),
+        | "sub" | "overline" | "highlight" | "writer-unresolved" => {
+            formatting(ctx, &args, &name)
+        }
         "raw" => raw(ctx, &args),
         "heading" => heading(ctx, &args),
         "math.equation" => equation(ctx, &args),
@@ -711,6 +715,14 @@ fn formatting<'a>(ctx: &mut Context<'a>, args: &Args<'a>, name: &str) -> Nodes {
         "smallcaps" => Inline::SmallCaps { inlines },
         "super" => Inline::Superscript { inlines },
         "sub" => Inline::Subscript { inlines },
+        // writer's own placeholder for an unresolved reference (D21).
+        "writer-unresolved" => Inline::Span {
+            attrs: Attrs {
+                classes: vec!["unresolved-reference".into()],
+                ..Attrs::default()
+            },
+            inlines,
+        },
         _ => Inline::Span {
             attrs: Attrs { classes: vec![name.into()], ..Attrs::default() },
             inlines,

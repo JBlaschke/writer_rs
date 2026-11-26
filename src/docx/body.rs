@@ -8,7 +8,7 @@ use syntect::parsing::{ParseState, Scope, ScopeStack, SyntaxReference};
 use syntect::util::LinesWithEndings;
 
 use crate::design::{Design, FrameAnchor, Pt};
-use crate::docx::design::{half_points, hex, twips};
+use crate::docx::design::{half_points, hex, palette, twips};
 use crate::html::highlight::{SYNTAXES, SyntaxChoice, resolve_syntax};
 use crate::ir::{
     Attrs, Block, Cell, DefinitionItem, Document, Inline, ListItem, ListKind,
@@ -209,7 +209,10 @@ impl Emitter<'_> {
                         url: format!("mailto:{email}"),
                         title: None,
                         inlines: vec![Inline::Text { text: email.clone() }],
-                        attrs: Attrs::default(),
+                        attrs: Attrs {
+                            classes: vec!["author-email".into()],
+                            ..Attrs::default()
+                        },
                     }],
                     &contact,
                 );
@@ -981,14 +984,17 @@ impl Emitter<'_> {
             code.start.saturating_add(lines.len().saturating_sub(1) as u64);
         let width = last.to_string().len();
         let style = self.styles.ensure("Verbatim Char", StyleKind::Character);
+        // ANSI inverse without colours swaps the text and the background.
+        let inverse =
+            [palette(self.design, "text"), palette(self.design, "background")];
         for (index, segments) in lines.iter().enumerate() {
             if index > 0 {
                 self.buffer().push_str("<w:r><w:br/></w:r>");
             }
             let number = code.start.saturating_add(index as u64);
-            let highlight = code.is_highlighted(number).then(|| {
-                "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FFF3BF\"/>".into()
-            });
+            let highlight = code
+                .is_highlighted(number)
+                .then(|| highlight_shading(self.design));
             if code.numbered {
                 let style = self
                     .styles
@@ -1005,7 +1011,12 @@ impl Emitter<'_> {
             for (ansi_style, text) in segments {
                 self.code_run(
                     text,
-                    ansi_run_props(ansi_style, &style, highlight.clone()),
+                    ansi_run_props(
+                        ansi_style,
+                        &style,
+                        highlight.clone(),
+                        &inverse,
+                    ),
                 );
             }
         }
@@ -1020,9 +1031,9 @@ impl Emitter<'_> {
                 self.buffer().push_str("<w:r><w:br/></w:r>");
             }
             let number = code.start.saturating_add(index as u64);
-            let shading = code.is_highlighted(number).then(|| {
-                "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FFF3BF\"/>".into()
-            });
+            let shading = code
+                .is_highlighted(number)
+                .then(|| highlight_shading(self.design));
             if code.numbered {
                 let style = self
                     .styles
@@ -1242,8 +1253,17 @@ fn empty_tag_is(text: &str, name: &str) -> bool {
     )
 }
 
+/// The shading of a highlighted code line: `colors.highlight` (T111).
+fn highlight_shading(design: &Design) -> String {
+    let fill = palette(design, "highlight");
+    format!("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{fill}\"/>")
+}
+
+/// `swap` is the text and background colours an ANSI inverse without its
+/// own colours takes for its background and its text.
 fn ansi_run_props(
     style: &anstyle::Style, character_style: &str, highlight: Option<String>,
+    swap: &[String; 2],
 ) -> RunProps {
     use crate::notebook::ansi;
     use anstyle::Effects;
@@ -1259,7 +1279,7 @@ fn ansi_run_props(
             .or_else(|| inverse.then(|| default.to_owned()))
     };
     let (foreground, background) = ansi::colors(style);
-    let shading = color(background, "000000").map(|color| {
+    let shading = color(background, &swap[0]).map(|color| {
         format!("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{color}\"/>")
     });
     RunProps {
@@ -1267,7 +1287,7 @@ fn ansi_run_props(
         bold: effects.contains(Effects::BOLD),
         italic: effects.contains(Effects::ITALIC),
         strike: effects.contains(Effects::STRIKETHROUGH),
-        color: color(foreground, "FFFFFF"),
+        color: color(foreground, &swap[1]),
         underline: effects.contains(Effects::UNDERLINE),
         shading: shading.or(highlight),
         ..Default::default()
@@ -1330,21 +1350,24 @@ mod tests {
 
     #[test]
     fn ansi_properties_use_rpr_order_and_rendered_colours() {
+        let inverse = ["23262B".to_owned(), "FAFAF7".to_owned()];
         let span = &crate::notebook::ansi::parse("\x1b[1;2;3;4;7;8;9;31mX")[0];
         assert_eq!(
-            ansi_run_props(&span.style, "VerbatimChar", None).to_xml(),
+            ansi_run_props(&span.style, "VerbatimChar", None, &inverse)
+                .to_xml(),
             concat!(
                 "<w:rPr><w:rStyle w:val=\"VerbatimChar\"/><w:b/><w:bCs/>",
-                "<w:i/><w:iCs/><w:strike/><w:color w:val=\"FFFFFF\"/>",
+                "<w:i/><w:iCs/><w:strike/><w:color w:val=\"FAFAF7\"/>",
                 "<w:u w:val=\"single\"/><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"B22B31\"/></w:rPr>",
             )
         );
         let span = &crate::notebook::ansi::parse("\x1b[7mX")[0];
-        let props = ansi_run_props(&span.style, "V", None);
-        assert_eq!(props.color.as_deref(), Some("FFFFFF"));
-        assert!(props.shading.unwrap().contains("w:fill=\"000000\""));
+        let props = ansi_run_props(&span.style, "V", None, &inverse);
+        assert_eq!(props.color.as_deref(), Some("FAFAF7"));
+        assert!(props.shading.unwrap().contains("w:fill=\"23262B\""));
         let span = &crate::notebook::ansi::parse("\x1b[38;2;10;20;30mX")[0];
-        let props = ansi_run_props(&span.style, "V", Some("<w:shd/>".into()));
+        let shading = Some("<w:shd/>".into());
+        let props = ansi_run_props(&span.style, "V", shading, &inverse);
         assert_eq!(props.color.as_deref(), Some("0A141E"));
         assert_eq!(props.shading.as_deref(), Some("<w:shd/>"));
     }

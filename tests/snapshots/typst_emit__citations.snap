@@ -40,8 +40,8 @@ Bracketed citations also merge: @doe2020 @lee2019.
 
 Two label references @sec-only, #ref(<sec-only>);.
 
-A group mixing a label and a bibliography key \[?sec-only; doe2020\].
+A group mixing a label and a bibliography key #writer-unresolved[\[?sec-only; doe2020\]];.
 
-An unknown bibliography key \[?missing-key\].
+An unknown bibliography key #writer-unresolved[\[?missing-key\]];.
 
 #bibliography(("/__writer/bib/0/refs.bib",), style: "apa")

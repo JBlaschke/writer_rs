@@ -13,18 +13,21 @@ use std::sync::LazyLock;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
-use super::{Layer, Origin, Pt};
+use super::{Design, Layer, Origin, Pt};
 
 /// The groups whose built-in values reach the backends: body text, fonts,
 /// colours and page geometry since T108; headings, the title block and the
-/// contents since T109; captions, figure spaces and image sizing since T110.
+/// contents since T109; captions, figure spaces and image sizing since T110;
+/// the whole palette and the links since T111.
 pub const APPLIED: Domains = Domains::TEXT
     .union(Domains::FONTS)
     .union(Domains::COLORS)
     .union(Domains::PAGE)
     .union(Domains::HEADINGS)
     .union(Domains::CAPTIONS)
-    .union(Domains::IMAGES);
+    .union(Domains::IMAGES)
+    .union(Domains::PALETTE)
+    .union(Domains::LINKS);
 
 /// A set of key groups of the built-in design, one bit per group.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -254,9 +257,21 @@ static TEXT_SIZE: LazyLock<Pt> = LazyLock::new(|| {
     super::parse_length(size).expect("layer 0 sets text.size")
 });
 
+static BUILTIN: LazyLock<Design> = LazyLock::new(|| {
+    // A test resolves layer 0 with every group applied.
+    super::merge(&[layer(APPLIED)]).expect("the built-in design resolves")
+});
+
 /// The complete layer-0 `[design]` table.
 pub fn table() -> &'static Map<String, Value> {
     &TABLE
+}
+
+/// Layer 0 resolved alone, with the groups in [`APPLIED`]: the values a
+/// backend falls back to where a design built without layer 0 leaves a key
+/// unset (a unit test's design, or a style a backend writes for itself).
+pub fn builtin() -> &'static Design {
+    &BUILTIN
 }
 
 /// Layer 0's `text.size`: what em is of where no layer sets `text.size`.

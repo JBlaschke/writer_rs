@@ -53,7 +53,7 @@ expression: snapshot
         </w:pPr>
         <w:rPr>
             <w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/>
-            <w:color w:val="8C959F"/>
+            <w:color w:val="5C626D"/>
             <w:sz w:val="18"/>
         </w:rPr>
     </w:style>
@@ -85,7 +85,7 @@ expression: snapshot
         <w:basedOn w:val="Normal"/>
         <w:link w:val="VerbatimChar"/>
         <w:pPr>
-            <w:shd w:val="clear" w:color="auto" w:fill="F6F8FA"/>
+            <w:shd w:val="clear" w:color="auto" w:fill="F2F1EC"/>
             <w:wordWrap w:val="off"/>
             <w:spacing w:before="120" w:after="120"/>
         </w:pPr>
@@ -117,7 +117,7 @@ expression: snapshot
         <w:basedOn w:val="SourceCode"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="8" w:space="8" w:color="D0D7DE"/>
+                <w:left w:val="single" w:sz="8" w:space="8" w:color="C8C9C3"/>
             </w:pBdr>
             <w:shd w:val="clear" w:color="auto" w:fill="FFFFFF"/>
         </w:pPr>
@@ -142,7 +142,7 @@ expression: snapshot
             <w:jc w:val="center"/>
         </w:pPr>
         <w:rPr>
-            <w:color w:val="59636E"/>
+            <w:color w:val="5C626D"/>
             <w:sz w:val="18"/>
         </w:rPr>
     </w:style>

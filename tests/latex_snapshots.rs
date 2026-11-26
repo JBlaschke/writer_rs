@@ -1050,7 +1050,7 @@ fn reference_forms_keep_empty_supplements_page_precedence_and_logical_anchors()
     }))])]);
     assert_eq!(
         emit_checked(&unknown, &AssetRegistry::new(), &Config::default()).body,
-        "{[}?absent{]}\n"
+        "\\textcolor{writererror}{{[}?absent{]}}\n"
     );
 }
 

@@ -154,6 +154,7 @@ only). A required argument missing or of the wrong shape is `E-TYP-ARG-INVALID`;
 | `align(dir)[..]`, `block[..]`, `par[..]`, `box[..]`, `text(..)[..]` | `Div { classes: [dir] }` for `left`/`center`/`right` else `Div {}`; `par` → its blocks; `box`/`text` → `Span { attrs: {} }` | all other args silent |
 | `strong`, `emph`, `underline`, `strike`, `smallcaps`, `super`, `sub` `[..]` | `Strong`, `Emph`, `Underline`, `Strikeout`, `SmallCaps`, `Superscript`, `Subscript` | |
 | `overline[..]`, `highlight[..]` | `Span { classes: ["overline"] }` / `["highlight"]` | |
+| `writer-unresolved[..]` | `Span { classes: ["unresolved-reference"] }`, references.md §4.7's placeholder | writer's own call for `[?label]` (§5.6; T111, R13 D21) |
 | `raw(text, lang:, block:)` | `Code` / `CodeBlock` | text must be `Str` |
 | `heading(level:, numbering:, outlined:)[..]` | `Heading` (level default 1, > 6 as §2.2); `numbering: none` → class `unnumbered`; `outlined: false` → class `notoc` (references.md §2.2) | *bookmarked* |
 | `math.equation(block: true, numbering: none, $ … $)` | `Block::Math` (dialect `Typst`, class `unnumbered`) | the only accepted shape (§5.4) |
@@ -398,11 +399,25 @@ citation-locale `title:` of the bibliography the package places.
 > Only the version changes: the output is byte-identical to `0.6.0`'s, and an import of
 > `@writer/doc:0.6.0` meets the version check as at every bump.
 
+> **Contract change (T111, 2026-11-26, package `0.7.0`; R13 D20, D21, D23; design.md §0.4).** The
+> package names no colour of its own: callouts, a listing's line numbers (`colors.muted`), its
+> highlighted lines (`colors.highlight`) and its block fill (`colors.code_bg`) and the
+> `design-tokens` colours read the applied design (`applied-design(key)`, `design-colour(key)` in
+> `design.typ`, layer 0's value for a key the design leaves out). New in `lib.typ`:
+> `writer-link(settings, it)`, which `writer-doc` applies as `show link` and as `show ref` for a
+> reference with an element (a citation keeps its look): `text(fill: link-fill)` and, while
+> `links.underline` is true, `underline(evade: false)` at the font's own thickness and offset;
+> a link labelled `<writer-plain>` (the title block's email) keeps its look, and outline entries
+> and footnote markers are no `link` elements, so they keep theirs. `writer-unresolved(body)` sets
+> an unresolved reference's text (§5.6) in `colors.error`, underlined the same way. A template that
+> delegates to `writer-doc` gets these rules, and its own `show link` rules apply on top of them.
+
 ### 4.3 Callouts, numbering, figures
 - `callout(kind: "note", title: auto, body)`: `title: auto` → the dictionary word for the kind
   (below; "Note", "Tip", "Important", "Warning", "Caution" in English; other kinds: the kind with
-  its first character uppercased, as html-output.md §1.4); the five kinds have distinct accent
-  colours, others neutral; a `block(breakable: true, width: 100%)`.
+  its first character uppercased, as html-output.md §1.4); the edge colour is the applied design's
+  `colors.callout.<kind>`, other kinds `colors.callout.other` (T111; distinct literals before); a
+  `block(breakable: true, width: 100%)`.
 - **Writer-only words.** typst's translations lack `abstract`, `note`, `tip`, `important`,
   `warning` and `caution`, so `callout.typ` embeds a dictionary of them per language holding the
   words of `assets/l10n/*.toml` (references.md §4.5; T01 ships `en.toml` only), looked up like
@@ -611,7 +626,10 @@ alt: ".."))`; `LineBreak` → ` \` + newline; `SoftBreak` → newline + indentat
 heading and a definition-list term `SoftBreak` → one space and `LineBreak` → `#linebreak()` (typst
 ends both at the first newline; *probe*: `= a⏎b` is a heading `a` and a paragraph `b`, `/ a⏎b: c` a
 syntax error); `Span` with class `subcaption` → `#text(size: 0.85em)[..]` (group-panel
-sub-captions, notebook-mapping.md §9), any other `Span` → its inlines (labels per §5.6 either way);
+sub-captions, notebook-mapping.md §9); with class `unresolved-reference` (the resolver's
+placeholder, references.md §4.7) or `unresolved` → `#writer-unresolved[..]` (§5.6; T111, R13 D21;
+nested inside the `#text(..)` when it has both); any other `Span` → its inlines (labels per §5.6
+either way);
 `Raw` → `typst` text verbatim, others dropped;
 `Footnote` → `#footnote[..]` (block form when not one paragraph) + ` <flabel>`; `FootnoteRef` →
 `#footnote(<flabel>)` (§5.6). Image arguments: path per `AssetPaths`; `width`/`height` with `px`
@@ -636,7 +654,11 @@ without a caption gets `caption: []`, so `writer-doc` shows its label as Word an
   otherwise `@t…`. When the target ends with `.`/`:` or the next character is a label character,
   `#ref(<t>)` / `#ref(<t>, supplement: [..])` is used instead (typst strips trailing `.`/`:`). In
   documents a `Ref` whose target is in no `resolved.labels` and a `Cite` with `resolved: None` print
-  the text `[?target]`; fragments are not resolved (§6.4) and write every `Ref` and `Cite`
+  the text `[?target]` inside `#writer-unresolved[..]` (`#writer-unresolved[\[?target\]]`; T111,
+  R13 D21: the package sets it in `colors.error`, underlined like a link while `links.underline`,
+  and the frontend reads it back as the placeholder `Span`, §2.4, so §7's round trip holds; the
+  placeholder `Span` (class `unresolved-reference`) and a `Span` with class `unresolved` are
+  written the same way, §5.5); fragments are not resolved (§6.4) and write every `Ref` and `Cite`
   syntactically (`@t`, `@key`, `#cite(..)`) for typst to resolve in the whole document.
 - `Cite`, per sub-group (references.md §5.4: one starts at each item with a prefix and ends after
   each item with a suffix), sub-groups separated by one space: prefix markup + one space, the items'
@@ -980,7 +1002,9 @@ pub fn equation_mathml(world: &mut WriterWorld, source: &str, display: bool) -> 
 ```
 `equation` and `image` compile `/__render/main.typ` (main switched to it for the call) after the
 preamble `#set page(width: auto, height: auto, margin: 0pt, fill: none)` + `#set text(top-edge:
-"bounds", bottom-edge: "bounds")` (R4 §5.2: without it descenders are clipped). `equation` appends
+"bounds", bottom-edge: "bounds")` (R4 §5.2: without it descenders are clipped) + `#set text(fill:
+rgb(C))` when the `writer-design` input (§6.2) has `colors.text` C, so a rendition takes the
+design's text colour (T111). `equation` appends
 `#box($src$)` / `#box($ src $)` (typst) or the mitex import and `#box(mi(..))` / `#box(mitex(..))`
 (LaTeX, §5.2 literal; `source` is already `for_typst` text, math.md §3.4); `pdf: None`.
 `image` stores the bytes as `/__render/image.<ext>` (§6.3 ext; other MIME → `Error::Other`) and

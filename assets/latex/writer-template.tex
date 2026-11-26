@@ -36,14 +36,13 @@
 \definecolor{writeraccent}{HTML}{\VAR{design.colors.accent}}
 \definecolor{writerlink}{HTML}{\VAR{design.colors.link}}
 \definecolor{writerborder}{HTML}{\VAR{design.colors.border}}
+\definecolor{writererror}{HTML}{\VAR{design.colors.error}}
 \color{writertext}
 \BLOCK{if design.colors.background}
 \pagecolor[HTML]{\VAR{design.colors.background}}
 \BLOCK{endif}
 \usepackage{listings}
 \lstset{basicstyle=\ttfamily\small,breaklines=true,showstringspaces=false,frame=single}
-\colorlet{writercalloutnote}{blue!60!black}\colorlet{writercallouttip}{green!50!black}\colorlet{writercalloutimportant}{violet}
-\colorlet{writercalloutwarning}{orange!80!black}\colorlet{writercalloutcaution}{red!70!black}
 \colorlet{writercalloutother}{writermuted}
 \BLOCK{for callout in design.callouts}
 \definecolor{writercallout\VAR{callout.kind}}{HTML}{\VAR{callout.color}}
@@ -69,9 +68,17 @@
 \newenvironment{writercell}[2]{\par\noindent{\ttfamily\color{writermuted}#1\,[#2]:}\par\nobreak}{\par}
 \VAR{preamble}
 \BLOCK{if has_code}\fvset{frame=lines,framesep=2mm,fontsize=\small}\BLOCK{endif}
+\#{ Contents entries take the text colour and footnote marks keep it, not hyperref's link colour (R13 D23, D20). }
+\makeatletter
+\let\writer@tableofcontents\tableofcontents
+\renewcommand\tableofcontents{\hypersetup{linkcolor=writertext}\writer@tableofcontents\hypersetup{linkcolor=writerlink}}
+\let\writer@makefnmark\@makefnmark
+\renewcommand\@makefnmark{{\color{writertext}\writer@makefnmark}}
+\makeatother
 \#{ pdf holds the title, author names, description and keywords escaped without the math map, which hyperref drops. }
 \hypersetup{colorlinks=true,linkcolor=writerlink,citecolor=writerlink,%
-  urlcolor=writerlink,pdftitle={\VAR{pdf.title}},%
+  urlcolor=writerlink,filecolor=writerlink,runcolor=writerlink,%
+  pdftitle={\VAR{pdf.title}},%
   pdfauthor={\VAR{pdf.authors | join(", ")}},%
   pdfsubject={\VAR{pdf.subject}},%
   pdfkeywords={\VAR{pdf.keywords | join(", ")}},pdflang={\VAR{lang}}}

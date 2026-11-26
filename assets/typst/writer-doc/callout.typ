@@ -1,3 +1,5 @@
+#import "design.typ": design-colour
+
 // Keep these writer-only words in sync with assets/l10n/*.toml.
 #let writer-terms = (
     en: (
@@ -20,13 +22,13 @@
     writer-terms, key, text.lang, region: text.region
 )
 
+// A callout's colour is the design's `colors.callout` of its kind, or
+// `other` for a kind writer does not name (T111).
 #let callout(kind: "note", title: auto, body) = context {
-    let colors = (
-        note: rgb("#2867a2"), tip: rgb("#307445"),
-        important: rgb("#7950a0"), warning: rgb("#926500"),
-        caution: rgb("#b33131"),
+    let kinds = ("note", "tip", "important", "warning", "caution")
+    let accent = design-colour(
+        "colors.callout." + if kind in kinds { kind } else { "other" }
     )
-    let accent = colors.at(kind, default: rgb("#62676c"))
     let caption = if title == auto { writer-term(kind) } else { title }
     block(
         breakable: true, width: 100%, inset: 0.8em,

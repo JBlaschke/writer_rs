@@ -11,9 +11,10 @@ boxes, §8.8 vocabulary styles in HTML, §8.5 a Word div as one block, package `
 wave T104, T105 and T107 (§5.3's paragraph rule, §1.1's built-in layer 0 with no domain applied,
 package `0.6.0`), T108 (§0.2 and §0.4: layer 0's text, fonts, colours and page geometry in every
 backend), T109 (§0.4 and §8.7: headings, title block, abstract and contents), T110 (§0.4, §4.5,
-§8.5, §8.7 and §8.8: captions, the space around figures and images' natural size), T123
-(package `0.7.0`) and T120 (§0.4: the LaTeX template reads the design, latex-output.md §2.2).
-Planned and not in force: T111–T119, T121 and T122 (§0.4 one set of defaults). Consumers:
+§8.5, §8.7 and §8.8: captions, the space around figures and images' natural size), T111 (§0.4,
+§2.2, §5.2, §6.1 and §7.1: links, references and the full colour palette), T123 (package
+`0.7.0`) and T120 (§0.4: the LaTeX template reads the design, latex-output.md §2.2). Planned and
+not in force: T112–T119, T121 and T122 (§0.4 one set of defaults). Consumers:
 `check` (§10, extends T71's passes), live reload (§12), T74's guide pages (T89 edits them).
 
 The design layer is one table, `[design]`, that describes a document's typography, colours, page
@@ -109,15 +110,16 @@ of their own so that their lines keep a pitch (§6.2). Since T108 that holds for
 without `[design]` too. The tasks of §0.4's table bring the rest into the model; §0.4 lists the
 residuals.
 
-### 0.4 One set of defaults (M9; T102–T123; in force for the domains of T108, T109, T110 and T120)
+### 0.4 One set of defaults (M9; T102–T123; in force for the domains of T108, T109, T110, T111 and T120)
 **In force domain by domain.** This section records a contract change that milestone M9 makes
 (`docs/research/R13-single-source-defaults.md`). The owner signed it on 2026-11-22 (R13 decisions
 D13, the built-in design applies to every document, and D14, package `0.6.0`; T123 moved the
 package to `0.7.0` on 2026-11-23) and decisions D3–D19 on 2026-11-23. T105 added the built-in
 design as layer 0 (§1.1's contract-change box); T108 (2026-11-23) applies text, fonts, colours
 and page geometry, T109 (2026-11-23) headings, the title block, abstract and contents, T110
-(2026-11-26) captions, the space around figures and every image's natural size, and T120
-(2026-11-23) the LaTeX template's text, fonts, page, colours, language and metadata. Until the
+(2026-11-26) captions, the space around figures and every image's natural size, T111
+(2026-11-26) links, references and the full colour palette, and T120 (2026-11-23) the LaTeX
+template's text, fonts, page, colours, language and metadata. Until the
 task named for a domain below has merged, §0.2's "Absent means unchanged" and "Unset means the
 backend's default" hold for that domain as written.
 
@@ -163,7 +165,7 @@ from its merge the old invariants no longer hold for them:
 | T108 | text, fonts, page, colours; in the PDF, the line boxes and block spaces of §0.3 for every element (the package has one gate), so R12 §7's moves reach undeclared headings, quotes, code, figures, tables, equations and footnotes from here | §0.2's first two invariants; §0.3's restriction to a declared design; §6.2's no-design branch; §6.7's "An undeclared design reserves nothing and leaves the export byte-identical"; the introduction's last sentence |
 | T109 | headings, title block, abstract, contents | §8.7's "Absent means unchanged" |
 | T110 | captions, figures, images | image size from the engine's own DPI default; §8.7's and §8.8's "a caption's spaces" and `Figure` among the names not applied; the space around figures in §0.3's Scope and open point 16 |
-| T111 | links, the full colour palette | the backends' own colour literals |
+| T111 | links, the full colour palette (`PALETTE`, `LINKS`) | the backends' own colour literals, except those the list after the exceptions names |
 | T112 | lists, block quotes, rules, definitions | their exclusion from §0.3's Scope; open point 14; open point 16, with T113–T117 |
 | T113 | code, math, callouts, notebook cells | their exclusion from §0.3's Scope |
 | T114 | tables | the space around tables outside §0.3's Scope |
@@ -181,8 +183,7 @@ comes from the same source as in Typst, HTML and DOCX. Caption names and the con
 and bibliography headings follow `lang`, and the PDF metadata follows the document's. Lengths
 keep the design's points as TeX's `bp`. LaTeX's headings, captions, lists, code, tables and
 notes get no M9 task (coordinator, 2026-11-23): the sample keeps the article class's and the
-packages' own look for them, and its callout colours stay literal unless `colors.callout` sets a
-kind. The heading font is not used, and font files a design names are not loaded: XeLaTeX and
+packages' own look for them, and its callout colours are `colors.callout`'s (T111, R13 D22). The heading font is not used, and font files a design names are not loaded: XeLaTeX and
 LuaLaTeX look the families up by name and load Libertinus Serif and DejaVu Sans Mono from TeX
 Live's files when the name is not found, pdfLaTeX loads a package for those two only, and Latin
 Modern stands in otherwise.
@@ -202,6 +203,53 @@ or a listing's code, which no style of theirs holds, on the paragraph that follo
 on the code paragraph. Every image that sets neither a width nor a height has the natural size
 of §4.5 in Word, the PDF, HTML and LaTeX, no wider than the column. LaTeX's captions keep the
 article class's look (as above); its images take the natural width.
+
+**Links, references and the palette (T111, 2026-11-26; R13 §3.4 M8, §4.2, D11, D20–D23).**
+`APPLIED` gains `PALETTE` (`colors.code_bg`, `highlight`, `error` and `callout.*`;
+`colors.border` is in `COLORS` since T109) and `LINKS` (`[design.links]`), so layer 0's whole
+palette reaches every format and no backend names a colour of its own outside the list after
+the exceptions. With `links.underline` (layer 0: true),
+links and resolved cross-references are in `colors.link` with a solid, continuous underline (no
+skip-ink, no evade) at the font's own thickness and position (its `post` table), in Word, HTML
+on screen and in print, and the PDF; unresolved references and citations (`[?label]`) are in
+`colors.error` with the same line (D21); contents entries are in the text colour without a line
+(D23), as is a link, reference or unresolved reference that a heading repeats in the contents;
+footnote markers, the title block's email and furniture links keep their look. Word: the
+Hyperlink character style carries the colour and `w:u single`, and a resolved reference's runs
+take that style; code in a link or reference keeps the colour and the line as direct run
+properties, since a run holds one character style; an unresolved one's runs carry the error
+colour and the line. HTML: built-in rules (§5.3) write `a`, `.unresolved`,
+`.unresolved-reference`, `.toc a`, the contents' unresolved marks and the footnote and email
+exceptions; the colours and the exceptions are always built-in, before the theme, and only the
+line follows the layer of `links.underline`, so the email keeps the title block's colour
+whoever sets the key. The theme keeps colour-only fallbacks (`a` in `--w-link`, `.toc a` in
+`--w-text`) for links a layout places outside the document, such as an `html.toc` sidebar.
+The line has `text-decoration-thickness` and `text-underline-offset` in em from the body font's
+post metrics (`src/design/metrics.toml`; Libertinus Serif: 0.04em and 0.058em, the offset
+placing the line's top edge so that its centre is the font's position).
+`from-font` was the first choice (D20) but did not land within 0.1 pt of Typst (exception 17).
+The PDF: `show link` and `show ref` (resolved references only) apply the fill and
+`underline(evade: false)`, whose default thickness and offset are the font's; the package's
+`writer-unresolved` draws the error colour (typst-dialect.md §5.6); a state set across each
+outline entry leaves the links and references a heading repeats there plain. LaTeX takes the
+colours only (D22): `writererror`, hyperref's `filecolor` and `runcolor`, and the six callout
+colours; the template sets `\tableofcontents` with `linkcolor=writertext` and the footnote mark
+in `writertext`, so contents entries and footnote marks keep the text colour (D23, D20).
+`links.print_url` (D11; layer 0 false) adds printed HTML's `a[href^="http"]::after` rule, in the
+built-in or the user's part by the key's layer; the theme's `print.css` no longer has it. The
+palette's other carriers: Word's `styles.xml` names none of its colours, and a (style, element,
+attribute) → token table writes them on Block Text, Source Code, footer, Hyperlink, Table,
+the callouts, Horizontal Rule, Cell Prompt, Cell Output and Code Line Number, always, an
+undeclared design's styles taking layer 0's; Word's code-line highlight and its ANSI inverse
+colours, HTML's `--w-border`, `--w-code-bg`, `--w-code-highlight`, `--w-error` and
+`--w-callout-*` (§5.2), the package's callout edges, listing numbers, line highlight and code
+block fill, and math renditions' text (`colors.text`) come from the design. The theme keeps its
+dark tokens and `--w-error-bg: color-mix(in srgb, var(--w-error) 7%, var(--w-bg))`; `print.css`
+has no palette. `colors.accent` has no layer-0 carrier outside HTML's hover and focus rules
+(furniture rules use it only when a design declares them). Measured at 11 pt Libertinus Serif:
+the PDF's underline is 0.44 pt thick with its centre 0.858 pt below the baseline (top 0.638 pt);
+Chrome 158's printed line is 0.75 pt thick with its top 0.75 pt and its centre 1.125 pt below the
+baseline. Word's placement is unmeasured.
 
 The new wording of §0.2 is written in before T108's hand-off, with the old invariants kept for
 the domains not yet in `APPLIED`, except the PDF's spacing, which T108 puts under §0.3 for every
@@ -259,6 +307,24 @@ names; R13 §5 gives the reasons and the measurements.
 16. **Syntax tokenisation.** HTML and Word share two_face 0.5.2's grammars, Typst 0.15.1 uses
     two_face 0.4.5's. One `.tmTheme` and a new alias map in the Typst emitter close most of the
     gap (T113); one two_face release for writer and Typst closes the rest (R13 §5 item 16).
+17. **Link underlines in printed HTML and Word** (T111, D20). Chrome rounds a decoration's
+    thickness and offset to whole CSS px (0.75 pt) in print, whether given as `from-font`, em or
+    pt: at 11 pt Libertinus Serif the printed line is 0.75 pt thick with its centre 1.125 pt below
+    the baseline, against the PDF's 0.44 pt and 0.858 pt; at 40 pt the em values land within
+    0.1 pt of Typst, `from-font` 0.8 pt off. Word draws `w:u single` where Word places it, which
+    is unmeasured.
+
+**Colour literals that stay** (T111; T121's allowlist, checked by `tests/palette_literals.rs`):
+the syntax token styles (Word's `*Tok` styles, LaTeX's highlighting colours; T113); the callout
+fills and titles (Word's `Callout*` `w:fill`, `callout.typ`'s `lighten(94%)` tint and
+kind-coloured title, LaTeX's `!5!white` back colour and `coltitle=white`; T113); the 16 ANSI colours
+(`src/notebook/ansi.rs`, `notebook.css`); HTML's dark-mode tokens (exception 2); serve mode's own
+pages (`src/serve/`); KaTeX's `currentColor`; `currentColor` and Word's `auto` as fallbacks for an
+unset colour; `src/design/resolve.rs`'s black furniture-rule fallback (T116); `print.css`'s
+`transparent` behind syntax spans (T113); and `template.typ`'s example heading colour (line 36).
+Left to later tasks: Typst's thematic break stroke (T112), table strokes (T114), footnote
+separator lines in every format (T115), and the callout title's colour and the PDF's code block
+fill (T113; a listing with line numbers or highlighted lines already takes `colors.code_bg`).
 
 ## 1. Where `[design]` lives and how layers combine
 
@@ -322,8 +388,10 @@ native Typst document are not a design source either (§6.6).
 >   `DIV_CLASSES` (T117) and `TYPOGRAPHY` (T118). `APPLIED: Domains` lists the groups whose
 >   built-in values the backends see: T105 left it empty, T108 sets `TEXT | FONTS | COLORS |
 >   PAGE`, T109 adds `HEADINGS` (the headings, the title block, the abstract and the
->   contents) and T110 `CAPTIONS | IMAGES` (captions, the space around figures and image
->   sizing). Some groups' values name another
+>   contents), T110 `CAPTIONS | IMAGES` (captions, the space around figures and image
+>   sizing) and T111 `PALETTE | LINKS` (the colour tokens `code_bg`, `highlight`, `error`
+>   and `callout`, and `[design.links]`; T109 put `colors.border` in `COLORS` for the title
+>   rule). Some groups' values name another
 >   group's colour tokens (`Domains::needs`); a test keeps `APPLIED` closed under them.
 > - **The view and two flags.** The design the pipeline resolves is the view
 >   `Design::view(APPLIED)`: layer 0 cut to the applied groups, under sources 1–3. Its
@@ -411,8 +479,16 @@ justify           = false      # bool; default unset (HTML: theme, i.e. off; PDF
 text       = "#242424"         # body text
 accent     = "#a96d4b"         # rules in furniture, HTML --w-accent
 muted      = "#575757"         # HTML --w-muted; furniture text defaults to it in footers (§9.1)
-link       = "#a96d4b"         # HTML --w-link; PDF `show link`; DOCX Hyperlink style colour
+link       = "#a96d4b"         # links and resolved references (T111, D20): HTML --w-link; PDF `show link`, `show ref`; DOCX Hyperlink style
 background = "#ffffff"         # HTML --w-bg; PDF page fill; DOCX: not applied (open point 3)
+border     = "#c8c9c3"         # HTML --w-border (T109); DOCX Block Text, Horizontal Rule and Cell Output borders (T111)
+code_bg    = "#f2f1ec"         # T111: HTML --w-code-bg; PDF listing fill; DOCX Source Code fill
+highlight  = "#fff0b3"         # T111: highlighted code lines and inline highlights (HTML --w-code-highlight)
+error      = "#cc0000"         # T111: unresolved references and citations (D21), HTML --w-error
+callout    = { note = "#326b9a", tip = "#2c7758", important = "#7954a1",
+               warning = "#946118", caution = "#b24438", other = "#5c626d" }
+                               # T111: callout edges in every format (HTML --w-callout-<kind>, LaTeX
+                               # writercallout<kind>); the values shown here and for the four keys above are layer 0's
 
 [design.page]
 paper         = "a4"           # Paper; unset above layer 0 → `[pdf] paper` (default "a4"), in every backend (T108)
@@ -493,6 +569,11 @@ label_weight = "bold"          # Weight of the label and the separator's head; t
 
 [design.image]                 # images that set neither a width nor a height (§4.5; T110); layer 0's value shown
 dpi = 96.0                     # pixels per inch of a raster without a density of its own (PNG pHYs, JPEG JFIF); a number > 0
+
+[design.links]                 # links and cross-references (§0.4; T111, R13 D11, D20, D21); layer 0's values shown
+underline = true               # bool: a solid, continuous line at the font's own thickness and position under links,
+                               # resolved references and unresolved ones in Word, HTML and the PDF; LaTeX takes colours only
+print_url = false              # bool: printed HTML appends an external link's URL after its text
 ```
 `first`/`rest` tables must not contain `first`/`rest` themselves (`design.page.header.first.rest:
 unknown key`). Unknown keys anywhere are errors with the usual hint (§4.4). Furniture `size`,
@@ -823,16 +904,21 @@ In this order:
 | `colors.muted` | `--w-muted` | `#rrggbb` |
 | `colors.accent` | `--w-accent` | `#rrggbb` |
 | `colors.link` | `--w-link` | `#rrggbb` |
+| `colors.border` | `--w-border` | `#rrggbb` (T109) |
+| `colors.code_bg` | `--w-code-bg` | `#rrggbb` (T111) |
+| `colors.highlight` | `--w-code-highlight` | `#rrggbb` (T111) |
+| `colors.error` | `--w-error` | `#rrggbb` (T111); the theme mixes `--w-error-bg` from it and `--w-bg` |
+| `colors.callout.<kind>` | `--w-callout-<kind>` | `#rrggbb` for `note`, `tip`, `important`, `warning`, `caution` and `other` (T111) |
 
    Family names are quoted with `"` (an embedded `"` is escaped `\"`). The default theme's dark
    block (`@media (prefers-color-scheme: dark)`, html-output.md §7) comes later in the stylesheet
    and still wins in dark mode; a theme that wants design colours in both schemes overrides that
    block in its own CSS (open point 2). An empty `:root {}` is not emitted.
 
-**Print colours** (`print_colors_css`). The default theme's `print.css` restores its own light
-palette for paper (`@media print { :root { --w-text: #23262b; --w-accent: #366b76; … } }`) and
-sets `body { background: #fff; color: #000 }`, so a printed page would lose the declared colours
-that the PDF and Word keep. Directly after that sheet, when it is the embedded default or an
+**Print colours** (`print_colors_css`). The default theme's dark block may apply in print, and
+its `print.css` once restored a light palette of its own for paper, so a printed page would lose
+the declared colours that the PDF and Word keep. Since T111 `print.css` names no colour of the
+palette (it keeps `color-scheme: light` and the `--w-error-bg` mix). Directly after that sheet, when it is the embedded default or an
 ejected copy with the same bytes (the rule §5.1's caller applies to `styles/theme.css`), the
 stylesheet repeats the declared colour tokens for print, in the table's order, and points `body`
 back at them:
@@ -879,6 +965,20 @@ In this order, each part only when its keys are set:
    `jis-b5` → `JIS-B5`, `us-letter` → `letter`, `us-legal` → `legal`, `us-tabloid` → `ledger`; any
    other paper name is written as its width and height in mm from Typst's paper table (Verified API hints
    `typst::layout::Paper`), e.g. `size: 210mm 297mm`.
+2a. `links.underline`, `links.print_url` (T111; §0.4) → `a { color: var(--w-link); … }` and
+   `.unresolved, .unresolved-reference { color: var(--w-error); … }` with a solid, continuous
+   underline (`text-decoration-line`, `-style: solid`, `-skip-ink: none`, and the body font's
+   post metrics as `text-decoration-thickness` and `text-underline-offset` in em, `from-font`
+   for a family without them); `.toc a { color: var(--w-text); text-decoration-line: none }`;
+   `.toc .unresolved, .toc .unresolved-reference` and `.footnote-ref a, .footnote-back` with
+   `{ color: inherit; text-decoration-line: none }`; `.author-email { text-decoration-line:
+   none }`, its colour the title block's; with `underline = false`, `a` and the unresolved
+   classes take the colour and `none`. The colours and these exceptions are always the built-in
+   part's; the line alone is the user's part when a layer above layer 0 sets `underline`.
+   `print_url = true` adds `@media print { a[href^="http"]::after { content: " (" attr(href)
+   ")"; font-size: 85% } }`. Every selector is under `:where([data-writer-document])`, so the
+   theme's own `a:hover` and `a:focus-visible` still apply, and its colour-only `a` (`--w-link`)
+   and `.toc a` (`--w-text`) colour the links a layout places outside the document.
 3. Named styles (§8.3), the rules of one style after the other in `BTreeMap` order, then the
    vocabulary rules (§8.8; T99). The rule for an empty table cell (§8.8) is always written, so
    the block is never empty for a declared design.
@@ -940,8 +1040,11 @@ design, which wins over the built-in design (typst-dialect.md §4.2's middle run
 | `text.line_height` | §0.3's line box: `set text(top-edge: a, bottom-edge: −d)` and `set par(leading: 0pt)`, see "Lines and blocks" below (package `0.5.0`). Packages `0.3.0` and `0.4.0` set `par(leading: pitch − cap height)` instead, which gave the same pitch but hung every block from its capitals, so the spaces around a block were measured from other edges than Word's and HTML's |
 | `text.paragraph_spacing` | `set par(spacing: P * 1pt)` and `set block(above: 0pt, below: P * 1pt)`, with every paragraph's spacing carried by a block ("Lines and blocks" below; package `0.5.0`). Packages `0.3.0` and `0.4.0` set `par(spacing: L + P)` |
 | `text.justify` | `set par(justify: J)` |
-| `colors.text` | `set text(fill: rgb(C))` |
-| `colors.link` | `show link: set text(fill: rgb(C))` |
+| `colors.text` | `set text(fill: rgb(C))`; math renditions (`src/typst/render.rs`) take it too (T111) |
+| `colors.link`, `links.underline` | `show link` and `show ref` (a resolved reference; a citation keeps its look): `text(fill: rgb(C))` and, while `underline` is true, `underline(evade: false)` at the font's own thickness and offset (T111, R13 D20). The title block's email (labelled `<writer-plain>`) keeps its contact line's look; outline entries and footnote markers are no `link` elements, and a link, reference or `writer-unresolved` that a heading repeats in the contents is left plain by the `writer-in-contents` state that `show outline.entry` sets (D23) |
+| `colors.error` | `writer-unresolved` (typst-dialect.md §5.6): an unresolved reference or citation in the colour, underlined like a link (T111, D21) |
+| `colors.muted`, `colors.highlight`, `colors.code_bg` | a listing's line numbers, its highlighted lines and its block fill (T111) |
+| `colors.callout.<kind>` | the callout's edge, `other` for a kind outside the five (T111) |
 | `colors.background` | `set page(fill: rgb(C))` |
 | `page.paper` | `paper` default (`auto` → `pdf.paper` argument → design → built-in, which is `writer-config.paper`) |
 | `page.margin.*` | `set page(margin: (top:, right:, bottom:, left:))`, an unset side takes the built-in design's |
@@ -1164,8 +1267,13 @@ readback skips `design` like the other typography arguments (typst-dialect.md §
 
 ### 7.1 Generated `styles.xml` (no reference document)
 `StyleTable::builtin()` becomes `StyleTable::generated(design: &Design)`; `builtin()` stays as
-`generated(&Design::default())` and **is byte-identical to `assets/docx/styles.xml`** (a test
-compares them: the asset remains the source and the generator edits it). With a declared design
+`generated(&Design::default())` and **keeps the bytes of `assets/docx/styles.xml`** except the
+palette properties of `src/docx/design.rs`'s `PALETTE` table, which the asset no longer names and
+an undeclared design takes from layer 0 (T111). Tests:
+`undeclared_design_preserves_the_original_lazy_asset_selection` in src/docx/styles.rs
+(document defaults and default styles verbatim) and
+`undeclared_styles_keep_the_asset_bytes_besides_the_palette` in src/docx/design.rs. The asset
+remains the source and the generator edits it. With a declared design
 the generator rewrites these elements of the asset's XML (docx-output.md §2.2–2.3):
 
 | design key | edit |
@@ -1177,13 +1285,21 @@ the generator rewrites these elements of the asset's XML (docx-output.md §2.2�
 | `text.line_height` | `pPrDefault/w:spacing` `w:line` = `round(240 × n / s)` with `w:lineRule="auto"`, or twips with `w:lineRule="exact"`. Word's `auto` rule multiplies the font's single line, not its size; `s` is that line in ems (§7.4) for the body font, else for the family the document defaults' `w:rFonts w:ascii` names. A Word line is then `n × size` as in HTML, and still scales with each paragraph's size. For 1.35 in Source Sans 3 (single line 1.424) `w:line` is 228; `round(1.35 × 240)` = 324 drew 7.5 mm lines at 11 pt |
 | `text.paragraph_spacing` | `pPrDefault/w:spacing` `w:after` = twips, and Body Text's `w:spacing` becomes `w:before="0"` `w:after` = twips (its §2.3 `sp 120/120` would otherwise override the default); First Paragraph, based on Body Text, inherits it. Body paragraphs are therefore the spacing apart, with none before them, as HTML's `margin-block: 0 <spacing>` and Typst's `par(spacing:)` set them. Every other §2.3 style keeps its own `sp b/a` values (Compact, Block Text, captions, headings, …); one without them inherits the default `w:after`, except `footer`, whose lines sit together (§9.5) |
 | `text.justify` | `pPrDefault/w:jc` `both` when true (`left` when false) |
-| `colors.text` | `rPrDefault/w:color` (inserted) = hex without `#` |
-| `colors.link` | Hyperlink style `w:color` = hex |
-| `colors.accent`, `muted`, `background`, `page.*` | not applied to styles (accent and muted are used by furniture, §9.5; page: §7.2) |
+| `colors.text` | `rPrDefault/w:color` (inserted) = hex without `#`; Table's top, bottom and header rules (T111) |
+| `colors.link`, `links.underline` | Hyperlink style `w:color` = hex, and `w:u w:val="single"` while `underline` is true (none when false); a resolved reference's runs take the Hyperlink style, the title block's email does not; code in a link or reference (Verbatim Char) carries the colour and the line as run properties (T111, R13 D20) |
+| `colors.error` | an unresolved reference's or citation's runs: `w:color` and, while `links.underline` is true, `w:u single` (T111, D21) |
+| `colors.muted` | Block Text, footer, Cell Prompt and Code Line Number text (T111); captions and the title block's lines through layer 0's styles (T109, T110) |
+| `colors.border` | Block Text's left, Horizontal Rule's bottom and Cell Output's left border (T111) |
+| `colors.code_bg`, `colors.background` | Source Code's fill; Cell Output's fill (T111) |
+| `colors.highlight` | the shading of a highlighted code line's runs (T111) |
+| `colors.callout.<kind>` | Callout (`other`) and Callout Note … Callout Caution left borders (T111); their fills stay the asset's (T113) |
+| `colors.accent`, `page.*` | not applied to styles (accent is used by furniture, §9.5; page: §7.2) |
 | `styles.*` | appended as `w:style` definitions, §8.5; a §2.3 paragraph name restyles that built-in definition in place (§8.1, T92) |
 
 Edits are made on the parsed asset with `docx::xml` helpers, not with string replacement, and keep
-§5's child order. `set_lang` is unchanged. Appended named styles go through the §2.1 id rules.
+§5's child order. The palette's rows are one table in `src/docx/design.rs` of (style, element
+path, attribute, token); the asset names none of those colours, so they are written for every
+design, an undeclared one's from layer 0 (T111). `set_lang` is unchanged. Appended named styles go through the §2.1 id rules.
 
 ### 7.2 Section properties and parts (no reference document)
 The built-in `sectPr` (docx-output.md §6.3) is generated from the design: `pgSz` from `page.paper`
@@ -1652,7 +1768,9 @@ cannot convert.
 **Tokens for templates.** `design-tokens(..args)` returns the design that `writer-doc` applies
 (its `design:` argument, else the input, else the built-in design, §6.2) as Typst values under
 §3.3's key names: `declared` (bool; true whenever a design applies, so always since T108); `fonts.body`, `.heading`, `.mono` (a family or `none`); `text.size`, `.line_height`,
-`.paragraph_spacing`, `.justify`; `colors.text`, `.accent`, `.muted`, `.link`, `.background`;
+`.paragraph_spacing`, `.justify`; `colors.text`, `.accent`, `.muted`, `.link`, `.background`,
+`.border`, `.code_bg`, `.highlight`, `.error` and `.callout.<kind>`; `links.underline` and
+`.print_url` (T111);
 `page.paper`, `.margin.top|right|bottom|left`, `.header_offset`, `.footer_offset`; and
 `styles.<declared name>`. Lengths are lengths, colours are colours, a `line_height` is
 `(multiple: n)` or `(exact: length)`, and an unset key is `none`. `style-tokens(theme, name)` is

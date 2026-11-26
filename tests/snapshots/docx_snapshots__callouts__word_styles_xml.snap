@@ -63,7 +63,7 @@ expression: snapshot
         <w:basedOn w:val="BodyText"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="24" w:space="8" w:color="8C959F"/>
+                <w:left w:val="single" w:sz="24" w:space="8" w:color="5C626D"/>
             </w:pBdr>
             <w:shd w:val="clear" w:color="auto" w:fill="F6F8FA"/>
             <w:spacing w:before="60" w:after="60"/>
@@ -75,7 +75,7 @@ expression: snapshot
         <w:basedOn w:val="Callout"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="24" w:space="8" w:color="0969DA"/>
+                <w:left w:val="single" w:sz="24" w:space="8" w:color="326B9A"/>
             </w:pBdr>
             <w:shd w:val="clear" w:color="auto" w:fill="DDF4FF"/>
         </w:pPr>
@@ -93,7 +93,7 @@ expression: snapshot
         <w:basedOn w:val="Callout"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="24" w:space="8" w:color="1A7F37"/>
+                <w:left w:val="single" w:sz="24" w:space="8" w:color="2C7758"/>
             </w:pBdr>
             <w:shd w:val="clear" w:color="auto" w:fill="DAFBE1"/>
         </w:pPr>
@@ -103,7 +103,7 @@ expression: snapshot
         <w:basedOn w:val="Callout"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="24" w:space="8" w:color="8250DF"/>
+                <w:left w:val="single" w:sz="24" w:space="8" w:color="7954A1"/>
             </w:pBdr>
             <w:shd w:val="clear" w:color="auto" w:fill="FBEFFF"/>
         </w:pPr>
@@ -113,7 +113,7 @@ expression: snapshot
         <w:basedOn w:val="Callout"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="24" w:space="8" w:color="9A6700"/>
+                <w:left w:val="single" w:sz="24" w:space="8" w:color="946118"/>
             </w:pBdr>
             <w:shd w:val="clear" w:color="auto" w:fill="FFF8C5"/>
         </w:pPr>
@@ -123,7 +123,7 @@ expression: snapshot
         <w:basedOn w:val="Callout"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="24" w:space="8" w:color="CF222E"/>
+                <w:left w:val="single" w:sz="24" w:space="8" w:color="B24438"/>
             </w:pBdr>
             <w:shd w:val="clear" w:color="auto" w:fill="FFEBE9"/>
         </w:pPr>
@@ -146,7 +146,7 @@ expression: snapshot
         <w:basedOn w:val="Normal"/>
         <w:link w:val="VerbatimChar"/>
         <w:pPr>
-            <w:shd w:val="clear" w:color="auto" w:fill="F6F8FA"/>
+            <w:shd w:val="clear" w:color="auto" w:fill="F2F1EC"/>
             <w:wordWrap w:val="off"/>
             <w:spacing w:before="120" w:after="120"/>
         </w:pPr>
@@ -180,7 +180,7 @@ expression: snapshot
             <w:jc w:val="center"/>
         </w:pPr>
         <w:rPr>
-            <w:color w:val="59636E"/>
+            <w:color w:val="5C626D"/>
             <w:sz w:val="18"/>
         </w:rPr>
     </w:style>

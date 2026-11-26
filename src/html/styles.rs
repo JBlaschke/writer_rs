@@ -151,9 +151,9 @@ pub(super) fn compile(
         if !css.ends_with('\n') {
             css.push('\n');
         }
-        // The default print sheet restores its own light palette and black
-        // text for paper; a declared design's colours take their place. Later
-        // entries can still refine them, as they can the tokens.
+        // The default theme's dark block may apply in print; repeat a
+        // declared design's colours for paper after the default print sheet.
+        // Later entries can still refine them, as they can the tokens.
         if default_print {
             css.push_str(&super::design::print_colors_css(design));
         }

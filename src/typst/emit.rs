@@ -1232,18 +1232,13 @@ impl<'a> Emitter<'a> {
                 ),
             Inline::Cite { items, mode, resolved, .. } => {
                 if !self.opts.fragment && resolved.is_none() {
-                    self.text(
-                        &format!(
-                            "[?{}]",
-                            items
-                                .iter()
-                                .map(|i| i.key.as_str())
-                                .collect::<Vec<_>>()
-                                .join("; ")
-                        ),
-                        definition,
-                    );
-                    Ok(false)
+                    let keys = items
+                        .iter()
+                        .map(|i| i.key.as_str())
+                        .collect::<Vec<_>>()
+                        .join("; ");
+                    self.unresolved(&format!("[?{keys}]"), definition);
+                    Ok(true)
                 } else {
                     self.citation(items, *mode, indent)
                 }
@@ -1271,15 +1266,24 @@ impl<'a> Emitter<'a> {
                     self.write(&format!("#metadata(none)<{id}>"));
                 }
                 let caption = class(attrs, "subcaption");
+                // The resolver's placeholder, `[?label]` (R13 D21).
+                let unresolved =
+                    UNRESOLVED.iter().any(|name| class(attrs, name));
                 if caption {
                     self.write("#text(size: 0.85em)[");
                 }
+                if unresolved {
+                    self.write("#writer-unresolved[");
+                }
                 let inner_expression =
                     self.inlines(inlines, indent, single_line, definition)?;
+                if unresolved {
+                    self.write("]");
+                }
                 if caption {
                     self.write("]");
                 }
-                Ok(caption || inner_expression)
+                Ok(caption || unresolved || inner_expression)
             }
             Inline::Raw { format, text } => {
                 if format == "typst" {
@@ -1290,14 +1294,22 @@ impl<'a> Emitter<'a> {
         }
     }
 
+    /// An unresolved reference or citation's text in `writer-unresolved`,
+    /// the error colour (R13 D21).
+    fn unresolved(&mut self, text: &str, definition: bool) {
+        self.write("#writer-unresolved[");
+        self.text(text, definition);
+        self.write("]");
+    }
+
     fn reference(
         &mut self, target: &str, supplement: Option<&[Inline]>, form: RefForm,
         resolved: Option<&ir::ResolvedRef>, next: Option<char>, indent: usize,
     ) -> Result<bool> {
         let info = self.document.resolved.labels.get(target);
         if !self.opts.fragment && info.is_none() {
-            self.text(&format!("[?{target}]"), false);
-            Ok(false)
+            self.unresolved(&format!("[?{target}]"), false);
+            Ok(true)
         } else if form != RefForm::Page
             && info.is_some_and(|i| i.number.is_none())
         {
@@ -1641,6 +1653,11 @@ fn longest_backticks(text: &str) -> usize {
 fn lf(text: &str) -> String {
     text.replace("\r\n", "\n").replace('\r', "\n")
 }
+
+/// The classes of the resolver's placeholders for unresolved references,
+/// citations and footnote references (`src/resolve/mod.rs`), and a span's
+/// own `.unresolved`, which the design's built-in HTML rule styles alike.
+const UNRESOLVED: [&str; 2] = ["unresolved-reference", "unresolved"];
 
 fn class(attrs: &Attrs, name: &str) -> bool {
     attrs.classes.iter().any(|class| class == name)

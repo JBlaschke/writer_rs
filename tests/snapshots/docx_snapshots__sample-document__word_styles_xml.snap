@@ -97,14 +97,6 @@ expression: snapshot
             <w:keepLines/>
         </w:pPr>
     </w:style>
-    <w:style w:type="character" w:styleId="Hyperlink">
-        <w:name w:val="Hyperlink"/>
-        <w:basedOn w:val="BodyTextChar"/>
-        <w:rPr>
-            <w:color w:val="0969DA"/>
-            <w:u w:val="single"/>
-        </w:rPr>
-    </w:style>
     <w:style w:type="paragraph" w:styleId="Date">
         <w:name w:val="Date"/>
         <w:basedOn w:val="Normal"/>
@@ -160,6 +152,14 @@ expression: snapshot
             <w:szCs w:val="20"/>
         </w:rPr>
     </w:style>
+    <w:style w:type="character" w:styleId="Hyperlink">
+        <w:name w:val="Hyperlink"/>
+        <w:basedOn w:val="BodyTextChar"/>
+        <w:rPr>
+            <w:color w:val="235C93"/>
+            <w:u w:val="single"/>
+        </w:rPr>
+    </w:style>
     <w:style w:type="character" w:styleId="FootnoteReference">
         <w:name w:val="Footnote Reference"/>
         <w:basedOn w:val="BodyTextChar"/>
@@ -173,13 +173,13 @@ expression: snapshot
         <w:next w:val="BodyText"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="18" w:space="8" w:color="D0D7DE"/>
+                <w:left w:val="single" w:sz="18" w:space="8" w:color="C8C9C3"/>
             </w:pBdr>
             <w:spacing w:before="100" w:after="100"/>
             <w:ind w:left="480" w:right="480"/>
         </w:pPr>
         <w:rPr>
-            <w:color w:val="59636E"/>
+            <w:color w:val="5C626D"/>
         </w:rPr>
     </w:style>
     <w:style w:type="paragraph" w:customStyle="1" w:styleId="Compact">
@@ -194,7 +194,7 @@ expression: snapshot
         <w:basedOn w:val="Normal"/>
         <w:link w:val="VerbatimChar"/>
         <w:pPr>
-            <w:shd w:val="clear" w:color="auto" w:fill="F6F8FA"/>
+            <w:shd w:val="clear" w:color="auto" w:fill="F2F1EC"/>
             <w:wordWrap w:val="off"/>
             <w:spacing w:before="120" w:after="120"/>
         </w:pPr>
@@ -207,7 +207,7 @@ expression: snapshot
         <w:name w:val="Code Line Number"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
-            <w:color w:val="8C959F"/>
+            <w:color w:val="5C626D"/>
         </w:rPr>
     </w:style>
     <w:style w:type="character" w:customStyle="1" w:styleId="VariableTok">
@@ -278,8 +278,8 @@ expression: snapshot
         <w:qFormat/>
         <w:tblPr>
             <w:tblBorders>
-                <w:top w:val="single" w:sz="8" w:color="1F2328"/>
-                <w:bottom w:val="single" w:sz="8" w:color="1F2328"/>
+                <w:top w:val="single" w:sz="8" w:color="23262B"/>
+                <w:bottom w:val="single" w:sz="8" w:color="23262B"/>
             </w:tblBorders>
         </w:tblPr>
         <w:tblStylePr w:type="firstRow">
@@ -289,7 +289,7 @@ expression: snapshot
             </w:rPr>
             <w:tcPr>
                 <w:tcBorders>
-                    <w:bottom w:val="single" w:sz="4" w:color="1F2328"/>
+                    <w:bottom w:val="single" w:sz="4" w:color="23262B"/>
                 </w:tcBorders>
                 <w:vAlign w:val="bottom"/>
             </w:tcPr>
@@ -322,7 +322,7 @@ expression: snapshot
         <w:basedOn w:val="BodyText"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="24" w:space="8" w:color="8C959F"/>
+                <w:left w:val="single" w:sz="24" w:space="8" w:color="5C626D"/>
             </w:pBdr>
             <w:shd w:val="clear" w:color="auto" w:fill="F6F8FA"/>
             <w:spacing w:before="60" w:after="60"/>
@@ -334,7 +334,7 @@ expression: snapshot
         <w:basedOn w:val="Callout"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="24" w:space="8" w:color="0969DA"/>
+                <w:left w:val="single" w:sz="24" w:space="8" w:color="326B9A"/>
             </w:pBdr>
             <w:shd w:val="clear" w:color="auto" w:fill="DDF4FF"/>
         </w:pPr>
@@ -352,7 +352,7 @@ expression: snapshot
         <w:basedOn w:val="Normal"/>
         <w:pPr>
             <w:pBdr>
-                <w:bottom w:val="single" w:sz="6" w:space="1" w:color="D0D7DE"/>
+                <w:bottom w:val="single" w:sz="6" w:space="1" w:color="C8C9C3"/>
             </w:pBdr>
             <w:spacing w:before="120" w:after="120"/>
         </w:pPr>
@@ -388,7 +388,7 @@ expression: snapshot
         </w:pPr>
         <w:rPr>
             <w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/>
-            <w:color w:val="8C959F"/>
+            <w:color w:val="5C626D"/>
             <w:sz w:val="18"/>
         </w:rPr>
     </w:style>
@@ -411,7 +411,7 @@ expression: snapshot
             <w:jc w:val="center"/>
         </w:pPr>
         <w:rPr>
-            <w:color w:val="59636E"/>
+            <w:color w:val="5C626D"/>
             <w:sz w:val="18"/>
         </w:rPr>
     </w:style>

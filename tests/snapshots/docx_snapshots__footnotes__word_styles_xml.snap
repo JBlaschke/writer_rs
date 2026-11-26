@@ -75,7 +75,7 @@ expression: snapshot
         <w:name w:val="Hyperlink"/>
         <w:basedOn w:val="BodyTextChar"/>
         <w:rPr>
-            <w:color w:val="0969DA"/>
+            <w:color w:val="235C93"/>
             <w:u w:val="single"/>
         </w:rPr>
     </w:style>
@@ -113,7 +113,7 @@ expression: snapshot
         <w:basedOn w:val="Normal"/>
         <w:link w:val="VerbatimChar"/>
         <w:pPr>
-            <w:shd w:val="clear" w:color="auto" w:fill="F6F8FA"/>
+            <w:shd w:val="clear" w:color="auto" w:fill="F2F1EC"/>
             <w:wordWrap w:val="off"/>
             <w:spacing w:before="120" w:after="120"/>
         </w:pPr>
@@ -129,7 +129,7 @@ expression: snapshot
             <w:jc w:val="center"/>
         </w:pPr>
         <w:rPr>
-            <w:color w:val="59636E"/>
+            <w:color w:val="5C626D"/>
             <w:sz w:val="18"/>
         </w:rPr>
     </w:style>

@@ -187,7 +187,9 @@ the missing `TableNormal`), and an appended definition never carries `w:default=
 table already has a default style of that type (V14).
 
 > **Contract change (coordinator, 2026-11-01):** `builtin()` becomes `generated(&Design::default())`
-> and must stay byte-identical to `assets/docx/styles.xml` (a test); `StyleTable::generated(design:
+> and must stay byte-identical to `assets/docx/styles.xml` (a test; since T111 it keeps the asset's bytes except
+> the palette properties of design.md §7.1's `PALETTE` table (src/docx/design.rs), which an undeclared design takes
+> from layer 0, unit test `undeclared_styles_keep_the_asset_bytes_besides_the_palette`); `StyleTable::generated(design:
 > &Design)` applies design.md §7.1's edits and appends `[design.styles]` definitions (design.md §8.5),
 > which `custom(name, Paragraph, None)` then finds by name (T83, T85). A design style named after a
 > §2.3 paragraph style restyles that definition in place instead (design.md §8.1, T92).
@@ -213,16 +215,16 @@ No `asciiTheme`/`hAnsiTheme`/`eastAsiaTheme`/`cstheme`/`themeColor`/`themeShade`
 | Body Text | BodyText | p | Normal | — | BodyTextChar | | sp 120/120; qFormat |
 | First Paragraph | FirstParagraph | p | BodyText | BodyText | — | ✓ | qFormat |
 | Compact | Compact | p | BodyText | — | — | ✓ | sp 36/36 |
-| Title | Title | p | Normal | BodyText | TitleChar | | keepNext keepLines, jc center, sp 240/120; font H, sz 52, color 1F2328 |
-| Subtitle | Subtitle | p | Title | BodyText | SubtitleChar | | sp 0/120; sz 30, color 59636E |
+| Title | Title | p | Normal | BodyText | TitleChar | | keepNext keepLines, jc center, sp 240/120; font H, sz 52 (colour: the document default's `colors.text`) |
+| Subtitle | Subtitle | p | Title | BodyText | SubtitleChar | | sp 0/120; sz 30 |
 | Author | Author | p | Title | BodyText | — | ✓ | sp 0/0; Calibri, sz 24 |
-| Date | Date | p | Title | BodyText | — | | sp 0/240; Calibri, sz 22, color 59636E |
+| Date | Date | p | Title | BodyText | — | | sp 0/240; Calibri, sz 22 |
 | Abstract Title | AbstractTitle | p | Normal | Abstract | — | ✓ | keepNext, jc center, sp 240/60; b bCs, sz 20 |
 | Abstract | Abstract | p | Normal | BodyText | — | ✓ | ind left 720 right 720, sp 60/120; sz 20 |
 | Bibliography | Bibliography | p | Normal | Bibliography | — | | sp 0/120 |
-| heading 1 … heading 6 | Heading1 … Heading6 | p | Normal | BodyText | Heading*N*Char | | keepNext keepLines, outlineLvl N−1, sp 360/120, 280/80, 240/60, 200/40 (4–6); b bCs (3–6); font H (1–2) else Calibri; color 0F4761; sz 36, 30, 26, 24, 22, 22; uiPriority 9, qFormat |
+| heading 1 … heading 6 | Heading1 … Heading6 | p | Normal | BodyText | Heading*N*Char | | keepNext keepLines, outlineLvl N−1, sp 360/120, 280/80, 240/60, 200/40 (4–6); b bCs (3–6); font H (1–2) else Calibri; sz 36, 30, 26, 24, 22, 22; uiPriority 9, qFormat |
 | Title Char, Subtitle Char, Heading 1 Char … Heading 6 Char | TitleChar, SubtitleChar, Heading1Char … | c | Default Paragraph Font | — | the paragraph style | | the paragraph style's rPr |
-| Block Text | BlockText | p | BodyText | BodyText | — | | pBdr left single sz 18 space 8 color D0D7DE, ind left 480 right 480, sp 100/100; color 59636E |
+| Block Text | BlockText | p | BodyText | BodyText | — | | pBdr left single sz 18 space 8 color `border`, ind left 480 right 480, sp 100/100; color `muted` |
 | Footnote Text | FootnoteText | p | Normal | FootnoteText | — | | sp 0/60; sz 18 szCs 18 |
 | Footnote Block Text | FootnoteBlockText | p | FootnoteText | FootnoteText | — | | ind left 480 right 480 |
 | Definition Term | DefinitionTerm | p | Normal | Definition | — | ✓ | keepNext keepLines, sp 120/0; b bCs |
@@ -232,28 +234,31 @@ No `asciiTheme`/`hAnsiTheme`/`eastAsiaTheme`/`cstheme`/`themeColor`/`themeShade`
 | Figure / Captioned Figure | Figure / CaptionedFigure | p | Normal / Figure | — | — | ✓ | jc center (spaces and single line spacing the design's since T110) / keepNext |
 | TOC Heading | TOCHeading | p | Heading1 | BodyText | — | | outlineLvl 9 |
 | toc 1 … toc 6 | TOC1 … TOC6 | p | Normal | BodyText | — | | ind left (N−1)×240, sp 0/60; uiPriority 39 |
-| Source Code | SourceCode | p | Normal | — | VerbatimChar | ✓ | wordWrap off, shd clear fill F6F8FA, sp 120/120; font M, sz 20 |
-| footer | Footer | p | Normal | — | — | | jc center; sz 18, color 59636E |
+| Source Code | SourceCode | p | Normal | — | VerbatimChar | ✓ | wordWrap off, shd clear fill `code_bg`, sp 120/120; font M, sz 20 |
+| footer | Footer | p | Normal | — | — | | jc center; sz 18, color `muted` |
 | Default Paragraph Font | DefaultParagraphFont | c | — | — | — | | default, semiHidden, unhideWhenUsed, uiPriority 1 |
 | Body Text Char | BodyTextChar | c | DefaultParagraphFont | — | BodyText | | — |
 | Verbatim Char | VerbatimChar | c | BodyTextChar | — | — | ✓ | font M, sz 20 szCs 20 |
 | Section Number | SectionNumber | c | BodyTextChar | — | — | ✓ | — |
 | Footnote Reference | FootnoteReference | c | BodyTextChar | — | — | | vertAlign superscript |
-| Hyperlink | Hyperlink | c | BodyTextChar | — | — | | color 0969DA, u single |
+| Hyperlink | Hyperlink | c | BodyTextChar | — | — | | color `link`, u single while `links.underline` |
 | Normal Table | TableNormal | t | — | — | — | | default, semiHidden, unhideWhenUsed, uiPriority 99; tblInd 0 dxa; tblCellMar top 0, left 108, bottom 0, right 108 (dxa) |
-| Table | Table | t | TableNormal | — | — | | qFormat; tblBorders top + bottom single sz 8 color 1F2328; tblStylePr firstRow: rPr b bCs, tcPr tcBorders bottom single sz 4 color 1F2328, vAlign bottom |
+| Table | Table | t | TableNormal | — | — | | qFormat; tblBorders top + bottom single sz 8 color `text`; tblStylePr firstRow: rPr b bCs, tcPr tcBorders bottom single sz 4 color `text`, vAlign bottom |
 | 31 token styles | = name | c | VerbatimChar | — | — | ✓ | §2.4 |
-| Callout † | Callout | p | BodyText | — | — | ✓ | pBdr left single sz 24 space 8 color 8C959F, shd clear fill F6F8FA, ind left 240, sp 60/60 |
-| Callout Note/Tip/Important/Warning/Caution † | CalloutNote … | p | Callout | — | — | ✓ | pBdr left color / shd fill: 0969DA/DDF4FF, 1A7F37/DAFBE1, 8250DF/FBEFFF, 9A6700/FFF8C5, CF222E/FFEBE9 |
+| Callout † | Callout | p | BodyText | — | — | ✓ | pBdr left single sz 24 space 8 color `callout.other`, shd clear fill F6F8FA, ind left 240, sp 60/60 |
+| Callout Note/Tip/Important/Warning/Caution † | CalloutNote … | p | Callout | — | — | ✓ | pBdr left color `callout.<kind>`; shd fill DDF4FF, DAFBE1, FBEFFF, FFF8C5, FFEBE9 |
 | Callout Title † | CalloutTitle | c | DefaultParagraphFont | — | — | ✓ | b bCs |
 | Equation † | Equation | p | Normal | — | — | ✓ | jc center, sp 120/120 |
-| Horizontal Rule † | HorizontalRule | p | Normal | — | — | ✓ | pBdr bottom single sz 6 space 1 color D0D7DE, sp 120/120 |
-| Cell Prompt † | CellPrompt | p | Normal | — | — | ✓ | keepNext, sp 120/0; font M, sz 18, color 8C959F |
-| Cell Output † | CellOutput | p | SourceCode | — | — | ✓ | shd clear fill FFFFFF, pBdr left single sz 8 space 8 color D0D7DE |
-| Code Line Number † | CodeLineNumber | c | VerbatimChar | — | — | ✓ | color 8C959F |
+| Horizontal Rule † | HorizontalRule | p | Normal | — | — | ✓ | pBdr bottom single sz 6 space 1 color `border`, sp 120/120 |
+| Cell Prompt † | CellPrompt | p | Normal | — | — | ✓ | keepNext, sp 120/0; font M, sz 18, color `muted` |
+| Cell Output † | CellOutput | p | SourceCode | — | — | ✓ | shd clear fill `background`, pBdr left single sz 8 space 8 color `border` |
+| Code Line Number † | CodeLineNumber | c | VerbatimChar | — | — | ✓ | color `muted` |
 | Heading 1 Unlisted … Heading 6 Unlisted † | Heading1Unlisted … Heading6Unlisted | p | Heading*N* | BodyText | — | ✓ | outlineLvl 9 (body text: out of Word's TOC, §4.4) |
 
 `custom ✓` = `w:customStyle="1"`. Borders: `w:val`, `w:sz` (eighths of a point), `w:space`, `w:color`; shading `<w:shd w:val="clear" w:color="auto" w:fill="…"/>`.
+A colour in backticks is a `[design.colors]` token (T111, R13 §3.4 M8, §4.2): the asset names no palette colour, and
+`docx::design`'s `PALETTE` table writes each (style, property) from the design, layer 0's for an undeclared design
+(design.md §7.1). Only the 31 token styles' colours (§2.4) and the callout fills stay literal (T113).
 
 ### 2.4 Token styles (T04) and the syntect mapping (T40, `src/docx/body.rs`)
 `<w:rPr>` per id (pandoc's default style, verified in pandoc 3.12.1 output): KeywordTok b 007020 ·
@@ -357,7 +362,8 @@ direct flags accumulate.
 ### 4.4 Title block and headings
 Before the body, from `DocMeta` (plain text runs; DocMeta strings are not Markdown): `Title`,
 `Subtitle`, one `Author` paragraph per author (`name`, then `<w:br/>` + affiliation, then
-`<w:br/>` + email as a `mailto:` hyperlink, each when present), `Date`, then, when `abstract_` is
+`<w:br/>` + email as a `mailto:` hyperlink without the Hyperlink style, so it keeps the line's look (T111,
+R13 D20), each when present), `Date`, then, when `abstract_` is
 `Some`, an `Abstract Title` paragraph (`meta.vars["abstract-title"]` when a string, else
 `term(&lang, Term::Abstract)`, html-output.md §1.3) and the abstract's blocks in the Abstract container.
 When there is a `Title`, each top-level body `Div` whose design style has a frame with
@@ -398,7 +404,7 @@ highlighted); else one run per line with rStyle Verbatim Char. The `ansi` pair i
 printed; T18 adds its run arm in `body.rs` (notebook-mapping.md §5). `.numbered`: each
 line starts with a run, rStyle Code Line Number, holding the line number (`start` + index)
 right-aligned with spaces to the width of the last number, plus one space. `highlight` lines: every
-run of the line gets `<w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>`.
+run of the line gets `<w:shd w:val="clear" w:color="auto" w:fill="{colors.highlight}"/>` (T111; FFF3BF until then).
 
 ### 4.7 Callouts, cells, raw XML
 `Callout`: Kind = `kind` with its first character uppercased; title = `title` inlines, else
@@ -443,15 +449,17 @@ without caption paragraph and other labelled blocks block-level (§4.3); inline 
 `Link`, `Image` with `attrs.id` around their runs; footnote reference runs (§4.8). A pre-pass over what will be emitted (cells:
 `pick("docx")`) collects the bookmark set and the footnote ids, so links are checked before emission.
 `Ref` with `resolved: Some(r)`, `A = resolve::anchor(&r.anchor)`: `<w:hyperlink w:anchor="{A}"
-w:history="1">` containing the runs of `r.text` (no Hyperlink style: cross-references look like
-Word's own). `RefForm::Page` (typst's "page N"): inside that hyperlink, `Ref.supplement` `Some(E)`
+w:history="1">` containing the runs of `r.text` in rStyle Hyperlink (T111, R13 D20: a resolved reference
+looks like a link, in `colors.link` and underlined while `links.underline`; before T111 it had no style). `RefForm::Page` (typst's "page N"): inside that hyperlink, `Ref.supplement` `Some(E)`
 non-empty → E's runs and a run U+00A0, `Some` empty → nothing, `None` → a run `term(&lang,
 Term::Page)` and a run U+00A0; then the field `PAGEREF {A} \h` with the cached result run `?`
 (§4.11; Word fills in the page). A `Ref` or `#x` `Link` whose anchor is not in the bookmark set (a label inside
 an unpicked cell candidate, an unknown `#x`) renders its runs without hyperlink or field (`Page`:
 `r.text`); a `Ref` raises `docx-unknown-anchor`, a `Link` only when `x` is a label or `refs` (else
 resolve already raised `link-target-missing`). `resolved: None` (unresolved IR only; resolve turns
-failures into references.md §4.7's placeholder `Span`) → text `[?{target}]`. `Cite` with
+failures into references.md §4.7's placeholder `Span`) → text `[?{target}]`. The placeholder `Span` (class
+`unresolved-reference`) and an unresolved `Ref` or `Cite` write their runs with `<w:color w:val="{colors.error}"/>`
+and, while `links.underline`, `<w:u w:val="single"/>` (T111, R13 D21). `Cite` with
 `resolved: Some(c)`: the runs of `c.inlines`; a note citation's `Inline::Footnote` inside them is an
 ordinary footnote (§4.8); `c.note` is not read and the emitter never makes footnotes of its own
 (references.md §5.5). `resolved: None` → text `[?{key1}; {key2}]`, the placeholder's text.
@@ -539,7 +547,8 @@ string, else `term(&lang, Term::Contents)`), then per entry of `doc.resolved.toc
 depth` a paragraph, pStyle `toc {level}`, `<w:tabs><w:tab w:val="right" w:leader="dot"
 w:pos="{tw}"/></w:tabs>`, holding `<w:hyperlink w:anchor="{B}" w:history="1">` around number +
 space (when numbered), the plain text of `entry.inlines` (footnotes already removed; the `refs`
-entry: §4.14's heading text), `<w:r><w:tab/></w:r>` and the field `PAGEREF {B} \h`. `B` =
+entry: §4.14's heading text; no Hyperlink style, so the entry keeps `toc N`'s text colour without an
+underline, R13 D23), `<w:r><w:tab/></w:r>` and the field `PAGEREF {B} \h`. `B` =
 `resolve::anchor(&entry.anchor)`: the heading's label bookmark (§4.4) or `_refs` (§4.14); an entry
 whose `B` is not in the pre-pass bookmark set (§4.9; a heading in an unpicked cell candidate) is
 plain text without hyperlink and field. The TOC field's begin/instruction/separate runs open the first

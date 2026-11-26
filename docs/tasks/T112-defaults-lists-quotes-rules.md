@@ -81,6 +81,10 @@ name and values.
 - `src/docx/numbering.rs` loads `numbering.xml` verbatim (`BUILTIN`, :32-46) and adds instances
   per list (:108-134); indents from the design need code there.
 
+## From T111 (2026-11-26)
+- Typst's thematic break is still `#line(length: 100%)` with Typst's default black 1 pt stroke (`src/typst/emit.rs:566`); give it `colors.border` with the rule, as Word's Horizontal Rule and HTML's `hr` already have.
+- When the PDF's quotes take `Block Text` (muted text, `colors.border` edge) and its rules `colors.border`, drop the "in Word and HTML" qualifiers and the PDF parentheticals from the `colors.muted` and `colors.border` rows of `docs/guide/configuration.md`'s Colors table.
+
 ## Before hand-off
 - D17 decided: the list-item style's name and values.
 - T103's list and quote readings in.

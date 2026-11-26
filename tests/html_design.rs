@@ -44,7 +44,7 @@ fn letter_tokens_precede_theme_entries_and_layout_follows_them() {
     let css = &rendered.theme_css;
     assert!(css.starts_with("/* design: tokens */\n"));
     assert!(css.contains(
-        ":root{--w-font-body:\"Source Sans 3\",system-ui,sans-serif;--w-font-heading:\"Source Sans 3\",system-ui,sans-serif;--w-font-mono:\"DejaVu Sans Mono\",ui-monospace,monospace;--w-font-size:1rem;--w-line-height:1.35;--w-measure:42rem;--w-text:#242424;--w-bg:#ffffff;--w-muted:#575757;--w-accent:#a96d4b;--w-link:#a96d4b;--w-border:#c8c9c3}"
+        ":root{--w-font-body:\"Source Sans 3\",system-ui,sans-serif;--w-font-heading:\"Source Sans 3\",system-ui,sans-serif;--w-font-mono:\"DejaVu Sans Mono\",ui-monospace,monospace;--w-font-size:1rem;--w-line-height:1.35;--w-measure:42rem;--w-text:#242424;--w-bg:#ffffff;--w-muted:#575757;--w-accent:#a96d4b;--w-link:#a96d4b;--w-border:#c8c9c3;--w-code-bg:#f2f1ec;--w-code-highlight:#fff0b3;--w-error:#cc0000;--w-callout-note:#326b9a;--w-callout-tip:#2c7758;--w-callout-important:#7954a1;--w-callout-warning:#946118;--w-callout-caution:#b24438;--w-callout-other:#5c626d}"
     ));
     let entries = css.find("/* @default/").unwrap();
     let layout = css.find("/* design: layout */").unwrap();
@@ -242,9 +242,8 @@ fn design_colors_follow_the_default_print_sheet_until_it_is_edited() {
         BuildInfo::build(true),
     );
     let css = rendered.theme_css;
-    // The default print sheet sets its own light palette, and the theme's
-    // dark one may apply in print: the design's colours follow both, before
-    // the design's layout rules.
+    // The theme's dark palette may apply in print: the design's colours
+    // follow the default print sheet, before the design's layout rules.
     let print = css.find("/* @default/styles/print.css */").unwrap();
     let colors = css.find("/* design: print colors */\n").unwrap();
     let layout = css.find("/* design: layout */").unwrap();
@@ -255,7 +254,11 @@ fn design_colors_follow_the_default_print_sheet_until_it_is_edited() {
         block,
         "@media print{:root{--w-text:#123456;--w-bg:#fffefb;\
          --w-muted:#5c626d;--w-accent:#a96d4b;--w-link:#235c93;\
-         --w-border:#c8c9c3}body{background:var(--w-bg);color:var(--w-text)}}"
+         --w-border:#c8c9c3;--w-code-bg:#f2f1ec;--w-code-highlight:#fff0b3;\
+         --w-error:#cc0000;--w-callout-note:#326b9a;--w-callout-tip:#2c7758;\
+         --w-callout-important:#7954a1;--w-callout-warning:#946118;\
+         --w-callout-caution:#b24438;--w-callout-other:#5c626d}\
+         body{background:var(--w-bg);color:var(--w-text)}}"
     );
 
     // Without declared colours the built-in design's follow the print sheet.

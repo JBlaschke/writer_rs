@@ -157,7 +157,7 @@ expression: snapshot
             <w:jc w:val="center"/>
         </w:pPr>
         <w:rPr>
-            <w:color w:val="59636E"/>
+            <w:color w:val="5C626D"/>
             <w:sz w:val="18"/>
         </w:rPr>
     </w:style>

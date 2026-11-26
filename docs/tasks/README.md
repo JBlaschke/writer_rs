@@ -105,7 +105,7 @@ Generated from PLAN.md §5 (titles shortened); PLAN.md is authoritative.
 | T108 | Body text, fonts, page and colours: the first switch | M9 | L | T102, T104, T105, T106, T123 | done (`claude/m9-defaults`) |
 | T109 | Headings, title block and contents | M9 | M | T108 | done (`claude/m9-defaults`) |
 | T110 | Captions, figures and images | M9 | M | T109, T120 | done (`claude/m9-defaults`) |
-| T111 | Links and colour palette | M9 | M | T110 | brief |
+| T111 | Links and colour palette | M9 | M | T110 | done (`claude/m9-defaults`) |
 | T112 | Lists, quotes, rules and definitions | M9 | M | T103, T111 | brief |
 | T113 | Code, math, callouts and notebook cells | M9 | L | T103, T112 | brief |
 | T114 | Tables | M9 | M | T103, T113 | brief |

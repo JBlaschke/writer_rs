@@ -389,7 +389,8 @@ fn code_highlighting_numbers_and_plain_output() {
     assert_eq!(highlighted.matches("w:val=\"CodeLineNumber\"").count(), 3);
     assert!(highlighted.contains("<w:t xml:space=\"preserve\"> 8 </w:t>"));
     assert!(highlighted.contains("w:val=\"CommentTok\""));
-    assert!(highlighted.contains("w:fill=\"FFF3BF\""));
+    // The design's `colors.highlight` (T111; R13 §3.4 M8, §4.2).
+    assert!(highlighted.contains("w:fill=\"FFF0B3\""));
     for text in
         ["plain &lt;&amp;&gt;", "unrecognised", "never highlight output"]
     {
@@ -618,7 +619,12 @@ fn forward_internal_page_and_missing_references() {
     assert!(xml.contains("[?absent]"));
     assert!(xml.contains("[?a; b]"));
     assert!(run(xml, "(Author 2026)").contains("<w:b/>"));
-    assert!(!run(xml, "Section 1").contains("Hyperlink"));
+    // A resolved reference looks like a link, and an unresolved one takes
+    // the error colour with the link's underline (R13 D20, D21).
+    assert!(run(xml, "Section 1").contains("<w:rStyle w:val=\"Hyperlink\"/>"));
+    let missing = run(xml, "[?absent]");
+    assert!(missing.contains("<w:color w:val=\"CC0000\"/>"));
+    assert!(missing.contains("<w:u w:val=\"single\"/>"));
     assert_eq!(
         xml.matches(&format!("w:name=\"{}\"", anchor("duplicate"))).count(),
         1

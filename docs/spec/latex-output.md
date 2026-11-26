@@ -175,8 +175,8 @@ exponent and no trailing zeros. Keys, with layer 0's values:
 | `fonts` | `{body, heading, mono}` families, text-escaped (`Libertinus Serif`, `Libertinus Serif`, `DejaVu Sans Mono`); §9.1 does not use `heading` |
 | `pdftex_fonts` | list of `{package, options}`: `{libertinus-type1, rm}` when the body family is Libertinus Serif, `{DejaVuSansMono, ""}` when the mono family is DejaVu Sans Mono (names compared ignoring ASCII case); other families keep Latin Modern |
 | `font_files` | `{body, mono}`, each `{probe, name, options}` for fontspec when TeX Live ships the family, else null: Libertinus Serif gives `LibertinusSerif-Regular.otf`, `LibertinusSerif` and `Extension=.otf,UprightFont=*-Regular,ItalicFont=*-Italic,BoldFont=*-Bold,BoldItalicFont=*-BoldItalic`; DejaVu Sans Mono gives `DejaVuSansMono.ttf`, `DejaVuSansMono` and `Extension=.ttf,UprightFont=*,ItalicFont=*-Oblique,BoldFont=*-Bold,BoldItalicFont=*-BoldOblique` (names compared ignoring ASCII case) |
-| `colors` | `{text, muted, accent, link, border, background}`, uppercase hex for xcolor's `HTML` model (`23262B`, `5C626D`, `366B76`, `235C93`, `C8C9C3`); `background` is `""` when white or unset (`""`) |
-| `callouts` | list of `{kind, color}` for the kinds `colors.callout` sets, in the order note, tip, important, warning, caution, other (none) |
+| `colors` | `{text, muted, accent, link, border, error, background}`, uppercase hex for xcolor's `HTML` model (`23262B`, `5C626D`, `366B76`, `235C93`, `C8C9C3`, `CC0000`); `background` is `""` when white or unset (`""`) |
+| `callouts` | list of `{kind, color}` for the six kinds note, tip, important, warning, caution and other, in that order, each `colors.callout`'s (`326B9A`, `2C7758`, `7954A1`, `946118`, `B24438`, `5C626D`; T111) |
 
 The title block exists only as variables: the body never contains `\maketitle`, `\title` or the abstract. Before
 calling `preamble`, `render` sets `usage.math = true` when `map` is effective (§5.4) and `title`, `subtitle`,
@@ -249,7 +249,8 @@ pub struct Usage {
     pub listing_caption: bool,  pub uncaptioned_longtable: bool,  // §4.7, §4.6
     pub math: bool,                  // math, a task-item box, a §5.5 replacement, a newunicodechar entry, §2.2
     pub math_packages: Vec<&'static str>,              // §4.8: first-use order, deduplicated
-    pub color: bool,                                   // highlighted code or \color/\textcolor in math
+    pub color: bool,                                   // highlighted code, \color/\textcolor in math, an unresolved mark
+    pub unresolved: bool,                              // §4.10: an unresolved reference in writererror (T111)
     pub newunicodechar: Vec<(char, &'static str)>,     // §5.4: (character, macro), first-use order, one per char
     pub secnumdepth: Option<i8>, pub tocdepth: Option<i8>,       // §4.4, §4.3
 }
@@ -286,6 +287,7 @@ A flag is set when the body or abstract emits what §3.2's condition names: `cod
 \usepackage{hyperref}
 \usepackage{cleveref}                                  [config.latex.cleveref]
 \DefineVerbatimEnvironment{writercode}{Verbatim}{commandchars=\\\{\}}   [highlighted]
+\@ifundefinedcolor{writererror}{\colorlet{writererror}{.}}{}            [unresolved]
 \providecommand{\WrComment}[1]{\textcolor[HTML]{969896}{\textit{#1}}}   [always: the 12 lines of §6]
 \@ifundefined{c@writerlisting}{\DeclareCaptionType{writerlisting}[Listing][List of Listings]}{}  [listing_caption]
 \crefname{writerlisting}{listing}{listings}            [listing_caption ∧ config.latex.cleveref]
@@ -513,7 +515,11 @@ footnote stays a nested `\footnote` (compiles) + `latex-nested-footnote`.
 `<a>` = `resolve::anchor(target)`, `info` = `document.resolved.labels[target]`, `E` = the `supplement` inlines when
 `Some` (references.md §4.5: `Some` even when empty, as in `@eq-x[]`). `\ref` below is `\eqref` for
 `LabelKind::Equation` (prints "(1)").
-- `resolved: None` (serve/check) → the text `[?target]` escaped; unnumbered target (`info.number == None`) →
+- `resolved: None` (serve/check), a target in no `resolved.labels`, and resolve's placeholder `Span` (class
+  `unresolved-reference` or `unresolved`) → the text `[?target]` escaped in `\textcolor{writererror}{…}`
+  (`\protect`ed in a moving argument; T111, R13 D21, D22); `preamble` then defines `writererror` as the
+  current colour when the template has not (`\@ifundefinedcolor{writererror}{\colorlet{writererror}{.}}{}`), so
+  a template of its own needs no colour; unnumbered target (`info.number == None`) →
   `\hyperref[<a>]{<resolved.text>}`.
 - `form: Page`: `E` non-empty → `<E>~\pageref{<a>}`; `E` empty → `\pageref{<a>}`; no supplement →
   `\cpageref{<a>}` with `cleveref`, else `<term(&lang, Term::Page), text-escaped>~\pageref{<a>}` ("page 3", as
@@ -789,14 +795,13 @@ where there is none (§2.3).
 \definecolor{writeraccent}{HTML}{\VAR{design.colors.accent}}
 \definecolor{writerlink}{HTML}{\VAR{design.colors.link}}
 \definecolor{writerborder}{HTML}{\VAR{design.colors.border}}
+\definecolor{writererror}{HTML}{\VAR{design.colors.error}}
 \color{writertext}
 \BLOCK{if design.colors.background}
 \pagecolor[HTML]{\VAR{design.colors.background}}
 \BLOCK{endif}
 \usepackage{listings}
 \lstset{basicstyle=\ttfamily\small,breaklines=true,showstringspaces=false,frame=single}
-\colorlet{writercalloutnote}{blue!60!black}\colorlet{writercallouttip}{green!50!black}\colorlet{writercalloutimportant}{violet}
-\colorlet{writercalloutwarning}{orange!80!black}\colorlet{writercalloutcaution}{red!70!black}
 \colorlet{writercalloutother}{writermuted}
 \BLOCK{for callout in design.callouts}
 \definecolor{writercallout\VAR{callout.kind}}{HTML}{\VAR{callout.color}}
@@ -822,9 +827,17 @@ where there is none (§2.3).
 \newenvironment{writercell}[2]{\par\noindent{\ttfamily\color{writermuted}#1\,[#2]:}\par\nobreak}{\par}
 \VAR{preamble}
 \BLOCK{if has_code}\fvset{frame=lines,framesep=2mm,fontsize=\small}\BLOCK{endif}
+\#{ Contents entries take the text colour and footnote marks keep it, not hyperref's link colour (R13 D23, D20). }
+\makeatletter
+\let\writer@tableofcontents\tableofcontents
+\renewcommand\tableofcontents{\hypersetup{linkcolor=writertext}\writer@tableofcontents\hypersetup{linkcolor=writerlink}}
+\let\writer@makefnmark\@makefnmark
+\renewcommand\@makefnmark{{\color{writertext}\writer@makefnmark}}
+\makeatother
 \#{ pdf holds the title, author names, description and keywords escaped without the math map, which hyperref drops. }
 \hypersetup{colorlinks=true,linkcolor=writerlink,citecolor=writerlink,%
-  urlcolor=writerlink,pdftitle={\VAR{pdf.title}},%
+  urlcolor=writerlink,filecolor=writerlink,runcolor=writerlink,%
+  pdftitle={\VAR{pdf.title}},%
   pdfauthor={\VAR{pdf.authors | join(", ")}},%
   pdfsubject={\VAR{pdf.subject}},%
   pdfkeywords={\VAR{pdf.keywords | join(", ")}},pdflang={\VAR{lang}}}
@@ -893,8 +906,12 @@ The design (T120, §2.2's `design`; verified on 2026-11-23 with pdflatex, xelate
   name; XeLaTeX finds neither by name and loads both from their files, in all four shapes.
 - **Colours.** `\color{writertext}` in the preamble becomes xcolor's default colour at `\begin{document}`, so
   `\normalcolor`, headers and footers use it. `\pagecolor` appears only when the design has a background other
-  than white. Kinds `colors.callout` sets override the literal `\colorlet` fallbacks; an unknown kind uses
-  `writercalloutother`, which is `writermuted` unless set.
+  than white. Every kind's colour is `colors.callout`'s, so the template names no colour of its own (T111, R13
+  D22; it held xcolor mixes such as `blue!60!black` before); an unknown kind uses `writercalloutother`.
+  hyperref's link, citation, URL, file and run colours are `writerlink`, and `writererror` colours an
+  unresolved reference (§4.10). Contents entries and footnote marks keep `writertext`: the template wraps
+  `\tableofcontents` in `linkcolor=writertext` and `\@makefnmark` in `\color{writertext}`, so a contents block in
+  the body takes it too (D23, D20). LaTeX takes the colours only: no underline (D22).
 - **Text.** `\raggedright` follows `\begin{document}` when `justify` is false; `\parskip` is the design's
   paragraph spacing and the paragraph indent is parskip's 0pt.
 - **Labels and metadata.** `\AtBeginDocument` renames figures, tables, the contents, the abstract and the

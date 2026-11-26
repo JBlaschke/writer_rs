@@ -75,6 +75,20 @@
 // `writer-doc`'s arguments; `none` until `writer-doc` records it.
 #let design-state = state("writer-design", none)
 
+// A value of the design `writer-doc` applies, else of the `writer-design`
+// input, else the built-in design's. Needs context.
+#let applied-design(key) = {
+    let design = design-state.get()
+    if design == none { design = writer-design }
+    design-get(design, key, design-get(writer-builtin, key, none))
+}
+
+// A colour of the applied design's palette (T111). Needs context.
+#let design-colour(key) = {
+    let value = applied-design(key)
+    if value == none { none } else { rgb(value) }
+}
+
 // A face's cap height: the line box Typst gives its lines by default
 // (`top-edge: "cap-height"`, `bottom-edge: "baseline"`), which the design's
 // line box replaces. `face` holds the `text` arguments of another face than
@@ -681,6 +695,21 @@
             text: colour("colors.text"), accent: colour("colors.accent"),
             muted: colour("colors.muted"), link: colour("colors.link"),
             background: colour("colors.background"),
+            border: colour("colors.border"), code_bg: colour("colors.code_bg"),
+            highlight: colour("colors.highlight"),
+            error: colour("colors.error"),
+            callout: (
+                note: colour("colors.callout.note"),
+                tip: colour("colors.callout.tip"),
+                important: colour("colors.callout.important"),
+                warning: colour("colors.callout.warning"),
+                caution: colour("colors.callout.caution"),
+                other: colour("colors.callout.other"),
+            ),
+        ),
+        links: (
+            underline: value("links.underline"),
+            print_url: value("links.print_url"),
         ),
         page: (
             paper: value("page.paper"),

@@ -1,16 +1,6 @@
 :root {
     color-scheme: light dark;
-    --w-border: #c8c9c3;
-    --w-code-bg: #f2f1ec;
-    --w-code-highlight: #fff0b3;
-    --w-callout-note: #326b9a;
-    --w-callout-tip: #2c7758;
-    --w-callout-important: #7954a1;
-    --w-callout-warning: #946118;
-    --w-callout-caution: #b24438;
-    --w-callout-other: #5c626d;
-    --w-error: #cc0000;
-    --w-error-bg: #fcedeb;
+    --w-error-bg: color-mix(in srgb, var(--w-error) 7%, var(--w-bg));
 }
 
 @media (prefers-color-scheme: dark) {
@@ -58,12 +48,10 @@ h1, h2, h3, h4, h5, h6 { scroll-margin-top: 1rem; }
     font-variant-numeric: tabular-nums;
 }
 
-a {
-    color: var(--w-link);
-    text-underline-offset: .15em;
-    text-decoration-thickness: .06em;
-}
-
+/* The design's rules decide the document's links; these colours reach links
+   a layout places outside it, such as an html.toc sidebar (R13 D23). */
+a { color: var(--w-link); }
+.toc a { color: var(--w-text); }
 a:hover { color: var(--w-accent); }
 a:focus-visible { outline: 2px solid var(--w-accent); outline-offset: 3px; }
 
@@ -230,11 +218,6 @@ span.overline { text-decoration: overline; }
 .csl-right-inline { margin-left: 2em; text-indent: 0; }
 .hanging-indent .csl-left-margin { margin-left: -2em; text-indent: 0; }
 .hanging-indent .csl-right-inline { margin-left: 0; }
-.unresolved, .unresolved-reference {
-    color: var(--w-error);
-    text-decoration: underline wavy;
-    text-underline-offset: .15em;
-}
 .smallcaps { font-variant: small-caps; }
 
 @media (max-width: 40rem) {

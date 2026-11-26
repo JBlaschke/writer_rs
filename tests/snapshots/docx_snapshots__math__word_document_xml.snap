@@ -14,6 +14,9 @@ expression: snapshot
             </w:r>
             <w:hyperlink w:anchor="_dac71c2259d1d5172cff1cfb111e99ba7c631c8" w:history="1">
                 <w:r>
+                    <w:rPr>
+                        <w:rStyle w:val="Hyperlink"/>
+                    </w:rPr>
                     <w:t xml:space="preserve">Equation 1</w:t>
                 </w:r>
             </w:hyperlink>

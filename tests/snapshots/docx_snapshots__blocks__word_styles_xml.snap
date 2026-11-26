@@ -97,14 +97,6 @@ expression: snapshot
             <w:keepLines/>
         </w:pPr>
     </w:style>
-    <w:style w:type="character" w:styleId="Hyperlink">
-        <w:name w:val="Hyperlink"/>
-        <w:basedOn w:val="BodyTextChar"/>
-        <w:rPr>
-            <w:color w:val="0969DA"/>
-            <w:u w:val="single"/>
-        </w:rPr>
-    </w:style>
     <w:style w:type="paragraph" w:styleId="Date">
         <w:name w:val="Date"/>
         <w:basedOn w:val="Normal"/>
@@ -183,13 +175,13 @@ expression: snapshot
         <w:next w:val="BodyText"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="18" w:space="8" w:color="D0D7DE"/>
+                <w:left w:val="single" w:sz="18" w:space="8" w:color="C8C9C3"/>
             </w:pBdr>
             <w:spacing w:before="100" w:after="100"/>
             <w:ind w:left="480" w:right="480"/>
         </w:pPr>
         <w:rPr>
-            <w:color w:val="59636E"/>
+            <w:color w:val="5C626D"/>
         </w:rPr>
     </w:style>
     <w:style w:type="paragraph" w:customStyle="1" w:styleId="LocalParagraph">
@@ -235,12 +227,20 @@ expression: snapshot
         <w:name w:val="Accent Text"/>
         <w:basedOn w:val="BodyTextChar"/>
     </w:style>
+    <w:style w:type="character" w:styleId="Hyperlink">
+        <w:name w:val="Hyperlink"/>
+        <w:basedOn w:val="BodyTextChar"/>
+        <w:rPr>
+            <w:color w:val="235C93"/>
+            <w:u w:val="single"/>
+        </w:rPr>
+    </w:style>
     <w:style w:type="paragraph" w:customStyle="1" w:styleId="HorizontalRule">
         <w:name w:val="Horizontal Rule"/>
         <w:basedOn w:val="Normal"/>
         <w:pPr>
             <w:pBdr>
-                <w:bottom w:val="single" w:sz="6" w:space="1" w:color="D0D7DE"/>
+                <w:bottom w:val="single" w:sz="6" w:space="1" w:color="C8C9C3"/>
             </w:pBdr>
             <w:spacing w:before="120" w:after="120"/>
         </w:pPr>
@@ -252,7 +252,7 @@ expression: snapshot
             <w:jc w:val="center"/>
         </w:pPr>
         <w:rPr>
-            <w:color w:val="59636E"/>
+            <w:color w:val="5C626D"/>
             <w:sz w:val="18"/>
         </w:rPr>
     </w:style>

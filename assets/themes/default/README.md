@@ -27,10 +27,16 @@ default/
 
 Override these CSS custom properties on `:root` in your theme. Colour tokens
 have separate light and dark values; the other tokens apply to both schemes.
-The fonts, sizes and light colours down to `--w-link` are writer's built-in
+The fonts, sizes and light colours down to `--w-error` are writer's built-in
 design (the `[design]` reference in the configuration guide): every page
 declares them before the theme's stylesheets, so a theme's own values win,
-and a document's `[design]` replaces them. The root font size is the design's
+and a document's `[design]` replaces them. The design also styles links,
+cross-references and unresolved references (`[design.links]`): the link or
+error colour with a solid underline at the body font's own thickness and
+position, while contents entries take the text colour without a line. Those
+rules apply inside the document; links a layout places outside it, such as an
+`html.toc` sidebar or a link in `body_start`, take the theme's colours (`a` in
+`--w-link`, `.toc a` in `--w-text`) without the design's underline. The root font size is the design's
 `text.size` in print and 12 pt (the browser's usual 16 px) on screen; lengths
 are in `rem` of it. Equation images are sized for 16 px text, so substantial
 font-size changes can affect their fit.
@@ -58,7 +64,7 @@ font-size changes can affect their fit.
 | `--w-callout-caution` | `#b24438` | `#e5a098` | Caution edge. |
 | `--w-callout-other` | `#5c626d` | `#acb3ba` | Edge for custom callout kinds. |
 | `--w-error` | `#cc0000` | `#ff8a80` | Unresolved references, math errors and stderr edge. |
-| `--w-error-bg` | `#fcedeb` | `#3f2828` | Stderr and error-output background. |
+| `--w-error-bg` | `color-mix(in srgb, var(--w-error) 7%, var(--w-bg))` | `#3f2828` | Stderr and error-output background. |
 
 The code themes are `InspiredGitHub` in light mode and `OneHalfDark` in dark
 mode. Their generated styles load after the entries above when code is present.
@@ -132,7 +138,7 @@ styles without changing the document structure.
 - `.csl-left-margin` — Left-hand bibliography prefix.
 - `.csl-right-inline` — Bibliography text beside its prefix.
 - `.citation` — Citation with tabular numerals.
-- `.unresolved` — Error colour and wavy underline.
+- `.unresolved` — Error colour and the link underline (from the design).
 - `.ref` — Cross-reference with tabular numerals.
 - `.footnotes` — Smaller endnote section.
 - `.footnote-ref` — Raised footnote link.
@@ -180,13 +186,14 @@ The colour names are `black`, `red`, `green`, `yellow`, `blue`, `magenta`,
 
 ## Print
 
-Print uses A4 paper, 20 mm vertical and 18 mm horizontal margins, and an 11 pt
-root font. The document tokens use their light values regardless of the screen
-scheme. Page numbers appear at the bottom in Chrome, with the first page
-unnumbered. Other browsers may omit margin-box page numbers. The TOC and
-`.no-print` content are hidden. `.page-break` forces a new page, and headings
+Print takes the design's paper, margins and text size (A4, 25 mm and an 11 pt
+root font by default). The document tokens use their light values regardless
+of the screen scheme. Page numbers appear at the bottom in Chrome, with the
+first page unnumbered. Other browsers may omit margin-box page numbers.
+`.no-print` content is hidden. `.page-break` forces a new page, and headings
 stay with the following content where the browser supports it. Long code lines
-wrap; external links gain their destinations after the link text. Syntax colours
+wrap; with `[design.links] print_url = true`, external links gain their
+destinations after the link text. Syntax colours
 print in monochrome, keeping line highlights readable in either screen scheme.
 ANSI output retains its palette, and errors keep their light background tint.
 Equation images assume 16 px screen text and may appear slightly larger relative

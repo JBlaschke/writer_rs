@@ -58,14 +58,14 @@ expression: snapshot
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve"> 9 </w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CommentTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">// a comment</w:t>
             </w:r>

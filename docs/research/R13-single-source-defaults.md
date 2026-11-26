@@ -1286,7 +1286,7 @@ D1 and D2):
   Word's tighter 18 pt.
 
 The others are D13–D15 (§4.6), D16 (§4.1), D17 (§3.4, M4), D18
-(§3.2) and D19 (§3.4, M9).
+(§3.2), D19 (§3.4, M9) and D20–D23 (§2.7, T111).
 
 **Signed 2026-11-23** (the owner; D13 and D14 on 2026-11-22):
 - As proposed: D3 1.6, D4 1.15em, D5 25 mm on every side in every
@@ -1307,6 +1307,28 @@ The others are D13–D15 (§4.6), D16 (§4.1), D17 (§3.4, M4), D18
   0.9em in the muted colour, in all three formats.
 - T103's readings are taken by the coordinator with the scripts in
   docs/dev/word-record/tools.
+
+**Signed 2026-11-26** (the owner; T111):
+- D20: with `[design.links] underline = true`, links and resolved
+  cross-references are in `colors.link` with a solid, continuous
+  underline (no skip-ink, no evade) at the font's own post-table
+  thickness and position, in Word, HTML (screen and print) and the PDF;
+  no new geometry keys. Contents entries, footnote markers, the title
+  block's email and furniture links are not recoloured or underlined.
+  HTML takes `from-font` if Chrome lands within 0.1 pt of Typst, else
+  explicit em values from the post metrics (it did not: Chrome rounds
+  thickness and offset to whole CSS px, design.md §0.4 exception 17).
+  Word's placement is unmeasured. The theme's own link offset and
+  thickness go; hover and focus stay.
+- D21: unresolved references and citations (`[?label]`) are in
+  `colors.error` (`#cc0000`), with the same underline as links, in Word,
+  HTML and the PDF; Typst gains `writer-unresolved`, which the round
+  trip keeps.
+- D22: LaTeX takes the colours only: `writererror`, hyperref's
+  `filecolor` and `runcolor`; the literal callout colorlets go, and the
+  template stays byte-identical to latex-output.md §9.1.
+- D23: contents entries take the text colour, without an underline, in
+  every format.
 
 ### 4.4 design.md §0.2 rewritten (proposed wording)
 

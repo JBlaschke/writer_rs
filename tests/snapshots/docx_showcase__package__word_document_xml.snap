@@ -63,7 +63,6 @@ expression: snapshot
             <w:hyperlink r:id="rId6" w:history="1">
                 <w:r>
                     <w:rPr>
-                        <w:rStyle w:val="Hyperlink"/>
                         <w:color w:val="5C626D"/>
                         <w:sz w:val="20"/>
                         <w:szCs w:val="20"/>
@@ -791,28 +790,28 @@ expression: snapshot
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve"> 2 </w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="AnnotationTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">#[</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="VariableTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">derive</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="AnnotationTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">(Debug)]</w:t>
             </w:r>
@@ -1348,21 +1347,21 @@ expression: snapshot
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">2 </w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="AnnotationTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">@</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="BuiltInTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">staticmethod</w:t>
             </w:r>
@@ -1703,28 +1702,28 @@ expression: snapshot
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">2 </w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="ImportTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">#define</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="PreprocessorTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve"> SCALE </w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="DecValTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">2</w:t>
             </w:r>
@@ -2143,49 +2142,49 @@ expression: snapshot
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">2 </w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="DataTypeTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">function</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="NormalTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="FunctionTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">example</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="NormalTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">(</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="VariableTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">value</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="NormalTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">) {</w:t>
             </w:r>
@@ -2445,28 +2444,28 @@ expression: snapshot
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">2 </w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="NormalTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">    NormalTok </w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CharTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">&amp;amp;</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="NormalTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve"> text</w:t>
             </w:r>
@@ -2576,70 +2575,70 @@ expression: snapshot
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">2 </w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="NormalTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="StringTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">&quot;ErrorTok&quot;</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="NormalTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">: </w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="ErrorTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">invalid,</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="NormalTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="StringTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">&quot;FloatTok&quot;</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="NormalTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">: </w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="FloatTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">1.5</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="NormalTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF3BF"/>
+                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">}</w:t>
             </w:r>
@@ -3253,6 +3252,9 @@ expression: snapshot
             </w:r>
             <w:hyperlink w:anchor="_307098ede4ecfdff1c9823dcc4bb31a45678f53" w:history="1">
                 <w:r>
+                    <w:rPr>
+                        <w:rStyle w:val="Hyperlink"/>
+                    </w:rPr>
                     <w:t xml:space="preserve">Equation 1</w:t>
                 </w:r>
             </w:hyperlink>

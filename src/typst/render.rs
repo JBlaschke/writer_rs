@@ -10,9 +10,15 @@ use crate::typst::MITEX_VERSION;
 use crate::typst::compile::{Compiled, compile_document, map_diagnostic};
 use crate::typst::world::WriterWorld;
 
+/// The rendition's page and text; its text takes the design's text colour
+/// where the world has the design as an input (T111).
 const PRELUDE: &str = concat!(
     "#set page(width: auto, height: auto, margin: 0pt, fill: none)\n",
     "#set text(top-edge: \"bounds\", bottom-edge: \"bounds\")\n",
+    "#let writer-text = json(bytes(sys.inputs.at(\"writer-design\", ",
+    "default: \"{}\"))).at(\"colors\", default: (:)).at(\"text\", ",
+    "default: none)\n",
+    "#set text(fill: rgb(writer-text)) if writer-text != none\n",
 );
 
 /// A self-contained rendition with dimensions and baseline in typographic

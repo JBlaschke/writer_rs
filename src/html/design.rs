@@ -13,7 +13,7 @@ use crate::assets::registry::AssetRegistry;
 use crate::config::HtmlFonts;
 use crate::design::{
     Align, BorderSide, Case, Color, Design, FontRef, LineHeight, Pt, Style,
-    normalise_style_key,
+    metrics, normalise_style_key,
 };
 use crate::error::{Error, Result};
 
@@ -145,27 +145,42 @@ fn web_font_faces(
     Ok(())
 }
 
+/// The design's colours and their `--w-*` tokens, in §5.2's order.
+fn palette(design: &Design) -> [(Option<Color>, &'static str); 15] {
+    let colors = &design.colors;
+    let callout = &colors.callout;
+    [
+        (colors.text, "--w-text"),
+        (colors.background, "--w-bg"),
+        (colors.muted, "--w-muted"),
+        (colors.accent, "--w-accent"),
+        (colors.link, "--w-link"),
+        (colors.border, "--w-border"),
+        (colors.code_bg, "--w-code-bg"),
+        (colors.highlight, "--w-code-highlight"),
+        (colors.error, "--w-error"),
+        (callout.note, "--w-callout-note"),
+        (callout.tip, "--w-callout-tip"),
+        (callout.important, "--w-callout-important"),
+        (callout.warning, "--w-callout-warning"),
+        (callout.caution, "--w-callout-caution"),
+        (callout.other, "--w-callout-other"),
+    ]
+}
+
 /// The design's colours as `--w-*` declarations, in §5.2's order.
 fn color_tokens(design: &Design) -> Vec<String> {
-    [
-        (design.colors.text, "--w-text"),
-        (design.colors.background, "--w-bg"),
-        (design.colors.muted, "--w-muted"),
-        (design.colors.accent, "--w-accent"),
-        (design.colors.link, "--w-link"),
-        (design.colors.border, "--w-border"),
-    ]
-    .into_iter()
-    .filter_map(|(color, property)| {
-        color.map(|color| format!("{property}:{}", css_color(color)))
-    })
-    .collect()
+    palette(design)
+        .into_iter()
+        .filter_map(|(color, property)| {
+            color.map(|color| format!("{property}:{}", css_color(color)))
+        })
+        .collect()
 }
 
 /// The design's colours once more for print, placed after the default
-/// theme's print sheet, whose light palette would otherwise replace them on
-/// paper, and after the dark-mode block, so a page printed from a dark
-/// browser keeps them.
+/// theme's print sheet and the dark-mode block before it, which may apply
+/// in print, so a page printed from a dark browser keeps them.
 pub fn print_colors_css(design: &Design) -> String {
     let tokens = color_tokens(design);
     if !design.declared || tokens.is_empty() {
@@ -374,6 +389,113 @@ fn rules(css: &mut String, design: &Design, part: Part) {
     if !page.is_empty() {
         let _ = writeln!(css, "@page{{{}}}", page.join(";"));
     }
+    link_rules(css, design, part);
+}
+
+/// Links and resolved references in `colors.link`, unresolved ones in
+/// `colors.error`, each underlined while `[design.links] underline` is on
+/// (R13 D20, D21); the contents entries in the text colour, the footnote
+/// marks in their own colour and the title block's email in the title
+/// block's, none of them underlined (D20, D23); and the URL after a printed
+/// link while `print_url` is on (D11).
+///
+/// The colours and the exceptions are layer 0's and always sit before the
+/// theme: the tokens carry a user's colours, the exceptions beat `a` and
+/// `.unresolved` by specificity wherever those land, and the email's rule
+/// comes before the title block's, whose colour it keeps, as in Word and the
+/// PDF. Only the line follows the part of `links.underline`. Links that a
+/// template places outside the document, such as an `html.toc` sidebar or a
+/// link in `body_start`, take the theme's colours without the design's line.
+fn link_rules(css: &mut String, design: &Design, part: Part) {
+    let links = &design.links;
+    if let Some(underline) = links.underline {
+        let builtin = part == Part::Builtin;
+        let line = if Part::of(design, &[&["links", "underline"]]) != part {
+            Vec::new()
+        } else if underline {
+            underline_declarations(design)
+        } else {
+            vec!["text-decoration-line:none".into()]
+        };
+        let colored = |token: &str| {
+            let mut declarations = Vec::new();
+            if builtin {
+                declarations.push(format!("color:var({token})"));
+            }
+            declarations.extend(line.iter().cloned());
+            declarations
+        };
+        push_rule(css, &["a"], &colored("--w-link"));
+        push_rule(
+            css,
+            &[".unresolved", ".unresolved-reference"],
+            &colored("--w-error"),
+        );
+        if builtin {
+            let plain = |color: &str| {
+                vec![
+                    format!("color:{color}"),
+                    "text-decoration-line:none".into(),
+                ]
+            };
+            push_rule(css, &[".toc a"], &plain("var(--w-text)"));
+            push_rule(
+                css,
+                &[".toc .unresolved", ".toc .unresolved-reference"],
+                &plain("inherit"),
+            );
+            push_rule(
+                css,
+                &[".footnote-ref a", ".footnote-back"],
+                &plain("inherit"),
+            );
+            push_rule(
+                css,
+                &[".author-email"],
+                &["text-decoration-line:none".into()],
+            );
+        }
+    }
+    if links.print_url == Some(true)
+        && Part::of(design, &[&["links", "print_url"]]) == part
+    {
+        let _ = writeln!(
+            css,
+            "@media print{{{}{{content:\" (\" attr(href) \")\";font-size:85%}}}}",
+            scoped(&["a[href^=\"http\"]::after"]),
+        );
+    }
+}
+
+/// The font's own underline, solid and continuous (R13 D20): the body
+/// family's `post` metrics in em where writer knows them, which place the
+/// line where Typst draws it, else `from-font`. In print, Chrome rounds
+/// both to whole CSS px, so at body sizes the printed line is thicker and
+/// lower than the PDF's; the em values land within 0.1 pt only at large
+/// sizes (docs/spec/design.md §0.4 exception 17).
+fn underline_declarations(design: &Design) -> Vec<String> {
+    let metrics = design
+        .fonts
+        .body
+        .as_ref()
+        .and_then(|font| metrics::lookup(&font.family))
+        .map(metrics::FamilyMetrics::underline);
+    let (offset, thickness) = match metrics {
+        Some((top, thickness)) => (em(top), em(thickness)),
+        None => ("from-font".to_owned(), "from-font".to_owned()),
+    };
+    vec![
+        "text-decoration-line:underline".into(),
+        "text-decoration-style:solid".into(),
+        "text-decoration-skip-ink:none".into(),
+        format!("text-decoration-thickness:{thickness}"),
+        format!("text-underline-offset:{offset}"),
+    ]
+}
+
+/// A length in em, to four decimals.
+fn em(value: f64) -> String {
+    format!("{}em", (value * 10_000.0).round() / 10_000.0)
 }
 
 /// A named CSS paper size, or dimensions from Typst's full paper table.
@@ -420,23 +542,16 @@ struct Units {
     size: Option<Pt>,
     /// The design's colour tokens, so that a style's colour that one of
     /// them holds is written as that token: a theme's dark scheme, which
-    /// redefines the tokens, then recolours it.
-    tokens: [(Option<Color>, &'static str); 6],
+    /// redefines the tokens, then recolours it. The first token that holds
+    /// a colour names it.
+    tokens: [(Option<Color>, &'static str); 15],
 }
 
 impl Units {
     fn of(design: &Design) -> Self {
-        let colors = &design.colors;
         Units {
             size: design.text.size.filter(|size| size.0 > 0.0),
-            tokens: [
-                (colors.text, "--w-text"),
-                (colors.muted, "--w-muted"),
-                (colors.accent, "--w-accent"),
-                (colors.link, "--w-link"),
-                (colors.border, "--w-border"),
-                (colors.background, "--w-bg"),
-            ],
+            tokens: palette(design),
         }
     }
 

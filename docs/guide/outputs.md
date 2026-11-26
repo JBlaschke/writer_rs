@@ -49,7 +49,10 @@ external resources.
 
 Use `--site` for separate assets and `--standalone` to override a site setting.
 HTML's theme controls its screen and print appearance. Its browser print view
-has its own layout; the PDF target uses Typst for typesetting.
+has its own layout; the PDF target uses Typst for typesetting. A printed page
+keeps the design's colors and link underlines and shows a link's text only;
+`[design.links] print_url = true` appends an external link's address after it
+([links](configuration.md#links)).
 
 ## PDF
 
@@ -82,6 +85,12 @@ and lines and the spaces between blocks are built as Word builds them
 this when it delegates to `writer-doc`; explicit arguments win, and so do
 Typst rules placed after the `writer-doc` call ([PDF
 template](customization.md#generated-typst-pdf-template)).
+Links and resolved cross-references are in the design's link color and
+underlined at the body font's own thickness and position, as in Word and
+HTML; unresolved references and citations, `[?label]`, are in its error
+color. `[design.links] underline = false` drops the underline in all three.
+Contents entries keep the text color, and footnote markers, the title block's
+email and the page furniture's links keep their own look.
 Declared font files load after `pdf.font_paths` and before system fonts.
 Design font and image changes are content inputs and rebuild retained sessions;
 other font discovery remains cached until the session restarts.

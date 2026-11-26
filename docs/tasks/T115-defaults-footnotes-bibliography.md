@@ -68,6 +68,9 @@ Set at hand-off: the `[design.footnotes]` keys of R13 §4.2.
   `Footnote Reference` :51.
 - `theme.css` at main: footnotes :277-280, references and CSL entries :281-291.
 
+## From T111 (2026-11-26)
+- The footnote separator lines keep each backend's own colour: Typst's default `footnote.entry` separator (black; 0.55 pt wide in T111's probe PDF), Word's separator footnotes (`auto`); HTML's endnotes open with an `<hr>`, whose rule is `--w-border`.
+
 ## Before hand-off
 - The coordinator prototypes the PDF bibliography as content, with links, checks `#cite` and the
   Typst export, and measures the footnote pitch.

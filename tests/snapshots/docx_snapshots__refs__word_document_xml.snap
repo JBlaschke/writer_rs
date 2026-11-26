@@ -11,6 +11,9 @@ expression: snapshot
             </w:pPr>
             <w:hyperlink w:anchor="_target" w:history="1">
                 <w:r>
+                    <w:rPr>
+                        <w:rStyle w:val="Hyperlink"/>
+                    </w:rPr>
                     <w:t xml:space="preserve">Section 1</w:t>
                 </w:r>
             </w:hyperlink>
@@ -19,6 +22,9 @@ expression: snapshot
             </w:r>
             <w:hyperlink w:anchor="_target" w:history="1">
                 <w:r>
+                    <w:rPr>
+                        <w:rStyle w:val="Hyperlink"/>
+                    </w:rPr>
                     <w:t xml:space="preserve">page </w:t>
                 </w:r>
                 <w:r>
@@ -31,6 +37,9 @@ expression: snapshot
                     <w:fldChar w:fldCharType="separate"/>
                 </w:r>
                 <w:r>
+                    <w:rPr>
+                        <w:rStyle w:val="Hyperlink"/>
+                    </w:rPr>
                     <w:t xml:space="preserve">?</w:t>
                 </w:r>
                 <w:r>
@@ -42,6 +51,9 @@ expression: snapshot
             </w:r>
             <w:hyperlink w:anchor="_target" w:history="1">
                 <w:r>
+                    <w:rPr>
+                        <w:rStyle w:val="Hyperlink"/>
+                    </w:rPr>
                     <w:t xml:space="preserve">Leaf </w:t>
                 </w:r>
                 <w:r>
@@ -54,6 +66,9 @@ expression: snapshot
                     <w:fldChar w:fldCharType="separate"/>
                 </w:r>
                 <w:r>
+                    <w:rPr>
+                        <w:rStyle w:val="Hyperlink"/>
+                    </w:rPr>
                     <w:t xml:space="preserve">?</w:t>
                 </w:r>
                 <w:r>
@@ -74,6 +89,9 @@ expression: snapshot
                     <w:fldChar w:fldCharType="separate"/>
                 </w:r>
                 <w:r>
+                    <w:rPr>
+                        <w:rStyle w:val="Hyperlink"/>
+                    </w:rPr>
                     <w:t xml:space="preserve">?</w:t>
                 </w:r>
                 <w:r>
@@ -131,6 +149,10 @@ expression: snapshot
                 <w:pStyle w:val="BodyText"/>
             </w:pPr>
             <w:r>
+                <w:rPr>
+                    <w:color w:val="CC0000"/>
+                    <w:u w:val="single"/>
+                </w:rPr>
                 <w:t xml:space="preserve">[?absent][?a; b]</w:t>
             </w:r>
             <w:r>

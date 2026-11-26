@@ -75,6 +75,9 @@ Set at hand-off: the `[design.code]` and `[design.callout]` keys of R13 §4.2, a
   `Code Line Number` :97.
 - `cells.typ` has no colour literal at main.
 
+## From T111 (2026-11-26)
+- The callout title's colour (`callout.typ:39`, the edge colour; Word's Callout Title and HTML's title keep the text colour) and the PDF's plain code block fill (none; a `listing` with line numbers or highlighted lines already takes `colors.code_bg`, `lib.typ:697`) are left here, with the callout fills and the syntax colours.
+
 ## Before hand-off
 - T103's code and equation readings in.
 - The coordinator prototypes the per-line code paragraphs and the shared `.tmTheme` and

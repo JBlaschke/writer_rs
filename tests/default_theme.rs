@@ -235,15 +235,30 @@ fn bibliography_prefixes_do_not_stack_hanging_indents() {
 }
 
 #[test]
-fn unresolved_is_marked() {
+fn links_and_unresolved_marks_come_from_the_design() {
+    // The built-in design's rules (R13 D20, D21): the link and error colours
+    // with a solid, continuous line in the body font's own metrics.
     let rules = rules(&css());
-    for selector in [".unresolved", ".unresolved-reference"] {
-        base(&rules, selector, "color", "var(--w-error)");
-        let decoration = decl(&rules, "", selector, "text-decoration")
-            .or_else(|| decl(&rules, "", selector, "text-decoration-style"))
-            .unwrap();
-        assert!(decoration.contains("wavy"), "{selector}: {decoration}");
+    for (selector, colour) in [
+        ("a", "var(--w-link)"),
+        (".unresolved", "var(--w-error)"),
+        (".unresolved-reference", "var(--w-error)"),
+    ] {
+        let selector = format!(":where([data-writer-document]) {selector}");
+        base(&rules, &selector, "color", colour);
+        base(&rules, &selector, "text-decoration-line", "underline");
+        base(&rules, &selector, "text-decoration-style", "solid");
+        base(&rules, &selector, "text-decoration-skip-ink", "none");
+        base(&rules, &selector, "text-decoration-thickness", "0.04em");
+        base(&rules, &selector, "text-underline-offset", "0.058em");
     }
+    // The theme keeps hover and focus and no geometry of its own, and
+    // colours the links a layout places outside the document (D23).
+    base(&rules, "a", "color", "var(--w-link)");
+    base(&rules, ".toc a", "color", "var(--w-text)");
+    base(&rules, "a:hover", "color", "var(--w-accent)");
+    assert_eq!(decl(&rules, "", "a", "text-underline-offset"), None);
+    assert_eq!(decl(&rules, "", "a", "text-decoration-thickness"), None);
 }
 
 #[test]
@@ -390,10 +405,10 @@ fn print_rules() {
     print("pre.hl-code .line", "overflow-wrap", "anywhere");
     print("*", "print-color-adjust", "exact");
     print("*", "-webkit-print-color-adjust", "exact");
-    assert!(
-        decl(&rules, "@media print", "a[href^=\"http\"]::after", "content")
-            .unwrap()
-            .contains("attr(href)")
+    // Printed URLs are the design's (`[design.links] print_url`, D11).
+    assert_eq!(
+        decl(&rules, "@media print", "a[href^=\"http\"]::after", "content"),
+        None
     );
     for rule in &rules {
         assert_ne!(

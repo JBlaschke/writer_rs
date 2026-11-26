@@ -550,10 +550,10 @@ fn config_default_cells_compare_values_without_layout_assumptions() {
 fn design_reference_covers_the_serialized_schema_shapes() {
     use writer::design::{
         BackgroundImageDetailsSpec, BackgroundSpec, BorderSpec, CaptionsSpec,
-        ColumnsDetailsSpec, DesignSpec, FontDetailsSpec, FrameSpec,
+        ColorsSpec, ColumnsDetailsSpec, DesignSpec, FontDetailsSpec, FrameSpec,
         FurnitureSpec, ImageDetailsSpec, ImagesSpec, IndentSpec,
-        LineDetailsSpec, MarginSidesSpec, MarginSpec, RuleDetailsSpec,
-        StyleSpec, TitleBlockSpec,
+        LineDetailsSpec, LinksSpec, MarginSidesSpec, MarginSpec,
+        RuleDetailsSpec, StyleSpec, TitleBlockSpec,
     };
     fn keys(
         value: &serde_json::Value, prefix: &str, into: &mut BTreeSet<String>,
@@ -623,9 +623,10 @@ fn design_reference_covers_the_serialized_schema_shapes() {
     }
     // Keys added for the built-in design serialize only when set
     // (src/design/mod.rs, `spec!`). The guide documents the style keys,
-    // `[design.title_block]`, `[design.caption]` and `[design.image]` so
-    // far; T122 documents the rest. A style key is one row whatever its
-    // value's shape.
+    // `[design.title_block]`, `[design.caption]`, `[design.image]`, the
+    // palette's colours and `[design.links]` so far; T122 documents the
+    // rest. A style key is one row whatever its value's shape, and so are
+    // the six callout colours.
     let style = StyleSpec {
         case: Some(String::new()),
         letter_spacing: Some(String::new()),
@@ -645,6 +646,17 @@ fn design_reference_covers_the_serialized_schema_shapes() {
     keys(&caption, "caption", &mut expected);
     let image = serde_json::to_value(ImagesSpec::default()).unwrap();
     keys(&image, "image", &mut expected);
+    let colors = ColorsSpec {
+        border: Some(String::new()),
+        code_bg: Some(String::new()),
+        highlight: Some(String::new()),
+        error: Some(String::new()),
+        ..ColorsSpec::default()
+    };
+    keys(&serde_json::to_value(colors).unwrap(), "colors", &mut expected);
+    expected.insert("colors.callout.<kind>".to_owned());
+    let links = serde_json::to_value(LinksSpec::default()).unwrap();
+    keys(&links, "links", &mut expected);
     let text = read(&guide("configuration.md"));
     let heading = text.split_once("## `[design]`").unwrap().1;
     let section = heading.split_once("## Strictness").unwrap().0;

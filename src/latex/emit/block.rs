@@ -905,14 +905,16 @@ mod tests {
             }]);
             let emitted = render(&document, &Config::default());
             if with_note {
-                assert!(
-                    emitted.body.starts_with(r"\section[Title{[}?missing{]}]")
-                );
+                assert!(emitted.body.starts_with(concat!(
+                    r"\section[Title\protect\textcolor{writererror}",
+                    r"{{[}?missing{]}}]"
+                )));
                 assert_eq!(emitted.body.matches("?missing").count(), 2);
             } else {
-                assert!(
-                    emitted.body.starts_with(r"\section{Title{[}?missing{]}}")
-                );
+                assert!(emitted.body.starts_with(concat!(
+                    r"\section{Title\protect\textcolor{writererror}",
+                    r"{{[}?missing{]}}}"
+                )));
                 assert_eq!(emitted.body.matches("?missing").count(), 1);
             }
         }

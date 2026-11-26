@@ -77,7 +77,10 @@
         if affiliation != none { lines.push(text(..contact, affiliation)) }
         let email = author.at("email", default: none)
         if email != none {
-            lines.push(text(..contact, link("mailto:" + email, email)))
+            // The email keeps the contact line's look (R13 D20).
+            lines.push(text(
+                ..contact, [#link("mailto:" + email, email)<writer-plain>]
+            ))
         }
         parts.push(("Author", lines.join(linebreak())))
     }
@@ -463,11 +466,45 @@
     } else { paragraph-layout(meta, settings, body) }
 }
 
+// Set across each contents entry, which repeats its heading's body: a link,
+// reference or unresolved reference there keeps the entry's look (R13 D23).
+#let in-contents = state("writer-in-contents", false)
+
+// A link or a resolved reference: the link colour, underlined with the
+// font's own line, solid and continuous, while `links.underline` is on (R13
+// D20). The title block's email, labelled `<writer-plain>`, keeps its look;
+// the contents' entries and the footnote marks are no `link` elements, and
+// a link or reference a heading repeats in the contents is left plain.
+#let writer-link(settings, it) = context {
+    if it.has("label") and it.label == <writer-plain> { return it }
+    if in-contents.get() { return it }
+    let body = if settings.link-fill == none { it }
+        else { text(fill: settings.link-fill, it) }
+    if settings.link-underline { underline(evade: false, body) } else { body }
+}
+
+// An unresolved reference or citation, `[?label]`: the design's error colour,
+// underlined like a link while `links.underline` is on (R13 D21); plain in
+// the contents.
+#let writer-unresolved(body) = context {
+    if in-contents.get() { return body }
+    let body = text(fill: design-colour("colors.error"), body)
+    if applied-design("links.underline") == true {
+        underline(evade: false, body)
+    } else { body }
+}
+
 #let design-layout(meta, settings, body) = {
-    if settings.link-fill != none {
-        show link: set text(fill: settings.link-fill)
-        furniture-layout(meta, settings, body)
-    } else { furniture-layout(meta, settings, body) }
+    show link: it => writer-link(settings, it)
+    // A citation is a reference without an element: it keeps its look.
+    show ref: it => if it.element == none { it }
+        else { writer-link(settings, it) }
+    show outline.entry: it => {
+        in-contents.update(true)
+        it
+        in-contents.update(false)
+    }
+    furniture-layout(meta, settings, body)
 }
 
 #let layout(meta, settings, body) = {
@@ -583,6 +620,7 @@
         link-fill: if link-fill == auto {
             colour("colors.link")
         } else { link-fill },
+        link-underline: from-design("links.underline") == true,
         background: if background == auto {
             colour("colors.background")
         } else { background },
@@ -647,6 +685,8 @@
 }
 
 #let listing-grid(code, numbered, start, ranges) = context {
+    let muted = design-colour("colors.muted")
+    let marked = design-colour("colors.highlight")
     let rows = ()
     // These lines are highlighted together by Typst, preserving lexer state
     // across multiline strings and comments. Never re-highlight line by line.
@@ -654,7 +694,7 @@
         let number = start + line.number - 1
         if numbered {
             rows.push([
-                #text(fill: rgb("#666666"), str(number))#listing-strut
+                #text(fill: muted, str(number))#listing-strut
             ])
         }
         let display = str(number)
@@ -663,11 +703,11 @@
             and decimal-lte(display, range.last())
         ))
         rows.push(grid.cell(
-            fill: if highlighted { rgb("#fff1b8") } else { none },
+            fill: if highlighted { marked } else { none },
             [#line.body#listing-strut]
         ))
     }
-    block(width: 100%, inset: 0.6em, fill: rgb("#f7f7f7"))[
+    block(width: 100%, inset: 0.6em, fill: design-colour("colors.code_bg"))[
         #set text(
             font: text.font,
             size: 0.9em,

@@ -315,13 +315,15 @@ design:
 Lengths are non-negative strings with `pt`, `mm`, `cm` or `in`; a bare number
 is invalid. Line height accepts a positive number for a multiple of the font
 size or a length for an exact baseline pitch. Colors accept `#rgb`, `#rrggbb`
-or a declared color token: `text`, `accent`, `muted`, `link`, `background`.
+or a declared color token: `text`, `accent`, `muted`, `link`, `background`,
+`border`, `code_bg`, `highlight` or `error`.
 Color tokens can refer to each other but cannot form a cycle. Weights accept
 `normal`, `medium`, `semibold`, `bold` or integers 100–900 in steps of 100.
 
 An unset key keeps the backend's current value. The defaults below describe
 that behavior; selecting one font role does not select any other role.
 `<role>` means `body`, `heading` or `mono`; `<slot>` means `header` or `footer`;
+`<kind>` means `note`, `tip`, `important`, `warning`, `caution` or `other`;
 `<Name>` is an arbitrary declared paragraph-style name.
 
 ### Font families and files
@@ -392,16 +394,39 @@ restyle them under [named paragraph styles](#named-paragraph-styles).
 
 | Key | Type / unit | Default and effect |
 |---|---|---|
-| `colors.text` | Color | Unset: HTML theme, PDF and Word black |
-| `colors.accent` | Color | Unset; used for rules and the HTML accent token |
-| `colors.muted` | Color | Unset; optional footer text color and HTML muted token |
-| `colors.link` | Color | Unset; theme/backend link styling |
-| `colors.background` | Color | Unset; HTML background and PDF page fill; Word does not apply it |
+| `colors.text` | Color | `#23262b`: the text, math included, in every output |
+| `colors.accent` | Color | `#366b76`: the HTML accent token (link hover and focus) |
+| `colors.muted` | Color | `#5c626d`: captions, listing line numbers and the HTML muted token; quotes in Word and HTML (the PDF's quotes keep the text color) |
+| `colors.link` | Color | `#235c93`: links and resolved cross-references |
+| `colors.background` | Color | `#ffffff`: HTML background and PDF page fill; Word does not apply it |
+| `colors.border` | Color | `#c8c9c3`: the title block's closing rule; quote and horizontal rule borders in Word and HTML (the PDF draws its quotes without a border and its rules in black); notebook output borders in Word |
+| `colors.code_bg` | Color | `#f2f1ec`: the fill of code blocks (Word, HTML and a PDF listing with line numbers or highlighted lines) |
+| `colors.highlight` | Color | `#fff0b3`: highlighted code lines and inline highlights |
+| `colors.error` | Color | `#cc0000`: unresolved references and citations, `[?label]` |
+| `colors.callout.<kind>` | Color | A callout's edge, in the order of `<kind>` above (`other` for every kind without its own): `#326b9a`, `#2c7758`, `#7954a1`, `#946118`, `#b24438`, `#5c626d` |
 
-Printed HTML keeps the declared colors: writer repeats them after the default
-theme's print stylesheet, which otherwise switches to its own palette and
-black text on paper. A theme's own entries still override them, in print as on
-screen.
+Printed HTML keeps the design's colors: writer repeats them after the default
+theme's print stylesheet. A theme's own entries still override them, in print
+as on screen. The LaTeX sample template defines the palette as `writer…`
+colors: hyperref's links take `colors.link`, unresolved marks `colors.error`
+and callout boxes `colors.callout`, while contents entries and footnote marks
+keep the text color; it draws no underline.
+
+### Links
+
+| Key | Type / unit | Default and effect |
+|---|---|---|
+| `links.underline` | Boolean | `true`: a solid, continuous underline under links and resolved cross-references (in `colors.link`) and under unresolved references and citations (in `colors.error`) |
+| `links.print_url` | Boolean | `false`: `true` makes printed HTML append an external link's address after its text |
+
+The underline has the body font's own thickness and position, in Word, HTML
+on screen and in print, and the PDF, and it runs through descenders instead
+of breaking around them. Contents entries keep the text color without an
+underline, and footnote markers, the title block's email and the page
+furniture's links keep their own look. With `underline = false` links and
+references keep their colors without the line. In printed HTML Chrome rounds
+the line to whole CSS pixels: at 11 pt it is 0.75 pt thick, 0.31 pt more than
+the PDF's 0.44 pt, and its centre is 0.27 pt lower.
 
 ### Page geometry and furniture slots
 

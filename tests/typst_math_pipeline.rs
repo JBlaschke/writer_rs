@@ -523,6 +523,9 @@ fn assert_glyph_svg(bytes: &[u8]) {
     assert!(svg.contains("<path"));
     assert!(!svg.contains("<text"));
     assert!(!svg.contains("font-family"));
+    // Renditions take the design's `colors.text`, not Typst's black (T111).
+    assert!(svg.contains("fill=\"#23262b\""), "{svg}");
+    assert!(!svg.contains("#000000"), "{svg}");
 }
 
 fn assert_inline_html_geometry(style: &str) {
@@ -626,6 +629,11 @@ fn native_image_modes_materialize_svg_png_and_keep_inline_baselines() {
             .count(),
         2
     );
+    for (name, bytes) in &parts {
+        if name.starts_with("word/media/") && name.ends_with(".svg") {
+            assert_glyph_svg(bytes);
+        }
+    }
 
     let theme = pipeline::resolve_theme(prepared, &options).unwrap();
     let site_root = root.path().join("site");

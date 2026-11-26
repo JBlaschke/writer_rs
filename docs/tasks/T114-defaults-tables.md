@@ -68,6 +68,9 @@ Set at hand-off: `[design.table]` `rule`, `header_rule`, `inset_x`, `header_bold
 - T102 re-measured R13 rows 4.5 to 4.7 on R12's build: the row pitch is 25.84 pt in HTML and
   16.12 pt with a declared Compact, which reaches `td` (R13 §2.6).
 
+## From T111 (2026-11-26)
+- Typst's tables keep Typst's default black 1 pt strokes (the emitter writes no `stroke`, `src/typst/emit.rs:819`); Word's Table style borders take `colors.text` since T111 and HTML's rules `--w-text` and `--w-border`.
+
 ## Before hand-off
 - D9 decided (full text width or content width).
 - T103's table readings in.

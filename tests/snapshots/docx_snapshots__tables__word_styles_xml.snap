@@ -68,7 +68,7 @@ expression: snapshot
         <w:name w:val="Hyperlink"/>
         <w:basedOn w:val="BodyTextChar"/>
         <w:rPr>
-            <w:color w:val="0969DA"/>
+            <w:color w:val="235C93"/>
             <w:u w:val="single"/>
         </w:rPr>
     </w:style>
@@ -89,8 +89,8 @@ expression: snapshot
         <w:qFormat/>
         <w:tblPr>
             <w:tblBorders>
-                <w:top w:val="single" w:sz="8" w:color="1F2328"/>
-                <w:bottom w:val="single" w:sz="8" w:color="1F2328"/>
+                <w:top w:val="single" w:sz="8" w:color="23262B"/>
+                <w:bottom w:val="single" w:sz="8" w:color="23262B"/>
             </w:tblBorders>
         </w:tblPr>
         <w:tblStylePr w:type="firstRow">
@@ -100,7 +100,7 @@ expression: snapshot
             </w:rPr>
             <w:tcPr>
                 <w:tcBorders>
-                    <w:bottom w:val="single" w:sz="4" w:color="1F2328"/>
+                    <w:bottom w:val="single" w:sz="4" w:color="23262B"/>
                 </w:tcBorders>
                 <w:vAlign w:val="bottom"/>
             </w:tcPr>
@@ -147,7 +147,7 @@ expression: snapshot
             <w:jc w:val="center"/>
         </w:pPr>
         <w:rPr>
-            <w:color w:val="59636E"/>
+            <w:color w:val="5C626D"/>
             <w:sz w:val="18"/>
         </w:rPr>
     </w:style>

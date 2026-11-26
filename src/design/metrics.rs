@@ -35,10 +35,27 @@ pub struct FamilyMetrics {
     pub win_ascent: i32,
     /// OS/2 `usWinDescent` (positive below the baseline).
     pub win_descent: i32,
+    /// `post` `underlinePosition`: the underline's centre, negative below
+    /// the baseline, as Typst draws it.
+    pub underline_position: i32,
+    /// `post` `underlineThickness`.
+    pub underline_thickness: i32,
     /// `s` and `a` are Word's measured lines, not the formula's: Cambria
     /// Math, whose tall win metrics Word does not use (T103).
     #[serde(default)]
     pub measured: bool,
+}
+
+impl FamilyMetrics {
+    /// The underline's top edge below the baseline and its thickness, in
+    /// em: the line Typst draws centred on `underline_position`, as CSS's
+    /// `text-underline-offset` and `text-decoration-thickness` give it.
+    pub fn underline(&self) -> (f64, f64) {
+        let upm = f64::from(self.upm);
+        let thickness = f64::from(self.underline_thickness) / upm;
+        let centre = -f64::from(self.underline_position) / upm;
+        (centre - thickness / 2.0, thickness)
+    }
 }
 
 /// The bundled table, keyed by the family in lower case.
@@ -76,6 +93,16 @@ mod tests {
             assert!((row.s - s).abs() < 1e-9, "{family}: s {} vs {s}", row.s);
             assert!((row.a - a).abs() < 1e-9, "{family}: a {} vs {a}", row.a);
         }
+    }
+
+    #[test]
+    fn the_underline_is_centred_on_the_post_position() {
+        // Libertinus Serif: position -78, thickness 40 of 1000 units, which
+        // Typst draws 0.44 pt thick, centred 0.858 pt below an 11 pt
+        // baseline (T111).
+        let (top, thickness) = lookup("Libertinus Serif").unwrap().underline();
+        assert!((top - 0.058).abs() < 1e-9, "{top}");
+        assert!((thickness - 0.04).abs() < 1e-9, "{thickness}");
     }
 
     #[test]

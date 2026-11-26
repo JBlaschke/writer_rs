@@ -4,7 +4,13 @@
 use crate::ir::{Attrs, Inline, RefForm};
 use crate::resolve::{Term, anchor, term};
 
+use super::design::{palette, underlined};
 use super::{Emitter, StyleKind, xml};
+
+/// The classes of unresolved references, citations and footnote references:
+/// the resolver's placeholder `unresolved-reference` (`src/resolve/mod.rs`)
+/// and a span's own `.unresolved`, which the design's HTML rule styles alike.
+const UNRESOLVED: [&str; 2] = ["unresolved", "unresolved-reference"];
 
 /// Text and tabs waiting for the next boundary between Word runs.
 #[derive(Default)]
@@ -81,6 +87,14 @@ impl Emitter<'_> {
                 }
                 let bookmark = self.inline_bookmark(attrs);
                 let mut props = props.clone();
+                // A run holds one character style: code in a link or a
+                // resolved reference keeps the link's look (R13 D20).
+                let hyperlink =
+                    self.styles.id_for("Hyperlink", StyleKind::Character);
+                if hyperlink.is_some() && props.style.as_deref() == hyperlink {
+                    props.color = Some(palette(self.design, "link"));
+                    props.underline |= underlined(self.design);
+                }
                 props.style = Some(
                     self.styles.ensure("Verbatim Char", StyleKind::Character),
                 );
@@ -169,6 +183,13 @@ impl Emitter<'_> {
             props.style =
                 Some(self.styles.custom(style, StyleKind::Character, None));
         }
+        if attrs
+            .classes
+            .iter()
+            .any(|class| UNRESOLVED.contains(&class.as_str()))
+        {
+            props = self.unresolved(&props);
+        }
         self.inline_sequence(inlines, &props, pending);
         if bookmark.is_some() {
             pending.flush(self);
@@ -210,9 +231,14 @@ impl Emitter<'_> {
             self.buffer().push_str(&format!(
                 "<w:hyperlink {attribute}{tooltip} w:history=\"1\">",
             ));
+            // The title block's email keeps its contact line's look (D20).
+            let plain =
+                attrs.classes.iter().any(|class| class == "author-email");
             let mut props = props.clone();
-            props.style =
-                Some(self.styles.ensure("Hyperlink", StyleKind::Character));
+            if !plain {
+                props.style =
+                    Some(self.styles.ensure("Hyperlink", StyleKind::Character));
+            }
             self.inline_sequence(inlines, &props, pending);
             pending.flush(self);
             self.buffer().push_str("</w:hyperlink>");
@@ -234,7 +260,8 @@ impl Emitter<'_> {
             return;
         };
         let Some(reference) = resolved else {
-            pending.text(self, &format!("[?{target}]"), props);
+            let props = self.unresolved(props);
+            pending.text(self, &format!("[?{target}]"), &props);
             return;
         };
         if !self.has_bookmark(&reference.anchor) {
@@ -247,10 +274,15 @@ impl Emitter<'_> {
         self.buffer().push_str(&format!(
             "<w:hyperlink w:anchor=\"{anchor}\" w:history=\"1\">",
         ));
+        // A resolved reference looks like a link (R13 D20).
+        let mut props = props.clone();
+        props.style =
+            Some(self.styles.ensure("Hyperlink", StyleKind::Character));
         if *form == RefForm::Page {
-            self.page_reference(supplement.as_deref(), &anchor, props, pending);
+            let supplement = supplement.as_deref();
+            self.page_reference(supplement, &anchor, &props, pending);
         } else {
-            self.inline_sequence(&reference.text, props, pending);
+            self.inline_sequence(&reference.text, &props, pending);
         }
         pending.flush(self);
         self.buffer().push_str("</w:hyperlink>");
@@ -296,8 +328,18 @@ impl Emitter<'_> {
                 .map(|item| item.key.as_str())
                 .collect::<Vec<_>>()
                 .join("; ");
-            pending.text(self, &format!("[?{keys}]"), props);
+            let props = self.unresolved(props);
+            pending.text(self, &format!("[?{keys}]"), &props);
         }
+    }
+
+    /// An unresolved reference or citation: `colors.error`, underlined
+    /// like a link while `[design.links] underline` is on (R13 D21).
+    fn unresolved(&self, props: &xml::RunProps) -> xml::RunProps {
+        let mut props = props.clone();
+        props.color = Some(palette(self.design, "error"));
+        props.underline |= underlined(self.design);
+        props
     }
 
     fn separate_inline(&mut self, inline: &Inline) {

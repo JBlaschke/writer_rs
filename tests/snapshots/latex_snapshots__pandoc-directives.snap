@@ -6,7 +6,7 @@ expression: "snapshot(&output, &diagnostics)"
   "body": "\\begin{writercallout}{note}{A pandoc note}\nPandoc class syntax.\n\\end{writercallout}\n\n\\writerpagebreak\n\n\\begin{writercallout}{warning}{A title: with a colon}\nA colon after the fence requires the compatibility pre-pass.\n\\end{writercallout}\n\n\\begin{writercallout}{note}{Fig 1: x}\nAnother colon in a directive's info string.\n\\end{writercallout}\n",
   "abstract": "",
   "toc": 0,
-  "usage": "Usage {\n    graphics: false,\n    longtable: false,\n    table: false,\n    caption: false,\n    code: false,\n    highlighted: false,\n    listings: false,\n    ulem: false,\n    cells: false,\n    listing_caption: false,\n    uncaptioned_longtable: false,\n    math: false,\n    math_packages: [],\n    color: false,\n    newunicodechar: [],\n    secnumdepth: None,\n    tocdepth: None,\n}",
+  "usage": "Usage {\n    graphics: false,\n    longtable: false,\n    table: false,\n    caption: false,\n    code: false,\n    highlighted: false,\n    listings: false,\n    ulem: false,\n    cells: false,\n    listing_caption: false,\n    uncaptioned_longtable: false,\n    math: false,\n    math_packages: [],\n    color: false,\n    unresolved: false,\n    newunicodechar: [],\n    secnumdepth: None,\n    tocdepth: None,\n}",
   "images": [],
   "bibliography": [],
   "diagnostics": [

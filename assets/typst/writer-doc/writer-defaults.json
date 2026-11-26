@@ -29,7 +29,18 @@
     "muted": "#5c626d",
     "link": "#235c93",
     "background": "#ffffff",
-    "border": "#c8c9c3"
+    "border": "#c8c9c3",
+    "code_bg": "#f2f1ec",
+    "highlight": "#fff0b3",
+    "error": "#cc0000",
+    "callout": {
+      "note": "#326b9a",
+      "tip": "#2c7758",
+      "important": "#7954a1",
+      "warning": "#946118",
+      "caution": "#b24438",
+      "other": "#5c626d"
+    }
   },
   "page": {
     "paper": "a4",
@@ -419,6 +430,10 @@
   },
   "image": {
     "dpi": 96.0
+  },
+  "links": {
+    "underline": true,
+    "print_url": false
   },
   "title_block": {
     "name_weight": 700,

@@ -659,8 +659,8 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 - **Tokens** on `:root`, one per line in `README.md`, contract-tested both ways by `tests/theme_tokens.rs`:
   `--w-font-body`, `--w-font-heading`, `--w-font-mono`, `--w-font-size`, `--w-line-height`, `--w-measure`, `--w-text`,
   `--w-bg`, `--w-muted`, `--w-accent`, `--w-link`, `--w-border`, `--w-code-bg`, `--w-code-highlight`,
-  `--w-callout-{note,tip,important,warning,caution,other}` (T19 may add more); every colour token is redefined in
-  `@media (prefers-color-scheme: dark) { :root { … } }`.
+  `--w-callout-{note,tip,important,warning,caution,other}`, `--w-error`, `--w-error-bg` (T19 may add more); every
+  colour token is redefined in `@media (prefers-color-scheme: dark) { :root { … } }`.
 - **Self-contained:** no `@font-face`, no `@import`, no remote `url()` in the entries; the fonts are the design's
   (`design::tokens_css`, before the entries), whose web fonts writer serves itself (§4, T108).
 - **Print** (R6 §A.3, with `h1 { break-before: page }` dropped, page breaks added and the measure reset on the
@@ -694,6 +694,22 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 > light copies of the design's colours (the design's print colours follow it). The dark values and the tokens the
 > design has no key for yet stay in the entries. In the print block above, read `@page { @bottom-center { … } }`
 > and no `html` or `body` colour rule.
+
+> **Contract change (T111, 2026-11-26; R13 §3.4 M8, §4.2, D11, D20, D21, D23).** The design's palette is the whole light palette:
+> `--w-border`, `--w-code-bg`, `--w-code-highlight`, `--w-error` and `--w-callout-*` are its tokens (design.md
+> §5.2), so `theme.css` keeps no light colour literal (`--w-error-bg` is `color-mix(in srgb, var(--w-error) 7%,
+> var(--w-bg))`, the dark scheme keeps its own values) and `print.css` keeps no palette. Links, references and
+> unresolved marks are the design's built-in rules (design.md §5.3 item 2a): `a` in `--w-link` with a solid,
+> continuous underline whose thickness and offset are the body font's post metrics in em (`from-font` for a font
+> without them), `.unresolved, .unresolved-reference` in `--w-error` with the same underline, `.toc a` in
+> `--w-text` without one, `.toc .unresolved, .toc .unresolved-reference` and `.footnote-ref a, .footnote-back`
+> inheriting their colour without one, and `.author-email` without one, in the title block's colour. The colours
+> and the exceptions are always the built-in part's; only the line moves after the theme when a layer above layer 0
+> sets `links.underline`. `theme.css` drops its `a` offset and thickness and its wavy `.unresolved` rule and keeps
+> `a:hover` and `a:focus-visible` (`--w-accent`), and keeps `a` in `--w-link` and `.toc a` in `--w-text` as
+> colour-only fallbacks for links a layout places outside `[data-writer-document]` (e.g. a sidebar `html.toc`);
+> the underline and the other link rules are the design's and apply only inside the document. In the print block above, read no `a[href^="http"]::after` rule: printed URLs
+> are the design's `links.print_url` (layer 0 false), an `@media print` rule written only when it is true.
 
 ## 8. Diagnostics
 | code | level | raised by | when |

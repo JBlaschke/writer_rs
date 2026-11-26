@@ -72,7 +72,7 @@ expression: snapshot
         <w:basedOn w:val="Normal"/>
         <w:link w:val="VerbatimChar"/>
         <w:pPr>
-            <w:shd w:val="clear" w:color="auto" w:fill="F6F8FA"/>
+            <w:shd w:val="clear" w:color="auto" w:fill="F2F1EC"/>
             <w:wordWrap w:val="off"/>
             <w:spacing w:before="120" w:after="120"/>
         </w:pPr>
@@ -85,7 +85,7 @@ expression: snapshot
         <w:name w:val="Code Line Number"/>
         <w:basedOn w:val="VerbatimChar"/>
         <w:rPr>
-            <w:color w:val="8C959F"/>
+            <w:color w:val="5C626D"/>
         </w:rPr>
     </w:style>
     <w:style w:type="character" w:customStyle="1" w:styleId="DataTypeTok">
@@ -143,7 +143,7 @@ expression: snapshot
             <w:jc w:val="center"/>
         </w:pPr>
         <w:rPr>
-            <w:color w:val="59636E"/>
+            <w:color w:val="5C626D"/>
             <w:sz w:val="18"/>
         </w:rPr>
     </w:style>

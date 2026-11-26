@@ -6,19 +6,12 @@
 //! has the sizes and margins of the one Typst makes.
 
 use std::borrow::Cow;
-use std::sync::LazyLock;
 
 use serde_json::{Value, json};
 
 use super::escape;
 use crate::config::Config;
-use crate::design::{APPLIED, Color, Design, LineHeight, Pt, defaults, merge};
-
-/// Layer 0's applied groups alone: the design of a build that declares
-/// none, and the value of any key a declared design leaves unset.
-static BUILTIN: LazyLock<Design> = LazyLock::new(|| {
-    merge(&[defaults::layer(APPLIED)]).expect("the built-in design resolves")
-});
+use crate::design::{Color, Design, LineHeight, Pt, defaults};
 
 /// The design the LaTeX output reads: `design` when it is declared, else
 /// layer 0 with the configured paper (design.md §1.1), as the pipeline
@@ -27,7 +20,8 @@ pub fn effective<'a>(design: &'a Design, config: &Config) -> Cow<'a, Design> {
     if design.declared {
         Cow::Borrowed(design)
     } else {
-        Cow::Owned(crate::pipeline::follow_pdf_paper(BUILTIN.clone(), config))
+        let builtin = defaults::builtin().clone();
+        Cow::Owned(crate::pipeline::follow_pdf_paper(builtin, config))
     }
 }
 
@@ -41,7 +35,9 @@ const CALLOUT_KINDS: [&str; 6] =
 /// Builds the `design` template variable from an effective design. A key the
 /// design leaves unset takes layer 0's value.
 pub fn context(design: &Design) -> Value {
-    let base = &*BUILTIN;
+    // Layer 0's applied groups alone: the value of any key a declared
+    // design leaves unset.
+    let base = defaults::builtin();
     let text = &design.text;
     let size = text.size.or(base.text.size).expect("layer 0 sets text.size");
     let line_height = text
@@ -114,15 +110,19 @@ pub fn context(design: &Design) -> Value {
         .filter(|color| *color != Color([255, 255, 255]))
         .map(hex)
         .unwrap_or_default();
-    let callout = colors.callout;
+    let (own, fallback) = (colors.callout, base.colors.callout);
     let callouts = CALLOUT_KINDS
         .into_iter()
         .zip([
-            callout.note, callout.tip, callout.important, callout.warning,
-            callout.caution, callout.other,
+            (own.note, fallback.note),
+            (own.tip, fallback.tip),
+            (own.important, fallback.important),
+            (own.warning, fallback.warning),
+            (own.caution, fallback.caution),
+            (own.other, fallback.other),
         ])
-        .filter_map(|(kind, color)| {
-            color.map(|color| json!({"kind": kind, "color": hex(color)}))
+        .map(|(kind, (own, fallback))| {
+            json!({"kind": kind, "color": token(own, fallback)})
         })
         .collect::<Vec<_>>();
     json!({
@@ -152,6 +152,7 @@ pub fn context(design: &Design) -> Value {
             "accent": token(colors.accent, base.colors.accent),
             "link": token(colors.link, base.colors.link),
             "border": token(colors.border, base.colors.border),
+            "error": token(colors.error, base.colors.error),
             "background": background,
         },
         "callouts": callouts,
@@ -229,7 +230,7 @@ fn number(value: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::design::{Layer, Origin};
+    use crate::design::{APPLIED, Layer, Origin, merge};
 
     fn design(user: Value) -> Design {
         merge(&[
@@ -283,9 +284,17 @@ mod tests {
                 },
                 "colors": {
                     "text": "23262B", "muted": "5C626D", "accent": "366B76",
-                    "link": "235C93", "border": "C8C9C3", "background": "",
+                    "link": "235C93", "border": "C8C9C3", "error": "CC0000",
+                    "background": "",
                 },
-                "callouts": [],
+                "callouts": [
+                    {"kind": "note", "color": "326B9A"},
+                    {"kind": "tip", "color": "2C7758"},
+                    {"kind": "important", "color": "7954A1"},
+                    {"kind": "warning", "color": "946118"},
+                    {"kind": "caution", "color": "B24438"},
+                    {"kind": "other", "color": "5C626D"},
+                ],
             })
         );
     }
@@ -350,7 +359,11 @@ mod tests {
             context["callouts"],
             json!([
                 {"kind": "note", "color": "112233"},
+                {"kind": "tip", "color": "2C7758"},
+                {"kind": "important", "color": "7954A1"},
                 {"kind": "warning", "color": "AABBCC"},
+                {"kind": "caution", "color": "B24438"},
+                {"kind": "other", "color": "5C626D"},
             ])
         );
     }

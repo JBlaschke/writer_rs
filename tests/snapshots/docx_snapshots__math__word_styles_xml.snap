@@ -64,6 +64,14 @@ expression: snapshot
         <w:next w:val="BodyText"/>
         <w:qFormat/>
     </w:style>
+    <w:style w:type="character" w:styleId="Hyperlink">
+        <w:name w:val="Hyperlink"/>
+        <w:basedOn w:val="BodyTextChar"/>
+        <w:rPr>
+            <w:color w:val="235C93"/>
+            <w:u w:val="single"/>
+        </w:rPr>
+    </w:style>
     <w:style w:type="paragraph" w:customStyle="1" w:styleId="Compact">
         <w:name w:val="Compact"/>
         <w:basedOn w:val="BodyText"/>
@@ -109,7 +117,7 @@ expression: snapshot
             <w:jc w:val="center"/>
         </w:pPr>
         <w:rPr>
-            <w:color w:val="59636E"/>
+            <w:color w:val="5C626D"/>
             <w:sz w:val="18"/>
         </w:rPr>
     </w:style>

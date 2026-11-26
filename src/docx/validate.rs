@@ -31,7 +31,7 @@ pub struct ValidateOptions {
 }
 
 /// Small XML tree shared with reference/style readers; ranges preserve raw XML.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct XmlNode {
     pub(crate) name: String,
     pub(crate) attrs: BTreeMap<String, String>,

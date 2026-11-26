@@ -18,6 +18,12 @@
 # Consolas and Cambria Math were compared with Word's own lines
 # (docs/dev/docx-validation.md, T103). A row marked `measured` takes s and
 # a from Word's lines where the formula does not hold.
+#
+# The underline position and thickness are the `post` table's, in font
+# units, read from the same files on 2026-11-26 (T111). The PDF draws a
+# link's underline centred `-underline_position` below the baseline, and
+# the HTML gives it as an offset of its top edge and a thickness in em
+# (design.md §0.4, R13 D20).
 
 # typst-assets 0.15.1, LibertinusSerif-Regular.otf (R12 §2.1: 1.140, 0.894)
 ["libertinus serif"]
@@ -31,6 +37,8 @@ typo_ascent = 894
 typo_descent = -246
 win_ascent = 894
 win_descent = 246
+underline_position = -78
+underline_thickness = 40
 
 # typst-assets 0.15.1, DejaVuSansMono.ttf (R12 §2.1: 2384/2048, 1901/2048)
 ["dejavu sans mono"]
@@ -44,6 +52,8 @@ typo_ascent = 1556
 typo_descent = -492
 win_ascent = 1901
 win_descent = 483
+underline_position = -130
+underline_thickness = 90
 
 # typst-assets 0.15.1, NewCM10-Regular.otf (R12 §2.1: 1.417, 1.127)
 ["new computer modern"]
@@ -57,6 +67,8 @@ typo_ascent = 806
 typo_descent = -194
 win_ascent = 1127
 win_descent = 290
+underline_position = -126
+underline_thickness = 40
 
 # typst-assets 0.15.1, NewCMMath-Regular.otf
 ["new computer modern math"]
@@ -70,6 +82,8 @@ typo_ascent = 806
 typo_descent = -194
 win_ascent = 3560
 win_descent = 3060
+underline_position = -220
+underline_thickness = 40
 
 # Microsoft Word 16.115, DFonts/Calibri.ttf
 ["calibri"]
@@ -83,6 +97,8 @@ typo_ascent = 1536
 typo_descent = -512
 win_ascent = 1950
 win_descent = 550
+underline_position = -232
+underline_thickness = 134
 
 # Microsoft Word 16.115, DFonts/calibril.ttf
 ["calibri light"]
@@ -96,6 +112,8 @@ typo_ascent = 1536
 typo_descent = -512
 win_ascent = 1950
 win_descent = 550
+underline_position = -261
+underline_thickness = 104
 
 # Microsoft Word 16.115, DFonts/Consola.ttf
 ["consolas"]
@@ -109,6 +127,8 @@ typo_ascent = 1521
 typo_descent = -527
 win_ascent = 1884
 win_descent = 514
+underline_position = -266
+underline_thickness = 144
 
 # Microsoft Word 16.115, DFonts/Cambria.ttc, face 0
 ["cambria"]
@@ -122,6 +142,8 @@ typo_ascent = 1593
 typo_descent = -455
 win_ascent = 1946
 win_descent = 455
+underline_position = -125
+underline_thickness = 116
 
 # Microsoft Word 16.115, DFonts/Cambria.ttc, face 1. Its win metrics are
 # tall (6383 and 5045 units) to hold large operators, and the formula gives
@@ -140,6 +162,8 @@ typo_ascent = 1593
 typo_descent = -455
 win_ascent = 6383
 win_descent = 5045
+underline_position = -125
+underline_thickness = 116
 
 # Microsoft Word 16.115, DFonts/Aptos.ttf
 ["aptos"]
@@ -153,6 +177,8 @@ typo_ascent = 1923
 typo_descent = -577
 win_ascent = 2068
 win_descent = 563
+underline_position = -100
+underline_thickness = 50
 
 # Adobe, SourceSans3-Regular.ttf 3.052 (R12 §2.1: 1.424, 1.024)
 ["source sans 3"]
@@ -166,6 +192,8 @@ typo_ascent = 1024
 typo_descent = -400
 win_ascent = 934
 win_descent = 288
+underline_position = -50
+underline_thickness = 50
 
 # macOS 26, Supplemental/Georgia.ttf (R13 §0.3: 2327/2048)
 ["georgia"]
@@ -179,6 +207,8 @@ typo_ascent = 1549
 typo_descent = -444
 win_ascent = 1878
 win_descent = 449
+underline_position = -181
+underline_thickness = 101
 
 # macOS 26, Supplemental/Arial.ttf (R12 §2.1: 1.1499, 0.938)
 ["arial"]
@@ -192,6 +222,8 @@ typo_ascent = 1491
 typo_descent = -431
 win_ascent = 1854
 win_descent = 434
+underline_position = -217
+underline_thickness = 150
 
 # macOS 26, Supplemental/Times New Roman.ttf (R12 §2.1: 1.1499, 0.934)
 ["times new roman"]
@@ -205,3 +237,5 @@ typo_ascent = 1420
 typo_descent = -442
 win_ascent = 1825
 win_descent = 443
+underline_position = -223
+underline_thickness = 100
