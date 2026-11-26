@@ -17,6 +17,7 @@ pub(super) fn run(prepared: &Prepared, opts: &BuildOptions) -> Vec<Diagnostic> {
     diagnostics.extend(super::design::unused_styles(
         &prepared.design, &prepared.document,
     ));
+    diagnostics.extend(super::design::list_item_spaces(&prepared.design));
     let mut selected = Vec::new();
     let mut world = CheckWorld::default();
     diagnostics.extend(super::design::problems(

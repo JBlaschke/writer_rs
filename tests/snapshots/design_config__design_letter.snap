@@ -274,6 +274,30 @@ expression: value
       "keep_with_next": false,
       "frame": null
     },
+    "Block Text": {
+      "font": null,
+      "size": null,
+      "line_height": null,
+      "color": "#575757",
+      "weight": null,
+      "italic": null,
+      "align": null,
+      "space_before": null,
+      "space_after": null,
+      "keep_together": false,
+      "keep_with_next": false,
+      "frame": null,
+      "indent": {
+        "left": 0.0,
+        "right": 0.0
+      },
+      "border": {
+        "side": "left",
+        "width": 1.5,
+        "color": "#c8c9c3",
+        "gap": 13.75
+      }
+    },
     "Caption": {
       "font": null,
       "size": 10.0,
@@ -314,6 +338,38 @@ expression: value
       "space_after": 8.504,
       "keep_together": false,
       "keep_with_next": false,
+      "frame": null
+    },
+    "Definition": {
+      "font": null,
+      "size": null,
+      "line_height": null,
+      "color": null,
+      "weight": null,
+      "italic": null,
+      "align": null,
+      "space_before": 2.75,
+      "space_after": null,
+      "keep_together": false,
+      "keep_with_next": false,
+      "frame": null,
+      "indent": {
+        "left": 16.5,
+        "right": null
+      }
+    },
+    "Definition Term": {
+      "font": null,
+      "size": null,
+      "line_height": null,
+      "color": null,
+      "weight": 700,
+      "italic": null,
+      "align": null,
+      "space_before": null,
+      "space_after": 0.0,
+      "keep_together": false,
+      "keep_with_next": true,
       "frame": null
     },
     "Figure": {
@@ -425,6 +481,26 @@ expression: value
       "keep_together": false,
       "keep_with_next": true,
       "frame": null
+    },
+    "Horizontal Rule": {
+      "font": null,
+      "size": null,
+      "line_height": null,
+      "color": null,
+      "weight": null,
+      "italic": null,
+      "align": null,
+      "space_before": 22.0,
+      "space_after": 22.0,
+      "keep_together": false,
+      "keep_with_next": false,
+      "frame": null,
+      "border": {
+        "side": "top",
+        "width": 0.75,
+        "color": "#c8c9c3",
+        "gap": null
+      }
     },
     "Image Caption": {
       "font": null,
@@ -668,6 +744,16 @@ expression: value
         "right": null
       }
     }
+  },
+  "lists": {
+    "tight_spacing": 2.75,
+    "indent": 30.25,
+    "marker_gap": 8.25,
+    "bullets": [
+      "•",
+      "◦",
+      "‣"
+    ]
   },
   "image": {
     "dpi": 96.0

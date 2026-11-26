@@ -71,6 +71,9 @@ Set at hand-off: the `[design.footnotes]` keys of R13 §4.2.
 ## From T111 (2026-11-26)
 - The footnote separator lines keep each backend's own colour: Typst's default `footnote.entry` separator (black; 0.55 pt wide in T111's probe PDF), Word's separator footnotes (`auto`); HTML's endnotes open with an `<hr>`, whose rule is `--w-border`.
 
+## From T112 (2026-11-26)
+- Quotes in notes keep Word's `Footnote Block Text` (480 twips each side, no border), while the PDF's and HTML's quotes in notes take Block Text's muted colour and border box (D26) at the note's size. HTML's endnotes `<hr>` is the design's `Horizontal Rule` since T112 (0.75 pt in `colors.border`, 2em above and below).
+
 ## Before hand-off
 - The coordinator prototypes the PDF bibliography as content, with links, checks `#cite` and the
   Typst export, and measures the footnote pitch.

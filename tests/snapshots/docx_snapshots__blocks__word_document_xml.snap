@@ -136,6 +136,9 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="LocalParagraph"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="18" w:space="8" w:color="C8C9C3"/>
+                </w:pBdr>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">Custom paragraph</w:t>

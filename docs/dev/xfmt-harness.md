@@ -82,9 +82,12 @@ For each document of `tests/xfmt/xfmt.toml`:
    line of the picture's height (`wp:extent`) plus (L − 1) times the
    paragraph mark's natural height, which fits T103's readings C2 and D31
    (`docs/dev/word-record`) within 0.23 pt; that line has no text, so it is
-   placed but not compared. `contextualSpacing` applies. The first block on
-   a page keeps its space before only at the start of the document. Forced
-   and natural page breaks apply. Word is not run.
+   placed but not compared. A numbered paragraph's first line also holds
+   its number's run: the paragraph mark's properties under the level's
+   `w:rPr` (`word/numbering.xml`), so a bullet in another font or size
+   counts in that line's height. `contextualSpacing` applies. The first
+   block on a page keeps its space before only at the start of the
+   document. Forced and natural page breaks apply. Word is not run.
 
 Word's single line s and ascent A per font come from the build's
 `writer-design.json` (`lines`), else from the font files (the document's
@@ -92,8 +95,9 @@ folder, `vendor/typst-assets/files/fonts`, the system font folders and
 Word's own fonts), else from a short list in `metrics.py`.
 
 Lines are matched across the formats by their text. The key drops a list
-marker, a contents leader with its page number, and spaces, and folds the
-case: a style's `case` changes the PDF's text (`upper(..)`), where Word's
+marker, a task's box (☐, ☑ or ☒, after a marker or in its place: HTML's box
+is a checkbox, not text), a contents leader with its page number, and
+spaces, and folds the case: a style's `case` changes the PDF's text (`upper(..)`), where Word's
 `w:caps` and CSS's `text-transform` keep the source's. The first 16
 characters of what is left are matched in order with `difflib`.
 
@@ -219,6 +223,43 @@ probes such as `scripts/xfmt/probes/residual` and `scripts/xfmt/probes/center`:
 node scripts/xfmt/cdp-eval.mjs page.html out.json expr.js --media print --width 600
 ```
 
+## List geometry
+
+The table compares vertical positions only. T112's horizontal positions
+(design.md §0.4) are checked by `tests/typst_lists.rs` for the PDF, from
+Typst's frames, and by the probe `scripts/xfmt/probes/lists` for HTML,
+through the same DevTools client: `geom.mjs` reads each `li`'s text start,
+its `::marker`'s border box (`DOM.getBoxModel`) and its checkbox, and the
+boxes and text starts of `dt`, `dd`, `blockquote` and `hr`, in pt from the
+document's content edge.
+
+```sh
+cargo build --release
+mkdir -p "$TMPDIR/lists"
+cp scripts/xfmt/probes/lists/doc.md scripts/xfmt/probes/lists/writer.toml \
+    "$TMPDIR/lists/"
+target/release/writer build --to html,pdf "$TMPDIR/lists/doc.md"
+node scripts/xfmt/probes/lists/geom.mjs "$TMPDIR/lists/out/doc.html" \
+    "$TMPDIR/lists/print.json" --media print --width 605
+```
+
+With writer at T112 and Chrome 158.0.8127.37, print media and the DOCX's
+text width (605 px), against the PDF's from the left margin, in pt:
+
+| | HTML (print) | PDF |
+|---|---|---|
+| Text, levels 1 to 4 | 30.25, 60.49, 90.74, 120.98 | 30.25, 60.50, 90.75, 121.00 |
+| Bullet's right edge, levels 1 to 4 | 22.00, 52.24, 82.49, 112.73 | 22.00, 52.25, 82.50, 112.75 |
+| Number's right edge, levels 1 and 2 | 22.00, 52.24 | 22.00, 52.25 |
+| Task box | checkbox 12.25 to 22.00 | ☐ and ☒ ending at 22.00 |
+| Description | 16.50 | 16.50 |
+| Quote, nested quote | 15.25, 30.49 | 15.25, 30.50 |
+| Rule | 0.75 high | 0.75 high |
+
+On screen the lengths in em are 12/11 of these, as the root font is 12 pt
+there (D8); the quote's 1.5 pt border, the rule and the 13 px checkbox
+keep their size. Word's are its XML by construction (`tests/docx_lists.rs`).
+
 ## Reference documents
 
 `tests/xfmt/xfmt.toml` lists them, with comments on each field:
@@ -247,18 +288,41 @@ node scripts/xfmt/cdp-eval.mjs page.html out.json expr.js --media print --width 
   listing, between body paragraphs. It fits one page in every format.
   Word's picture lines and its table are not compared; the rows across
   the table and the listing's code carry T113's and T114's differences.
+- `case-e.md` to `case-k.md`: T112's probes, the built-in design, no
+  `[design]` but in (k). (e) has tight bullet and numbered lists with a nested level,
+  a loose list with a second paragraph in an item, and a task list; (f) has
+  two definitions, a block quote of three paragraphs with a nested quote, a
+  horizontal rule between paragraphs, a description of two paragraphs and
+  one that ends in a tight list; (g), from T112's review, has tight lists
+  in loose items before the next item, a continuation paragraph and the
+  paragraph after the list, rules that end items, an ordered task list and
+  a task list with a plain item; (h), from its second review, has a loose
+  list nested in a tight item before the next outer item, a loose list of
+  one item, a rule before a heading at the top level and at the end of an
+  item, a heading before a rule and a rule between a quote and a list;
+  (i), (j) and (k), from its third review, have block quotes that start or
+  end with a rule or a heading, list items that start with a quote, a
+  heading or a rule, and a rule before a block quote and a design div
+  (`::: spaced`) and inside such a div, under a `[design]` that gives
+  `Block Text` and `spaced` 30 pt above and below, more than the rule's
+  space after. (e) to (h) nearly fill their pages, so (g) to (k) are
+  documents of their own. (j)'s rule item adds a PDF-only `p1 at: •` row,
+  not compared. T112's first criterion reads them and p7's list and quote
+  rows.
 
 Each document's table is kept in `tests/xfmt/expected/<name>.txt`. The
 tables were recorded with writer at ead21e88 and Chrome 157.0.8103.79 on
 macOS, again with T108's built-in design, again with T109's, and with
 T110's under Chrome 158.0.8127.37 (case-d added; p10 recorded again, as
 only T110 moved it: the gap above its table caption now agrees in every
-format, and printed HTML no longer moves its figure to page 2): 13 tables,
-292 lines in all. 220 rows are compared, and 23 checks are outside
-tolerance: 21 rows and the printed means of p7 and case-d. p10's theme sets
+format, and printed HTML no longer moves its figure to page 2), and with
+T112's under the same Chrome (case-e to case-k added; p7 recorded again:
+its list and quote rows now agree in every format): 20 tables, 440 lines
+in all. 339 rows are compared, and 16 checks are outside tolerance: 14
+rows and the printed means of p7 and case-d. p10's theme sets
 `text.screen_scale = 1`, so that its screen layout is not 12/11 larger
 than the PDF (D8). These are the differences M9 sets out to remove, such
-as lists, quotes and code blocks (p7, case-d), tables (case-d), and HTML's
+as code blocks (p7, case-d), tables (p7, case-d), and HTML's
 space before after a forced page break (p5, p6). p10's figure row keeps a
 screen-only difference: its `width=30%` image is 30% of a column that the
 default theme's narrow-viewport padding makes 44 px narrower than the
@@ -282,4 +346,4 @@ committing it.
 | `scripts/xfmt/cdp-print.mjs` | Screen lines and printed PDF for a list of pages |
 | `scripts/xfmt/cdp-eval.mjs` | One script evaluated in one page |
 | `scripts/xfmt/lines.js` | The baseline reader evaluated in the page |
-| `scripts/xfmt/probes/` | R13's probes (§1.2, §3.2), kept as reference |
+| `scripts/xfmt/probes/` | R13's probes (§1.2, §3.2), kept as reference, and T112's list geometry (`lists/`) |

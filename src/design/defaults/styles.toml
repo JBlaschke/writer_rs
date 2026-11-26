@@ -187,7 +187,7 @@ align       = "left"
 space_after = "0.54em"
 
 # QUOTES (T112): block quotes, rules and definition lists. Block Text keeps
-# the body's spaces.
+# the body's spaces; a term sits on its description, which is S below it.
 
 [design.styles."Block Text"]
 color  = "muted"
@@ -202,6 +202,7 @@ space_after  = "2em"
 [design.styles."Definition Term"]
 weight         = "bold"
 keep_with_next = true
+space_after    = "0pt"
 
 [design.styles.Definition]
 indent       = { left = "1.5em" }

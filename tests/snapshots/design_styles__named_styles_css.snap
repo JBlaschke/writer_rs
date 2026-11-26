@@ -9,12 +9,17 @@ expression: "writer::html::design::styles_css(&prepared.design)"
 [data-style="Author"] p{text-align:inherit}
 [data-style="Author"]>:first-child{margin-top:0}
 [data-style="Author"]>:last-child{margin-bottom:0}
+[data-style="Block Text"]{color:var(--w-muted);margin-left:0;margin-right:0;border-left:1.5pt solid var(--w-border);padding-left:1.25rem}
 [data-style="Caption"]{font-size:0.9091rem;color:var(--w-muted);font-style:normal;text-align:left;margin-bottom:0.54rem}
 [data-style="Caption"] p{text-align:inherit}
 [data-style="Caption"]>:last-child{margin-bottom:0}
 [data-style="Date"]{color:var(--w-muted);text-align:center;margin-top:0.9091rem}
 [data-style="Date"] p{text-align:inherit}
 [data-style="Date"]>:first-child{margin-top:0}
+[data-style="Definition"]{margin-top:0.25rem;margin-left:1.5rem}
+[data-style="Definition"]>:first-child{margin-top:0}
+[data-style="Definition Term"]{font-weight:700;margin-bottom:0;break-after:avoid}
+[data-style="Definition Term"]>:last-child{margin-bottom:0}
 [data-style="Figure"]{margin-top:1.75rem;margin-bottom:1.75rem}
 [data-style="Figure"]>:first-child{margin-top:0}
 [data-style="Figure"]>:last-child{margin-bottom:0}
@@ -36,6 +41,9 @@ expression: "writer::html::design::styles_css(&prepared.design)"
 [data-style="Heading 6"]{font-family:var(--w-font-heading);font-size:1rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:2rem;margin-bottom:0.65rem;break-after:avoid}
 [data-style="Heading 6"]>:first-child{margin-top:0}
 [data-style="Heading 6"]>:last-child{margin-bottom:0}
+[data-style="Horizontal Rule"]{margin-top:2rem;margin-bottom:2rem;border-top:0.75pt solid var(--w-border)}
+[data-style="Horizontal Rule"]>:first-child{margin-top:0}
+[data-style="Horizontal Rule"]>:last-child{margin-bottom:0}
 [data-style="Image Caption"]{text-align:center;margin-top:0.54rem}
 [data-style="Image Caption"] p{text-align:inherit}
 [data-style="Image Caption"]>:first-child{margin-top:0}

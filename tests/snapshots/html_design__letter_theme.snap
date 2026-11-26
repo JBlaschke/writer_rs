@@ -6,6 +6,24 @@ expression: css
 :root{--w-font-body:"Source Sans 3",system-ui,sans-serif;--w-font-heading:"Source Sans 3",system-ui,sans-serif;--w-font-mono:"DejaVu Sans Mono",ui-monospace,monospace;--w-font-size:1rem;--w-line-height:1.35;--w-measure:42rem;--w-text:#242424;--w-bg:#ffffff;--w-muted:#575757;--w-accent:#a96d4b;--w-link:#a96d4b;--w-border:#c8c9c3;--w-code-bg:#f2f1ec;--w-code-highlight:#fff0b3;--w-error:#cc0000;--w-callout-note:#326b9a;--w-callout-tip:#2c7758;--w-callout-important:#7954a1;--w-callout-warning:#946118;--w-callout-caution:#b24438;--w-callout-other:#5c626d}
 /* design: defaults */
 body{background-color:var(--w-bg);color:var(--w-text);font-family:var(--w-font-body);font-size:var(--w-font-size);line-height:var(--w-line-height)}
+:where([data-writer-document]) .task-list-item{list-style-type:none}
+:where([data-writer-document]) li+li{margin-top:0.25rem}
+:where([data-writer-document]) li>ul,:where([data-writer-document]) li>ol{margin-block:0.25rem 0}
+:where([data-writer-document]) li>:is(pre,blockquote,dl,table,figure,div):where(:not(:first-child)){margin-top:0.25rem}
+:where([data-writer-document]) ul,:where([data-writer-document]) ol{padding-inline-start:2rem}
+:where([data-writer-document]) li:where(:not(nav.toc li)){padding-inline-start:0.75rem}
+@counter-style w-decimal{system:extends decimal;suffix:"."}
+:where([data-writer-document]) ol{list-style-type:w-decimal}
+:where([data-writer-document]) .task-list-item>input,:where([data-writer-document]) .task-list-item>p>input{position:absolute;inset-inline-start:auto;inset-inline-end:100%;margin-inline-end:0}
+:where([data-writer-document]) ul{list-style-type:"•"}
+:where([data-writer-document]) :where(ul,ol) ul{list-style-type:"◦"}
+:where([data-writer-document]) :where(ul,ol) :where(ul,ol) ul{list-style-type:"‣"}
+:where([data-writer-document]) :where(ul,ol) :where(ul,ol) :where(ul,ol) ul{list-style-type:"•"}
+:where([data-writer-document]) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) ul{list-style-type:"◦"}
+:where([data-writer-document]) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) ul{list-style-type:"‣"}
+:where([data-writer-document]) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) ul{list-style-type:"•"}
+:where([data-writer-document]) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) ul{list-style-type:"◦"}
+:where([data-writer-document]) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) ul{list-style-type:"‣"}
 :where([data-writer-document]) a{color:var(--w-link);text-decoration-line:underline;text-decoration-style:solid;text-decoration-skip-ink:none;text-decoration-thickness:0.05em;text-underline-offset:0.025em}
 :where([data-writer-document]) .unresolved,:where([data-writer-document]) .unresolved-reference{color:var(--w-error);text-decoration-line:underline;text-decoration-style:solid;text-decoration-skip-ink:none;text-decoration-thickness:0.05em;text-underline-offset:0.025em}
 :where([data-writer-document]) .toc a{color:var(--w-text);text-decoration-line:none}
@@ -19,12 +37,17 @@ body{background-color:var(--w-bg);color:var(--w-text);font-family:var(--w-font-b
 [data-style="Author"] p{text-align:inherit}
 [data-style="Author"]>:first-child{margin-top:0}
 [data-style="Author"]>:last-child{margin-bottom:0}
+[data-style="Block Text"]{color:var(--w-muted);margin-left:0;margin-right:0;border-left:1.5pt solid var(--w-border);padding-left:1.25rem}
 [data-style="Caption"]{font-size:0.9091rem;color:var(--w-muted);font-style:normal;text-align:left;margin-bottom:0.54rem}
 [data-style="Caption"] p{text-align:inherit}
 [data-style="Caption"]>:last-child{margin-bottom:0}
 [data-style="Date"]{color:var(--w-muted);text-align:center;margin-top:0.9091rem}
 [data-style="Date"] p{text-align:inherit}
 [data-style="Date"]>:first-child{margin-top:0}
+[data-style="Definition"]{margin-top:0.25rem;margin-left:1.5rem}
+[data-style="Definition"]>:first-child{margin-top:0}
+[data-style="Definition Term"]{font-weight:700;margin-bottom:0;break-after:avoid}
+[data-style="Definition Term"]>:last-child{margin-bottom:0}
 [data-style="Figure"]{margin-top:1.75rem;margin-bottom:1.75rem}
 [data-style="Figure"]>:first-child{margin-top:0}
 [data-style="Figure"]>:last-child{margin-bottom:0}
@@ -46,6 +69,9 @@ body{background-color:var(--w-bg);color:var(--w-text);font-family:var(--w-font-b
 [data-style="Heading 6"]{font-family:var(--w-font-heading);font-size:1rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:2rem;margin-bottom:0.65rem;break-after:avoid}
 [data-style="Heading 6"]>:first-child{margin-top:0}
 [data-style="Heading 6"]>:last-child{margin-bottom:0}
+[data-style="Horizontal Rule"]{margin-top:2rem;margin-bottom:2rem;border-top:0.75pt solid var(--w-border)}
+[data-style="Horizontal Rule"]>:first-child{margin-top:0}
+[data-style="Horizontal Rule"]>:last-child{margin-bottom:0}
 [data-style="Image Caption"]{text-align:center;margin-top:0.54rem}
 [data-style="Image Caption"] p{text-align:inherit}
 [data-style="Image Caption"]>:first-child{margin-top:0}
@@ -101,6 +127,13 @@ body{background-color:var(--w-bg);color:var(--w-text);font-family:var(--w-font-b
 :where([data-writer-document]) .kind-table>figcaption+*,:where([data-writer-document]) .kind-listing>figcaption+*{margin-top:0}
 :where([data-writer-document]) .kind-other>:has(+figcaption){margin-bottom:0}
 :where([data-writer-document]) .caption-label{font-weight:700}
+:where([data-writer-document]) blockquote{color:var(--w-muted);margin-left:0;margin-right:0;border-left:1.5pt solid var(--w-border);padding-left:1.25rem}
+:where([data-writer-document]) blockquote>:first-child{margin-top:0}
+:where([data-writer-document]) blockquote>:last-child{margin-bottom:0}
+:where([data-writer-document]) dt{font-weight:700;margin-bottom:0;break-after:avoid}
+:where([data-writer-document]) dd{margin-top:0.25rem;margin-left:1.5rem}
+:where([data-writer-document]) hr{border:0}
+:where([data-writer-document]) hr{margin-top:2rem;margin-bottom:2rem;border-top:0.75pt solid var(--w-border)}
 :where([data-writer-document]) td:empty::before,:where([data-writer-document]) th:empty::before{content:"\200b"}
 :where([data-writer-document]) .title{font-family:var(--w-font-heading);font-size:2.4091rem;line-height:1.25;font-weight:700;text-align:center;margin-top:0;margin-bottom:0.9636rem}
 :where([data-writer-document]) p.subtitle{font-family:var(--w-font-heading);font-size:1.1818rem;color:var(--w-muted);text-align:center;margin-top:0;margin-bottom:1.4773rem}
@@ -172,21 +205,10 @@ a { color: var(--w-link); }
 a:hover { color: var(--w-accent); }
 a:focus-visible { outline: 2px solid var(--w-accent); outline-offset: 3px; }
 
-ul, ol, dl, blockquote, pre { margin: 0 0 1.15em; }
-li > ul, li > ol { margin-bottom: .35em; }
-li + li { margin-top: .25em; }
-dt { font-weight: bold; }
-dd { margin: .25em 0 1em 1.5em; }
-
-blockquote {
-    margin-left: 0;
-    padding: .25em 0 .25em 1.25em;
-    border-left: 2px solid var(--w-border);
-    color: var(--w-muted);
-}
-
-blockquote > :last-child { margin-bottom: 0; }
-hr { margin: 2em 0; border: 0; border-top: 1px solid var(--w-border); }
+/* Lists, definition lists, block quotes and rules are the design's
+   ([design.lists], Block Text, Definition Term, Definition and Horizontal
+   Rule; T112). */
+pre { margin: 0 0 1.15em; }
 
 /* The title block's look, its closing rule and the abstract's are the
    design's (Title to Abstract, [design.title_block]). */
@@ -197,11 +219,12 @@ hr { margin: 2em 0; border: 0; border-top: 1px solid var(--w-border); }
 }
 .author-affiliation, .author-email, .author-id { display: block; }
 
-.task-list { list-style: none; }
+/* The design puts a task's box where a bullet or a number sits (D25); the
+   list's other items keep theirs. */
+.task-list > .task-list-item { list-style: none; }
 .task-list-item { position: relative; }
 .task-list-item > input, .task-list-item > p > input {
     position: absolute;
-    left: -1.6em;
     margin: .45em 0 0;
     accent-color: var(--w-accent);
 }
@@ -482,6 +505,8 @@ html{font-size:100%}
 @media print{html{font-size:11pt}}
 [data-writer-document]{text-align:start}
 :where([data-writer-document]) p{margin-block:0 0.9277rem;text-align:inherit}
+:where([data-writer-document]) ul,:where([data-writer-document]) ol,:where([data-writer-document]) dl,:where([data-writer-document]) blockquote{margin-block:0 0.9277rem}
+:where([data-writer-document]) li:has(>p)>:is(ul,ol){margin-bottom:0.9277rem}
 @page{size:A4;margin:141.732pt 62.362pt 107.717pt 62.362pt}
 [data-style="Closing"]{margin-top:1.5462rem;margin-bottom:2.0616rem;break-after:avoid}
 [data-style="Closing"]>:first-child{margin-top:0}

@@ -7,7 +7,7 @@ use syntect::easy::ScopeRegionIterator;
 use syntect::parsing::{ParseState, Scope, ScopeStack, SyntaxReference};
 use syntect::util::LinesWithEndings;
 
-use crate::design::{Design, FrameAnchor, Pt};
+use crate::design::{Design, FrameAnchor, Pt, defaults};
 use crate::docx::design::{half_points, hex, palette, twips};
 use crate::html::highlight::{SYNTAXES, SyntaxChoice, resolve_syntax};
 use crate::ir::{
@@ -96,10 +96,21 @@ pub(crate) struct BodyState {
     /// paragraph comes next, which that paragraph carries, at least
     /// (design.md §8.5).
     pub(crate) figure_before: Option<u32>,
+    /// The style of the rule paragraph just written, whose exact line the
+    /// next paragraph's space before gives up when it is the larger space
+    /// (C8; `rule_line_space`).
+    rule_before: Option<String>,
+    /// The space before (twips) of the block quote whose first block, a
+    /// heading or a rule, comes next: that paragraph takes it in place of
+    /// its own (C9; `styled_blocks`).
+    quote_top: Option<u32>,
     /// Where the last paragraph's properties start in its buffer (just
     /// after `<w:p>`) and what they are, so a sub-figure group can lay its
     /// space after on its last block (design.md §8.5).
     last_paragraph: Option<(usize, ParaProps)>,
+    /// The last paragraph is the text of a tight list's item, with List
+    /// Item's spaces (its style's, or direct ones in a container's style).
+    last_tight: bool,
 }
 
 /// An open div of a design style with a space key (design.md §8.5).
@@ -119,6 +130,9 @@ struct DivParagraph {
     at: usize,
     /// It is an item of a tight list inside the div.
     tight: bool,
+    /// It is the last paragraph of a tight list that ends with P below
+    /// ([`Emitter::end_tight_list`]).
+    list_end: bool,
     props: ParaProps,
 }
 
@@ -136,6 +150,8 @@ struct ListFrame {
     number: u32,
     first: bool,
     checked: Option<bool>,
+    /// The list this item belongs to is tight.
+    tight: bool,
 }
 
 impl Emitter<'_> {
@@ -341,10 +357,11 @@ impl Emitter<'_> {
                 let style =
                     self.styles.ensure("Horizontal Rule", StyleKind::Paragraph);
                 self.start_paragraph(ParaProps {
-                    style: Some(style),
+                    style: Some(style.clone()),
                     ..Default::default()
                 });
                 self.end_paragraph();
+                self.content.body.rule_before = Some(style);
             }
             // Only before a block without a paragraph of its own; `blocks`
             // defers the other breaks onto the next paragraph's properties.
@@ -368,22 +385,19 @@ impl Emitter<'_> {
     }
 
     fn paragraph_style(&mut self, preceding_paragraph: bool) -> String {
-        let mut tight = false;
         for container in self.containers.iter().rev() {
             let name = match container {
                 Container::Style(style) => return style.clone(),
                 Container::Footnote => "Footnote Text",
                 Container::TableCell => "Compact",
-                Container::TightList => {
-                    tight = true;
-                    continue;
-                }
-                Container::CellOutput => continue,
+                Container::TightList
+                | Container::LooseList
+                | Container::CellOutput => continue,
             };
             return self.styles.ensure(name, StyleKind::Paragraph);
         }
-        let name = if tight {
-            "Compact"
+        let name = if self.in_tight_list() {
+            "List Item"
         } else if preceding_paragraph {
             "Body Text"
         } else {
@@ -504,7 +518,9 @@ impl Emitter<'_> {
         if custom {
             self.math_state.custom_div_style = Some(style.clone());
         }
-        let inner = custom.then(|| self.styles.block_spacing(&style)).flatten();
+        // A design div, or a block quote whose Block Text has space keys
+        // (C9).
+        let inner = self.styles.block_spacing(&style);
         if let Some(inner) = inner {
             self.content.body.divs.push(DivBlock {
                 style: style.clone(),
@@ -512,9 +528,28 @@ impl Emitter<'_> {
                 paragraphs: Vec::new(),
             });
         }
+        // C9: a quote's spaces are its outer spaces, and its first and last
+        // blocks give way to them, as HTML's `blockquote > :first-child`
+        // and `:last-child` and Typst's block do. A heading or a rule there
+        // keeps its style and takes the quote's space as direct formatting.
+        let quote = (!custom
+            && matches!(name, "Block Text" | "Footnote Block Text"))
+        .then(|| self.styles.spacing_of(&style));
+        if let Some((before, _)) = quote
+            && blocks.first().is_some_and(quote_edge)
+        {
+            self.content.body.quote_top = Some(before);
+        }
+        let since = self.buffer().len();
         self.containers.push(Container::Style(style));
         self.blocks(blocks);
         self.containers.pop();
+        self.content.body.quote_top = None;
+        if let Some((_, after)) = quote
+            && let Some(last) = blocks.last().filter(|block| quote_edge(block))
+        {
+            self.quote_bottom(since, after, last);
+        }
         if inner.is_some()
             && let Some(block) = self.content.body.divs.pop()
         {
@@ -523,23 +558,52 @@ impl Emitter<'_> {
         self.math_state.custom_div_style = previous;
     }
 
-    /// Notes a paragraph about to be written with the open div's style, so
-    /// [`Self::space_div`] can space the div's paragraphs when it ends.
-    fn record_div_paragraph(&mut self, props: &ParaProps) {
-        let at = self.buffer().len() + "<w:p>".len();
-        let tight = self
-            .containers
+    /// The space after of a heading or a rule that ends a block quote
+    /// written since `since`: the quote's, `after` twips, less a rule's
+    /// exact line, which Word adds under the stroke (C8, C9).
+    fn quote_bottom(&mut self, since: usize, after: u32, last: &Block) {
+        let line = match last {
+            Block::ThematicBreak { .. } => self
+                .content
+                .body
+                .rule_before
+                .as_deref()
+                .and_then(|rule| self.styles.exact_line_of(rule))
+                .unwrap_or(0),
+            _ => 0,
+        };
+        self.set_last_after(since, |_| after.saturating_sub(line));
+    }
+
+    /// Whether the innermost list inside the innermost style container (a
+    /// quote, a definition, a div) is tight: a loose list in a tight item
+    /// has body paragraphs (R13 §3.4 M4).
+    fn in_tight_list(&self) -> bool {
+        self.containers
             .iter()
             .rev()
             .take_while(|container| !matches!(container, Container::Style(_)))
-            .any(|container| *container == Container::TightList);
+            .find(|container| {
+                matches!(container, Container::TightList | Container::LooseList)
+            })
+            == Some(&Container::TightList)
+    }
+
+    /// Notes a paragraph about to be written with the open div's style, so
+    /// [`Self::space_div`] can space the div's paragraphs when it ends. One
+    /// with direct spacing is left as it is, unless its only direct spacing
+    /// is the space before a rule gave it (`ruled`; C8), which it keeps.
+    fn record_div_paragraph(&mut self, props: &ParaProps, ruled: bool) {
+        let at = self.buffer().len() + "<w:p>".len();
+        let tight = self.in_tight_list();
         if let Some(block) = self.content.body.divs.last_mut()
             && props.style.as_deref() == Some(block.style.as_str())
-            && props.spacing.is_none()
+            && (props.spacing.is_none() || ruled)
         {
             block.paragraphs.push(DivParagraph {
                 at,
                 tight,
+                list_end: false,
                 props: props.clone(),
             });
         }
@@ -551,28 +615,39 @@ impl Emitter<'_> {
     /// The style's space keys are the div's outer margins: its first
     /// paragraph keeps the style's space before and its last the style's
     /// space after. Between themselves the paragraphs keep the space they
-    /// have outside a div (Body Text's, or Compact's in a tight list), as
-    /// direct formatting, written here because only now is the last
-    /// paragraph known. A div of one paragraph needs none.
+    /// have outside a div (Body Text's, or List Item's in a tight list,
+    /// with Body Text's after the list's last item), as direct formatting,
+    /// written here because only now is the last paragraph known. A div of
+    /// one paragraph needs none.
     fn space_div(&mut self, block: DivBlock) {
         let last = block.paragraphs.len().saturating_sub(1);
         if last == 0 {
             return;
         }
-        let compact = block.paragraphs.iter().any(|p| p.tight).then(|| {
-            let id = self.styles.ensure("Compact", StyleKind::Paragraph);
+        let item = block.paragraphs.iter().any(|p| p.tight).then(|| {
+            let id = self.styles.ensure("List Item", StyleKind::Paragraph);
             self.styles.spacing_of(&id)
         });
         // Last first, so the offsets of the paragraphs before stay valid.
         for (index, paragraph) in block.paragraphs.iter().enumerate().rev() {
-            let (before, after) = match compact {
-                Some(compact) if paragraph.tight => compact,
+            let (before, after) = match item {
+                Some(item) if paragraph.tight => (
+                    item.0,
+                    if paragraph.list_end {
+                        block.inner.1
+                    } else {
+                        item.1
+                    },
+                ),
                 _ => block.inner,
             };
             // A sub-figure group's last paragraph keeps the space after
-            // `set_last_after` gave it.
+            // `set_last_after` gave it, and a paragraph after a rule the
+            // space before `rule_line_space` gave it.
             let mut spacing = paragraph.props.spacing.clone();
-            if index > 0 {
+            if index > 0
+                && spacing_value(spacing.as_deref(), "w:before").is_none()
+            {
                 spacing =
                     Some(respaced(spacing.as_deref(), "w:before", before));
             }
@@ -685,17 +760,25 @@ impl Emitter<'_> {
     pub(crate) fn start_paragraph(&mut self, mut props: ParaProps) {
         props.page_break_before |=
             std::mem::take(&mut self.content.body.pending_page_break);
+        // A heading or a rule that starts a block quote has the quote's
+        // space before in place of its own (C9; `styled_blocks`).
+        let top = self.content.body.quote_top.take();
         // A table cannot hold a space after, so the paragraph after a
         // table figure holds the figure's, at least, as its space before.
         if let Some(space) = self.content.body.table_after.take()
             && props.spacing.is_none()
         {
-            let own = props
-                .style
-                .as_deref()
-                .map_or(0, |style| self.styles.spacing_of(style).0);
+            let own = top.unwrap_or_else(|| {
+                props
+                    .style
+                    .as_deref()
+                    .map_or(0, |style| self.styles.spacing_of(style).0)
+            });
             let before = space.max(own);
             props.spacing = Some(format!("<w:spacing w:before=\"{before}\"/>"));
+        } else if let Some(before) = top {
+            props.spacing =
+                Some(respaced(props.spacing.as_deref(), "w:before", before));
         }
         // A sub-figure group's first paragraph holds the group's space
         // before, at least: Word has no block around the group.
@@ -712,43 +795,34 @@ impl Emitter<'_> {
                     Some(respaced(props.spacing.as_deref(), "w:before", space));
             }
         }
+        let spaced = props.spacing.is_some();
+        if let Some(rule) = self.content.body.rule_before.take() {
+            self.rule_line_space(&rule, &mut props);
+        }
+        // Its only direct spacing is the space before the rule gave it.
+        let ruled = !spaced && props.spacing.is_some();
         if props.style.as_deref().is_some_and(|style| {
             self.styles.id_for("heading 1", StyleKind::Paragraph) == Some(style)
         }) {
             self.heading_one();
         }
-        let marker = if let Some(frame) = self.content.body.lists.last_mut() {
-            let left = 720 * (u32::from(frame.level) + 1);
-            if frame.first {
-                frame.first = false;
-                if let Some(checked) = frame.checked {
-                    props.ind = Some(format!(
-                        "<w:ind w:left=\"{left}\" w:hanging=\"360\"/>"
-                    ));
-                    Some(checked)
-                } else {
-                    props.num.get_or_insert((frame.level, frame.number));
-                    None
-                }
-            } else {
-                if props.num.is_none() && props.ind.is_none() {
-                    props.ind = Some(format!(
-                        "<w:ind w:left=\"{left}\" w:firstLine=\"0\"/>"
-                    ));
-                }
-                None
-            }
-        } else {
-            None
-        };
+        self.quote_bar(&mut props);
+        let marker = self.place_paragraph(&mut props);
         self.mark_paragraph_start();
-        self.record_div_paragraph(&props);
+        self.record_div_paragraph(&props, ruled);
         let at = self.buffer().len() + "<w:p>".len();
         self.content.body.last_paragraph = Some((at, props.clone()));
         self.buffer().push_str(&format!("<w:p>{}", props.to_xml()));
         let prefix = std::mem::take(&mut self.content.paragraph_prefix);
         self.buffer().push_str(&prefix);
         if let Some(checked) = marker {
+            // D25: the box sits where a bullet sits, right-aligned at the
+            // tab the gap before the text. Segoe UI Symbol's ascent (1.08
+            // em) is taller than the body fonts' (Libertinus Serif 0.89,
+            // Calibri 0.95, Source Sans 3 1.02); at 4/5 of the body size
+            // (0.86 em) the box adds nothing to Word's line box.
+            let size =
+                self.design.text.size.unwrap_or_else(defaults::text_size);
             let props = RunProps {
                 fonts: Some(
                     concat!(
@@ -757,17 +831,231 @@ impl Emitter<'_> {
                     )
                     .into(),
                 ),
+                size: Some(half_points(Pt(size.0 * 0.8))),
                 ..Default::default()
             };
+            self.buffer().push_str("<w:r><w:tab/></w:r>");
             self.body_text(if checked { "☒" } else { "☐" }, &props);
             self.buffer().push_str("<w:r><w:tab/></w:r>");
         }
+    }
+
+    /// The left of the text that the containers give a paragraph: the sum
+    /// of the left indents of the open styles (a block quote, a definition,
+    /// a div), as HTML and the PDF nest their insets.
+    fn container_left(&self) -> i64 {
+        self.containers
+            .iter()
+            .filter_map(|container| match container {
+                Container::Style(style) => Some(self.styles.indent_of(style)),
+                _ => None,
+            })
+            .sum()
+    }
+
+    /// The style of the innermost open style container.
+    fn innermost_style(&self) -> Option<String> {
+        self.containers.iter().rev().find_map(|container| match container {
+            Container::Style(style) => Some(style.clone()),
+            _ => None,
+        })
+    }
+
+    /// Places a paragraph about to start: its list marker, its indents and
+    /// a tight item's spaces (R13 §3.4 M4 and M11). Returns the task box to
+    /// draw, `Some(checked)`, on a task item's first paragraph.
+    fn place_paragraph(&mut self, props: &mut ParaProps) -> Option<bool> {
+        let base = self.container_left();
+        let innermost = self.innermost_style();
+        let own = innermost.is_some() && props.style == innermost;
+        let item_style = self.styles.id_for("List Item", StyleKind::Paragraph);
+        self.content.body.last_tight =
+            props.style.is_some() && props.style.as_deref() == item_style;
+        let Some(frame) = self.content.body.lists.last_mut() else {
+            // C5: a paragraph inside a quote, a definition or a div sits at
+            // the insets of all of them, as HTML's and the PDF's boxes nest.
+            // A paragraph of the innermost container's style has that inset
+            // already; one of another style (a term, a rule, code) adds its
+            // own left to theirs.
+            let own_left = props
+                .style
+                .as_deref()
+                .map_or(0, |id| self.styles.indent_of(id));
+            let left = if own { base } else { base + own_left };
+            if left != own_left && props.ind.is_none() {
+                props.ind = Some(format!("<w:ind w:left=\"{left}\"/>"));
+            }
+            return None;
+        };
+        let geometry = self.numbering.geometry();
+        let left = base + i64::from(geometry.left(frame.level));
+        let (indent, gap) = (geometry.indent, geometry.gap);
+        let mut marker = None;
+        if frame.first {
+            frame.first = false;
+            if let Some(checked) = frame.checked {
+                // D25: the box takes the marker's place, right-aligned the
+                // gap before the text; the first line starts at the parent's
+                // text.
+                props.ind = Some(format!(
+                    "<w:ind w:left=\"{left}\" w:hanging=\"{indent}\"/>"
+                ));
+                // With a gap of 0 the box still ends before the text: a tab
+                // moves the pen to a stop past it, and a box ending at the
+                // text's stop would send the text to the next default stop.
+                let tab = left - i64::from(gap.max(1));
+                props
+                    .tabs
+                    .push(format!("<w:tab w:val=\"right\" w:pos=\"{tab}\"/>"));
+                marker = Some(checked);
+            } else {
+                props.num.get_or_insert((frame.level, frame.number));
+                // C10: inside a quote, a definition or a div the item's
+                // text sits at the container's left plus the list's.
+                if base != 0 && props.ind.is_none() {
+                    props.ind = Some(format!(
+                        "<w:ind w:left=\"{left}\" w:hanging=\"{gap}\"/>"
+                    ));
+                    let number = geometry.left(frame.level);
+                    if i64::from(number) != left {
+                        props.tabs.push(format!(
+                            "<w:tab w:val=\"clear\" w:pos=\"{number}\"/>"
+                        ));
+                        props.tabs.push(format!(
+                            "<w:tab w:val=\"num\" w:pos=\"{left}\"/>"
+                        ));
+                    }
+                }
+            }
+        } else if props.num.is_none() && props.ind.is_none() {
+            props.ind =
+                Some(format!("<w:ind w:left=\"{left}\" w:firstLine=\"0\"/>"));
+        }
+        // C10: a tight item that takes its container's style keeps List
+        // Item's spaces, unless a design div spaces its paragraphs.
+        let tight = self.in_tight_list();
+        let div = self.content.body.divs.last().is_some_and(|block| {
+            innermost.as_deref() == Some(block.style.as_str())
+        });
+        if tight && own && !div && props.spacing.is_none() {
+            let id = self.styles.ensure("List Item", StyleKind::Paragraph);
+            let (before, after) = self.styles.spacing_of(&id);
+            props.spacing = Some(format!(
+                "<w:spacing w:before=\"{before}\" w:after=\"{after}\"/>"
+            ));
+            self.content.body.last_tight = true;
+        }
+        marker
     }
 
     /// Closes the current paragraph.
     pub(crate) fn end_paragraph(&mut self) {
         self.buffer().push_str("</w:p>");
         self.mark_paragraph_end();
+    }
+
+    /// The quote's bar on a paragraph of another style inside a block
+    /// quote, one with no border of its own (a term, a description, code, a
+    /// heading): Word draws a border per paragraph, at the paragraph's own
+    /// indent, so such a paragraph carries the quote style's left border as
+    /// its own (design.md §0.4, exception 7). A rule keeps its own border,
+    /// and a table cell's paragraphs stay out of the quote's.
+    fn quote_bar(&self, props: &mut ParaProps) {
+        let Some(style) = props.style.as_deref() else {
+            return;
+        };
+        if props.border.is_some() {
+            return;
+        }
+        let quotes = ["Block Text", "Footnote Block Text"]
+            .map(|name| self.styles.id_for(name, StyleKind::Paragraph));
+        let quote = self
+            .containers
+            .iter()
+            .rev()
+            .take_while(|container| {
+                !matches!(
+                    container,
+                    Container::TableCell | Container::CellOutput
+                )
+            })
+            .find_map(|container| match container {
+                Container::Style(id) if quotes.contains(&Some(id.as_str())) => {
+                    Some(id.as_str())
+                }
+                _ => None,
+            });
+        let Some(quote) = quote.filter(|quote| *quote != style) else {
+            return;
+        };
+        if self.styles.bordered(style) {
+            return;
+        }
+        if let Some(left) = self.styles.border_side(quote, "w:left") {
+            props.border = Some(format!("<w:pBdr>{left}</w:pBdr>"));
+        }
+    }
+
+    /// The space before of the paragraph `props` after a rule in style
+    /// `rule`, less the rule's exact line where it is larger than the rule's
+    /// space after (C8). Word adds that line, under the stroke, to the
+    /// larger of the two spaces, while HTML and the PDF hold the larger of
+    /// the design's space after, which the line is taken out of, and the
+    /// space before: a heading's 41 pt would otherwise sit 1 pt lower.
+    ///
+    /// The rule's space after is the one it was written with (a quote it
+    /// ends gives it the quote's), and the paragraph's space before the one
+    /// it will have: its direct one, the space a design div keeps between
+    /// its paragraphs ([`Self::space_div`]) after the div's first, or its
+    /// style's.
+    fn rule_line_space(&mut self, rule: &str, props: &mut ParaProps) {
+        let Some(line) = self.styles.exact_line_of(rule) else {
+            return;
+        };
+        let after = self
+            .content
+            .body
+            .last_paragraph
+            .as_ref()
+            .filter(|(_, last)| last.style.as_deref() == Some(rule))
+            .and_then(|(_, last)| {
+                spacing_value(last.spacing.as_deref(), "w:after")
+            })
+            .unwrap_or_else(|| self.styles.spacing_of(rule).1);
+        let before = spacing_value(props.spacing.as_deref(), "w:before")
+            .or_else(|| self.div_before(props))
+            .unwrap_or_else(|| {
+                props
+                    .style
+                    .as_deref()
+                    .map_or(0, |style| self.styles.spacing_of(style).0)
+            });
+        if before > after {
+            props.spacing = Some(respaced(
+                props.spacing.as_deref(),
+                "w:before",
+                before.saturating_sub(line).max(after),
+            ));
+        }
+    }
+
+    /// The space before [`Self::space_div`] gives a paragraph about to be
+    /// written in the open div's style, when the div has paragraphs before
+    /// it: List Item's for a tight list's item, the div's inner space
+    /// before otherwise.
+    fn div_before(&mut self, props: &ParaProps) -> Option<u32> {
+        let block = self.content.body.divs.last()?;
+        if props.style.as_deref() != Some(block.style.as_str())
+            || block.paragraphs.is_empty()
+        {
+            return None;
+        }
+        let inner = block.inner.0;
+        if self.in_tight_list() {
+            let id = self.styles.ensure("List Item", StyleKind::Paragraph);
+            return Some(self.styles.spacing_of(&id).0);
+        }
+        Some(inner)
     }
 
     fn list(&mut self, kind: &ListKind, tight: bool, items: &[ListItem]) {
@@ -781,26 +1069,92 @@ impl Emitter<'_> {
             );
         }
         let level = depth.min(8) as u8;
-        let number = match kind {
+        let mut number = match kind {
             ListKind::Bullet => self.numbering.bullet(),
             ListKind::Ordered { start } => self.numbering.ordered(*start),
         };
-        if tight {
-            self.containers.push(Container::TightList);
-        }
-        for item in items {
+        let since = self.buffer().len();
+        self.containers.push(if tight {
+            Container::TightList
+        } else {
+            Container::LooseList
+        });
+        for (index, item) in items.iter().enumerate() {
+            // D25: a task item draws its box and no number, and Word counts
+            // only the paragraphs that carry the numbering, so an ordered
+            // item after a task item restarts the count at its own ordinal.
+            if let ListKind::Ordered { start } = kind
+                && item.checked.is_none()
+                && index > 0
+                && items[index - 1].checked.is_some()
+            {
+                number = self.numbering.ordered(*start + index as u64);
+            }
             self.content.body.lists.push(ListFrame {
                 level,
                 number,
                 first: true,
                 checked: item.checked,
+                tight,
             });
             self.blocks(&item.blocks);
             self.ensure_list_marker();
             self.content.body.lists.pop();
         }
-        if tight {
-            self.containers.pop();
+        self.containers.pop();
+        // M4: a list is a block with P below, except in a tight list's item,
+        // where the next item is S below it; a loose list's items are P
+        // apart, and its last item's paragraph keeps P below in a tight item
+        // too.
+        if tight
+            && self.content.body.lists.last().is_none_or(|item| !item.tight)
+        {
+            self.end_tight_list(since);
+        }
+    }
+
+    /// The end of a tight list written since `since` in the buffer, at the
+    /// top level or in a loose list's item (R13 §3.4 M4): the list is a
+    /// block with a paragraph's space after, P, which replaces List Item's
+    /// S on its last item's text; any other last paragraph keeps the larger
+    /// of its own and P. In a design div `space_div` writes it; a table
+    /// cannot hold it, so the next paragraph's space before does. Lists in
+    /// a footnote or a table cell keep their container's spaces.
+    fn end_tight_list(&mut self, since: usize) {
+        let mut container = None;
+        for open in self.containers.iter().rev() {
+            match open {
+                Container::Style(style) => {
+                    container = Some(style.clone());
+                    break;
+                }
+                Container::Footnote | Container::TableCell => return,
+                Container::TightList
+                | Container::LooseList
+                | Container::CellOutput => {}
+            }
+        }
+        if let Some(block) = self.content.body.divs.last_mut()
+            && container.as_deref() == Some(block.style.as_str())
+        {
+            if let Some(last) = block.paragraphs.last_mut()
+                && last.at >= since
+            {
+                last.list_end = true;
+            }
+            return;
+        }
+        let style = container.unwrap_or_else(|| {
+            self.styles.ensure("Body Text", StyleKind::Paragraph)
+        });
+        let after = self.styles.spacing_of(&style).1;
+        if last_element_is_table(&self.buffer()[since..]) {
+            self.content.body.table_after =
+                self.content.body.table_after.max(Some(after));
+        } else if self.content.body.last_tight {
+            self.set_last_after(since, |_| after);
+        } else {
+            self.set_last_after(since, |own| own.max(after));
         }
     }
 
@@ -1087,6 +1441,7 @@ impl Emitter<'_> {
         match super::validate::parse_xml(&wrapped) {
             Ok(tree) => {
                 if !inline {
+                    self.content.body.rule_before = None;
                     self.ensure_list_marker();
                     if tree
                         .children
@@ -1113,6 +1468,8 @@ impl Emitter<'_> {
 
     pub(crate) fn separate_table(&mut self) {
         self.content.body.table_after = None;
+        // A table holds no space before: the rule's space after stands.
+        self.content.body.rule_before = None;
         // A group that starts with a table has no first paragraph to hold
         // its space before.
         self.content.body.figure_before = None;
@@ -1126,10 +1483,17 @@ impl Emitter<'_> {
     pub(crate) fn finish_block_sequence(&mut self) {
         debug_assert!(!self.content.body.pending_page_break);
         self.content.body.table_after = None;
+        self.content.body.rule_before = None;
         if last_element_is_table(self.buffer()) {
             self.buffer().push_str("<w:p/>");
         }
     }
+}
+
+/// Whether a block at a quote's edge writes one paragraph of a style of its
+/// own, which takes the quote's space there (C9): a heading or a rule.
+fn quote_edge(block: &Block) -> bool {
+    matches!(block, Block::Heading { .. } | Block::ThematicBreak { .. })
 }
 
 /// The value of attribute `key` of a `w:spacing` element.

@@ -36,7 +36,11 @@ error colour with a solid underline at the body font's own thickness and
 position, while contents entries take the text colour without a line. Those
 rules apply inside the document; links a layout places outside it, such as an
 `html.toc` sidebar or a link in `body_start`, take the theme's colours (`a` in
-`--w-link`, `.toc a` in `--w-text`) without the design's underline. The root font size is the design's
+`--w-link`, `.toc a` in `--w-text`) without the design's underline. Lists,
+definition lists, block quotes and rules are the design's too
+(`[design.lists]`, `Block Text`, `Definition Term`, `Definition` and
+`Horizontal Rule`): the theme no longer styles `ul`, `ol`, `dl`, `dd`,
+`blockquote` or `hr`. The root font size is the design's
 `text.size` in print and 12 pt (the browser's usual 16 px) on screen; lengths
 are in `rem` of it. Equation images are sized for 16 px text, so substantial
 font-size changes can affect their fit.
@@ -97,8 +101,11 @@ styles without changing the document structure.
 - `.abstract` — Abstract within the title block, inset by the design.
 - `.abstract-title` — Compact abstract heading.
 - `.number` — Heading or TOC number.
-- `.task-list` — List with hanging checkboxes and no markers.
-- `.task-list-item` — Checkbox positioning context.
+- `.task-list` — List with task items; its items without a checkbox keep
+  their bullets or numbers.
+- `.task-list-item` — Task item with no marker; the design puts its checkbox
+  where a bullet or a number sits, ending the marker gap before the text
+  (`[design.lists]`). Checkbox positioning context.
 - `.hl-code` — Fallback block text and background colours.
 - `.numbered` — Code line counter.
 - `.line` — One code line, preserving horizontal scrolling.

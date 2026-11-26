@@ -166,6 +166,9 @@ expression: uses
   "KeywordTok": [
     "word/document.xml"
   ],
+  "List Item": [
+    "word/document.xml"
+  ],
   "Normal Table": [
     "word/document.xml"
   ],

@@ -55,5 +55,12 @@ None: the styles use existing keys.
   :338, a heading's paragraph :537). R12's T100 adds `record_div_paragraph` and `space_div`
   (spacing-model), which see a div's paragraphs when it closes.
 
+## From T112 (2026-11-26)
+- Keeping a list item together (R13 row 2.32) is left here: HTML's print keeps `li { break-inside: avoid }` (`print.css`), Typst's items stay breakable and Word has widow control only; T112 set no keep rule on items or on `List Item`.
+- In Word a design div with space keys keeps a heading's or a rule's own space at its first or
+  last place, where HTML and the PDF drop it; T112 fixed this for quotes only (`quote_edge`,
+  `quote_top`, `quote_bottom` in `src/docx/body.rs`, probe `tests/xfmt/case-i.md`). Extend it
+  to the div classes here.
+
 ## Before hand-off
 - The coordinator prototypes the face lookup.

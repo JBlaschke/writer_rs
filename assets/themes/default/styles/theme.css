@@ -55,21 +55,10 @@ a { color: var(--w-link); }
 a:hover { color: var(--w-accent); }
 a:focus-visible { outline: 2px solid var(--w-accent); outline-offset: 3px; }
 
-ul, ol, dl, blockquote, pre { margin: 0 0 1.15em; }
-li > ul, li > ol { margin-bottom: .35em; }
-li + li { margin-top: .25em; }
-dt { font-weight: bold; }
-dd { margin: .25em 0 1em 1.5em; }
-
-blockquote {
-    margin-left: 0;
-    padding: .25em 0 .25em 1.25em;
-    border-left: 2px solid var(--w-border);
-    color: var(--w-muted);
-}
-
-blockquote > :last-child { margin-bottom: 0; }
-hr { margin: 2em 0; border: 0; border-top: 1px solid var(--w-border); }
+/* Lists, definition lists, block quotes and rules are the design's
+   ([design.lists], Block Text, Definition Term, Definition and Horizontal
+   Rule; T112). */
+pre { margin: 0 0 1.15em; }
 
 /* The title block's look, its closing rule and the abstract's are the
    design's (Title to Abstract, [design.title_block]). */
@@ -80,11 +69,12 @@ hr { margin: 2em 0; border: 0; border-top: 1px solid var(--w-border); }
 }
 .author-affiliation, .author-email, .author-id { display: block; }
 
-.task-list { list-style: none; }
+/* The design puts a task's box where a bullet or a number sits (D25); the
+   list's other items keep theirs. */
+.task-list > .task-list-item { list-style: none; }
 .task-list-item { position: relative; }
 .task-list-item > input, .task-list-item > p > input {
     position: absolute;
-    left: -1.6em;
     margin: .45em 0 0;
     accent-color: var(--w-accent);
 }

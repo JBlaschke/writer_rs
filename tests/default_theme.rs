@@ -211,9 +211,12 @@ fn callouts_have_an_edge_per_kind() {
 #[test]
 fn lists_and_toc_have_no_markers() {
     let rules = rules(&css());
-    for selector in [".task-list", ".toc ol"] {
+    for selector in [".task-list > .task-list-item", ".toc ol"] {
         base(&rules, selector, "list-style", "none");
     }
+    // A task list's other items keep the design's bullets and numbers.
+    assert!(decl(&rules, "", ".task-list", "list-style").is_none());
+    assert!(decl(&rules, "", ".task-list", "list-style-type").is_none());
 }
 
 #[test]

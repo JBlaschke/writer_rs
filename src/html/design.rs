@@ -356,6 +356,27 @@ fn rules(css: &mut String, design: &Design, part: Part) {
         paragraph.push("text-align:inherit".into());
     }
     push_rule(css, &["p"], &paragraph);
+    // A list, a definition list and a block quote are blocks with a
+    // paragraph's spaces (R13 §3.4 M4); `pre`'s are T113's. A list in a
+    // loose list's item (one with paragraphs) keeps P below it, before the
+    // next item or the item's next block, as a loose list's items are P
+    // apart; one in a tight item is S from the next item.
+    if let Some(spacing) = design.text.paragraph_spacing
+        && Part::of(design, &[&["text", "paragraph_spacing"]]) == part
+    {
+        let space = units.len(spacing);
+        push_rule(
+            css,
+            &["ul", "ol", "dl", "blockquote"],
+            &[format!("margin-block:0 {space}")],
+        );
+        push_rule(
+            css,
+            &["li:has(>p)>:is(ul,ol)"],
+            &[format!("margin-bottom:{space}")],
+        );
+    }
+    list_rules(css, design, part);
     let mut page = Vec::new();
     if let Some(paper) = &design.page.paper
         && Part::of(design, &[&["page", "paper"]]) == part
@@ -390,6 +411,97 @@ fn rules(css: &mut String, design: &Design, part: Part) {
         let _ = writeln!(css, "@page{{{}}}", page.join(";"));
     }
     link_rules(css, design, part);
+}
+
+/// The lists' spaces and geometry (R13 §3.4 M4 and M11), each rule in the
+/// part of its keys: items S apart, a nested list S from its parent's text
+/// and from the next item, and a block after an item's text S below it
+/// (C4); the text I per level from the parent's, the marker right-aligned G
+/// before it (the list's padding, then the item's), D24's bullets by the
+/// depth of every list level (C1), numbers with a full stop and no space
+/// after them, and a task's box in the marker's place (D25), where a task
+/// item draws no marker of its own; the other items of its list keep theirs.
+/// The contents keep their own geometry.
+fn list_rules(css: &mut String, design: &Design, part: Part) {
+    let units = Units::of(design);
+    let lists = &design.lists;
+    if part == Part::Builtin {
+        push_rule(css, &[".task-list-item"], &["list-style-type:none".into()]);
+    }
+    let ours = |keys: &[&str]| {
+        let paths: Vec<[&str; 2]> =
+            keys.iter().map(|key| ["lists", *key]).collect();
+        let paths: Vec<&[&str]> = paths.iter().map(|path| &path[..]).collect();
+        Part::of(design, &paths) == part
+    };
+    if let Some(space) =
+        lists.tight_spacing.filter(|_| ours(&["tight_spacing"]))
+    {
+        let space = units.len(space);
+        push_rule(css, &["li+li"], &[format!("margin-top:{space}")]);
+        push_rule(
+            css,
+            &["li>ul", "li>ol"],
+            &[format!("margin-block:{space} 0")],
+        );
+        push_rule(
+            css,
+            &[concat!(
+                "li>:is(pre,blockquote,dl,table,figure,div)",
+                ":where(:not(:first-child))"
+            )],
+            &[format!("margin-top:{space}")],
+        );
+    }
+    if let (Some(indent), Some(gap)) = (lists.indent, lists.marker_gap) {
+        if ours(&["indent", "marker_gap"]) {
+            let start = Pt((indent.0 - gap.0).max(0.0));
+            push_rule(
+                css,
+                &["ul", "ol"],
+                &[format!("padding-inline-start:{}", units.len(start))],
+            );
+        }
+        if ours(&["marker_gap"]) {
+            push_rule(
+                css,
+                &["li:where(:not(nav.toc li))"],
+                &[format!("padding-inline-start:{}", units.len(gap))],
+            );
+        }
+        // A marker of text, without the space the browser's own decimal
+        // style puts after the number, ends where the item's padding
+        // starts.
+        if part == Part::Builtin {
+            css.push_str(
+                "@counter-style w-decimal{system:extends decimal;suffix:\".\"}\n",
+            );
+            push_rule(css, &["ol"], &["list-style-type:w-decimal".into()]);
+            push_rule(
+                css,
+                &[".task-list-item>input", ".task-list-item>p>input"],
+                &[
+                    "position:absolute".into(),
+                    "inset-inline-start:auto".into(),
+                    "inset-inline-end:100%".into(),
+                    "margin-inline-end:0".into(),
+                ],
+            );
+        }
+    }
+    let bullets = lists.bullets.as_ref().filter(|bullets| !bullets.is_empty());
+    if let Some(bullets) = bullets.filter(|_| ours(&["bullets"])) {
+        // Word's nine levels; a deeper list keeps the ninth level's bullet.
+        for depth in 0..9 {
+            let selector = format!("{}ul", ":where(ul,ol) ".repeat(depth));
+            let bullet = css_string(&bullets[depth % bullets.len()]);
+            push_rule(
+                css,
+                &[&selector],
+                &[format!("list-style-type:{bullet}")],
+            );
+        }
+    }
 }
 
 /// Links and resolved references in `colors.link`, unresolved ones in
@@ -942,6 +1054,7 @@ fn vocabulary_part(design: &Design, part: Part) -> String {
         }
     }
     figure_rules(&mut css, design, part, &style);
+    quote_rules(&mut css, part, &style, units);
     if let Some(style) = style("Compact") {
         let mut declarations = text_declarations(&style, units);
         declarations.extend(space_declarations(
@@ -1025,6 +1138,42 @@ fn figure_rules(
             &[".caption-label"],
             &[format!("font-weight:{}", weight.0)],
         );
+    }
+}
+
+/// Block quotes, definition lists and rules in their vocabulary styles
+/// (design.md §8.8): Block Text on `blockquote`, whose first and last blocks
+/// give way to its own spaces; Definition Term on `dt`; Definition on `dd`;
+/// and Horizontal Rule on `hr`, whose own border the style's replaces.
+fn quote_rules(
+    css: &mut String, part: Part, style: &dyn Fn(&str) -> Option<Style>,
+    units: Units,
+) {
+    for (name, selector) in [
+        ("Block Text", "blockquote"),
+        ("Definition Term", "dt"),
+        ("Definition", "dd"),
+        ("Horizontal Rule", "hr"),
+    ] {
+        let Some(style) = style(name) else {
+            continue;
+        };
+        if part == Part::Builtin && selector == "hr" {
+            push_rule(css, &["hr"], &["border:0".into()]);
+        }
+        push_rule(css, &[selector], &block_declarations(&style, units));
+        if part == Part::Builtin && selector == "blockquote" {
+            push_rule(
+                css,
+                &["blockquote>:first-child"],
+                &["margin-top:0".into()],
+            );
+            push_rule(
+                css,
+                &["blockquote>:last-child"],
+                &["margin-bottom:0".into()],
+            );
+        }
     }
 }
 

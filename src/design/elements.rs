@@ -240,15 +240,17 @@ fn lists(value: &Value, em: Pt) -> Result<Lists> {
         .map(|value| {
             let bad_list = || {
                 Error::Config(format!(
-                    "{path}.bullets: expected a list of marker strings, got {value}"
+                    "{path}.bullets: expected a non-empty list of marker strings, got {value}"
                 ))
             };
+            // An empty list would leave each backend its own bullets.
             value
                 .as_array()
                 .ok_or_else(bad_list)?
                 .iter()
                 .map(|marker| marker.as_str().map(str::to_owned))
                 .collect::<Option<Vec<_>>>()
+                .filter(|markers| !markers.is_empty())
                 .ok_or_else(bad_list)
         })
         .transpose()?;

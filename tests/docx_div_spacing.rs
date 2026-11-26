@@ -137,19 +137,23 @@ fn paragraphs_of_one_div_keep_body_spacing_between_themselves() {
 }
 
 #[test]
-fn tight_list_items_in_a_div_keep_compact_spacing() {
+fn tight_list_items_in_a_div_keep_list_item_spacing() {
     let (document, styles) =
         build("", ":::closing\nIntro\n\n- Alpha\n- Beta\n\nOutro\n:::\n");
     assert_eq!(
         props(&document, "Intro"),
         "<w:pStyle w:val=\"Closing\"/><w:spacing w:after=\"200\"/>"
     );
-    // Compact's built-in 1.8 pt (36 twips) before and after.
-    for item in ["Alpha", "Beta"] {
+    // List Item's spaces (T112, R13 §3.4 M4): none before and S after,
+    // layer 0's 0.25em of 11 pt (55 twips); the list's last item is the
+    // paragraphs' P above what follows it in the div.
+    for (item, after) in [("Alpha", 55), ("Beta", 200)] {
         let props = props(&document, item);
         assert!(props.starts_with("<w:pStyle w:val=\"Closing\"/><w:numPr>"));
         assert!(
-            props.ends_with("<w:spacing w:before=\"36\" w:after=\"36\"/>"),
+            props.ends_with(&format!(
+                "<w:spacing w:before=\"0\" w:after=\"{after}\"/>"
+            )),
             "{props}"
         );
     }
@@ -157,7 +161,8 @@ fn tight_list_items_in_a_div_keep_compact_spacing() {
         props(&document, "Outro"),
         "<w:pStyle w:val=\"Closing\"/><w:spacing w:before=\"0\"/>"
     );
-    assert!(styles.contains("w:styleId=\"Compact\""));
+    assert!(styles.contains("w:styleId=\"ListItem\""));
+    assert!(!styles.contains("w:styleId=\"Compact\""));
 }
 
 #[test]
@@ -210,4 +215,53 @@ fn a_section_break_after_a_div_stays_in_its_last_paragraph() {
         "{last}"
     );
     assert_eq!(document.matches("<w:sectPr>").count(), 3);
+}
+
+#[test]
+fn a_div_after_a_rule_keeps_its_inner_spacing() {
+    // C8 and C9: a quote or a div whose space before is larger than a
+    // rule's space after (420 twips) gives up the rule's exact line on its
+    // first paragraph (600 - 20), and still keeps Body Text's spacing
+    // between its paragraphs; a paragraph after a rule inside a div keeps
+    // the div's inner space before, which is not larger.
+    let (document, _) = build(
+        concat!(
+            "[design.styles.\"Block Text\"]\n",
+            "space_before = '30pt'\nspace_after = '30pt'\n",
+            "[design.styles.Spaced]\n",
+            "space_before = '30pt'\nspace_after = '30pt'\n",
+        ),
+        concat!(
+            "Before\n\n***\n\n> QuoteA\n>\n> QuoteB\n\n",
+            "Between\n\n***\n\n:::spaced\nDivA\n\nDivB\n:::\n\n",
+            ":::spaced\nDivC\n\n***\n\nDivD\n\nDivE\n:::\n",
+        ),
+    );
+    for (first, second, style) in
+        [("QuoteA", "QuoteB", "BlockText"), ("DivA", "DivB", "Spaced")]
+    {
+        assert_eq!(
+            props(&document, first),
+            format!(
+                "<w:pStyle w:val=\"{style}\"/>\
+                 <w:spacing w:before=\"580\" w:after=\"200\"/>"
+            )
+        );
+        assert_eq!(
+            props(&document, second),
+            format!("<w:pStyle w:val=\"{style}\"/><w:spacing w:before=\"0\"/>")
+        );
+    }
+    assert_eq!(
+        props(&document, "DivC"),
+        "<w:pStyle w:val=\"Spaced\"/><w:spacing w:after=\"200\"/>"
+    );
+    assert_eq!(
+        props(&document, "DivD"),
+        "<w:pStyle w:val=\"Spaced\"/><w:spacing w:before=\"0\" w:after=\"200\"/>"
+    );
+    assert_eq!(
+        props(&document, "DivE"),
+        "<w:pStyle w:val=\"Spaced\"/><w:spacing w:before=\"0\"/>"
+    );
 }

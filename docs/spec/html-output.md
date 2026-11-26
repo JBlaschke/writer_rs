@@ -651,7 +651,11 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
   no vertical lines); `pre.hl-code` scrolls horizontally; `pre.numbered { counter-reset: line }` and
   `pre.numbered .line::before` numbering with `counter-increment: line`; `.line.highlight` background; `.equation`
   centres `.math.display` (horizontal scroll when too wide) with `.equation-number` at the right; callouts with an edge
-  colour per kind (`--w-callout-<kind>`, other kinds `--w-callout-other`); `.task-list` and TOC lists without markers;
+  colour per kind (`--w-callout-<kind>`, other kinds `--w-callout-other`); task items (`.task-list >
+  .task-list-item`; a task list's plain items keep their bullets or numbers) and TOC lists without markers,
+  a task item's checkbox `position: absolute` in a `position: relative` item (the design puts it in the marker's
+  place, design.md §5.3 item 1a; since T112 the lists', definition lists', quotes' and rules' spacing, indents,
+  bullets, borders and colours are the design's, not the theme's);
   `.hanging-indent .csl-entry` hanging, `.csl-left-margin`/`.csl-right-inline` side by side; `.unresolved` visibly
   marked; prompts in a left gutter, `.stderr`/`.output-error` tinted; `.page-break` hidden on screen only, by
   `@media screen { .page-break { display: none; } }` (never an unconditional `display: none`: a box-less element

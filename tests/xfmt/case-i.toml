@@ -1,0 +1,22 @@
+# T112's third review probe (i): the built-in design's block quotes that
+# start or end with a rule or a heading, and a rule that ends a quote before
+# a heading, with no [design] (T112). Only what the harness needs.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false

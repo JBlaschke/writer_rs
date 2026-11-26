@@ -349,23 +349,25 @@ fn list_markers_continuations_and_definitions() {
     assert!(first.contains("<w:ilvl w:val=\"0\"/>"));
     assert!(first.contains("<w:numId w:val=\"1001\"/>"));
     assert!(has_style(first, "FirstParagraph"));
+    // The text I (layer 0's 605 twips) per level (R13 §3.4 M11, T112).
     let continuation = paragraph(xml, "Ordered continuation");
-    assert!(continuation.contains("<w:ind w:left=\"720\" w:firstLine=\"0\"/>"));
+    assert!(continuation.contains("<w:ind w:left=\"605\" w:firstLine=\"0\"/>"));
     assert!(!continuation.contains("<w:numPr>"));
     let nested = paragraph(xml, "Nested bullet");
     assert!(nested.contains("<w:ilvl w:val=\"1\"/>"));
-    assert!(has_style(nested, "Compact"));
+    assert!(has_style(nested, "ListItem"));
     for (text, marker) in [("Checked task", '☒'), ("Unchecked task", '☐')] {
         let task = paragraph(xml, text);
         assert!(task.contains(marker));
         assert!(task.contains("w:ascii=\"Segoe UI Symbol\""));
         assert!(task.contains("<w:tab/>"));
-        assert!(task.contains("<w:ind w:left=\"720\" w:hanging=\"360\"/>"));
+        assert!(task.contains("<w:ind w:left=\"605\" w:hanging=\"605\"/>"));
+        assert!(task.contains("<w:tab w:val=\"right\" w:pos=\"440\"/>"));
         assert!(!task.contains("<w:numPr>"));
     }
     for (text, style) in [
-        ("Tight first", "Compact"),
-        ("Tight second", "Compact"),
+        ("Tight first", "ListItem"),
+        ("Tight second", "ListItem"),
         ("A term", "DefinitionTerm"),
         ("First definition", "Definition"),
         ("Definition continuation", "Definition"),

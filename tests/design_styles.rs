@@ -141,6 +141,32 @@ fn unused_styles_warn_once_and_unknown_attributes_can_fall_back_to_class() {
 }
 
 #[test]
+fn list_items_spaces_warn_that_only_word_applies_them() {
+    use serde_json::json;
+    let root = tempfile::tempdir().unwrap();
+    // `[design.lists] tight_spacing` is the one key for a tight list's
+    // spaces (C3); `List Item` is Word's style for it, which the design
+    // writes.
+    let value = design(
+        json!({"styles":{"List-Item":{"space_after":"2pt"}}}),
+        root.path(),
+    );
+    let findings = writer::check::design::list_item_spaces(&value);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].code, "design-list-item-spaces");
+    assert!(findings[0].message.contains("tight_spacing"));
+    let value = design(
+        json!({"styles":{"List Item":{"color":"#336699"}}}),
+        root.path(),
+    );
+    assert!(writer::check::design::list_item_spaces(&value).is_empty());
+    let builtin =
+        merge(&[writer::design::defaults::layer(writer::design::APPLIED)])
+            .unwrap();
+    assert!(writer::check::design::list_item_spaces(&builtin).is_empty());
+}
+
+#[test]
 fn style_selectors_and_families_are_escaped_and_explicit_false_is_preserved() {
     use serde_json::json;
     let root = tempfile::tempdir().unwrap();

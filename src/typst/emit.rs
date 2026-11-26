@@ -146,6 +146,10 @@ fn validate_runs(runs: &[IncludeRun], length: usize) -> Result<()> {
 struct Output {
     text: String,
     lines: Vec<Option<SourceSpan>>,
+    /// Where markup that Typst reads as the start of a line begins on the
+    /// current line: after a list or enum marker, a term's colon or a
+    /// content block's `[` that an item's first paragraph follows.
+    markup_start: usize,
 }
 
 impl Output {
@@ -166,10 +170,19 @@ impl Output {
         if had_line && (self.text.is_empty() || self.text.ends_with('\n')) {
             self.lines.pop();
         }
+        self.markup_start = self.markup_start.min(self.text.len());
+    }
+
+    /// Where the current line's markup begins: after its last newline, or
+    /// after a list marker, term colon or `[` that Typst also reads as the
+    /// start of a line (`markup_start`).
+    fn line_begin(&self) -> usize {
+        let newline = self.text.rfind('\n').map_or(0, |at| at + 1);
+        newline.max(self.markup_start)
     }
 
     fn line_start(&self) -> bool {
-        self.text.rsplit('\n').next().unwrap_or_default().trim().is_empty()
+        self.text[self.line_begin()..].trim().is_empty()
     }
 }
 
@@ -563,7 +576,7 @@ impl<'a> Emitter<'a> {
                 self.write(&lf(text))
             }
             Block::Raw { .. } => {}
-            Block::ThematicBreak { .. } => self.write("#line(length: 100%)"),
+            Block::ThematicBreak { .. } => self.write("#writer-rule()"),
             Block::PageBreak { .. } => self.write("#pagebreak()"),
             Block::Toc { depth, .. } => {
                 self.write(&format!("#outline(depth: {depth}"));
@@ -640,6 +653,10 @@ impl<'a> Emitter<'a> {
         if let Some((first, rest)) = blocks.split_first() {
             if let Block::Paragraph { inlines, .. } = first {
                 let old = self.enter(first);
+                // Typst reads the text after an item's marker, a term's
+                // colon or a call's `[` as a line's start: a `- `, `+ `,
+                // `= `, `/ ` or `1. ` there is escaped, as at a line's.
+                self.output.markup_start = self.output.text.len();
                 self.paragraph(inlines, indent)?;
                 self.write("\n");
                 self.leave(old);
@@ -650,7 +667,14 @@ impl<'a> Emitter<'a> {
                 self.block(first, indent)?;
             }
             if !rest.is_empty() {
-                self.separator();
+                // A list right after the item's text follows it on the next
+                // line: Typst keeps its weak, attached space before a tight
+                // list there, which is S (R13 §3.4 M4).
+                let nested_list = matches!(first, Block::Paragraph { .. })
+                    && matches!(rest[0], Block::List { .. });
+                if !nested_list {
+                    self.separator();
+                }
                 self.nested(rest, indent)?;
             }
         }
@@ -661,6 +685,28 @@ impl<'a> Emitter<'a> {
         &mut self, kind: &ListKind, tight: bool, items: &[ListItem],
         indent: usize,
     ) -> Result<()> {
+        // Typst reads a list's tightness from blank lines between its items,
+        // so it takes a list of one item as tight, whatever the item holds.
+        // A loose one (two paragraphs, or a block after a blank line) says
+        // so in a call, which the frontend reads back (typst-dialect.md
+        // §5.4).
+        if let [item] = items
+            && !tight
+        {
+            match kind {
+                ListKind::Bullet => self.write("#list(tight: false)["),
+                ListKind::Ordered { start: 1 } => {
+                    self.write("#enum(tight: false)[")
+                }
+                ListKind::Ordered { start } => {
+                    self.write(&format!("#enum(tight: false, start: {start})["))
+                }
+            }
+            self.item(item, indent + 2)?;
+            self.indent(indent);
+            self.write("]");
+            return Ok(());
+        }
         for (index, item) in items.iter().enumerate() {
             if index > 0 {
                 if !tight {
@@ -675,10 +721,22 @@ impl<'a> Emitter<'a> {
                 }
                 ListKind::Ordered { .. } => self.write("+ "),
             }
-            if let Some(checked) = item.checked {
-                self.write(if checked { "☒ " } else { "☐ " });
-            }
-            self.first_blocks(&item.blocks, indent + 2)?;
+            self.item(item, indent + 2)?;
+        }
+        Ok(())
+    }
+
+    /// A list item after its marker: its task box, its blocks, and the end
+    /// of its last line, so that the next item starts a line of its own
+    /// even after an item with nothing in it.
+    fn item(&mut self, item: &ListItem, indent: usize) -> Result<()> {
+        if let Some(checked) = item.checked {
+            self.write(if checked { "☒ " } else { "☐ " });
+        }
+        self.first_blocks(&item.blocks, indent)?;
+        if !self.output.text.ends_with('\n') {
+            self.output.trim_generated_space();
+            self.write("\n");
         }
         Ok(())
     }
@@ -1515,13 +1573,8 @@ impl<'a> Emitter<'a> {
             }
             let next = chars.peek().copied().or(following);
             let start = self.output.line_start();
-            let line = self
-                .output
-                .text
-                .rsplit('\n')
-                .next()
-                .unwrap_or_default()
-                .trim_start();
+            let line =
+                self.output.text[self.output.line_begin()..].trim_start();
             let number_dot = c == '.'
                 && !line.is_empty()
                 && line.chars().all(|c| c.is_ascii_digit());

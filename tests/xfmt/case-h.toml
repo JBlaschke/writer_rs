@@ -1,0 +1,24 @@
+# T112's second review probe (h): the built-in design's loose list nested
+# in a tight item, a loose list of one item, a rule before a heading (at
+# the top level and at the end of an item), a heading before a rule and a
+# rule between a quote and a list, with no [design] (T112). Only what the
+# harness needs.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false

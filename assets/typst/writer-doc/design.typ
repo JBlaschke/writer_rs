@@ -344,45 +344,53 @@
 }
 
 // A style's indents, border, fill and padding as a block's `inset`,
-// `stroke`, `fill` and `outset` (design.md §8.3): the border's gap is the
-// inset on its side, as Word's `w:space` is, and an indent adds to the
-// inset while a negative outset keeps the stroke and fill inside it, as
-// Word draws them at the indent. An unset border colour is the text's.
-// Needs context.
+// `stroke`, `fill` and `outset` (design.md §8.3), laid out as HTML's box
+// (D26): the indent, then the border's width, then its gap to the text,
+// which is the padding on a side without a gap or a border. Typst centres a
+// stroke on the block's edge, which a negative outset moves in by the
+// indent and half the width; the fill stays inside the indent with it. An
+// unset border colour is the text's. Needs context.
 #let style-box(spec) = {
     let sides = ("top", "right", "bottom", "left")
-    let inset = (:)
+    let length(lengths, side) = {
+        let value = if lengths == none { none }
+            else { lengths.at(side, default: none) }
+        if value == none { none } else { value * 1pt }
+    }
     let padding = style-value(spec, "padding")
-    if padding != none {
-        for side in sides {
-            let value = padding.at(side, default: none)
-            if value != none { inset.insert(side, value * 1pt) }
-        }
-    }
-    let stroke = (:)
-    let border = style-value(spec, "border")
-    if border != none {
-        let width = border.at("width", default: none)
-        let colour = border.at("color", default: none)
-        let line = (if width == none { 0.75pt } else { width * 1pt }) + (
-            if colour == none { text.fill } else { rgb(colour) }
-        )
-        let gap = border.at("gap", default: none)
-        let side = border.at("side", default: "all")
-        for side in if side == "all" { sides } else { (side,) } {
-            stroke.insert(side, line)
-            if gap != none { inset.insert(side, gap * 1pt) }
-        }
-    }
-    let outset = (:)
     let indent = style-value(spec, "indent")
-    if indent != none {
-        for side in ("left", "right") {
-            let value = indent.at(side, default: none)
-            if value != none {
-                inset.insert(side, inset.at(side, default: 0pt) + value * 1pt)
-                outset.insert(side, -value * 1pt)
+    let border = style-value(spec, "border")
+    let bordered = ()
+    let line = none
+    let width = 0pt
+    let gap = none
+    if border != none {
+        let colour = border.at("color", default: none)
+        width = length(border, "width")
+        if width == none { width = 0.75pt }
+        line = width + if colour == none { text.fill } else { rgb(colour) }
+        gap = length(border, "gap")
+        let side = border.at("side", default: "all")
+        bordered = if side == "all" { sides } else { (side,) }
+    }
+    let inset = (:)
+    let outset = (:)
+    let stroke = (:)
+    for side in sides {
+        let outer = if side in ("left", "right") { length(indent, side) }
+        let outer = if outer == none { 0pt } else { outer }
+        let inner = length(padding, side)
+        if side in bordered {
+            stroke.insert(side, line)
+            if gap != none { inner = gap }
+            if inner == none { inner = 0pt }
+            inset.insert(side, outer + width + inner)
+            outset.insert(side, -(outer + width / 2))
+        } else {
+            if inner != none or outer != 0pt {
+                inset.insert(side, outer + if inner == none { 0pt } else { inner })
             }
+            if outer != 0pt { outset.insert(side, -outer) }
         }
     }
     let result = (:)
@@ -710,6 +718,12 @@
         links: (
             underline: value("links.underline"),
             print_url: value("links.print_url"),
+        ),
+        lists: (
+            tight_spacing: length("lists.tight_spacing"),
+            indent: length("lists.indent"),
+            marker_gap: length("lists.marker_gap"),
+            bullets: value("lists.bullets"),
         ),
         page: (
             paper: value("page.paper"),

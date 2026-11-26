@@ -160,6 +160,12 @@ expression: snapshot
                     <w:ilvl w:val="0"/>
                     <w:numId w:val="1001"/>
                 </w:numPr>
+                <w:tabs>
+                    <w:tab w:val="clear" w:pos="605"/>
+                    <w:tab w:val="num" w:pos="845"/>
+                </w:tabs>
+                <w:spacing w:before="0" w:after="60"/>
+                <w:ind w:left="845" w:hanging="165"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">Tight inside callout</w:t>
@@ -168,6 +174,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="SourceCode"/>
+                <w:ind w:left="240"/>
             </w:pPr>
             <w:r>
                 <w:rPr>

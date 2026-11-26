@@ -376,19 +376,19 @@ fn lists() -> Vec<Block> {
                 ListItem {
                     checked: None,
                     blocks: vec![
-                        paragraph("This bullet uses Compact."),
+                        paragraph("This bullet uses List Item."),
                         list(
                             ListKind::Bullet,
                             vec![ListItem {
                                 checked: None,
                                 blocks: vec![
                                     paragraph(
-                                        "This nested bullet uses Compact.",
+                                        "This nested bullet uses List Item.",
                                     ),
                                     list(
                                         ListKind::Bullet,
                                         vec![item(
-                                            "This third-level bullet uses Compact.",
+                                            "This third-level bullet uses List Item.",
                                         )],
                                     ),
                                 ],
@@ -402,14 +402,14 @@ fn lists() -> Vec<Block> {
         list(
             ListKind::Ordered { start: 1 },
             vec![
-                item("This ordered item uses Compact."),
-                item("This Compact item continues the ordered sequence."),
+                item("This ordered item uses List Item."),
+                item("This List Item continues the ordered sequence."),
             ],
         ),
         list(
             ListKind::Ordered { start: 7 },
             vec![
-                item("This Compact ordered list restarts at seven."),
+                item("This List Item ordered list restarts at seven."),
                 ListItem::default(),
             ],
         ),
@@ -419,12 +419,14 @@ fn lists() -> Vec<Block> {
                 ListItem {
                     checked: Some(false),
                     blocks: vec![paragraph(
-                        "This unchecked task uses Compact.",
+                        "This unchecked task uses List Item.",
                     )],
                 },
                 ListItem {
                     checked: Some(true),
-                    blocks: vec![paragraph("This checked task uses Compact.")],
+                    blocks: vec![paragraph(
+                        "This checked task uses List Item.",
+                    )],
                 },
             ],
         ),

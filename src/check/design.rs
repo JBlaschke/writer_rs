@@ -241,3 +241,26 @@ pub fn unused_styles(
         })
         .collect()
 }
+
+/// Warns when a design declares `List Item`'s spaces. Word writes that
+/// style's spaces from `[design.lists] tight_spacing` (C3) and HTML and the
+/// PDF never read the style, so declared spaces would reach Word alone.
+pub fn list_item_spaces(design: &Design) -> Vec<Diagnostic> {
+    design
+        .styles
+        .iter()
+        .filter(|(name, style)| {
+            crate::design::normalise_style_key(name) == "listitem"
+                && (style.space_before.is_some() || style.space_after.is_some())
+        })
+        .map(|(name, _)| {
+            Diagnostic::warning(
+                "design-list-item-spaces",
+                format!(
+                    "design style {name:?} sets spaces only Word applies; \
+                     set [design.lists] tight_spacing for every output"
+                ),
+            )
+        })
+        .collect()
+}

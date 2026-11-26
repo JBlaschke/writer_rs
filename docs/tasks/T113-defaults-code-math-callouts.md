@@ -78,6 +78,15 @@ Set at hand-off: the `[design.code]` and `[design.callout]` keys of R13 §4.2, a
 ## From T111 (2026-11-26)
 - The callout title's colour (`callout.typ:39`, the edge colour; Word's Callout Title and HTML's title keep the text colour) and the PDF's plain code block fill (none; a `listing` with line numbers or highlighted lines already takes `colors.code_bg`, `lib.typ:697`) are left here, with the callout fills and the syntax colours.
 
+## From T112 (2026-11-26)
+- C4 gives a block after a list item's text S above it in every format (Typst's `set par(spacing: S)` in tight lists, the item text's paragraph end, HTML's `li>:is(pre,blockquote,dl,table,figure,div)` margin-top S, Word's max(S, before)); refine it for code blocks and callouts in items here. Callout edges should take D26's border box (text at indent + width + gap: `design.typ`'s `style-box`, `src/docx/design.rs`'s `paragraph_border`), as Block Text and every other bordered style (a design's divs or Abstract) do since T112.
+- A code block or a callout that ends a list item: the PDF carries the space below a rule, a figure, a div or a quote out of the item (`below` and `carried` in `lib.typ`'s `block-layout`, design.md §0.4 M4), not a code block's or a callout's. T112's review probe `- A\n  ```\n  code\n  ```\n- B` (tight): item text → code Word 23.06, PDF 18.38, HTML 24.69; code → next item Word 22.90, PDF 18.80, HTML 36.36.
+- Since T112's review Word insets a code paragraph in a quote, a definition, a div or a callout by the container's text (the callouts snapshot's `SourceCode` gained `w:ind` left 240), as HTML and the PDF put it.
+- A `::: note` callout after a rule disagrees across formats (T112 round 3's scratch probe,
+  not fixed). T112 gives a quote's first or last heading or rule `Block Text`'s space in Word
+  (`quote_edge` in `src/docx/body.rs`) and carries an item's first and last block's space out
+  in the PDF (`above`, `below`, `carried` in `lib.typ`); a callout gets neither yet.
+
 ## Before hand-off
 - T103's code and equation readings in.
 - The coordinator prototypes the per-line code paragraphs and the shared `.tmTheme` and

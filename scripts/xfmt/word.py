@@ -18,7 +18,9 @@ not run.
   starts a new page, where the first block loses its space before (R12
   §2.4). Widow control and keep rules are not modelled.
 - A line's runs are its text runs, the run of a line break that ends it,
-  and, on the last line, the paragraph mark.
+  and, on the last line, the paragraph mark. A numbered paragraph's first
+  line also holds its number's run: the paragraph mark's properties under
+  the level's `w:rPr` (`word/numbering.xml`).
 - A paragraph's top border (`w:pBdr/w:top`) adds its `w:space` (pt) and
   its width (`w:sz`, eighths of a point) above the first line, its bottom
   border the same below the last line, before the space after. Word's
@@ -129,6 +131,67 @@ class Props:
             self.family = family
 
 
+class Numbering:
+    """The levels' run properties of `word/numbering.xml`."""
+
+    def __init__(self, xml):
+        root = ET.fromstring(xml) if xml else None
+        self.abstracts = {}
+        self.nums = {}
+        if root is None:
+            return
+        for abstract in root.findall(W + "abstractNum"):
+            self.abstracts[attr(abstract, "abstractNumId")] = abstract
+        for num in root.findall(W + "num"):
+            self.nums[attr(num, "numId")] = num
+
+    def rpr(self, num_id, level):
+        """The `w:rPr` of level `level` of list `num_id`, an override's
+        first, or None."""
+        num = self.nums.get(num_id)
+        if num is None:
+            return None
+        for override in num.findall(W + "lvlOverride"):
+            lvl = override.find(W + "lvl")
+            if attr(override, "ilvl") == level and lvl is not None:
+                return lvl.find(W + "rPr")
+        abstract_id = attr(num.find(W + "abstractNumId"), "val")
+        abstract = self.abstracts.get(abstract_id)
+        for lvl in abstract.findall(W + "lvl") if abstract is not None else []:
+            if attr(lvl, "ilvl") == level:
+                return lvl.find(W + "rPr")
+        return None
+
+
+def numbered(paragraph, styles, sid):
+    """The (numId, ilvl) of the paragraph's number, from its own `w:numPr`
+    or its style's, or None (numId 0 removes it)."""
+    found = {}
+    for name in styles.chain(sid or styles.default):
+        ppr = styles.styles[name].find(W + "pPr")
+        numpr = ppr.find(W + "numPr") if ppr is not None else None
+        if numpr is not None:
+            found.update(numpr_values(numpr))
+    ppr = paragraph.find(W + "pPr")
+    numpr = ppr.find(W + "numPr") if ppr is not None else None
+    if numpr is not None:
+        found.update(numpr_values(numpr))
+    if found.get("num") in (None, "0"):
+        return None
+    return found["num"], found.get("level", "0")
+
+
+def numpr_values(numpr):
+    values = {}
+    num = attr(numpr.find(W + "numId"), "val")
+    level = attr(numpr.find(W + "ilvl"), "val")
+    if num is not None:
+        values["num"] = num
+    if level is not None:
+        values["level"] = level
+    return values
+
+
 class Styles:
     def __init__(self, xml):
         root = ET.fromstring(xml) if xml else None
@@ -224,7 +287,7 @@ def picture(paragraph):
     return int(extent.get("cy")) * EMU
 
 
-def paragraph_lines(paragraph, styles):
+def paragraph_lines(paragraph, styles, numbering=None):
     """The paragraph's properties and its lines: each a dict with `text`,
     `fonts` (family, size in pt) and `page_break` (a forced break follows
     the line)."""
@@ -262,6 +325,12 @@ def paragraph_lines(paragraph, styles):
                 if kind != "column":
                     lines.append({"text": "", "fonts": [], "page_break": False})
     lines[-1]["fonts"].append((mark.family, mark.size / 2))
+    number = numbered(paragraph, styles, sid)
+    if number is not None:
+        marker = mark.copy()
+        if numbering is not None:
+            marker.apply_rpr(numbering.rpr(*number))
+        lines[0]["fonts"].append((marker.family, marker.size / 2))
     # A break that ends the paragraph leaves no line of its own after it.
     if len(lines) > 1 and not lines[-1]["text"].strip():
         tail = lines.pop()
@@ -326,6 +395,10 @@ def model(path, metrics, wrap=None):
         if "word/styles.xml" in names:
             xml = archive.read("word/styles.xml")
         styles = Styles(xml)
+        xml = None
+        if "word/numbering.xml" in names:
+            xml = archive.read("word/numbering.xml")
+        numbering = Numbering(xml)
     page = section(document)
     bottom = page["height"] - page["bottom"]
     result = []
@@ -372,7 +445,7 @@ def model(path, metrics, wrap=None):
             lose()
             last = None
             continue
-        props, lines, opaque = paragraph_lines(paragraph, styles)
+        props, lines, opaque = paragraph_lines(paragraph, styles, numbering)
         if props.frame:
             continue
         height = picture(paragraph)

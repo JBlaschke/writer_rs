@@ -215,6 +215,7 @@ No `asciiTheme`/`hAnsiTheme`/`eastAsiaTheme`/`cstheme`/`themeColor`/`themeShade`
 | Body Text | BodyText | p | Normal | — | BodyTextChar | | sp 120/120; qFormat |
 | First Paragraph | FirstParagraph | p | BodyText | BodyText | — | ✓ | qFormat |
 | Compact | Compact | p | BodyText | — | — | ✓ | sp 36/36 |
+| List Item † | ListItem | p | BodyText | — | — | ✓ | sp 0/55; `w:after` written from `[design.lists] tight_spacing` (T112, design.md §0.4) |
 | Title | Title | p | Normal | BodyText | TitleChar | | keepNext keepLines, jc center, sp 240/120; font H, sz 52 (colour: the document default's `colors.text`) |
 | Subtitle | Subtitle | p | Title | BodyText | SubtitleChar | | sp 0/120; sz 30 |
 | Author | Author | p | Title | BodyText | — | ✓ | sp 0/0; Calibri, sz 24 |
@@ -224,11 +225,11 @@ No `asciiTheme`/`hAnsiTheme`/`eastAsiaTheme`/`cstheme`/`themeColor`/`themeShade`
 | Bibliography | Bibliography | p | Normal | Bibliography | — | | sp 0/120 |
 | heading 1 … heading 6 | Heading1 … Heading6 | p | Normal | BodyText | Heading*N*Char | | keepNext keepLines, outlineLvl N−1, sp 360/120, 280/80, 240/60, 200/40 (4–6); b bCs (3–6); font H (1–2) else Calibri; sz 36, 30, 26, 24, 22, 22; uiPriority 9, qFormat |
 | Title Char, Subtitle Char, Heading 1 Char … Heading 6 Char | TitleChar, SubtitleChar, Heading1Char … | c | Default Paragraph Font | — | the paragraph style | | the paragraph style's rPr |
-| Block Text | BlockText | p | BodyText | BodyText | — | | pBdr left single sz 18 space 8 color `border`, ind left 480 right 480, sp 100/100; color `muted` |
+| Block Text | BlockText | p | BodyText | BodyText | — | | pBdr left single sz 18 space 8 color `border`; color `muted` (the design's since T112: sz 12 space 12, the 13.75 pt gap less Word's 1.4 pt border offset in whole points, ind left 305 right 0, design.md §0.4 D26) |
 | Footnote Text | FootnoteText | p | Normal | FootnoteText | — | | sp 0/60; sz 18 szCs 18 |
 | Footnote Block Text | FootnoteBlockText | p | FootnoteText | FootnoteText | — | | ind left 480 right 480 |
-| Definition Term | DefinitionTerm | p | Normal | Definition | — | ✓ | keepNext keepLines, sp 120/0; b bCs |
-| Definition | Definition | p | Normal | — | — | ✓ | ind left 360, sp 0/120 |
+| Definition Term | DefinitionTerm | p | Normal | Definition | — | ✓ | keepNext keepLines, sp 0/0; b bCs |
+| Definition | Definition | p | Normal | — | — | ✓ | ind left 360, sp before 0 (the design's since T112: ind left 330, sp before 55) |
 | Caption | Caption | p | Normal | — | — | | — (the design's since T110, design.md §8.5; until then sp 60/120; i iCs, sz 20, color 59636E) |
 | Table Caption / Image Caption | TableCaption / ImageCaption | p | Caption | — | — | ✓ | keepNext / — (the design's centring since T110) |
 | Figure / Captioned Figure | Figure / CaptionedFigure | p | Normal / Figure | — | — | ✓ | jc center (spaces and single line spacing the design's since T110) / keepNext |
@@ -249,7 +250,7 @@ No `asciiTheme`/`hAnsiTheme`/`eastAsiaTheme`/`cstheme`/`themeColor`/`themeShade`
 | Callout Note/Tip/Important/Warning/Caution † | CalloutNote … | p | Callout | — | — | ✓ | pBdr left color `callout.<kind>`; shd fill DDF4FF, DAFBE1, FBEFFF, FFF8C5, FFEBE9 |
 | Callout Title † | CalloutTitle | c | DefaultParagraphFont | — | — | ✓ | b bCs |
 | Equation † | Equation | p | Normal | — | — | ✓ | jc center, sp 120/120 |
-| Horizontal Rule † | HorizontalRule | p | Normal | — | — | ✓ | pBdr bottom single sz 6 space 1 color `border`, sp 120/120 |
+| Horizontal Rule † | HorizontalRule | p | Normal | — | — | ✓ | pBdr top single sz 6 space 0 color `border`, sp 120/100 line 20 exact; sz 2 (T112: an exact 1 pt line under the stroke; the design writes sp 440/420, its space after less the line) |
 | Cell Prompt † | CellPrompt | p | Normal | — | — | ✓ | keepNext, sp 120/0; font M, sz 18, color `muted` |
 | Cell Output † | CellOutput | p | SourceCode | — | — | ✓ | shd clear fill `background`, pBdr left single sz 8 space 8 color `border` |
 | Code Line Number † | CodeLineNumber | c | VerbatimChar | — | — | ✓ | color `muted` |
@@ -291,15 +292,20 @@ pub const SCOPE_TOKENS: &[(&str, &str)] = &[("comment.block.documentation","Docu
 ```
 
 ## 3. Numbering — T04 (`src/docx/numbering.rs`, `assets/docx/numbering.xml`)
-Two abstract definitions, both `<w:multiLevelType w:val="multilevel"/>`, nine levels `ilvl` 0–8,
-`<w:lvlJc w:val="left"/>`, `<w:pPr><w:ind w:left="{720×(ilvl+1)}" w:hanging="360"/></w:pPr>`:
-- `w:abstractNumId="991"`, `<w:nsid w:val="0000A991"/>`, bullets: `numFmt bullet`; `ilvl % 3 == 0` →
-  `lvlText` U+F0B7 with `<w:rPr><w:rFonts w:ascii="Symbol" w:hAnsi="Symbol" w:cs="Symbol" w:hint="default"/></w:rPr>`;
-  `== 1` → `o` in `Courier New`; `== 2` → U+F0A7 in `Wingdings`.
+Two abstract definitions, both `<w:multiLevelType w:val="multilevel"/>`. The asset holds their
+shells; since T112 the nine levels `ilvl` 0–8 are generated from `[design.lists]` (design.md §0.4,
+R13 §3.4 M11; `ListGeometry`, I = `indent`, G = `marker_gap` in twips, an unset key layer 0's):
+`<w:lvlJc w:val="right"/>`, `<w:pPr><w:tabs><w:tab w:val="num" w:pos="{I×(ilvl+1)}"/></w:tabs><w:ind
+w:left="{I×(ilvl+1)}" w:hanging="{G}"/></w:pPr>`, `<w:suff w:val="nothing"/>` when G is 0, and no
+`w:rPr`, so the marker is in the paragraph's font (C2). At layer 0 I = 605 and G = 165.
+- `w:abstractNumId="991"`, `<w:nsid w:val="0000A991"/>`, bullets: `numFmt bullet`, `lvlText` the
+  design's bullet for `ilvl`, cycling (•, ◦, ‣ at layer 0; D24).
 - `w:abstractNumId="99411"`, `<w:nsid w:val="00A99411"/>`, `<w:start w:val="1"/>`, `numFmt decimal`, `lvlText` `%{ilvl+1}.`.
 ```rust
-pub struct Numbering { /* reference XML kept, next numId, writer's <w:num>s */ }
-impl Numbering { pub fn builtin() -> Numbering; pub fn from_reference(numbering_xml: Option<&str>) -> Result<Numbering>;
+pub struct Numbering { /* reference XML kept, next numId, writer's <w:num>s, the geometry */ }
+impl Numbering { pub fn builtin(lists: &Lists) -> Numbering;
+    pub fn from_reference(numbering_xml: Option<&str>, lists: &Lists) -> Result<Numbering>;
+    pub fn geometry(&self) -> &ListGeometry;
     pub fn bullet(&mut self) -> u32;  pub fn ordered(&mut self, start: u64) -> u32;  pub fn to_xml(&self) -> String; }
 ```
 numIds count from 1001, one per `Block::List` (nested lists get their own), in emission order;
@@ -317,8 +323,10 @@ Within one block sequence (document body, list item, quote, callout, div, footno
 ignoring `Raw` blocks, a `Paragraph` is **First Paragraph** when it has no preceding sibling or that
 sibling is not a `Paragraph`, else **Body Text**. The container stack (§1.1) decides first, walked
 from the innermost entry outwards: `Style(id)` → that style; `Footnote` → Footnote Text;
-`TableCell` → **Compact**; `TightList` is skipped, and when the walk ends without a decision a
-passed `TightList` gives **Compact** (a tight list inside a callout keeps the callout style). `Style`
+`TableCell` → **Compact**; `TightList` and `LooseList` are skipped, and when the walk ends
+without a decision a list it passed gives **List Item** when the innermost of them is a
+`TightList` (T112; **Compact** until then; a tight list inside a callout keeps the callout
+style); a loose list's paragraphs, in a tight item too, are First Paragraph and Body Text. `Style`
 entries: `BlockQuote` → Block Text (Footnote Block Text inside a footnote); abstract → Abstract;
 `Callout` → `Callout <Kind>`; `Div` with `custom-style` → that style (`custom(name, Paragraph,
 None)`); definition bodies → Definition; bibliography → Bibliography.
@@ -354,9 +362,9 @@ direct flags accumulate.
 |---|---|
 | `Heading` · `Paragraph` · `List`, `DefinitionList` · `CodeBlock` · `Callout`, `Cell` | §4.4 · §4.1 · §4.5 · §4.6 · §4.7 |
 | `Figure` · `Table` · `Toc` · `Bibliography` (T41) · `Math` (T42) | §4.10 · §4.12 · §4.13 · §4.14 · §4.15 |
-| `BlockQuote`, `Div` | children in the §4.1 container; a `Div`/`Callout`/`Cell`/`CodeBlock`/bare `Table` with `attrs.id` gets a block-level bookmark (`w:bookmarkStart` before its first element, `w:bookmarkEnd` after its last; pandoc's `wrapBookmark`) |
+| `BlockQuote`, `Div` | children in the §4.1 container (a quote is a div of Block Text, so its style's spaces are its outer spaces, design.md §8.5; T112, C9; a heading or a rule that is a quote's first block gets a direct `w:before` of Block Text's space before, and one that is its last block a direct `w:after` of Block Text's space after, less a rule's exact line, in place of its own style's, as HTML's `blockquote > :first-child` and `:last-child` and the PDF's block drop a child's spaces at the quote's edges; a quote in a quote has a direct `w:ind` left one Block Text inset further, 610 twips at layer 0, C5); a `Div`/`Callout`/`Cell`/`CodeBlock`/bare `Table` with `attrs.id` gets a block-level bookmark (`w:bookmarkStart` before its first element, `w:bookmarkEnd` after its last; pandoc's `wrapBookmark`) |
 | `Raw` | `openxml`: verbatim at block level (§4.7); others dropped (`check` reports `raw-skipped`) |
-| `ThematicBreak` | `<w:p><w:pPr><w:pStyle w:val="{Horizontal Rule}"/></w:pPr></w:p>` |
+| `ThematicBreak` | `<w:p><w:pPr><w:pStyle w:val="{Horizontal Rule}"/></w:pPr></w:p>`; when the style has an exact line (`w:lineRule="exact"`) and the next paragraph's space before (direct, else its style's) is larger than the rule style's space after, that paragraph gets a direct `w:before` of its space before less the line, at least the rule's space after: Word adds the line to the larger of the two spaces (design.md §0.4, Rules; T112). The rule's space after is its direct one where it has one (a quote it ends), and the paragraph's space before is, after a design div's first paragraph, the div's inner one (`space_div`); a div paragraph whose only direct spacing is that `w:before` stays one of the div's paragraphs, which `space_div` spaces and which keeps that `w:before`. A table, a raw block or the end of the block sequence after the rule clears it |
 | `PageBreak` | before a non-empty `Paragraph` or a `Heading` (`Raw` blocks of other formats in between write nothing and are skipped, as are divs written beside the title, design.md §8.6): `<w:pageBreakBefore/>` in that paragraph's `w:pPr`, which Word ignores when the paragraph already starts a page; before anything else, or at the end of a block sequence: `<w:p><w:r><w:br w:type="page"/></w:r></w:p>`. Word renders a break paragraph that lands at the top of a page as a blank page, so a break after content that exactly fills its page, such as a TOC, must not be a paragraph |
 
 ### 4.4 Title block and headings
@@ -387,10 +395,33 @@ Each `List` takes a new numId (`bullet()` / `ordered(start)`); `ilvl` = number o
 (capped at 8, deeper → `unsupported-construct`). An item's first `w:p` carries `<w:numPr><w:ilvl
 w:val="{ilvl}"/><w:numId w:val="{numId}"/></w:numPr>` (an item starting with a table, or empty, gets
 an empty marker paragraph first); its later paragraphs without own numPr get `<w:ind
-w:left="{720×(ilvl+1)}" w:firstLine="0"/>`. A task item (`checked: Some(_)`) has no numPr: its first
-paragraph gets `<w:ind w:left="{720×(ilvl+1)}" w:hanging="360"/>` and starts with a run `☐` (U+2610)
-or `☒` (U+2612) in `<w:rFonts w:ascii="Segoe UI Symbol" w:hAnsi="Segoe UI Symbol"/>`, then
-`<w:r><w:tab/></w:r>`. `DefinitionList`: per item a Definition Term paragraph, then each definition in the Definition container.
+w:left="{L}" w:firstLine="0"/>`, L = I×(ilvl+1) (§3). A task item (`checked: Some(_)`) has no numPr
+(D25): its first paragraph gets `<w:tabs><w:tab w:val="right" w:pos="{L − G}"/></w:tabs>` (L − 1
+when G is 0, so that the tab after the box still ends at L) and `<w:ind w:left="{L}"
+w:hanging="{I}"/>`, so its first line starts at L − I, the parent's text; inside a style container
+L is the container's left plus I×(ilvl+1). It starts with `<w:r><w:tab/></w:r>`, a run `☐` (U+2610)
+or `☒` (U+2612) in `<w:rFonts w:ascii="Segoe UI Symbol" w:hAnsi="Segoe UI Symbol"/>` at 4/5 of
+the text size (Segoe UI Symbol's line box is taller than the body fonts'; at that size it adds
+nothing to Word's), then `<w:r><w:tab/></w:r>`: the box right-aligned G before the text, where a
+bullet would be. In an ordered list the item after a task item takes a new `ordered(start + index)`
+numId, so it and the items after it keep their own ordinals.
+
+Spaces (T112; design.md §0.4 M4): a tight list's paragraphs take List Item (0, S). The last
+paragraph of a tight list at the top level or in a loose list's item gets a direct `w:after` of
+P: Body Text's, or the space after of the style container it is in, P itself where P is below S;
+the last paragraph of a tight list in a tight item keeps S. A loose list in a tight item keeps
+its body paragraphs, so its last one keeps P before the next outer item. Inside a style container (a quote, a
+definition, a div, a callout) a list's paragraphs get their spaces as direct formatting and their
+numbered paragraphs a direct `w:ind` left of the container's left plus L, hanging G, with a `num`
+tab there and the level's own tab cleared (C10). Inside a div of D1's spacing (design.md §8.5) a
+tight item keeps List Item's spaces, the list's last item P. A paragraph of another style in a
+style container (a term, a description, a rule, code) keeps its style and gets the container's
+left as a direct `w:ind` left added to its style's own. Inside a quote (Block Text, Footnote
+Block Text; not across a table cell or a cell output), such a paragraph whose style has no
+`w:pBdr` along its `basedOn` chain also gets the quote style's `w:left` border as a direct
+`w:pBdr`, so Word draws the quote's bar beside it at its own indent; a rule keeps its own top
+border and none on the left (design.md §0.4, exception 7).
+`DefinitionList`: per item a Definition Term paragraph, then each definition in the Definition container.
 
 ### 4.6 Code blocks
 `code = CodeAttrs::from_attrs(&attrs)` (markdown-dialect.md §4.6); `CodeAttrs` carries no language
@@ -833,8 +864,10 @@ updated TOC leaves out `notoc` and abstract headings, every
 figure/table/listing/equation number (both policies and the `(false, section)` fallback; sub-figures;
 a figure after an unnumbered level-1 heading and after a numbered `notoc` one) and `NOTEREF` (still superscript) stays as cached, a hoisted nested footnote keeps
 its number; `false` → no prompt; cross-reference and TOC links jump; SVG crisp, PNG
-fallback in an older viewer; OMML editable, equation pictures on the baseline; lists restart, ☐/☒,
-Symbol/Courier New/Wingdings bullets; callouts form one box; token colours; restyle test (change
+fallback in an older viewer; OMML editable, equation pictures on the baseline; lists restart, ☐/☒
+sit where a bullet sits, right-aligned G before the text (D25); the bullets are the design's • ◦ ‣
+(D24) in the paragraph's font, with no level `w:rPr` (C2); callouts form one box; token colours;
+restyle test (change
 Heading 1 colour and Callout Note fill in the ejected reference, rebuild: changes, header/footer and
 page size come through); the file opens in LibreOffice and Google Docs.
 

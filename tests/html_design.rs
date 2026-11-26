@@ -661,8 +661,8 @@ fn the_themes_class_rules_outrank_the_paragraph_rule() {
     // The default theme's own margins for these paragraphs win over it.
     let theme = theme_css::rules(&theme_css::css());
     for selector in [
-        "blockquote > :last-child", "th > :last-child", "td > :last-child",
-        ".callout-title", ".callout > :last-child",
+        "th > :last-child", "td > :last-child", ".callout-title",
+        ".callout > :last-child",
     ] {
         let margins = ["margin", "margin-top", "margin-bottom"]
             .map(|property| theme_css::decl(&theme, "", selector, property));
@@ -683,6 +683,13 @@ fn the_themes_class_rules_outrank_the_paragraph_rule() {
         assert!(rule.contains("margin-top:"), "{rule}");
         assert!(specificity(selectors(rule)[0]) > paragraph, "{rule}");
     }
+    // And layer 0's for a block quote's last paragraph (T112).
+    let rule = builtin
+        .lines()
+        .find(|line| line.contains(") blockquote>:last-child{"))
+        .unwrap();
+    assert!(rule.ends_with("{margin-bottom:0}"), "{rule}");
+    assert!(specificity(selectors(rule)[0]) > paragraph, "{rule}");
 }
 
 #[test]
@@ -705,4 +712,66 @@ fn vocabulary_rules_follow_the_paragraph_rule_and_outrank_it() {
             assert!(specificity(selector) >= floor, "{selector}");
         }
     }
+}
+
+#[test]
+fn layer_zeros_lists_cycle_the_body_fonts_bullets() {
+    let builtin = writer::html::design::defaults_css(
+        &merge(&[writer::design::defaults::layer(writer::design::APPLIED)])
+            .unwrap(),
+    );
+    // D24 and C1: • ◦ ‣ at every level of a bullet list, as text markers.
+    let bullets: Vec<&str> = builtin
+        .lines()
+        .filter(|line| line.contains("ul{list-style-type:"))
+        .map(|line| line.rsplit(':').next().unwrap())
+        .collect();
+    assert_eq!(bullets, ["\"•\"}", "\"◦\"}", "\"‣\"}"].repeat(3));
+    // No rule gives a marker a font of its own, so it is the item's: the
+    // body font, as in Word and the PDF.
+    assert!(!builtin.contains("marker{"));
+    assert!(!theme_css::css().contains("::marker"));
+    // The text I (2.75em) from its list's, the marker's end G (0.75em)
+    // before it: the list's padding is I - G and the item's G.
+    assert!(builtin.contains(concat!(
+        ":where([data-writer-document]) ul,:where([data-writer-document]) ",
+        "ol{padding-inline-start:2rem}\n",
+        ":where([data-writer-document]) li:where(:not(nav.toc li))",
+        "{padding-inline-start:0.75rem}\n",
+    )));
+    // D25: a task item draws no marker; the other items of its list keep
+    // theirs.
+    assert!(builtin.contains(
+        ":where([data-writer-document]) .task-list-item{list-style-type:none}\n"
+    ));
+    // M4: a list in a loose item (one with paragraphs) is P above the next
+    // item or block, as a list is above what follows it.
+    let space = builtin
+        .lines()
+        .find_map(|line| line.split_once("blockquote{margin-block:0 "))
+        .and_then(|(_, value)| value.strip_suffix('}'))
+        .unwrap();
+    assert!(builtin.contains(&format!(
+        ":where([data-writer-document]) li:has(>p)>:is(ul,ol)\
+         {{margin-bottom:{space}}}\n"
+    )));
+
+    let css = layout(&design(serde_json::json!({
+        "text": {"size": "10pt"},
+        "lists": {
+            "indent": "20pt", "marker_gap": "5pt", "bullets": ["–"],
+            "tight_spacing": "1pt"
+        }
+    })));
+    // A design's own keys write the same rules after the theme, in rem of
+    // its text size; the decimal marker and the task box stay layer 0's.
+    assert!(css.contains(concat!(
+        ":where([data-writer-document]) li+li{margin-top:0.1rem}\n",
+        ":where([data-writer-document]) li>ul,:where([data-writer-document]) ",
+        "li>ol{margin-block:0.1rem 0}\n",
+    )));
+    assert!(css.contains("ol{padding-inline-start:1.5rem}\n"));
+    assert!(css.contains("nav.toc li)){padding-inline-start:0.5rem}\n"));
+    assert_eq!(css.matches("ul{list-style-type:\"–\"}").count(), 9);
+    assert!(!css.contains("@counter-style") && !css.contains("task-list"));
 }

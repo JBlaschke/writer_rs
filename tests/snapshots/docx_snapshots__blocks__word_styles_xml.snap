@@ -177,8 +177,6 @@ expression: snapshot
             <w:pBdr>
                 <w:left w:val="single" w:sz="18" w:space="8" w:color="C8C9C3"/>
             </w:pBdr>
-            <w:spacing w:before="100" w:after="100"/>
-            <w:ind w:left="480" w:right="480"/>
         </w:pPr>
         <w:rPr>
             <w:color w:val="5C626D"/>
@@ -240,10 +238,14 @@ expression: snapshot
         <w:basedOn w:val="Normal"/>
         <w:pPr>
             <w:pBdr>
-                <w:bottom w:val="single" w:sz="6" w:space="1" w:color="C8C9C3"/>
+                <w:top w:val="single" w:sz="6" w:space="0" w:color="C8C9C3"/>
             </w:pBdr>
-            <w:spacing w:before="120" w:after="120"/>
+            <w:spacing w:before="120" w:after="100" w:line="20" w:lineRule="exact"/>
         </w:pPr>
+        <w:rPr>
+            <w:sz w:val="2"/>
+            <w:szCs w:val="2"/>
+        </w:rPr>
     </w:style>
     <w:style w:type="paragraph" w:styleId="Footer">
         <w:name w:val="footer"/>

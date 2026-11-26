@@ -1253,7 +1253,7 @@ to 0.5 pt (D19) and spaces taken from the rounded size.
 | Syntax palette | InspiredGitHub, one .tmTheme for all three formats | – | four schemes |
 | Display math | 1.5em before and after | 16.5 pt | 51 pt / 22 pt / 6 pt |
 | Callout | border 0.25em in the kind colour, no fill, padding 0.85em 1.15em, title heading font bold, 0.4em to the body, 1.5em around | 2.75 pt; 9.35 / 12.65 pt; 4.4 pt; 16.5 pt | HTML |
-| Lists | tight spacing 0.25em (D17); indent 2.75em; marker gap 0.75em; bullets • ◦ ▪; numbers "1." | 2.75 pt; 30.25 pt; 8.25 pt | HTML |
+| Lists | tight spacing 0.25em (D17); indent 2.75em; marker gap 0.75em; bullets • ◦ ▪ (D24: • ◦ ‣); numbers "1." | 2.75 pt; 30.25 pt; 8.25 pt | HTML |
 | Definitions | term bold, keep with next; description below, 1.5em indent, 0.25em below the term | 16.5 pt; 2.75 pt | HTML |
 | Block quote | left border 1.5pt in border colour, 1.25em gap, muted, no right inset; before 0, after P | 13.75 pt gap | HTML |
 | Rule | 0.75pt, border colour, full width, 2em above and below | 22 pt | HTML |
@@ -1286,7 +1286,8 @@ D1 and D2):
   Word's tighter 18 pt.
 
 The others are D13–D15 (§4.6), D16 (§4.1), D17 (§3.4, M4), D18
-(§3.2), D19 (§3.4, M9) and D20–D23 (§2.7, T111).
+(§3.2), D19 (§3.4, M9), D20–D23 (§2.7, T111) and D24–D26 (§2.4, §3.4
+M11, T112).
 
 **Signed 2026-11-23** (the owner; D13 and D14 on 2026-11-22):
 - As proposed: D3 1.6, D4 1.15em, D5 25 mm on every side in every
@@ -1329,6 +1330,19 @@ The others are D13–D15 (§4.6), D16 (§4.1), D17 (§3.4, M4), D18
   template stays byte-identical to latex-output.md §9.1.
 - D23: contents entries take the text colour, without an underline, in
   every format.
+
+**Signed 2026-11-26** (the owner; T112):
+- D24: layer 0's bullets are •, ◦ and ‣, all in Libertinus Serif (▪ is
+  not), drawn in the body font in every format.
+- D25: a task item's box replaces its bullet, right-aligned G before
+  the text; the box's font stays a residual (design.md §0.4 exception 19).
+- D26: every bordered style is HTML's border box in every format: the
+  indent, the stroke, the gap, then the text; Word's `w:space` holds the
+  gap in whole points (exception 18). As built (T112 round 2,
+  2026-11-26): on a left or right side `w:space` is the gap less Word's
+  1.4 pt border offset (`WORD_BORDER_OFFSET`, read in Word), so layer
+  0's quote is `w:space="12"`, not 14; top and bottom keep the gap
+  (design.md §0.4 D26 and exception 18).
 
 ### 4.4 design.md §0.2 rewritten (proposed wording)
 

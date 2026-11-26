@@ -1,0 +1,31 @@
+# T112's third review probe (k): a rule before a block quote and before a
+# design div whose space before (30 pt) is larger than the rule's space
+# after, and a rule inside such a div (T112, C8 and C9). Only what the
+# harness needs, and the two styles.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[design.styles."Block Text"]
+space_before = "30pt"
+space_after = "30pt"
+
+[design.styles.spaced]
+space_before = "30pt"
+space_after = "30pt"

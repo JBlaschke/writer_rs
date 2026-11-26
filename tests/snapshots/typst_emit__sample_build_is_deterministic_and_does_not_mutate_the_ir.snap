@@ -39,7 +39,8 @@ highlighted
     ```
   ]
 
-3. Collect results
+#enum(tight: false, start: 3)[Collect results
+]
 
 / Throughput: Work per second.
 
@@ -92,7 +93,7 @@ $ sum_(i=0)^n i $ <eq-sum>
   Container content.
 ]
 
-#line(length: 100%)
+#writer-rule()
 
 #pagebreak()
 

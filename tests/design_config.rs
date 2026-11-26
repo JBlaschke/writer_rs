@@ -200,6 +200,17 @@ fn invalid_values_name_the_key_and_offer_unknown_key_hints() {
             .to_string();
         assert!(error.contains(expected), "{fixture}: {error}");
     }
+    // T112: every backend draws the design's bullets, so there is one.
+    for bullets in [json!([]), json!("•"), json!(["•", 1])] {
+        let table = json!({"lists": {"bullets": bullets}});
+        let error = merge(&[layer(table, &root)]).unwrap_err().to_string();
+        assert!(
+            error.contains(
+                "design.lists.bullets: expected a non-empty list of marker strings"
+            ),
+            "{error}"
+        );
+    }
 }
 
 #[test]

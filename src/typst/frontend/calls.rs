@@ -35,7 +35,7 @@ pub(super) fn is_block<'a>(ctx: &Context<'a>, call: ast::FuncCall<'a>) -> bool {
         | "block" | "par" | "pagebreak" | "colbreak" | "line" | "outline"
         | "bibliography" | "v" | "heading" | "callout" | "mitex"
         | "listing" | "code-cell" | "include-notebook" | "writer-div"
-        | "std.layout" => true,
+        | "writer-rule" | "std.layout" => true,
         "quote" | "raw" | "math.equation" => call.args().items().any(|arg| {
             matches!(arg, ast::Arg::Named(named)
                 if named.name().as_str() == "block" &&
@@ -137,7 +137,9 @@ pub(super) fn call<'a>(
             args.check_named(ctx, &[], &[]);
             Nodes::Inlines(vec![Inline::LineBreak])
         }
-        "pagebreak" | "line" | "outline" => separator(ctx, &args, &name),
+        "pagebreak" | "line" | "writer-rule" | "outline" => {
+            separator(ctx, &args, &name)
+        }
         "bibliography" => {
             args.check_named(ctx, &["style"], &["title", "full"]);
             if metadata::bibliography(ctx, &args) {
@@ -970,7 +972,7 @@ fn separator<'a>(ctx: &mut Context<'a>, args: &Args<'a>, name: &str) -> Nodes {
     let span = Some(ctx.span(args.node));
     let block = match name {
         "pagebreak" => Block::PageBreak { span },
-        "line" => Block::ThematicBreak { span },
+        "line" | "writer-rule" => Block::ThematicBreak { span },
         _ => {
             let default = match ctx.config.document.toc {
                 Toc::Depth(depth) => u64::from(depth),

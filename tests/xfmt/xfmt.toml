@@ -89,3 +89,51 @@ width = 800
 [[doc]]
 source = "case-d.md"
 config = "case-d.toml"
+
+# T112's probes (e) and (f): the built-in lists and task lists (e), and the
+# built-in definition lists, block quotes and rule (f). Print media, as for
+# (a) to (d); the DOCX's text width.
+[[doc]]
+source = "case-e.md"
+config = "case-e.toml"
+
+[[doc]]
+source = "case-f.md"
+config = "case-f.toml"
+
+# T112's review probe (g): lists whose items end in a block, a tight list
+# in a loose item before the next item, a continuation paragraph and what
+# follows the list, a rule at the end of an item, an ordered task list and
+# a task list with a plain item. A probe of its own, as (e) nearly fills
+# its page. Print media, as for (a) to (f); the DOCX's text width.
+[[doc]]
+source = "case-g.md"
+config = "case-g.toml"
+
+# T112's second review probe (h): a loose list nested in a tight item and
+# the next outer item, a loose list of one item, a rule before a heading at
+# the top level and at the end of an item, a heading before a rule, and a
+# rule between a quote and a list. A probe of its own, as (f) and (g) nearly
+# fill their pages and two rows before a heading take 90 pt each. Print
+# media, as for (a) to (g); the DOCX's text width.
+[[doc]]
+source = "case-h.md"
+config = "case-h.toml"
+
+# T112's third review probes: block quotes that start or end with a rule
+# or a heading (i), list items that start with a heading or a rule (j), and
+# a rule before a quote and a design div whose space before (30 pt) is
+# larger than the rule's space after, and inside such a div (k, with a
+# [design]). Documents of their own, as (h) fills its page. Print media, as
+# for (a) to (h); the DOCX's text width.
+[[doc]]
+source = "case-i.md"
+config = "case-i.toml"
+
+[[doc]]
+source = "case-j.md"
+config = "case-j.toml"
+
+[[doc]]
+source = "case-k.md"
+config = "case-k.toml"

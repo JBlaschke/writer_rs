@@ -1,0 +1,23 @@
+# T112's review probe (g): the built-in design's lists where an item ends
+# in a block: a tight list in a loose item, a rule at the end of an item,
+# an ordered task list and a task list with a plain item, with no [design]
+# (T112). Only what the harness needs.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false

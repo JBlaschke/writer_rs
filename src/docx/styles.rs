@@ -58,12 +58,13 @@ impl StyleKind {
     }
 }
 
-/// The 101 built-in names and kinds from `docx-output.md` §2.3.
+/// The 102 built-in names and kinds from `docx-output.md` §2.3.
 pub const VOCABULARY: &[(&str, StyleKind)] = &[
     ("Normal", StyleKind::Paragraph),
     ("Body Text", StyleKind::Paragraph),
     ("First Paragraph", StyleKind::Paragraph),
     ("Compact", StyleKind::Paragraph),
+    ("List Item", StyleKind::Paragraph),
     ("Title", StyleKind::Paragraph),
     ("Subtitle", StyleKind::Paragraph),
     ("Author", StyleKind::Paragraph),
@@ -535,7 +536,11 @@ impl StyleTable {
         }
         for (name, id) in selected {
             let style = &styles[name];
-            if !writer_selects(name)
+            // A block quote is a div of Block Text (C9), so its space keys
+            // are its outer margins too.
+            let div = !writer_selects(name)
+                || vocabulary_paragraph(name) == Some("Block Text");
+            if div
                 && (style.space_before.is_some() || style.space_after.is_some())
             {
                 // Until the design's keys replace it, the definition has
@@ -565,23 +570,125 @@ impl StyleTable {
         self.blocks.get(id).copied()
     }
 
+    /// The side `side` (`w:left`, `w:top`, ...) of the paragraph border a
+    /// paragraph of style `id` gets from its style, as written: that of the
+    /// nearest `w:pBdr` along the `basedOn` chain, else none.
+    pub(crate) fn border_side(&self, id: &str, side: &str) -> Option<String> {
+        self.in_chain(id, |tree, source| {
+            let border =
+                child(tree, "w:pPr").and_then(|node| child(node, "w:pBdr"))?;
+            Some(
+                child(border, side)
+                    .map(|node| source[node.range.clone()].into()),
+            )
+        })
+        .flatten()
+    }
+
+    /// Whether a paragraph of style `id` gets a border from its style.
+    pub(crate) fn bordered(&self, id: &str) -> bool {
+        self.in_chain(id, |tree, _| {
+            child(tree, "w:pPr").and_then(|node| child(node, "w:pBdr"))?;
+            Some(())
+        })
+        .is_some()
+    }
+
+    /// The first value `find` gives for a style along style `id`'s
+    /// `basedOn` chain, from the parsed `w:style` and the source its ranges
+    /// index.
+    fn in_chain<T>(
+        &self, id: &str, mut find: impl FnMut(&XmlNode, &str) -> Option<T>,
+    ) -> Option<T> {
+        let mut seen = BTreeSet::new();
+        let mut next = Some(id.to_owned());
+        while let Some(id) = next.take() {
+            let raw = self.definition_xml(&id)?;
+            let wrapper = format!("<root xmlns:w=\"{NS_W}\">{raw}</root>");
+            let root = parse_xml(&wrapper).ok()?;
+            let tree = root.children.first()?;
+            if let Some(found) = find(tree, &wrapper) {
+                return Some(found);
+            }
+            next = child(tree, "w:basedOn")
+                .and_then(|node| node.attr("w:val"))
+                .map(str::to_owned)
+                .filter(|base| seen.insert(base.clone()));
+        }
+        None
+    }
+
+    /// The left indent (twips) a paragraph of style `id` gets from its
+    /// style: the nearest `w:ind` left (or start) along the `basedOn`
+    /// chain, else 0.
+    pub(crate) fn indent_of(&self, id: &str) -> i64 {
+        let mut seen = BTreeSet::new();
+        let mut next = Some(id.to_owned());
+        while let Some(id) = next.take() {
+            let Some(raw) = self.definition_xml(&id) else {
+                break;
+            };
+            let wrapper = format!("<root xmlns:w=\"{NS_W}\">{raw}</root>");
+            let Ok(root) = parse_xml(&wrapper) else {
+                break;
+            };
+            let tree = root.children.first();
+            let left = tree
+                .and_then(|node| child(node, "w:pPr"))
+                .and_then(|node| child(node, "w:ind"))
+                .and_then(|node| node.attr("w:left").or(node.attr("w:start")))
+                .and_then(|value| value.parse().ok());
+            if let Some(left) = left {
+                return left;
+            }
+            next = tree
+                .and_then(|tree| child(tree, "w:basedOn"))
+                .and_then(|node| node.attr("w:val"))
+                .map(str::to_owned)
+                .filter(|base| seen.insert(base.clone()));
+        }
+        0
+    }
+
     /// The space before and after (twips) a paragraph of style `id` gets
     /// from its style: the nearest `w:spacing` value along the `basedOn`
     /// chain, else the document defaults', else none.
     pub(crate) fn spacing_of(&self, id: &str) -> (u32, u32) {
-        let mut before = None;
-        let mut after = None;
+        let [before, after] = self.spacing_attrs(id, ["w:before", "w:after"]);
+        let twips = |value: Option<String>| {
+            value.and_then(|value| value.parse().ok()).unwrap_or(0)
+        };
+        (twips(before), twips(after))
+    }
+
+    /// The exact line pitch (twips) a paragraph of style `id` gets from its
+    /// style, or none at another line rule.
+    pub(crate) fn exact_line_of(&self, id: &str) -> Option<u32> {
+        let [line, rule] = self.spacing_attrs(id, ["w:line", "w:lineRule"]);
+        if rule.as_deref() != Some("exact") {
+            return None;
+        }
+        line?.parse().ok()
+    }
+
+    /// The `w:spacing` attributes `names` of a paragraph of style `id`
+    /// from its style: each the nearest along the `basedOn` chain, else the
+    /// document defaults', else none.
+    fn spacing_attrs<const N: usize>(
+        &self, id: &str, names: [&str; N],
+    ) -> [Option<String>; N] {
+        let mut values: [Option<String>; N] = std::array::from_fn(|_| None);
         let mut read = |node: Option<&XmlNode>| {
             let spacing = node
                 .and_then(|node| child(node, "w:pPr"))
                 .and_then(|node| child(node, "w:spacing"));
-            let value = |name: &str| {
-                spacing
-                    .and_then(|node| node.attr(name))
-                    .and_then(|value| value.parse::<u32>().ok())
-            };
-            before = before.or(value("w:before"));
-            after = after.or(value("w:after"));
+            for (value, name) in values.iter_mut().zip(names) {
+                if value.is_none() {
+                    *value = spacing
+                        .and_then(|node| node.attr(name))
+                        .map(Into::into);
+                }
+            }
         };
         let mut seen = BTreeSet::new();
         let mut next = Some(id.to_owned());
@@ -607,7 +714,7 @@ impl StyleTable {
                     .and_then(|node| child(node, "w:pPrDefault")),
             );
         }
-        (before.unwrap_or(0), after.unwrap_or(0))
+        values
     }
 
     fn read(xml: &str) -> Result<Self> {
@@ -992,8 +1099,8 @@ mod tests {
     fn builtin_asset_matches_vocabulary() {
         let source = crate::vendor::get_str("docx/styles.xml").unwrap();
         let definitions = definitions(&source);
-        assert_eq!(definitions.len(), 101);
-        assert_eq!(VOCABULARY.len(), 101);
+        assert_eq!(definitions.len(), 102);
+        assert_eq!(VOCABULARY.len(), 102);
         let actual: Vec<_> = definitions
             .iter()
             .map(|def| (def.name.as_str(), def.kind.unwrap()))
@@ -1500,10 +1607,10 @@ mod tests {
             table.ensure(name, kind);
         }
         let definitions = definitions(&table.to_xml());
-        assert_eq!(definitions.len(), 101);
+        assert_eq!(definitions.len(), 102);
         let ids: BTreeSet<_> =
             definitions.iter().map(|def| def.id.as_str()).collect();
-        assert_eq!(ids.len(), 101);
+        assert_eq!(ids.len(), 102);
         for def in &definitions {
             for (_, target) in &def.references {
                 assert!(
@@ -1521,6 +1628,7 @@ Normal|Normal|paragraph||||0|1
 Body Text|BodyText|paragraph|Normal||BodyTextChar|0|0
 First Paragraph|FirstParagraph|paragraph|BodyText|BodyText||1|0
 Compact|Compact|paragraph|BodyText|||1|0
+List Item|ListItem|paragraph|BodyText|||1|0
 Title|Title|paragraph|Normal|BodyText|TitleChar|0|0
 Subtitle|Subtitle|paragraph|Normal|BodyText|SubtitleChar|0|0
 Author|Author|paragraph|Normal|BodyText||1|0

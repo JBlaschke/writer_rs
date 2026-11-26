@@ -163,7 +163,7 @@ only). A required argument missing or of the wrong shape is `E-TYP-ARG-INVALID`;
 | `footnote[body]` / `footnote(<l>)` | `Footnote { blocks, label }` / `FootnoteRef { label }` (`writer-fn-` stripped as in §2.3) | *numbering* |
 | `cite(<key>, form:, supplement:)` | `Cite { items: [{ key, locator: plain text of supplement }], mode }`; `form`: `"normal"`/`"prose"`/`"year"`/`"author"`/`"full"`/`none`; `cite` calls separated only by `Space` form one `Cite` group (a call with a different form starts a new group) | `style` warns |
 | `ref(<l>, form:, supplement:)` | `Ref { form: Normal \| Page }` | |
-| `pagebreak(..)` / `line(..)` / `outline(depth:)` / `linebreak()` | `PageBreak` / `ThematicBreak` / `Toc { depth }` (default: effective `document.toc` depth, else 3) / `LineBreak` (§2.2) | *weak, to, length, title, indent* |
+| `pagebreak(..)` / `line(..)` or `writer-rule()` / `outline(depth:)` / `linebreak()` | `PageBreak` / `ThematicBreak` / `Toc { depth }` (default: effective `document.toc` depth, else 3) / `LineBreak` (§2.2) | *weak, to, length, title, indent*; `writer-rule` is writer's own call for a thematic break (§5; T112) |
 | `bibliography(sources, style:)` | `Bibliography`; `sources` (`Str`, `path(Str)`, array) → `vars.bibliography`, `style` → `vars.cite_style` (§3) | *title, full* |
 | `callout(kind:, title:)[body]` | `Callout { kind (default "note"), title, blocks }` | |
 | `mi(src)` / `mitex(src, numbering:)` | `Inline::Math` / `Block::Math` with `dialect: Latex`; `src` a `Raw` (its text) or `Str`, minus a leading copy of `macros_as_newcommands(&macros_from_config(&config.math.katex_options))` of the effective config (math.md §6); `numbering: none` → class `unnumbered` | |
@@ -555,7 +555,7 @@ warnings (`math-conversion-failed`, `math-tag-ignored`, `unsupported-construct`)
 |---|---|
 | markup text (`Text`, captions, titles) | backslash before every ``\ # * _ ` $ < > @ [ ] ~ ' "`` (*probe*: `me@example.com` is a `Ref`, `a<b>` a `Label`, `'`/`"` smart quotes) |
 | markup `-`, `.`, `/` | `-` before `-`, `?` or a digit (shorthands); the first `.` of every `...`; `/` before `/` or `*` (comments; also defuses `https://` auto-links, *probe*) |
-| markup, first non-blank character of a line | `=`, `+`, `-`, `/`, and the `.` of a leading `\d+\.`; a line-starting `Text` loses its leading whitespace |
+| markup, first non-blank character of a line | `=`, `+`, `-`, `/`, and the `.` of a leading `\d+\.`; a line-starting `Text` loses its leading whitespace. The text after an item's `- `, `+ ` or `/ Term: `, and after the `[` of a one-item loose list's call form (§5.4), starts a line too (typst reads it as one, *probe*: `- - x` nests; T112) |
 | after a `#…` code expression | emit `;` when the next character is `.`, `(` or `;` (*probe*: `#strike[x];.Hello` keeps `.Hello` as text) |
 | definition-list term | the markup-text rules plus `\` before every `:` (typst ends the term at the first `:`; *probe*: `/ Note: x: def` → term `Note`) |
 | string literal `"…"` | `\\`, `\"`, `\n`, `\r`, `\t`, other control characters `\u{XX}` |
@@ -591,7 +591,7 @@ spaces, final newline.
 | `Heading` | `=`×level + ` ` + inlines + ` <id>`; class `unnumbered` (while heading numbering is on, references.md §2.2) / `notoc` (alias `unlisted`) → `#heading(level: L, numbering: none, outlined: false)[..] <id>`, each argument only for its class |
 | `Paragraph` | inlines; a paragraph whose only inline is an `Image` → `#image(..)` |
 | `BlockQuote` | `#quote(block: true)[` ⏎ blocks (indented 2) ⏎ `]` |
-| `List` | `- ` / `+ ` items (first ordered item `N. ` when start ≠ 1); continuation and nested blocks indented 2; loose lists: blank line between items; task items: `Text("☐ ")`/`Text("☒ ")` prepended |
+| `List` | `- ` / `+ ` items (first ordered item `N. ` when start ≠ 1); continuation and nested blocks indented 2; loose lists: blank line between items; a loose list of one item, which markup would read as tight: `#list(tight: false)[..]`, `#enum(tight: false)[..]` or `#enum(tight: false, start: N)[..]` with the item's blocks inside, indented 2 (T112); every item ends its line, an empty one included, so the next item is an item of its own; task items: `Text("☐ ")`/`Text("☒ ")` prepended (`☐` alone for an empty task item) |
 | `DefinitionList` | `/ term: ` (§5.2 term escaping, §5.5 breaks) + the definitions' blocks (first paragraph inline, the rest indented 2) |
 | `CodeBlock` | raw fence (§5.2); non-default code attributes (markdown-dialect.md §4.6: `plain`, `numbered`, `start`, `highlight`) → `#listing(numbered: true, start: 3, highlight: "1-3,5")[` fence `]` |
 | `Figure` Image / Table / Listing | `#figure(image(..) \| table(..) \| fence, caption: [..]) <id>`, or `caption: []` for a numbered figure without a caption (T110, §5.5); class `unnumbered` adds `numbering: none` (references.md §2.3) |
@@ -601,7 +601,7 @@ spaces, final newline.
 | `Callout` | `#callout(kind: "warning", title: [..])[` ⏎ blocks ⏎ `] <id>` (`title` omitted when `None`) |
 | `Div` | `#metadata(none) <id>` when labelled (§5.6), then its blocks (ir.md §1) |
 | `Raw` | `typst`: text verbatim; other formats skipped (`check` reports `raw-skipped`) |
-| `ThematicBreak` / `PageBreak` / `Toc` | `#line(length: 100%)` / `#pagebreak()` / `#outline(depth: N)`, plus `title: "<meta.vars["toc-title"]>"` (§5.2 string) when that is a string |
+| `ThematicBreak` / `PageBreak` / `Toc` | `#writer-rule()` / `#pagebreak()` / `#outline(depth: N)`, plus `title: "<meta.vars["toc-title"]>"` (§5.2 string) when that is a string. `writer-rule()` (package `0.7.0`, T112; `#line(length: 100%)` until then) draws the design's `Horizontal Rule`: an empty block whose top border is the line, in `colors.border`, with the style's spaces (design.md §0.4, §8.7), followed by `metadata((writer-below: "Horizontal Rule"))`, from which a list carries the space below out of an item (design.md §0.4 M4); `writer-div` ends in the same mark with its style |
 | `Bibliography` | `#bibliography(("p1", "p2"), style: "ieee")` from `EmitOptions`, only when `resolved.bibliography` is `Some` (references.md §4.9, §6); `title: "<meta.vars["reference-section-title"]>"` when that is a string, else `title: [<term Bibliography>]` under a citation locale (references.md §3) |
 | `Cell` | `#code-cell(index: 3, count: 2, lang: "python", input: [` fence `])[` output blocks `]`…; `input: none` when `!show_input`; no outputs when `!show_output`; each output = `CellOutput::pick("typst")` |
 

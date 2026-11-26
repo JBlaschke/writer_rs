@@ -1,0 +1,3 @@
+# The built-in design: no [design].
+[build]
+out_dir = 'out'

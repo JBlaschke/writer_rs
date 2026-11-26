@@ -18,7 +18,8 @@ use super::{Design, Layer, Origin, Pt};
 /// The groups whose built-in values reach the backends: body text, fonts,
 /// colours and page geometry since T108; headings, the title block and the
 /// contents since T109; captions, figure spaces and image sizing since T110;
-/// the whole palette and the links since T111.
+/// the whole palette and the links since T111; list geometry, block quotes,
+/// rules and definition lists since T112.
 pub const APPLIED: Domains = Domains::TEXT
     .union(Domains::FONTS)
     .union(Domains::COLORS)
@@ -27,7 +28,9 @@ pub const APPLIED: Domains = Domains::TEXT
     .union(Domains::CAPTIONS)
     .union(Domains::IMAGES)
     .union(Domains::PALETTE)
-    .union(Domains::LINKS);
+    .union(Domains::LINKS)
+    .union(Domains::LISTS)
+    .union(Domains::QUOTES);
 
 /// A set of key groups of the built-in design, one bit per group.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]

@@ -403,6 +403,463 @@
     }
 }
 
+// The marks before and after a block in the named style `style`
+// (`writer-div`, `writer-rule`): a list item that the block starts or ends
+// carries the style's space above or below out of the item
+// (`block-layout`), which the block's own context hides from a show rule.
+// They lay out as nothing.
+#let above-mark(style) = metadata((writer-above: style))
+#let below-mark(style) = metadata((writer-below: style))
+
+// A body block in one of `design`'s named styles (design.md §8), or `body`
+// itself when the style is unknown.
+#let writer-styled(design, style, body) = {
+    let spec = design-get(design, "styles", (:)).at(style, default: none)
+    if spec == none { return body }
+    context {
+        let rules = style-rules(design, spec, inherited-pitch())
+        // Inside `writer-doc`'s line-box model an unset space is the body
+        // paragraph's, as in Word, whose custom styles are based on the
+        // body's: the paragraph spacing below, and above the block space in
+        // effect: none, under which the paragraph before keeps its spacing
+        // (S under an item's text in a tight list, R13 §3.4 M4).
+        let modelled = type(text.top-edge) == length
+        block(
+            ..if spec.space_before != none {
+                (above: spec.space_before * 1pt)
+            },
+            below: if spec.space_after != none { spec.space_after * 1pt }
+                else if modelled { par.spacing } else { auto },
+            breakable: not spec.keep_together,
+            sticky: spec.keep_with_next,
+            width: 100%,
+            ..style-box(spec),
+            {
+                set text(..rules.text)
+                // A line box of its own has no leading between its lines.
+                set par(..rules.par, ..if "top-edge" in rules.text {
+                    (leading: 0pt)
+                })
+                let body = letter-case(rules.case, body)
+                if rules.align.len() == 0 { body }
+                else { align(rules.align.first(), body) }
+            }
+        )
+    }
+}
+
+// Preserve div semantics for templates; named design styles are applied in T85.
+// The applied design comes from `writer-doc` through `design-state`; a body
+// shown without `writer-doc` reads the `writer-design` input directly.
+#let writer-div(style: none, classes: (), body) = {
+    if style == none { return body }
+    let styled = context {
+        let design = design-state.get()
+        if design == none { design = writer-design }
+        writer-styled(design, style, body)
+    }
+    [#above-mark(style)#styled#below-mark(style)]
+}
+
+// A thematic break (design.md §8.7): an empty block in `Horizontal Rule`'s
+// style, whose border is the line and counts in the flow between the
+// style's spaces, as Word's empty bordered paragraph and HTML's `hr` do.
+// The design is `writer-doc`'s, as for `writer-div`.
+#let writer-rule() = {
+    let rule = context {
+        let design = design-state.get()
+        if design == none { design = writer-design }
+        writer-styled(design, "Horizontal Rule", [])
+    }
+    [#above-mark("Horizontal Rule")#rule#below-mark("Horizontal Rule")]
+}
+
+// The task box a task item's text starts with, "☐" or "☒" (writer writes
+// either and a space before the item's text), or `none`.
+#let task-box(body) = {
+    let first = if body.func() == [].func() {
+        body.children.at(0, default: none)
+    } else { body }
+    if first == none or first.func() != text { return none }
+    for glyph in ("☐", "☒") {
+        if first.text == glyph or first.text.starts-with(glyph + " ") {
+            return glyph
+        }
+    }
+    none
+}
+
+// A task item's text without its box and the space after it: nothing for
+// an item with nothing after its box.
+#let task-text(body) = {
+    let children = if body.func() == [].func() { body.children }
+        else { (body,) }
+    let first = children.first()
+    let rest = first.text.slice(task-box(body).len())
+    let kept = if rest == "" { children.slice(calc.min(2, children.len())) }
+        else { (text(rest.trim(" ", at: start)),) + children.slice(1) }
+    kept.join(default: [])
+}
+
+// Lists, definition lists and block quotes (design.md §8.7; R13 §3.3,
+// §3.4 M4 and M11). `gap` is the paragraph spacing P, `pitch` the
+// document's.
+//
+// M4: a tight list's items are `lists.tight_spacing` (S) apart, and a
+// block inside an item, a nested list's included, sits S under the item's
+// text, which keeps S as its paragraph spacing; a list keeps the block
+// spaces of a paragraph, none above and P below; a loose list's items are P
+// apart. Typst lays out each item's body as a flow of its own and drops the
+// space below its last block and above its first, so a block that keeps
+// more than the space between the items (a figure, a rule, a design div, a
+// quote; a heading too above) carries it out of its item: a strong space at
+// the end of the item before makes up the difference to the larger of the
+// two, and the list keeps the larger space below and its first item's
+// block's space above.
+//
+// M11: an item's text starts `lists.indent` (I) from its parent's text, and
+// its marker ends `lists.marker_gap` (G) before it, right-aligned in a box
+// I - G wide. Every level counts, bulleted or numbered, and the bullets
+// cycle by level (C1): each list and enum hands the next bullet to the lists
+// inside it, so a list keeps a marker it did not get from the design, as a
+// template sets one. A task list's items take their box as the marker
+// (D25): the list or enum becomes an enum whose numbers are the boxes, the
+// bullet or the item's own number for an item without one, so the box keeps
+// the label's tag in the PDF.
+#let block-layout(design, gap, pitch, body) = {
+    let points(key) = {
+        let number = design-get(design, "lists." + key, none)
+        if number == none { none } else { number * 1pt }
+    }
+    let spacing = points("tight_spacing")
+    let indent = points("indent")
+    let marker-gap = points("marker_gap")
+    let bullets = design-get(design, "lists.bullets", ())
+    let geometry = indent != none and marker-gap != none
+    let marker-box(marker) = if geometry {
+        box(width: calc.max(0pt, indent - marker-gap), align(right, marker))
+    } else { marker }
+    // Each level's marker carries its level: content equality compares the
+    // metadata, so `next` finds the level below by depth, as Word's levels
+    // and HTML's selectors do, even where the design repeats a glyph.
+    let boxes = bullets.enumerate().map(((level, bullet)) => {
+        [#metadata((writer-bullet: level))#marker-box(bullet)]
+    })
+    // The bullet after `marker`, the marker itself when the design did not
+    // give it.
+    let next(marker) = {
+        let level = boxes.position(bullet => bullet == marker)
+        if level == none { marker }
+        else { boxes.at(calc.rem(level + 1, boxes.len())) }
+    }
+    set list(..if boxes.len() > 0 { (marker: boxes.first()) })
+    set list(..if geometry { (indent: 0pt, body-indent: marker-gap) })
+    set enum(..if geometry {
+        (
+            indent: 0pt, body-indent: marker-gap,
+            numbering: (..numbers) => marker-box(
+                std.numbering("1.", ..numbers)
+            ),
+        )
+    })
+
+    // The space below the block an item's body ends with, where it is more
+    // than the flow's own: a figure's (`Figure`'s space after), a rule's or
+    // a design div's (its style's, after its `below-mark`), a quote's
+    // (`Block Text`'s, P when unset), and that of the block a nested list's
+    // last item ends with, at least P when that list is loose (a list keeps
+    // its paragraphs' space below, M4); otherwise none.
+    let style-space(spec, key) = {
+        let value = style-value(spec, key)
+        if value == none { none } else { value * 1pt }
+    }
+    let style-below(name) = style-space(
+        design-get(design, "styles", (:)).at(name, default: none),
+        "space_after"
+    )
+    let style-above(name) = style-space(
+        design-get(design, "styles", (:)).at(name, default: none),
+        "space_before"
+    )
+    // Whether the bare items `children` ends with are parted by a paragraph
+    // break, which makes the list realization groups them into loose.
+    let parted(children) = {
+        let kind = none
+        let items = 0
+        let broken = false
+        for child in children.rev() {
+            let func = child.func()
+            if func == parbreak { broken = true }
+            else if func in blank-content { continue }
+            else if (
+                func in (list.item, enum.item) and kind in (none, func)
+            ) {
+                if items > 0 and broken { return true }
+                kind = func
+                items += 1
+                broken = false
+            } else { break }
+        }
+        false
+    }
+    let loose-below(space) = if space == none { gap }
+        else { calc.max(gap, space) }
+    let below(body) = {
+        let last = body
+        let loose = false
+        while last.func() in (content-sequence, styled-content) {
+            if last.func() == styled-content { last = last.child } else {
+                let blocks = last.children.filter(
+                    child => child.func() not in blank-content
+                )
+                if blocks.len() == 0 { return none }
+                loose = parted(last.children)
+                last = blocks.last()
+            }
+        }
+        let func = last.func()
+        if func == metadata {
+            let value = last.value
+            if type(value) == dictionary and "writer-below" in value {
+                style-below(value.writer-below)
+            }
+        } else if func == figure { style-below("Figure") }
+        else if func == quote and last.block {
+            let value = style-below("Block Text")
+            if value == none { gap } else { value }
+        } else if func in (list, enum) and last.children.len() > 0 {
+            // A list written in code may leave `tight` unset (true).
+            let space = below(last.children.last().body)
+            if last.at("tight", default: true) { space }
+            else { loose-below(space) }
+        } else if func in (list.item, enum.item) {
+            // A nested list inside an item's body is still its bare items:
+            // realization groups them into a list later.
+            let space = below(last.body)
+            if loose { loose-below(space) } else { space }
+        }
+    }
+    // The space above the block an item's body starts with, where the
+    // flow's own may be less: a heading's (its style's, `Heading N
+    // Unlisted`'s over `Heading N` when it is not outlined), a figure's, a
+    // rule's or a design div's (its style's, after its `above-mark`), a
+    // quote's (`Block Text`'s), and that of the block a nested list's first
+    // item starts with; otherwise none.
+    let heading-above(it) = {
+        let level = it.at("level", default: auto)
+        if level == auto {
+            level = it.at("depth", default: 1) + it.at("offset", default: 0)
+        }
+        let name = "Heading " + str(level)
+        let spec = design-style(design, name)
+        if it.at("outlined", default: true) == false {
+            spec = style-over(spec, design-style(design, name + " Unlisted"))
+        }
+        style-space(spec, "space_before")
+    }
+    let above(body) = {
+        let first = body
+        while first.func() in (content-sequence, styled-content) {
+            if first.func() == styled-content { first = first.child } else {
+                let blocks = first.children.filter(
+                    child => child.func() not in blank-content
+                )
+                if blocks.len() == 0 { return none }
+                first = blocks.first()
+            }
+        }
+        let func = first.func()
+        if func == metadata {
+            let value = first.value
+            if type(value) == dictionary and "writer-above" in value {
+                style-above(value.writer-above)
+            }
+        } else if func == heading { heading-above(first) }
+        else if func == figure { style-above("Figure") }
+        else if func == quote and first.block { style-above("Block Text") }
+        else if func in (list, enum) and first.children.len() > 0 {
+            above(first.children.first().body)
+        } else if func in (list.item, enum.item) { above(first.body) }
+    }
+    // `it` with the space below each item's last block and above each
+    // item's first block carried out of the item (M4), or `none` when no
+    // item needs it. Between two items the larger of the two holds, as in
+    // Word and CSS. `kind` is `list` or `enum`; the rebuilt one is
+    // labelled, so that its own show rule takes it as it is and hands the
+    // next bullet to the lists inside it.
+    let carried(it, kind) = {
+        let spaces = it.children.map(item => below(item.body))
+        let tops = it.children.map(item => above(item.body))
+        if spaces.all(space => space == none) and tops.all(top => top == none) {
+            return none
+        }
+        let between = if not it.tight { gap }
+            else if spacing != none { spacing } else { par.leading }
+        let joins = range(spaces.len() - 1).map(index => {
+            let pair = (spaces.at(index), tops.at(index + 1))
+            let pair = pair.filter(space => space != none)
+            if pair.len() == 0 { none } else { calc.max(..pair) }
+        })
+        let shown = if joins.all(join => join == none) {
+            // `it` as it is, which no show rule takes again: the lists in
+            // it take the next bullet here (C1).
+            set list(marker: next(list.marker))
+            it
+        } else {
+            let fields = it.fields()
+            let _ = fields.remove("children")
+            let items = it.children.zip(joins + (none,)).map(
+                ((item, join)) => {
+                    if join == none { return item }
+                    let body = [#item.body#v(calc.max(0pt, join - between))]
+                    // An item written in code may have no number field.
+                    let number = item.at("number", default: none)
+                    if kind == enum and type(number) == int {
+                        enum.item(number, body)
+                    } else { kind.item(body) }
+                }
+            )
+            [#kind(..fields, ..items)<writer-carried>]
+        }
+        let first = tops.first()
+        let last = spaces.last()
+        if first == none and last == none { return shown }
+        block(
+            ..if first != none { (above: first) },
+            ..if last != none { (below: calc.max(gap, last)) },
+            shown
+        )
+    }
+    // A task item's box as its marker (D25): `label(index)` is the marker of
+    // an item without a box. The body fonts have neither box, so both come
+    // from one font: the design's mono font, else the bundled DejaVu Sans
+    // Mono, which has ☐, ☑ and ☒ (design.md §0.4, exception 19).
+    let mono = design-get(design, "fonts.mono.family", none)
+    let box-font = (..if mono != none { (mono,) }, "DejaVu Sans Mono")
+    let task-enum(it, boxed, label) = enum(
+        tight: it.tight,
+        numbering: (..numbers) => {
+            let index = numbers.pos().last() - 1
+            let glyph = boxed.at(index)
+            if glyph == none { label(index) }
+            else { marker-box(text(font: box-font, glyph)) }
+        },
+        ..it.children.zip(boxed).map(((item, glyph)) => enum.item(
+            if glyph == none { item.body } else { task-text(item.body) }
+        ))
+    )
+    let boxed(it) = it.children.map(item => task-box(item.body))
+    let rebuilt(it) = it.at("label", default: none) == <writer-carried>
+    show list: it => context {
+        let marker = list.marker
+        let boxes = boxed(it)
+        if boxes.any(glyph => glyph != none) {
+            return task-enum(it, boxes, _ => marker)
+        }
+        let shown = if rebuilt(it) { none } else { carried(it, list) }
+        if shown != none { return shown }
+        set list(marker: next(marker))
+        it
+    }
+    show enum: it => context {
+        let boxes = boxed(it)
+        if boxes.any(glyph => glyph != none) {
+            // An item without a box keeps the number Typst gives it.
+            let numbers = ()
+            let number = if type(it.start) == int { it.start - 1 } else { 0 }
+            for item in it.children {
+                number = if type(item.number) == int { item.number }
+                    else { number + 1 }
+                numbers.push(number)
+            }
+            let numbering = enum.numbering
+            return task-enum(it, boxes, index => {
+                std.numbering(numbering, numbers.at(index))
+            })
+        }
+        let shown = if rebuilt(it) { none } else { carried(it, enum) }
+        if shown != none { return shown }
+        set list(marker: next(list.marker))
+        it
+    }
+    // A tight list's item text keeps S as its paragraph spacing, which a
+    // block under it meets (C4); a quote sets its own space above, S in a
+    // tight list too. The list's own block keeps the body's spaces.
+    let tight = if spacing != none { (spacing: spacing) }
+    let tight-blocks(it) = {
+        show quote.where(block: true): set block(
+            ..if spacing != none { (above: spacing) }
+        )
+        it
+    }
+    show list.where(tight: true): set list(..tight)
+    show enum.where(tight: true): set enum(..tight)
+    show list.where(tight: true): set par(..tight)
+    show enum.where(tight: true): set par(..tight)
+    show list.where(tight: true): tight-blocks
+    show enum.where(tight: true): tight-blocks
+    show list.where(tight: false): set list(spacing: gap)
+    show enum.where(tight: false): set enum(spacing: gap)
+
+    // Definitions: the term in `Definition Term`'s keys on a line of its
+    // own, its description `Definition`'s indent from the term and the larger
+    // of the two styles' spaces under it, the next term the larger of
+    // `Definition`'s space after (P when unset) and the term's before. Typst's
+    // own terms keep their tags in the PDF.
+    let term = design-style(design, "Definition Term")
+    let entry = design-style(design, "Definition")
+    let length(spec, key, default) = {
+        let value = style-value(spec, key)
+        if value == none { default } else { value * 1pt }
+    }
+    let hanging = style-value(entry, "indent")
+    let hanging = if hanging == none { none }
+        else { hanging.at("left", default: none) }
+    let under-term = calc.max(
+        length(entry, "space_before", 0pt), length(term, "space_after", 0pt)
+    )
+    set terms(
+        indent: 0pt,
+        hanging-indent: if hanging == none { 0pt } else { hanging * 1pt },
+        separator: [#parbreak()#v(under-term, weak: true)],
+        spacing: calc.max(
+            length(entry, "space_after", gap),
+            length(term, "space_before", 0pt),
+        ),
+    )
+    let term-text = style-rules(design, term, pitch).text
+    let entry-text = style-rules(design, entry, pitch).text
+    show terms: it => context {
+        // A key the description sets and the term does not is the
+        // surrounding text's on the term, as Word bases both on the body.
+        let around = (
+            font: text.font, size: text.size, fill: text.fill,
+            weight: text.weight, style: text.style, tracking: text.tracking,
+            top-edge: text.top-edge, bottom-edge: text.bottom-edge,
+        )
+        let reset = (:)
+        for key in entry-text.keys() {
+            if key in around { reset.insert(key, around.at(key)) }
+        }
+        let terms = it.children.map(item => item.term)
+        set text(..entry-text)
+        show strong: shown => if shown.body in terms {
+            text(..reset, ..term-text, shown.body)
+        } else { shown }
+        it
+    }
+
+    // Block quotes in `Block Text`'s style, as a div in it, with the block
+    // spaces of the body: Typst's own quote sets 2.4em above and 1.8em
+    // below it and the blocks in it, and pads them.
+    show quote.where(block: true): set block(above: 0pt, below: gap)
+    show quote.where(block: true): it => writer-styled(design, "Block Text", {
+        set pad(left: 0pt, right: 0pt)
+        it.body
+    })
+    body
+}
+
 // Lines and paragraphs (design.md §6.2). Every line is a line box as Word
 // and HTML lay it out, with no leading between two of them, and every space
 // is a block's, so that the larger of two adjacent spaces holds; explicit
@@ -416,14 +873,17 @@
     set block(above: 0pt, below: model.gap)
     show par: par-end
     // A tight list keeps its items together: a nested list or another
-    // block sits right under its item's text, where Typst attaches it.
-    // A loose list inside it has the document's paragraphs again.
+    // block sits right under its item's text, where Typst attaches it
+    // (`block-layout` gives the text S). A loose list inside it has the
+    // document's paragraphs again. writer's definition lists have no
+    // tightness, and Typst takes every one-item `terms` that writer writes
+    // as tight: a description's paragraphs and blocks keep P, as in Word and
+    // HTML.
     show list.where(tight: true): set par(spacing: 0pt)
     show enum.where(tight: true): set par(spacing: 0pt)
-    show terms.where(tight: true): set par(spacing: 0pt)
     show list.where(tight: false): set par(spacing: model.gap)
     show enum.where(tight: false): set par(spacing: model.gap)
-    show terms.where(tight: false): set par(spacing: model.gap)
+    show terms: set par(spacing: model.gap)
     show table.cell.where(body: []): empty-cell
     // Typst reads the leading in two more places. A footnote sets its
     // own, which would come on top of its lines' boxes, and keeps a gap
@@ -439,6 +899,7 @@
         )
     })
     show: vocabulary-layout.with(settings.design, model.pitch)
+    show: block-layout.with(settings.design, model.gap, model.pitch)
     // Typst drops the space above the first block of a page. Word and
     // HTML keep it on the first page, so a block without height opens
     // the document there (`numbered-layout` places it).
@@ -730,51 +1191,5 @@
         let ranges = highlight-ranges(highlight)
         show raw: it => listing-grid(it, numbered, start, ranges)
         content
-    }
-}
-
-// A body block in one of `design`'s named styles (design.md §8), or `body`
-// itself when the style is unknown.
-#let writer-styled(design, style, body) = {
-    let spec = design-get(design, "styles", (:)).at(style, default: none)
-    if spec == none { return body }
-    context {
-        let rules = style-rules(design, spec, inherited-pitch())
-        // Inside `writer-doc`'s line-box model an unset space is the body
-        // paragraph's, as in Word, whose custom styles are based on the
-        // body's: none above, the paragraph spacing below.
-        let modelled = type(text.top-edge) == length
-        block(
-            above: if spec.space_before != none { spec.space_before * 1pt }
-                else if modelled { 0pt } else { auto },
-            below: if spec.space_after != none { spec.space_after * 1pt }
-                else if modelled { par.spacing } else { auto },
-            breakable: not spec.keep_together,
-            sticky: spec.keep_with_next,
-            width: 100%,
-            ..style-box(spec),
-            {
-                set text(..rules.text)
-                // A line box of its own has no leading between its lines.
-                set par(..rules.par, ..if "top-edge" in rules.text {
-                    (leading: 0pt)
-                })
-                let body = letter-case(rules.case, body)
-                if rules.align.len() == 0 { body }
-                else { align(rules.align.first(), body) }
-            }
-        )
-    }
-}
-
-// Preserve div semantics for templates; named design styles are applied in T85.
-// The applied design comes from `writer-doc` through `design-state`; a body
-// shown without `writer-doc` reads the `writer-design` input directly.
-#let writer-div(style: none, classes: (), body) = {
-    if style == none { return body }
-    context {
-        let design = design-state.get()
-        if design == none { design = writer-design }
-        writer-styled(design, style, body)
     }
 }

@@ -18,10 +18,10 @@ expression: stable_source
 
 Before a thematic break.
 
-#line(length: 100%)
+#writer-rule()
 
 Between thematic breaks.
 
-#line(length: 100%)
+#writer-rule()
 
 After the thematic breaks.

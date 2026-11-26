@@ -14,7 +14,7 @@ expression: stable_source
 
 = A document heading <a-document-heading>
 
-#line(length: 100%)
+#writer-rule()
 
 = A slide shorthand <a-slide-shorthand>
 

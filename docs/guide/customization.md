@@ -354,6 +354,15 @@ layout:
   block that carries its spacing.
 - The first block of the document keeps its `space_before` at the top of the
   first page. A template that added a `v(..)` there for that removes it.
+- Lists follow `[design.lists]` ([lists](configuration.md#lists)): the
+  package sets `list.marker` to the design's bullets, each right-aligned in a
+  box `indent - marker_gap` wide, and `enum.numbering` to a function that
+  sets the number the same way. A template's own `set enum(numbering: "a)")`
+  after the `writer-doc` line replaces that function, so its numbers start
+  at the list's edge instead of ending `marker_gap` before the text. A
+  `set list(marker: ..)` of its own replaces the design's bullets, and Typst
+  cycles it by the depth of bulleted lists alone. A task list (items that
+  start with `☐` or `☒`) is shown as an `enum` whose numbers are the boxes.
 
 A native Typst document applies its own show rule in source and ignores this
 setting with a warning.

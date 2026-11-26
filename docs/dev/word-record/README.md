@@ -483,3 +483,153 @@ into the design project, since writer must read the font to write
 `python3 predict.py` prints the sheet, `python3 predict.py --write`
 rewrites it above, and `python3 predict.py --fonts` checks the metrics
 against the font files.
+
+## T112 Word record
+
+T112 (lists, quotes, rules and definitions in writer's built-in design)
+was read in Word on 2026-11-26 (Word 16.115.2, macOS 26.7 (25G229)):
+docs/dev/docx-validation.md's "T112 Word record" lists the readings and
+flags; t112/readings.json holds every one next to its prediction. These
+inputs are built, not committed:
+
+| File | Source | Design | What it probes | Task |
+|---|---|---|---|---|
+| case-e.docx | tests/xfmt/case-e.md, case-e.toml | built-in | tight, nested, ordered, loose and task lists | T112 |
+| case-f.docx | tests/xfmt/case-f.md, case-f.toml | built-in | definitions, quote, nested quote, rule, a list in a definition | T112 |
+| t112-lists.docx | t112/t112-lists.md, t112/writer.toml | built-in | three levels of bullets, numbers and tasks; a bullet and a numbered list inside a quote | T112 |
+| t112-variant.docx | t112-lists.docx through t112/variant.py | built-in (raw OpenXML) | the second level's numbers left-aligned, the third's centred; left borders with `w:space` 0, 4, 14 and `w:sz` 4, 12 | T112 |
+
+```sh
+cargo build --release
+S=$TMPDIR/t112w
+R=docs/dev/word-record
+for c in case-e case-f; do
+    target/release/writer --quiet build --config tests/xfmt/$c.toml \
+        tests/xfmt/$c.md --to docx -o $S/$c/$c.docx
+done
+target/release/writer --quiet build --config $R/t112/writer.toml \
+    $R/t112/t112-lists.md --to docx -o $S/t112-lists/t112-lists.docx
+python3 $R/t112/variant.py $S/t112-lists/t112-lists.docx \
+    $S/t112-variant/t112-variant.docx
+python3 $R/tools/wordx.py read $S/case-e/case-e.docx $S/read-e --embed \
+    --captures 7 --step 8
+python3 $R/tools/wordink.py $S/read-e $S/case-e/case-e.docx \
+    --json $S/read-e/ink.json
+# the same for case-f (7 captures), t112-lists and t112-variant (8), then
+python3 $R/t112/record.py $R/t112/readings.json --date 2026-11-26 \
+    case-e.docx $S/read-e $S/case-e/case-e.docx \
+    case-f.docx $S/read-f $S/case-f/case-f.docx \
+    t112-lists.docx $S/read-p $S/t112-lists/t112-lists.docx \
+    t112-variant.docx $S/read-v $S/t112-variant/t112-variant.docx
+```
+
+- **The font.** The built-in design sets Libertinus Serif, which this Mac
+  does not have installed; Word would set a substitute and every line
+  would move. `--embed` (tools/wordembed.py) writes the scratch copy with
+  the vendored Libertinus Serif Regular and Bold embedded (obfuscated as
+  ECMA-376 Part 1 §17.8.1 says) under a family of its own, "T112
+  Libertinus Serif", which the copy's runs name. No other open document
+  asks for that family, nothing is installed, and the font box on a body
+  line shows it. The task boxes are in Segoe UI Symbol, which Word ships
+  (DFonts/seguisym.ttf).
+- **tools/wordx.py** drives Word by the copy's name only (`document
+  "<name>"`, `window 1 of document "<name>"`), never the active document
+  or window, so other open documents are neither read nor moved: it opens
+  the copy (`~/Documents/writer-spacing-scratch/t112-<time>-<stem>.docx`,
+  without `w:updateFields`), sets Print Layout at 0.2 pt per pixel (500 %
+  on a 1× display), reads Q (word.json: text, list string, style, line
+  top), captures the copy's window only (`screencapture -l`) at the top
+  and after every `--step` small scrolls, and closes the copy by its name
+  without saving, then deletes it. Every osascript call has a timeout and
+  none is retried.
+- **tools/wordink.py** reads each line from the captures: the baseline
+  and the text start from the left stem of its first capital (E, F or H),
+  both edges of the ink left of the text (marker or task box) and of the
+  columns inked on every row of the line (a left border). A stem is not
+  the glyph's ink edge: Libertinus's E, F and H have serifs 1.02 pt (at
+  11 pt) left of the stem, so the text start is the stem less its offset
+  from the glyph's origin (`mid` in tools/glyphbox.swift), not less the
+  lsb. x is read from the page's 1 px outline and set so that the first
+  paragraph's text is at 0; that correction is −0.10 or −0.11 pt, under
+  a pixel. Word's own `horizontal position relative to page` is no use
+  for x: list, quote and definition paragraphs report the margin or
+  values that do not follow the indents.
+- **t112/record.py** pairs the readings with predictions from the DOCX
+  (scripts/xfmt/word.py's model for baselines; the indents, numbering
+  levels, tab stops and borders for x) and writes t112/readings.json.
+  A marker's reading is its ink edge plus the glyph's side bearing
+  (glyphbox.swift): its advance edge, where Word ends (right-aligned),
+  starts (left) or centres (center) the number.
+
+### Round 2
+
+Read again on 2026-11-26 after T112's second review round:
+docs/dev/docx-validation.md's "Round 2" under the T112 Word record lists
+the readings; t112/readings-round2.json holds each next to round 2's
+predictions. Two more inputs, built, not committed:
+
+| File | Source | Design | What it probes | Task |
+|---|---|---|---|---|
+| case-h.docx | tests/xfmt/case-h.md, case-h.toml | built-in | round 2's rows: a loose list in a tight item, a one-item loose list, a rule before a heading (top level and at an item's end), a heading before a rule, a rule between a quote and a list | T112 |
+| t112-right-variant.docx | t112/t112-right.md through t112/right.py | built-in (raw OpenXML) | right borders with `w:space` 0, 4, 14 and `w:sz` 4, 12, text areas ending 70 pt from the margin; Block Text's left and right border (`w:space` 12); a text start at 70 pt | T112 |
+
+```sh
+cargo build --release
+S=$TMPDIR/t112w2
+R=docs/dev/word-record
+for c in case-e case-f case-h; do
+    target/release/writer --quiet build --config tests/xfmt/$c.toml \
+        tests/xfmt/$c.md --to docx -o $S/$c/$c.docx
+done
+for p in t112-lists t112-right; do
+    target/release/writer --quiet build --config $R/t112/writer.toml \
+        $R/t112/$p.md --to docx -o $S/$p/$p.docx
+done
+mkdir -p $S/t112-variant $S/t112-right-variant
+python3 $R/t112/variant.py $S/t112-lists/t112-lists.docx \
+    $S/t112-variant/t112-variant.docx
+python3 $R/t112/right.py $S/t112-right/t112-right.docx \
+    $S/t112-right-variant/t112-right-variant.docx
+python3 $R/tools/wordx.py read $S/case-e/case-e.docx $S/read-e --embed \
+    --zoom 500 --captures 7 --step 8
+python3 $R/tools/wordink.py $S/read-e $S/case-e/case-e.docx \
+    --json $S/read-e/ink.json
+# the same for case-f and case-h (7 captures), t112-lists and
+# t112-variant (8) and t112-right-variant (3), then
+python3 $R/t112/record2.py $R/t112/readings-round2.json --date 2026-11-26 \
+    case-e.docx $S/read-e $S/case-e/case-e.docx \
+    case-f.docx $S/read-f $S/case-f/case-f.docx \
+    case-h.docx $S/read-h $S/case-h/case-h.docx \
+    t112-lists.docx $S/read-p $S/t112-lists/t112-lists.docx \
+    t112-variant.docx $S/read-v $S/t112-variant/t112-variant.docx \
+    t112-right-variant.docx $S/read-r \
+    $S/t112-right-variant/t112-right-variant.docx
+```
+
+- **The display.** This Mac's display was 2× in round 2 (1× in round
+  1). wordx.py's default zoom keeps 0.2 pt per pixel, which is 250 %
+  here, where Word lays lines and strokes on whole screen points of
+  0.4 pt; `--zoom 500` gives 0.1 pt per pixel with Word's points at
+  0.2 pt, as round 1 had them. A capture then shows about 160 pt of the
+  page, and round 1's capture counts still end before the scroll does:
+  wordink.py places a capture by the expected scroll, and one taken at
+  the scroll's end sits short of it (case-f's seventh capture at 250 %,
+  8.8 pt), so keep the last capture above the document's end.
+- **Right borders.** wordink.py reads a right border where the DOCX gives
+  one, directly or through the style: the columns inked on every row
+  from 3 pt before to 25 pt past the text area's right edge (the page's
+  width less both margins and the right indent). The text must end before
+  that, hence right.py's 70 pt text areas; at 500 % the right margin is
+  out of the window. Its JSON also keeps each capture's page top
+  (`capture_tops_px`).
+- **t112/record2.py** runs record.py's pairing and adds round 2's
+  predictions: `border_word` (the first-line indent less `w:space` less
+  `WORD_BORDER_OFFSET`, read from src/docx/design.rs), `border_d26` (a
+  Block Text paragraph's bar where HTML and the PDF draw it, the outer
+  edge at its quote's indent), `right_border_word` and
+  `right_border_space` (with and without the offset), each with its
+  reading minus prediction (`*_diff`) and the offsets read
+  (`border_offset`, `right_border_offset`); and `rules`, where each
+  Horizontal Rule's top border starts against its indent (`left_diff`)
+  and the 1.4 model (`left_word_diff`). A heading's x is not read (the
+  stem offsets are the 11 pt body's).

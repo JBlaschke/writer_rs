@@ -552,7 +552,7 @@ fn design_reference_covers_the_serialized_schema_shapes() {
         BackgroundImageDetailsSpec, BackgroundSpec, BorderSpec, CaptionsSpec,
         ColorsSpec, ColumnsDetailsSpec, DesignSpec, FontDetailsSpec, FrameSpec,
         FurnitureSpec, ImageDetailsSpec, ImagesSpec, IndentSpec,
-        LineDetailsSpec, LinksSpec, MarginSidesSpec, MarginSpec,
+        LineDetailsSpec, LinksSpec, ListsSpec, MarginSidesSpec, MarginSpec,
         RuleDetailsSpec, StyleSpec, TitleBlockSpec,
     };
     fn keys(
@@ -624,8 +624,8 @@ fn design_reference_covers_the_serialized_schema_shapes() {
     // Keys added for the built-in design serialize only when set
     // (src/design/mod.rs, `spec!`). The guide documents the style keys,
     // `[design.title_block]`, `[design.caption]`, `[design.image]`, the
-    // palette's colours and `[design.links]` so far; T122 documents the
-    // rest. A style key is one row whatever its value's shape, and so are
+    // palette's colours, `[design.links]` and `[design.lists]` so far;
+    // T122 documents the rest. A style key is one row whatever its value's shape, and so are
     // the six callout colours.
     let style = StyleSpec {
         case: Some(String::new()),
@@ -657,6 +657,8 @@ fn design_reference_covers_the_serialized_schema_shapes() {
     expected.insert("colors.callout.<kind>".to_owned());
     let links = serde_json::to_value(LinksSpec::default()).unwrap();
     keys(&links, "links", &mut expected);
+    let lists = serde_json::to_value(ListsSpec::default()).unwrap();
+    keys(&lists, "lists", &mut expected);
     let text = read(&guide("configuration.md"));
     let heading = text.split_once("## `[design]`").unwrap().1;
     let section = heading.split_once("## Strictness").unwrap().0;

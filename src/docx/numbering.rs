@@ -3,15 +3,18 @@
 
 use std::sync::LazyLock;
 
+use crate::design::{Lists, Pt, defaults};
 use crate::error::{Error, Result};
 
+use super::design::twips;
 use super::validate::parse_xml;
-use super::xml::{NS_W, XML_HEAD};
+use super::xml::{NS_W, XML_HEAD, escape};
 
 /// Nine-level bullet and decimal definitions with per-list instances.
 ///
 /// Reference definitions below pandoc's reserved ranges are retained. Writer's
 /// instances start at 1001 and follow the order in which lists are emitted.
+/// Writer's own levels follow the design's list geometry (R13 §3.4 M11).
 #[derive(Debug, Clone)]
 pub struct Numbering {
     root: String,
@@ -22,11 +25,86 @@ pub struct Numbering {
     other: Vec<String>,
     nums: Vec<String>,
     next_id: u32,
+    geometry: ListGeometry,
+}
+
+/// `[design.lists]` in twips, which writer's numbering levels and the
+/// emitter's own list paragraphs share (R13 §3.4 M11): the text of level
+/// `k` (from 0) at `indent · (k + 1)`, the marker right-aligned `gap`
+/// before it, and the bullets by level, repeating. A key the design leaves
+/// unset is layer 0's.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ListGeometry {
+    /// The indent of each level.
+    pub indent: u32,
+    /// The space between a marker's right edge and the text.
+    pub gap: u32,
+    /// The bullets by level, repeating; never empty.
+    pub bullets: Vec<String>,
+}
+
+impl ListGeometry {
+    /// The geometry of `lists`, with layer 0's values where it sets none.
+    pub fn of(lists: &Lists) -> Self {
+        let builtin = &defaults::builtin().lists;
+        let length = |own: Option<Pt>, base: Option<Pt>| {
+            twips(own.or(base).expect("layer 0 sets the list geometry"))
+        };
+        let bullets = [&lists.bullets, &builtin.bullets]
+            .into_iter()
+            .flatten()
+            .find(|bullets| !bullets.is_empty())
+            .cloned()
+            .expect("layer 0 sets the bullets");
+        Self {
+            indent: length(lists.indent, builtin.indent),
+            gap: length(lists.marker_gap, builtin.marker_gap),
+            bullets,
+        }
+    }
+
+    /// The text's left indent at `level`, from 0.
+    pub fn left(&self, level: u8) -> u32 {
+        self.indent * (u32::from(level) + 1)
+    }
+
+    /// The bullet at `level`, from 0.
+    pub fn bullet(&self, level: u8) -> &str {
+        &self.bullets[usize::from(level) % self.bullets.len()]
+    }
+
+    /// Level `level` of the bullet (`ordered` false) or decimal definition:
+    /// the marker right-aligned `gap` before the text, in the paragraph's
+    /// font (no run properties), then a tab to the text, or nothing when
+    /// the gap is 0.
+    fn level(&self, level: u8, ordered: bool) -> String {
+        let left = self.left(level);
+        let gap = self.gap;
+        let (start, format, text) = if ordered {
+            ("<w:start w:val=\"1\"/>", "decimal", format!("%{}.", level + 1))
+        } else {
+            ("", "bullet", escape(self.bullet(level)))
+        };
+        let suffix = if gap == 0 {
+            "<w:suff w:val=\"nothing\"/>"
+        } else {
+            ""
+        };
+        let tab = format!("<w:tab w:val=\"num\" w:pos=\"{left}\"/>");
+        let ind = format!("<w:ind w:left=\"{left}\" w:hanging=\"{gap}\"/>");
+        format!(
+            "<w:lvl w:ilvl=\"{level}\">{start}<w:numFmt w:val=\"{format}\"/>\
+             {suffix}<w:lvlText w:val=\"{text}\"/><w:lvlJc w:val=\"right\"/>\
+             <w:pPr><w:tabs>{tab}</w:tabs>{ind}</w:pPr></w:lvl>"
+        )
+    }
 }
 
 struct Builtin {
     root: String,
-    abstracts: Vec<String>,
+    /// The two definitions without their levels: bullets (991), then
+    /// decimals (99411).
+    shells: Vec<String>,
 }
 
 static BUILTIN: LazyLock<Builtin> = LazyLock::new(|| {
@@ -36,7 +114,7 @@ static BUILTIN: LazyLock<Builtin> = LazyLock::new(|| {
     let tree = parse_xml(&source).expect("built-in numbering is valid XML");
     Builtin {
         root: source[tree.range.start..tree.open_end].into(),
-        abstracts: tree
+        shells: tree
             .children
             .iter()
             .filter(|child| child.name == "w:abstractNum")
@@ -46,9 +124,9 @@ static BUILTIN: LazyLock<Builtin> = LazyLock::new(|| {
 });
 
 impl Numbering {
-    /// Starts with writer's bullet and decimal definitions and no list
-    /// instances.
-    pub fn builtin() -> Self {
+    /// Starts with writer's bullet and decimal definitions, laid out by
+    /// `lists`, and no list instances.
+    pub fn builtin(lists: &Lists) -> Self {
         Self {
             root: BUILTIN.root.clone(),
             pictures: Vec::new(),
@@ -58,16 +136,20 @@ impl Numbering {
             other: Vec::new(),
             nums: Vec::new(),
             next_id: 1001,
+            geometry: ListGeometry::of(lists),
         }
     }
 
     /// Retains a reference part outside the reserved abstract/instance ranges.
     ///
     /// Abstract definitions with ids ≥990 and instances with ids ≥1000 are
-    /// replaced by writer's definitions. A missing part uses the built-in root.
-    pub fn from_reference(numbering_xml: Option<&str>) -> Result<Self> {
+    /// replaced by writer's definitions, laid out by `lists`. A missing part
+    /// uses the built-in root.
+    pub fn from_reference(
+        numbering_xml: Option<&str>, lists: &Lists,
+    ) -> Result<Self> {
         let Some(source) = numbering_xml else {
-            return Ok(Self::builtin());
+            return Ok(Self::builtin(lists));
         };
         let tree = parse_xml(source).map_err(|error| {
             Error::Other(format!("invalid numbering.xml: {error}"))
@@ -78,7 +160,7 @@ impl Numbering {
                     .into(),
             ));
         }
-        let mut table = Self::builtin();
+        let mut table = Self::builtin(lists);
         table.root = source[tree.range.start..tree.open_end].into();
         if table.root.ends_with("/>") {
             table.root.truncate(table.root.len() - 2);
@@ -103,6 +185,11 @@ impl Numbering {
             }
         }
         Ok(table)
+    }
+
+    /// The list geometry writer's levels follow.
+    pub fn geometry(&self) -> &ListGeometry {
+        &self.geometry
     }
 
     /// Adds a bullet-list instance and returns its `w:numId`.
@@ -133,12 +220,35 @@ impl Numbering {
         id
     }
 
+    /// Writer's two definitions with their nine levels each.
+    fn builtin_abstracts(&self) -> Vec<String> {
+        BUILTIN
+            .shells
+            .iter()
+            .enumerate()
+            .map(|(index, shell)| {
+                let open = shell
+                    .strip_suffix("</w:abstractNum>")
+                    .expect("a built-in definition with a closing tag");
+                let levels: String = (0..9)
+                    .map(|level| self.geometry.level(level, index == 1))
+                    .collect();
+                format!("{open}{levels}</w:abstractNum>")
+            })
+            .collect()
+    }
+
     /// Serializes pictures, abstracts, instances and cleanup in OOXML order.
     pub fn to_xml(&self) -> String {
         let mut result = format!("{XML_HEAD}{}", self.root);
         for group in [
-            &self.pictures, &self.abstracts, &BUILTIN.abstracts,
-            &self.kept_nums, &self.nums, &self.cleanup, &self.other,
+            &self.pictures,
+            &self.abstracts,
+            &self.builtin_abstracts(),
+            &self.kept_nums,
+            &self.nums,
+            &self.cleanup,
+            &self.other,
         ] {
             for child in group {
                 result.push_str(child);
@@ -167,21 +277,39 @@ mod tests {
         node.children.iter().find(|child| child.name == name).unwrap()
     }
 
+    fn layer_zero() -> &'static Lists {
+        &defaults::builtin().lists
+    }
+
     #[test]
-    fn builtin_levels() {
+    fn builtin_shells() {
         let source = crate::vendor::get_str("docx/numbering.xml").unwrap();
         let tree = parse_xml(&source).unwrap();
         assert_eq!(tree.children.len(), 2);
-        for (index, definition) in tree.children.iter().enumerate() {
-            assert_eq!(definition.name, "w:abstractNum");
+        for (index, shell) in tree.children.iter().enumerate() {
+            assert_eq!(shell.name, "w:abstractNum");
             assert_eq!(
-                definition.attr("w:abstractNumId"),
+                shell.attr("w:abstractNumId"),
                 Some(if index == 0 { "991" } else { "99411" })
             );
             assert_eq!(
-                child(definition, "w:multiLevelType").attr("w:val"),
+                child(shell, "w:multiLevelType").attr("w:val"),
                 Some("multilevel")
             );
+            assert!(shell.children.iter().all(|node| node.name != "w:lvl"));
+        }
+    }
+
+    /// R13 §3.4 M11 at layer 0: the text 2.75em (605 twips) per level,
+    /// the marker right-aligned 0.75em (165) before it, D24's bullets
+    /// cycling, and no run properties, so the marker is in the paragraph's
+    /// font (C2).
+    #[test]
+    fn builtin_levels() {
+        let output = Numbering::builtin(layer_zero()).to_xml();
+        let tree = parse_xml(&output).unwrap();
+        assert_eq!(tree.children.len(), 2);
+        for (index, definition) in tree.children.iter().enumerate() {
             let levels: Vec<_> = definition
                 .children
                 .iter()
@@ -193,30 +321,24 @@ mod tests {
                     node.attr("w:ilvl"),
                     Some(level.to_string().as_str())
                 );
-                let ind = child(child(node, "w:pPr"), "w:ind");
-                assert_eq!(
-                    ind.attr("w:left"),
-                    Some((720 * (level + 1)).to_string().as_str())
-                );
-                assert_eq!(ind.attr("w:hanging"), Some("360"));
-                assert_eq!(child(node, "w:lvlJc").attr("w:val"), Some("left"));
+                let left = (605 * (level + 1)).to_string();
+                let props = child(node, "w:pPr");
+                let ind = child(props, "w:ind");
+                assert_eq!(ind.attr("w:left"), Some(left.as_str()));
+                assert_eq!(ind.attr("w:hanging"), Some("165"));
+                let tab = child(child(props, "w:tabs"), "w:tab");
+                assert_eq!(tab.attr("w:val"), Some("num"));
+                assert_eq!(tab.attr("w:pos"), Some(left.as_str()));
+                assert_eq!(child(node, "w:lvlJc").attr("w:val"), Some("right"));
+                assert!(node.children.iter().all(|n| n.name != "w:rPr"));
+                assert!(node.children.iter().all(|n| n.name != "w:suff"));
                 let text = child(node, "w:lvlText").attr("w:val").unwrap();
                 if index == 0 {
                     assert_eq!(
                         child(node, "w:numFmt").attr("w:val"),
                         Some("bullet")
                     );
-                    let (glyph, face) = [
-                        ("\u{f0b7}", "Symbol"),
-                        ("o", "Courier New"),
-                        ("\u{f0a7}", "Wingdings"),
-                    ][level % 3];
-                    assert_eq!(text, glyph);
-                    let fonts = child(child(node, "w:rPr"), "w:rFonts");
-                    for attribute in ["w:ascii", "w:hAnsi", "w:cs"] {
-                        assert_eq!(fonts.attr(attribute), Some(face));
-                    }
-                    assert_eq!(fonts.attr("w:hint"), Some("default"));
+                    assert_eq!(text, ["•", "◦", "‣"][level % 3]);
                 } else {
                     assert_eq!(child(node, "w:start").attr("w:val"), Some("1"));
                     assert_eq!(
@@ -229,9 +351,35 @@ mod tests {
         }
     }
 
+    /// A design's `[design.lists]` lays the levels out; a gap of 0 leaves
+    /// no tab after the marker, and the bullets repeat by their own count.
+    #[test]
+    fn levels_follow_the_design() {
+        let lists = Lists {
+            indent: Some(Pt(20.0)),
+            marker_gap: Some(Pt(0.0)),
+            bullets: Some(vec!["–".into(), "<&>".into()]),
+            ..Lists::default()
+        };
+        let output = Numbering::builtin(&lists).to_xml();
+        assert!(output.contains(concat!(
+            "<w:lvl w:ilvl=\"2\"><w:numFmt w:val=\"bullet\"/>",
+            "<w:suff w:val=\"nothing\"/><w:lvlText w:val=\"–\"/>",
+            "<w:lvlJc w:val=\"right\"/><w:pPr><w:tabs>",
+            "<w:tab w:val=\"num\" w:pos=\"1200\"/></w:tabs>",
+            "<w:ind w:left=\"1200\" w:hanging=\"0\"/></w:pPr></w:lvl>"
+        )));
+        assert!(output.contains("<w:lvlText w:val=\"&lt;&amp;&gt;\"/>"));
+        let empty = Lists { bullets: Some(Vec::new()), ..Lists::default() };
+        assert_eq!(
+            Numbering::builtin(&empty).geometry().bullets,
+            ["•", "◦", "‣"]
+        );
+    }
+
     #[test]
     fn num_ids_from_1001() {
-        let mut table = Numbering::builtin();
+        let mut table = Numbering::builtin(layer_zero());
         assert_eq!(table.bullet(), 1001);
         assert_eq!(table.ordered(1), 1002);
         assert_eq!(table.bullet(), 1003);
@@ -239,7 +387,7 @@ mod tests {
 
     #[test]
     fn ordered_overrides_nine_levels() {
-        let mut table = Numbering::builtin();
+        let mut table = Numbering::builtin(layer_zero());
         table.ordered(7);
         let tree = parse_xml(&table.to_xml()).unwrap();
         let num = child(&tree, "w:num");
@@ -274,7 +422,8 @@ mod tests {
             ),
             NS_W
         );
-        let mut table = Numbering::from_reference(Some(&reference)).unwrap();
+        let mut table =
+            Numbering::from_reference(Some(&reference), layer_zero()).unwrap();
         table.bullet();
         let output = table.to_xml();
         let tree = parse_xml(&output).unwrap();
@@ -300,11 +449,14 @@ mod tests {
 
     #[test]
     fn no_lists_no_num() {
-        let output = Numbering::builtin().to_xml();
+        let output = Numbering::builtin(layer_zero()).to_xml();
         let tree = parse_xml(&output).unwrap();
         assert_eq!(tree.children.len(), 2);
         assert!(tree.children.iter().all(|node| node.name == "w:abstractNum"));
-        assert_eq!(Numbering::from_reference(None).unwrap().to_xml(), output);
+        assert_eq!(
+            Numbering::from_reference(None, layer_zero()).unwrap().to_xml(),
+            output
+        );
     }
 
     #[test]
@@ -314,13 +466,17 @@ mod tests {
             "<x/>",
             &format!("<w:numbering xmlns:w=\"{NS_W}\"><w:num/></w:numbering>"),
         ] {
-            assert!(Numbering::from_reference(Some(reference)).is_err());
+            assert!(
+                Numbering::from_reference(Some(reference), layer_zero())
+                    .is_err()
+            );
         }
         assert!(
             parse_xml(
-                &Numbering::from_reference(Some(&format!(
-                    "<w:numbering xmlns:w=\"{NS_W}\"/>"
-                )))
+                &Numbering::from_reference(
+                    Some(&format!("<w:numbering xmlns:w=\"{NS_W}\"/>")),
+                    layer_zero()
+                )
                 .unwrap()
                 .to_xml()
             )

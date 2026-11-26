@@ -272,6 +272,187 @@ Findings by task; a difference is reading minus prediction.
   full note line (N5); note 1's top → note 2's top is 39.60 by C (N4,
   39.53).
 
+## T112 Word record
+
+Taken on 2026-11-26 in Word for Mac 16.115.2 on macOS 26.7 (25G229), in
+Print Layout with Word's dark page at 500 % on a 1× display (0.2 pt per
+pixel). Inputs: tests/xfmt case-e and case-f, and two probes in
+docs/dev/word-record/t112: t112-lists.md (three levels of bullets,
+numbers and tasks; a bullet and a numbered list inside a quote) and
+t112-variant.docx (the same through variant.py: the second level's
+numbers left-aligned, the third's centred, and left borders with
+`w:space` 0, 4 and 14 and `w:sz` 4 and 12). All were built by this
+branch's release binary (writer 0.3.1, v0.3.1-43-g8a1c9986-dirty) and
+opened as scratch copies with Libertinus Serif embedded under a family of
+their own, since the font is not installed here; the task boxes are in
+Segoe UI Symbol, which Word ships. docs/dev/word-record's README ("T112
+Word record") gives the commands and tools; t112/readings.json holds
+every reading next to its prediction.
+
+- C: baselines and x from window captures. A text start is the left
+  stem of the line's first capital less the stem's offset from the
+  glyph's origin (1.16 pt at 11 pt: Libertinus's serifs reach 1.02 pt
+  past the stem); a marker's position is its ink edge plus the glyph's
+  side bearing. x is read from the page's left edge and set so that the
+  first paragraph's text is at 0, a correction of −0.10 pt, under a
+  pixel. Text starts read about 0.17 % short of the indents (−0.05 pt per
+  level). Word's own `horizontal position relative to page` is no use
+  for x: for list, quote and definition paragraphs it gives the margin
+  or values that do not follow the indents.
+- Q: Word's own line tops (`vertical position relative to page`). Every
+  line here has the same box, so Q's gaps should equal C's; they jitter
+  by up to 0.74 pt (T103 saw 0.6) and decide nothing.
+- V: the quotes looked at in the captures.
+
+Readings, in pt from the margin, the prediction in brackets; a
+difference is reading minus prediction.
+
+- **Lists** (case-e; the probe). Text at 30.20 / 60.40 / 90.60 per level
+  (30.25 / 60.50 / 90.75). Right-aligned bullets end at 21.95–21.96 /
+  52.18–52.19 / 82.37 and numbers at 21.91–21.92 / 52.31–52.32 / 82.51
+  (22.00 / 52.25 / 82.50): the marker's right edge 8.25 pt before the
+  text, within 0.13 pt. Task boxes end at 22.06–22.07 / 52.26 / 82.46,
+  at their right tab (22.00 / 52.25 / 82.50). In the variant a
+  left-aligned level starts at 52.20 (◦) and 52.23–52.24 (numbers), and
+  a centred one is centred at 82.47–82.49 (52.25, 82.50): Word anchors
+  the marker at `w:left` − `w:hanging` for every `w:lvlJc`.
+- **Lists in a quote** (probe). Text at 45.40 / 75.60 (45.50 / 75.75);
+  bullets end at 37.15 / 67.58 and numbers at 37.31 (37.25 / 67.50).
+- **Definitions** (case-f). Term at −0.06 (0), description at 16.40
+  (16.50); a list in a definition (FG1, FG2): text 46.60 (46.75), bullet
+  38.56 (38.50).
+- **Quote** (case-f EP1 to EP3, the probe's HQ1). Text at 15.20 (15.25),
+  border −1.54..−0.14 and −1.55..−0.15 (−0.25..1.25). Nested quote
+  (EQ1): text 30.40 (30.50), border 13.86..15.26 (15.00..16.50).
+- **Borders** (variant; text at 15.20 for 15.25). `w:space` 0:
+  12.45..13.85 (13.75..15.25); 4: 8.45..9.85 (9.75..11.25); 14:
+  −1.55..−0.15 (−0.25..1.25); 14 at `w:sz` 4: −0.55..−0.15 (0.75..1.25).
+- **Rule** (case-f, between ER1 and ES1). Its top border starts at −1.24;
+  not predicted (HTML and the PDF start it at 0).
+- **Vertical.** Every row of case-e (21 lines), case-f (20) and both
+  probes (27 each) is within 0.16 pt of scripts/xfmt/word.py's model:
+  the first baseline 80.60 (80.68); paragraph ↔ list, loose items, quote
+  and definition rows 30.20–30.40 (30.26); item → item, term →
+  description and a list in a definition 20.20–20.40 (20.36); paragraph,
+  rule, paragraph 62.40 (62.36). Q's gaps on the same rows read 19.85 to
+  31.00 (case-f FD2 31.00 against 30.26, ES1 62.05 against 62.36; case-e
+  and the probes within 0.51): Q's jitter, since C reads those rows
+  within 0.16. T103's flag on list lines (D5, D7, D9, D10, +0.43 to
+  +0.63 with the bullet's line box taller than the body's) does not
+  recur; the bullets are now in the paragraph's font (C2).
+
+Flags (over 0.5 pt in x, 0.3 pt in y; none in y by C, and Q's larger
+gaps are its jitter):
+
+- **Left borders stand 1.25–1.40 pt further out than `w:space` puts
+  them.** Every left border's inner edge reads 1.25–1.40 pt left of the
+  paragraph's first-line indent less `w:space` (the outer edge 1.15–1.30),
+  for `w:space` 0, 4 and 14 and for `w:sz` 4 and 12 alike, so it is a
+  fixed amount in Word's border placement, not the whole-point
+  `w:space` nor the width; the rule's top border starts 1.24 pt left of
+  the margin too. The quote's border reads −1.54..−0.14 against
+  −0.25..1.25 and the nested quote's 13.86..15.26 against 15.00..16.50;
+  the text keeps its place. With the measured offset, `w:space` 13 would
+  put the quote's inner edge at about 0.9.
+- **The quote's border jogs at lists and nested quotes.** Word draws a
+  paragraph's left border from its own first-line indent. The list items
+  in the quote, which carry direct indents (C10: `w:left` 910 and 1515,
+  hanging 165), put it at 20.45..21.85 and 50.85..52.25, 22.00 and
+  52.40 pt right of the quote's −1.55..−0.15. The nested quote's
+  paragraph has only its own border, at 13.86..15.26, and the outer one
+  breaks beside it (V), where HTML and the PDF run the outer bar along
+  the whole quote.
+
+Acted on in T112's second review round: writer now writes a left or
+right border's `w:space` as the gap less 1.4 pt (the inner-edge offset's
+median here) in whole points, so layer 0's quote has `w:space` 12 and a
+predicted inner edge of about 1.86 against HTML's and the PDF's 1.5
+(design.md §0.4, D26 and exception 18). The jogs stay (exception 7); a
+term, a description, code or a heading in a quote now carries the quote's
+border too. The rule's start at −1.24 stays (exception 22). Read in
+Word again after that round: Round 2 below.
+
+### Round 2
+
+Taken on 2026-11-26 after T112's second review round, in Word for Mac
+16.115.2 on macOS 26.7 (25G229), from this branch's release binary
+(writer 0.3.1, v0.3.1-43-g8a1c9986-dirty, which holds round 3's fixes
+too). The display was 2× this time: at 250 % Word lays lines and strokes
+on whole screen points of 0.4 pt (a trial read of case-f gave every
+baseline as a multiple of 0.4), so every document was read at 500 %,
+0.1 pt per pixel, where Word draws on 0.2 pt as in round 1. Inputs: round
+1's four, rebuilt; tests/xfmt/case-h, where round 2 put its new rows; and
+t112-right-variant.docx (t112/t112-right.md through t112/right.py: right
+borders with `w:space` 0, 4 and 14 at `w:sz` 12 and 14 at `w:sz` 4, a
+line with Block Text's left and right border, `w:space` 12, each text
+area ending 70 pt from the margin, and a line whose text starts at 70 pt,
+which reads 70.00). tools/wordink.py now reads right borders too;
+t112/record2.py pairs every reading with round 2's predictions in
+t112/readings-round2.json. x is corrected as in round 1 (−0.09 pt). A
+left border is given outer..inner, a right one inner..outer.
+
+- **Vertical (regression).** Every baseline of case-e (21 lines),
+  case-f (20) and both probes (27 each) reads as in round 1 to 0.01 pt,
+  every gap within 0.16 pt of scripts/xfmt/word.py's model; text starts
+  are within 0.09 pt of the indents and markers within 0.04 pt.
+- **Round 2's rows** (case-h, 15 lines; C against the model, then the
+  PDF and HTML after c from tests/xfmt/expected/case-h.txt). A tight item
+  into a loose nested list 20.20 (20.36; 20.35, 20.34), inside it 30.40
+  and out to the next outer item 30.20 (30.26; 30.25); the one-item loose
+  list's second paragraph 30.20 (30.26; 30.25, 30.25); paragraph, rule,
+  Heading 1 90.00 (89.85; 89.84, 89.83) and an item that ends in a rule,
+  then Heading 1, 89.80 (89.85), where round 1's model read 90.85;
+  Heading 1 → item 30.40 (30.47; 30.46, 30.45); Heading 1, rule, quote
+  61.80 (61.87; 61.89, 61.87); quote, rule, list 62.40 (62.36; 62.35,
+  62.34). Every row is within 0.16 pt of the model; Word ↔ PDF and
+  Word ↔ HTML after c are within 0.17 pt.
+- **Left borders, Word's model**: the first-line indent less `w:space`
+  less `WORD_BORDER_OFFSET` (1.4) for the inner edge. The quote, now
+  `w:space` 12, reads 0.44..1.84 (0.35..1.85) on case-f's EP1 to EP3, the
+  probes' HQ1 and case-h's HJ1, as does the right variant's HF1 with the
+  same border. The variant's raw borders: `w:space` 0 12.44..13.84, 4
+  8.44..9.84, 14 −1.56..−0.16, and 14 at `w:sz` 4 −0.56..−0.16, each
+  +0.09 / −0.01 off and within 0.01 pt of round 1. The nested quote
+  (EQ1) reads 15.84..17.24
+  (15.60..17.10) and the second-level item in a quote (HS1) 52.84..54.24
+  (52.60..54.10), +0.24 / +0.14: round 1's 1.24–1.25 lines again.
+- **Right borders**: the text area's right edge plus `w:space` plus 1.4,
+  round 2's mirror. `w:space` 0 reads 71.44..72.84 (71.40..72.90), 4
+  75.44..76.84, 14 85.44..86.84, 14 at `w:sz` 4 85.44..85.84 and HF1's
+  83.44..84.84, each +0.04 / −0.06. Word draws a right border 1.44 pt
+  further out than `w:space` says, for every space and width, where the
+  left reads 1.41: the offset mirrors, and round 2's right-side
+  `w:space` stands.
+- **The grid.** Every stroke edge, left, right and the rule's, reads on
+  one 0.2 pt grid from the page's edge: at 500 % Word draws strokes on
+  whole screen points (1.5 pt as 1.4, 0.5 pt as 0.4, the rule's 0.75 pt
+  as 0.6). The offsets 1.41, 1.26 and 1.44 are one offset seen through
+  that grid: text at a quarter point (15.25, 37.25) gives 1.41, at a half
+  (30.50, 67.50) 1.26. Rounded to the nearest point, every edge fits one
+  offset of 1.34–1.36 pt measured from the text, or 1.40–1.45 pt from the
+  page's edge (the two frames are the x correction apart).
+  `WORD_BORDER_OFFSET` 1.4 predicts every edge within 0.15 pt, and the
+  quote's `w:space` 12 holds for any offset from 1.26 to 2.25 pt.
+- **Against HTML and the PDF** (D26: the bar's outer edge at its quote's
+  indent). Layer 0's quote reads 0.44..1.84 against 0..1.50, +0.44 /
+  +0.34, as design.md's D26 text expects (about 0.45 and 0.36; round 1,
+  at `w:space` 14: −1.54 / −1.64). The nested quote reads 15.84..17.24
+  against 15.25..16.75, +0.59 / +0.49 (round 1: −1.39 / −1.49): 0.35 from
+  `w:space`'s whole point, 0.14 from the grid and, on the outer edge, the
+  stroke's 0.10. Beside the lists in the quote the bar steps in, as
+  exception 7 says: 22.44..23.84 (HR1, HR2, HT1, HT2) and 52.84..54.24
+  (HS1); beside the nested quote the outer bar breaks (V).
+- **The rule** (exception 22). Its top border starts at −1.36 at the
+  top level (case-f; case-h after a paragraph, a heading and a quote) and
+  at 28.84 in an item (case-h, `w:ind` 30.25): Word's left offset again,
+  1.36–1.41 pt before the indent (−1.40 and 28.85 by the 1.4 model).
+  Round 1 read −1.24 on the 1× display.
+
+Flags: none against Word's model (gaps within 0.16 pt, text, markers and
+borders within 0.24 pt in x). Against HTML and the PDF, the nested
+quote's bar is 0.59 / 0.49 pt off and the bar steps in beside the lists
+in a quote (exception 7); record2.py lists these as `bar`.
+
 ## Manual release checklist
 
 These checks are **not performed by the automated tests**. Before each release,
@@ -297,8 +478,10 @@ operating systems, date, files and outcomes alongside the release evidence.
 - [ ] OMML equations can be edited as Word math. With `[docx] math = "image"`,
       inline equation pictures sit on the surrounding text baseline. The
       implemented descent formula still needs this visual verification.
-- [ ] Ordered lists restart correctly; task boxes and Symbol/Courier New/
-      Wingdings bullets display correctly.
+- [ ] Ordered lists restart correctly. Task boxes (☐, ☒) sit where a bullet
+      sits, right-aligned G before the text (D25); the bullets are the
+      design's • ◦ ‣ (D24) in the paragraph's font, with no level `w:rPr`
+      (C2).
 - [ ] Adjacent callout paragraphs form one box. Code token colours and line
       numbers are readable, including in the style showcase.
 - [ ] Eject a reference, change Heading 1 colour and Callout Note fill in Word,

@@ -387,8 +387,9 @@ when the three outputs should agree.
 
 In Word, `text.paragraph_spacing` becomes the space after Body Text and First
 Paragraph and the document's default space after. Other Word styles keep their
-own spacing, such as Compact in tight lists and table cells or the headings;
-restyle them under [named paragraph styles](#named-paragraph-styles).
+own spacing, such as List Item in tight lists ([lists](#lists)), Compact in
+table cells or the headings; restyle them under [named paragraph
+styles](#named-paragraph-styles).
 
 ### Colors
 
@@ -396,10 +397,10 @@ restyle them under [named paragraph styles](#named-paragraph-styles).
 |---|---|---|
 | `colors.text` | Color | `#23262b`: the text, math included, in every output |
 | `colors.accent` | Color | `#366b76`: the HTML accent token (link hover and focus) |
-| `colors.muted` | Color | `#5c626d`: captions, listing line numbers and the HTML muted token; quotes in Word and HTML (the PDF's quotes keep the text color) |
+| `colors.muted` | Color | `#5c626d`: captions, listing line numbers, block quotes and the HTML muted token |
 | `colors.link` | Color | `#235c93`: links and resolved cross-references |
 | `colors.background` | Color | `#ffffff`: HTML background and PDF page fill; Word does not apply it |
-| `colors.border` | Color | `#c8c9c3`: the title block's closing rule; quote and horizontal rule borders in Word and HTML (the PDF draws its quotes without a border and its rules in black); notebook output borders in Word |
+| `colors.border` | Color | `#c8c9c3`: the title block's closing rule, the edge of block quotes and horizontal rules; notebook output borders in Word |
 | `colors.code_bg` | Color | `#f2f1ec`: the fill of code blocks (Word, HTML and a PDF listing with line numbers or highlighted lines) |
 | `colors.highlight` | Color | `#fff0b3`: highlighted code lines and inline highlights |
 | `colors.error` | Color | `#cc0000`: unresolved references and citations, `[?label]` |
@@ -427,6 +428,37 @@ furniture's links keep their own look. With `underline = false` links and
 references keep their colors without the line. In printed HTML Chrome rounds
 the line to whole CSS pixels: at 11 pt it is 0.75 pt thick, 0.31 pt more than
 the PDF's 0.44 pt, and its centre is 0.27 pt lower.
+
+### Lists
+
+| Key | Type / unit | Default and effect |
+|---|---|---|
+| `lists.tight_spacing` | Length; em of `text.size` | `0.25em`: between the items of a tight list, and between an item's text and a nested list or another block under it |
+| `lists.indent` | Length; em of `text.size` | `2.75em`: from the text a list belongs to (the body text, a quote's or an item's) to the text of its items |
+| `lists.marker_gap` | Length; em of `text.size` | `0.75em`: between a marker's right edge and the item's text |
+| `lists.bullets` | Non-empty list of strings | `["•", "◦", "‣"]`: the bullets by depth, repeating |
+
+A list is one block, as a paragraph is: no space above it and
+`text.paragraph_spacing` below it. The items of a tight list, the usual
+Markdown list without blank lines between its items, are `tight_spacing`
+apart, and so are an item's text and a nested list under it. A loose list's
+items are the paragraph spacing apart.
+
+Every level of a list adds `indent`, whether the list is bulleted or
+numbered, and its marker ends `marker_gap` before the text, right-aligned:
+a number such as `10.` grows to the left. The bullets cycle by depth, so a
+bulleted list inside a numbered one takes the second bullet. Bullets and
+numbers are in the body font in all three outputs. A nested numbered list
+counts from 1 on its own (`1.`, not `1.1`). A task item (`- [ ]` or `- [x]`)
+shows its box where the bullet would be, with no bullet beside it: Word
+draws `☐` or `☒` in Segoe UI Symbol, the PDF in the design's mono font
+(`fonts.mono`, DejaVu Sans Mono when unset), with the bundled DejaVu Sans
+Mono for a box that font lacks, and HTML the browser's checkbox.
+
+A list inside a block quote, a definition or a div starts at that block's
+text. In Word the items of a tight list take the `List Item` style, whose
+spaces are `tight_spacing`; declaring `List Item`'s spaces would change Word
+alone, and `writer check` warns about it.
 
 ### Page geometry and furniture slots
 
@@ -583,6 +615,9 @@ names to the elements listed below.
 | Every caption; a code listing's caption | `Caption` |
 | Captions of tables and of images (and of a group of sub-figures) | `Table Caption` and `Image Caption`, laid over `Caption` |
 | Table cells | `Compact` |
+| Block quotes; a quote in a quote indents once more | `Block Text` |
+| The terms and descriptions of a definition list | `Definition Term`, `Definition` |
+| Horizontal rules: a `border` with `side = "top"` is the line | `Horizontal Rule` |
 | The lines of the title block | `Title`, `Subtitle`, `Author`, `Date` |
 | The abstract and its title | `Abstract`, `Abstract Title` |
 | Header and footer lines in the PDF (font and line height) | `Header`, `footer` |
@@ -612,9 +647,8 @@ A font name that ends in a weight, such as `Source Sans 3 SemiBold`, selects
 that face in both outputs: Word by the name, the PDF as the family `Source
 Sans 3` at weight 600.
 
-These names restyle Word only: `Body Text`, `First Paragraph`, `Block Text`,
-`Footnote Text`, `Bibliography`, `Definition Term`, `Definition`, `Source
-Code` and `Captioned Figure`. writer's built-in design declares every name in
+These names restyle Word only: `Body Text`, `First Paragraph`, `List Item`,
+`Footnote Text`, `Bibliography`, `Source Code` and `Captioned Figure`. writer's built-in design declares every name in
 the table, so its rules reach every document. In a Typst
 template, a rule for one of these elements written before `show:
 base.writer-doc.with(..args)` loses to the design's; write it after that
@@ -647,7 +681,7 @@ Text` separates body paragraphs in Word.
 | `styles.<Name>.case` | `upper` or `smallcaps` | Unset: the text as written |
 | `styles.<Name>.letter_spacing` | Signed length; em of the style's size | Unset: the font's spacing |
 | `styles.<Name>.indent` | Length, or `{ left, right }` | Unset: none; indents the paragraphs from the text edges |
-| `styles.<Name>.border` | `{ side, width, color, gap }` | Unset: none; `side` is `top`, `bottom`, `left`, `right` or `all` (default), `width` 0.75 pt by default, `color` the text's by default, `gap` the space between border and text |
+| `styles.<Name>.border` | `{ side, width, color, gap }` | Unset: none; `side` is `top`, `bottom`, `left`, `right` or `all` (default), `width` 0.75 pt by default, `color` the text's by default, `gap` the space between border and text; on the left or right the text starts after the indent, the line's width and the gap, in every output (Word holds the gap in whole points, less the 1.4 pt Word adds beside a left or right line) |
 | `styles.<Name>.fill` | Color | Unset: none; the background behind the paragraphs |
 | `styles.<Name>.padding` | `{ top, right, bottom, left }` lengths | Unset: none; space inside the border and fill |
 

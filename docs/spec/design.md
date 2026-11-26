@@ -12,9 +12,10 @@ wave T104, T105 and T107 (§5.3's paragraph rule, §1.1's built-in layer 0 with 
 package `0.6.0`), T108 (§0.2 and §0.4: layer 0's text, fonts, colours and page geometry in every
 backend), T109 (§0.4 and §8.7: headings, title block, abstract and contents), T110 (§0.4, §4.5,
 §8.5, §8.7 and §8.8: captions, the space around figures and images' natural size), T111 (§0.4,
-§2.2, §5.2, §6.1 and §7.1: links, references and the full colour palette), T123 (package
+§2.2, §5.2, §6.1 and §7.1: links, references and the full colour palette), T112 (§0.3, §0.4,
+§2.2, §5.3, §7.1, §8.5, §8.7 and §8.8: lists, block quotes, rules and definitions), T123 (package
 `0.7.0`) and T120 (§0.4: the LaTeX template reads the design, latex-output.md §2.2). Planned and
-not in force: T112–T119, T121 and T122 (§0.4 one set of defaults). Consumers:
+not in force: T113–T119, T121 and T122 (§0.4 one set of defaults). Consumers:
 `check` (§10, extends T71's passes), live reload (§12), T74's guide pages (T89 edits them).
 
 The design layer is one table, `[design]`, that describes a document's typography, colours, page
@@ -101,16 +102,18 @@ lines by its constant can (R12 §6), which the generated CSS does not do.
 **Scope.** The model covers body paragraphs, divs of named styles and the vocabulary styles of
 §8.7 (headings, the title block, the contents list, captions, table cells). Since T110 a figure
 (image, table, listing or sub-figure group) is a block of the `Figure` style (§8.5, §8.7, §8.8).
-Lists, block quotes, code blocks, the space around a table outside a figure, footnotes, callouts,
-equations and headings no style declares keep each backend's own spacing for now; R12 §8 lists
-what a follow-up needs. In
+Since T112 lists, definition lists, block quotes and horizontal rules are blocks of the model too
+(§0.4: a list has the body's spaces, its items `[design.lists] tight_spacing` apart when tight;
+the quotes, rules and definitions take their styles). Code blocks, the space around a table
+outside a figure, footnotes, callouts, equations and headings no style declares keep each
+backend's own spacing for now; R12 §8 lists what a follow-up needs. In
 the PDF those spaces are Typst's own or `P`, between line boxes like every other space, so they
 are not where package `0.4.0` had them (R12 §7), and footnotes and display equations get rules
 of their own so that their lines keep a pitch (§6.2). Since T108 that holds for a document
 without `[design]` too. The tasks of §0.4's table bring the rest into the model; §0.4 lists the
 residuals.
 
-### 0.4 One set of defaults (M9; T102–T123; in force for the domains of T108, T109, T110, T111 and T120)
+### 0.4 One set of defaults (M9; T102–T123; in force for the domains of T108, T109, T110, T111, T112 and T120)
 **In force domain by domain.** This section records a contract change that milestone M9 makes
 (`docs/research/R13-single-source-defaults.md`). The owner signed it on 2026-11-22 (R13 decisions
 D13, the built-in design applies to every document, and D14, package `0.6.0`; T123 moved the
@@ -118,8 +121,9 @@ package to `0.7.0` on 2026-11-23) and decisions D3–D19 on 2026-11-23. T105 add
 design as layer 0 (§1.1's contract-change box); T108 (2026-11-23) applies text, fonts, colours
 and page geometry, T109 (2026-11-23) headings, the title block, abstract and contents, T110
 (2026-11-26) captions, the space around figures and every image's natural size, T111
-(2026-11-26) links, references and the full colour palette, and T120 (2026-11-23) the LaTeX
-template's text, fonts, page, colours, language and metadata. Until the
+(2026-11-26) links, references and the full colour palette, T112 (2026-11-26) lists, block
+quotes, rules and definitions, and T120 (2026-11-23) the LaTeX template's text, fonts, page,
+colours, language and metadata. Until the
 task named for a domain below has merged, §0.2's "Absent means unchanged" and "Unset means the
 backend's default" hold for that domain as written.
 
@@ -251,6 +255,160 @@ the PDF's underline is 0.44 pt thick with its centre 0.858 pt below the baseline
 Chrome 158's printed line is 0.75 pt thick with its top 0.75 pt and its centre 1.125 pt below the
 baseline. Word's placement is unmeasured.
 
+**Lists, block quotes, rules and definitions (T112, 2026-11-26; R13 §3.4 M4 and M11, §4.3, D17,
+D24–D26; the coordinator's C1–C11).** `APPLIED` gains `LISTS` (`[design.lists]`, §2.2:
+`tight_spacing` 0.25em = S, `indent` 2.75em = I, `marker_gap` 0.75em = G, `bullets` •, ◦, ‣)
+and `QUOTES` (layer 0's `Block Text`, `Horizontal Rule`, `Definition Term` and `Definition`).
+In Word, the PDF and HTML:
+
+- **M4, tight lists.** A list is one block with the body's spaces: none above, P below. A tight
+  list's items are S apart, and a nested list or any other block under an item's text (code, a
+  table, a figure, a quote, a div) sits S below it (C4); a loose list's items are P apart, so a
+  tight list in a loose item ends P above the next item, the item's next block or what follows
+  the list, and one in a tight item S above the next item. The innermost list decides: a loose
+  list in a tight item has P between its items and keeps P below its last one, before the next
+  outer item too. The block an item ends with keeps its space below (a rule's, a figure's, a
+  div's, a quote's, a loose list's) before the next item or what follows the list. Word gives a tight list's items the new paragraph style `List Item` (D17:
+  before 0, after S), which `src/docx/design.rs` writes from `tight_spacing` alone (C3: no
+  style key, no `styles.toml` entry; a declared `List Item` space is Word's alone and `writer
+  check` warns, `design-list-item-spaces`); `Compact` keeps the table cells (T114). The last
+  item of a tight list at the top level or in a loose list's item gets a direct `w:after` = P,
+  the body's or that of the quote, definition or div it is in, P itself where P is below S;
+  the last item of a tight list in a tight item keeps S. A loose list's paragraphs are body
+  paragraphs wherever it is, in a tight item too (the innermost list decides which). Items inside such a container get
+  their spaces and their left as direct formatting from the container's text (C10). The PDF
+  sets `list(spacing:)` and `enum(spacing:)` to S or P and `par(spacing: S)` inside tight
+  lists, so a block under a tight item's text, a nested list included, is S below it, while the
+  list's own block keeps the body's P above and below, where P is below S too. Typst lays an
+  item out as a flow of its own and drops the space below its last block and above its first,
+  so the package carries them out: `writer-rule` and `writer-div` start and end in a `metadata`
+  mark naming their style, and `show list` and `show enum` read the space after of the block an
+  item ends with (the mark's style, `Figure`'s, `Block Text`'s, or that of a nested list's last
+  item, at least P when that list is loose: `tight: false`, or bare items a paragraph break
+  parts) and the space before of the block an item starts with (a heading's, `Heading N
+  Unlisted`'s over `Heading N` when it is not outlined, the mark's style, `Figure`'s, `Block
+  Text`'s, or that of a nested list's first item), add a `v` of the larger of an item's space
+  after and the next item's space before, less the list's own, after every item but the last,
+  and give the list a `block(above:, below:)` of its first item's space before and the larger
+  of P and the last item's space after. A heading that starts an item is then as far from the
+  item before or the paragraph above as at the top level (case-j: 67.10 / 67.09 / 67.09 for a
+  `Heading 1`, Word's model, the PDF and HTML after c; the PDF had 38.74), and a rule that
+  starts one too (62.36 / 62.35 / 62.34; it had 53.00). A list shown as it is (no item but the
+  last needs a space carried) still hands the next bullet to the lists inside it, and a rebuilt
+  one does so once, from its own `show` rule (C1). Typst's markup cannot mark a list of
+  one item loose, so the emitter writes one as `#list(tight: false)[…]` or `#enum(tight: false,
+  start: N)[…]` (typst-dialect.md §5.4), and it ends every item's line, an empty item's and a
+  task item's with nothing after its box included, so that the next item is an item of its own. HTML: `ul, ol, dl, blockquote {
+  margin-block: 0 P }` and `li:has(> p) > :is(ul, ol) { margin-bottom: P }` in the part of
+  `text.paragraph_spacing`, and `li + li`, `li > ul`, `li > ol` and `li > :is(pre, blockquote,
+  dl, table, figure, div)` after the first child S above (§5.3). Code and tables that end an
+  item are T113's and T114's.
+- **M11, geometry.** Every level counts, bulleted or numbered (C1): an item's text is I from the
+  text its list belongs to, and its marker ends G before it, right-aligned, so a longer number
+  grows to the left. The bullets cycle by depth, • ◦ ‣ • …, in the body font in every format
+  (D24, C2; R13 §4.3's ▪ is not in Libertinus Serif); numbers are `1.` per level. Word: the two
+  definitions of `numbering.xml` get nine levels generated by `src/docx/numbering.rs` from the
+  design: `w:ind` left I·(k + 1) and hanging G, `lvlJc` right, a `num` tab at the text, the
+  bullet or `%{k+1}.` as `lvlText` (`%1.` at the top level), no `w:rPr`, so the marker is in
+  the paragraph's font, and `w:suff nothing` when G is 0; with a reference document, writer's
+  two definitions replace the reference's in writer's id range and the rest is kept. The PDF:
+  `list(indent: 0pt, body-indent: G)` with each bullet in a box I − G wide, right-aligned,
+  `enum(numbering:)` a function that boxes the number the same way, and a `show enum` that
+  hands the next bullet to a list inside a numbered one; each level's box carries its level as
+  `metadata`, so a design that repeats a glyph still cycles by depth. HTML: `ul, ol {
+  padding-inline-start: I − G }`, `li { padding-inline-start: G }` (not the contents list's),
+  a string `list-style-type` per depth over nine levels, and `ol { list-style-type: w-decimal }`,
+  an `@counter-style` with the suffix `.` and no space: a text marker ends at the item's border
+  box, G before its text.
+- **D25, task items.** A task item's box (☐, ☒; HTML's disabled checkbox) replaces the bullet,
+  right-aligned G before the text at I per level, with no bullet beside it; an item without a
+  box keeps its bullet. In an ordered list the box replaces the number; the other items keep
+  their ordinals (Word: a new `w:num` with `startOverride` after task items). Word writes no
+  number for a task item: a right tab at the text less G, the box at 4/5 of the text size in
+  Segoe UI Symbol, whose box is taller than the body fonts' (at that size it adds nothing to the
+  line box), and a tab to the text (`w:ind` left I·(k + 1), hanging I, so the first line starts
+  at the parent's text). With `marker_gap` 0 the right tab is 1 twip (0.05 pt) before the text,
+  so that the tab after the box still ends at the text: a residual of 1 twip. The PDF shows a
+  task list, bulleted or numbered, as an `enum` whose numbers are the boxes, an item without a
+  box its bullet or its own number (the PDF keeps the box as the item's label, `Lbl`). HTML
+  places the checkbox absolutely at `inset-inline-end: 100%` of the item's padding box; a task
+  item has no marker (`.task-list-item { list-style-type: none }`), the list's other items keep
+  theirs.
+- **D26, the border box.** Every bordered style (`Block Text` now; divs, `Abstract` and later
+  the callouts through the same code) is its indent, then the stroke, then the gap, then the
+  text, as HTML's border box is. `design.typ`'s `style-box` puts the text at indent + width +
+  gap; Word's `w:ind` on a bordered left or right side is indent + width + gap, with `w:space`
+  the gap less Word's border offset, in whole points from 0 to 31. Word draws a left border's
+  stroke 1.4 pt further from the text than `w:space` says (`WORD_BORDER_OFFSET` in
+  `src/docx/design.rs`: 1.39–1.40 pt on 17 of the 20 bordered lines of
+  `docs/dev/word-record/t112/readings.json`, 1.24–1.25 on the other three, for `w:space` 0, 4
+  and 14 and `w:sz` 4 and 12 alike; read again after the fix, `readings-round2.json`, a right
+  border stands 1.44 pt out and a left one 1.41), and a top or bottom side keeps the gap. Layer 0's quote is 1.5 pt `colors.border` on the left and a
+  1.25em gap (13.75 pt; Word's `w:space` 12, 13.75 − 1.4 = 12.35 rounded), its text 15.25 pt
+  (305 twips) in and in `colors.muted`: Word's stroke then ends about 1.86 pt from the margin,
+  0.36 pt off HTML's and the PDF's 1.5 (exception 18), where `w:space` 14 put it 0.14 pt left of
+  the margin, 1.64 pt off.
+  This moves a bordered div's text 1.5 pt (a 0.75 pt default stroke: 0.75 pt) to the right in
+  the PDF and by the stroke and gap in Word, where it used to sit at the indent itself.
+- **Quotes.** Word writes a quote as a div of `Block Text` (C9), so the style's spaces are the
+  quote's outer spaces and its paragraphs keep the body's; the asset's 100/100 spacing and
+  480/480 indent are gone. A quote in a quote steps one more indent + width + gap as a direct
+  `w:ind` (C5; 610 twips at layer 0) and draws its own single border there (exception 7). A
+  paragraph of another style in a quote, a definition or a div (a term, a description, a rule,
+  code) keeps its style and takes the container's text as a direct left inset on top of its own
+  `w:ind`. In a quote, such a paragraph whose style has no border of its own (a term, a
+  description, code, a heading, a custom style) carries the quote style's left border as a
+  direct `w:pBdr`, so Word draws the quote's bar beside it at its own indent; a rule keeps its
+  own top border and no bar (exception 7). The PDF shows `quote(block: true)` in `Block Text`
+  through `writer-styled`, as a div; HTML styles `blockquote`, its first and last children
+  without margins. So in Word a heading or a rule that is a quote's first block takes `Block
+  Text`'s space before (0 at layer 0) as a direct `w:before`, and one that is its last block
+  `Block Text`'s space after (P) as a direct `w:after`, a rule's less its exact line (233 twips
+  at layer 0), in place of its own style's, which HTML's first- and last-child rules and Typst's
+  block drop (case-i: 53.01 / 53.00 / 52.99 across a rule at either edge, 38.75 / 38.74 / 38.74
+  to a heading at the top, 29.77 / 29.79 / 29.77 from one at the end; Word's model had 62.36,
+  67.10 and 30.47). A heading at the edge of a design div with space keys still keeps its own
+  spaces in Word, as before T112 (§8.5); T112 leaves divs as they are.
+- **Definitions** (C7). `Definition Term` is bold, kept with the next and has no space after;
+  `Definition` is indented 1.5em with S above and P (unset) below. The PDF keeps Typst's own
+  `terms`, so the PDF's `L`/`LI`/`Lbl`/`LBody` tags stay: `set terms(indent: 0pt,
+  hanging-indent: <Definition's left>, separator: [#parbreak()#v(S, weak: true)])`, and a
+  description's paragraphs are P apart whether Typst marks the list tight or not (`show
+  terms: set par(spacing: P)`). Word's
+  `Definition Term` is 0/0 and `Definition` lost the asset's `w:after`.
+- **Rules** (C8). `Horizontal Rule` is a 0.75 pt top border in `colors.border` with 2em above
+  and below. Word: the empty paragraph has an exact 1 pt line (`w:line="20"
+  w:lineRule="exact"`, 1 pt text), the top border at `w:space="0"`, and `w:after` = the
+  style's space after less the line (420 at layer 0), so the stroke is the style's spaces from
+  both neighbours; `PALETTE`'s row moved to `w:top`. Word adds the line to the larger of the
+  rule's space after and the next paragraph's space before, so a paragraph after a rule whose
+  space before is larger than the rule's space after (a heading: 820 twips at layer 0) gives the
+  line up as a direct `w:before` (800): the heading is then 41 pt below the stroke, as in HTML
+  and the PDF, not 42 (case-h: Word's model 89.85 pt from a paragraph across a rule to a
+  heading, the PDF 89.84, HTML 89.83 after c; it was 90.85). The rule's space after is the one
+  it was written with (a quote it ends gives it the quote's), and the paragraph's space before
+  the one it will have: in a design div after the div's first paragraph the div's inner space
+  before, which `space_div` gives it (§8.5). A quote or div whose first paragraph gives up the
+  line keeps its inner spacing (case-k, under a 30 pt `Block Text` and div style: 30.26 /
+  30.25 / 30.25 between their paragraphs, where Word's model had 47.61, and 62.36 / 62.35 /
+  62.34 across a rule inside the div, where it had 70.36). Typst: the emitter writes
+  `#writer-rule()`, a package function that draws an empty block of the style (its border the
+  line), and the frontend reads `writer-rule()` back as a thematic break, as it still reads
+  `line` (typst-dialect.md). HTML: `hr { border: 0 }`, then the style's block rule.
+- **Out of scope** (C11): keeping an item together (R13 row 2.32, T117); quotes in footnotes
+  (`Footnote Block Text`, T115); code and table specifics inside items and `Compact`'s cell role
+  (T113, T114); LaTeX's lists, quotes and rules (C6, exception 21).
+
+Measured with `scripts/xfmt/run.py` (case-e to case-k and R12's p7; R13 §3.2's c): every list,
+quote, definition and rule row agrees within 0.03 pt between Word's XML model and the PDF, and
+HTML on screen after c within 0.03 pt (30.26/30.25/30.25 for a paragraph to a list or between
+loose items, a loose list in a tight item and the next outer item included, 20.36/20.35/20.34
+between tight items, 62.36/62.35/62.34 across a rule, 89.85/89.84/89.83 across a rule to a
+heading; printed HTML on Chrome's 0.75 pt grid, mean +0.00). Across the line, the PDF and HTML put the text 30.25 and
+60.50 pt from the margin at levels 1 and 2 and each marker's right edge 8.25 pt before it
+(`tests/typst_lists.rs`; HTML read through DevTools, docs/dev/xfmt-harness.md), a description
+16.5 pt in, a quote's text 15.25 pt and a nested quote's 30.5 pt.
+
 The new wording of §0.2 is written in before T108's hand-off, with the old invariants kept for
 the domains not yet in `APPLIED`, except the PDF's spacing, which T108 puts under §0.3 for every
 element; T118 is the last domain switch and the list of domains then goes. (Planned for T105's
@@ -286,8 +444,16 @@ names; R13 §5 gives the reasons and the measurements.
    `mathml` and `image` modes follow `fonts.math` (T113; R13 §5 item 5).
 6. **Word runs** have no padding or corner radius: inline code and callout corners differ (R13 §5
    item 6).
-7. **A nested quote's second border in Word**: one paragraph border per paragraph (R13 §5
-   item 7).
+7. **The quote's bar in Word**: one paragraph border per paragraph, drawn from the paragraph's
+   own indent (R13 §5 item 7), where HTML and the PDF draw one bar along the whole quote. The
+   inset is drawn (C5): the nested quote's text steps one more indent + width + gap, with its
+   own border beside it, and the outer quote's border is missing beside it. Beside a list in a
+   quote (its items' direct indents, C10), a nested quote, a description or anything else at
+   another indent, the bar steps in by that indent; beside a rule, which keeps its own top
+   border, it breaks. A paragraph of another style in a quote with no border of its own (a
+   term, a description, code, a heading) carries the quote's left border directly (T112), so
+   the bar is there, at its indent; Word's shading of a code paragraph is expected to fill the
+   gap up to it (not read). A table in a quote keeps `tblInd` 0 and no bar (T114).
 8. **Overline in Word**: Word has no run property for it (R13 §5 item 8).
 9. **Per-line overrides in HTML margin boxes**: one string and one font per box; per-line
    weights need `print = "fixed"` (§9.3; R13 §5 item 9).
@@ -313,6 +479,26 @@ names; R13 §5 gives the reasons and the measurements.
     the baseline, against the PDF's 0.44 pt and 0.858 pt; at 40 pt the em values land within
     0.1 pt of Typst, `from-font` 0.8 pt off. Word draws `w:u single` where Word places it, which
     is unmeasured.
+18. **Word's border gap in whole points** (T112, D26). `w:space` holds whole points and Word
+    draws a left border 1.4 pt further out than it says; writer takes that offset out of the gap
+    and rounds, so Word's stroke lands up to 0.5 pt off where HTML and the PDF draw it, plus the
+    offset's own spread (1.24–1.40 pt read); the text, at `w:ind`, is where they put it. Layer
+    0's quote: a 13.75 pt gap is `w:space="12"`, its stroke's inner edge about 0.36 pt from
+    theirs and its outer edge about 0.45 pt (they were 1.64 and 1.54 pt off at `w:space="14"`).
+    A right border stands 1.44 pt out, against the left's 1.41 (Word's second reading).
+19. **The task box's font** (T112, D25). The body fonts have no ☐ or ☒: Word names Segoe UI
+    Symbol (at 4/5 of the text size, which a Mac without it substitutes), the PDF sets both
+    boxes in one font, the design's mono font, else the bundled DejaVu Sans Mono, which has ☐,
+    ☑ and ☒ (`tests/typst_lists.rs` reads both from one embedded font), and HTML draws the
+    browser's checkbox.
+20. **A task list's tags in the PDF** (T112, D25). The package shows a task list as an `enum`
+    so that each box is its item's label; Typst then tags the enum's `L` inside the list's own,
+    an `L` in an `L` around the items (`tests/typst_lists.rs`).
+21. **LaTeX's lists, quotes and rules** (T112, C6) keep the article class's look; the LaTeX
+    template reads no `[design.lists]` and no quote or rule style.
+22. **The rule's left end in Word** (T112, C8). Word starts the rule's top border 1.24 to
+    1.36 pt left of the margin (docs/dev/docx-validation.md, T112's record, both readings),
+    where HTML and the PDF start it at the margin; writer leaves it.
 
 **Colour literals that stay** (T111; T121's allowlist, checked by `tests/palette_literals.rs`):
 the syntax token styles (Word's `*Tok` styles, LaTeX's highlighting colours; T113); the callout
@@ -322,8 +508,7 @@ kind-coloured title, LaTeX's `!5!white` back colour and `coltitle=white`; T113);
 pages (`src/serve/`); KaTeX's `currentColor`; `currentColor` and Word's `auto` as fallbacks for an
 unset colour; `src/design/resolve.rs`'s black furniture-rule fallback (T116); `print.css`'s
 `transparent` behind syntax spans (T113); and `template.typ`'s example heading colour (line 36).
-Left to later tasks: Typst's thematic break stroke (T112), table strokes (T114), footnote
-separator lines in every format (T115), and the callout title's colour and the PDF's code block
+Left to later tasks: table strokes (T114), footnote separator lines in every format (T115), and the callout title's colour and the PDF's code block
 fill (T113; a listing with line numbers or highlighted lines already takes `colors.code_bg`).
 
 ## 1. Where `[design]` lives and how layers combine
@@ -389,9 +574,10 @@ native Typst document are not a design source either (§6.6).
 >   built-in values the backends see: T105 left it empty, T108 sets `TEXT | FONTS | COLORS |
 >   PAGE`, T109 adds `HEADINGS` (the headings, the title block, the abstract and the
 >   contents), T110 `CAPTIONS | IMAGES` (captions, the space around figures and image
->   sizing) and T111 `PALETTE | LINKS` (the colour tokens `code_bg`, `highlight`, `error`
+>   sizing), T111 `PALETTE | LINKS` (the colour tokens `code_bg`, `highlight`, `error`
 >   and `callout`, and `[design.links]`; T109 put `colors.border` in `COLORS` for the title
->   rule). Some groups' values name another
+>   rule) and T112 `LISTS | QUOTES` (`[design.lists]`, and the styles `Block Text`,
+>   `Horizontal Rule`, `Definition Term` and `Definition`). Some groups' values name another
 >   group's colour tokens (`Domains::needs`); a test keeps `APPLIED` closed under them.
 > - **The view and two flags.** The design the pipeline resolves is the view
 >   `Design::view(APPLIED)`: layer 0 cut to the applied groups, under sources 1–3. Its
@@ -481,7 +667,7 @@ accent     = "#a96d4b"         # rules in furniture, HTML --w-accent
 muted      = "#575757"         # HTML --w-muted; furniture text defaults to it in footers (§9.1)
 link       = "#a96d4b"         # links and resolved references (T111, D20): HTML --w-link; PDF `show link`, `show ref`; DOCX Hyperlink style
 background = "#ffffff"         # HTML --w-bg; PDF page fill; DOCX: not applied (open point 3)
-border     = "#c8c9c3"         # HTML --w-border (T109); DOCX Block Text, Horizontal Rule and Cell Output borders (T111)
+border     = "#c8c9c3"         # HTML --w-border (T109); DOCX Block Text, Horizontal Rule and Cell Output borders (T111); PDF Block Text and Horizontal Rule (T112)
 code_bg    = "#f2f1ec"         # T111: HTML --w-code-bg; PDF listing fill; DOCX Source Code fill
 highlight  = "#fff0b3"         # T111: highlighted code lines and inline highlights (HTML --w-code-highlight)
 error      = "#cc0000"         # T111: unresolved references and citations (D21), HTML --w-error
@@ -574,6 +760,12 @@ dpi = 96.0                     # pixels per inch of a raster without a density o
 underline = true               # bool: a solid, continuous line at the font's own thickness and position under links,
                                # resolved references and unresolved ones in Word, HTML and the PDF; LaTeX takes colours only
 print_url = false              # bool: printed HTML appends an external link's URL after its text
+
+[design.lists]                 # lists (§0.4; T112, R13 §3.4 M4 and M11, D17, D24, C1); layer 0's values shown
+tight_spacing = "0.25em"       # Length: between a tight list's items, and above a nested list or other block under an item's text
+indent        = "2.75em"       # Length: from the text a list belongs to, to its items' text; every level, bulleted or numbered
+marker_gap    = "0.75em"       # Length: from a marker's right edge (the marker right-aligned) to the item's text
+bullets       = ["•", "◦", "‣"] # non-empty list of strings: the bullets by depth, repeating, in the body font
 ```
 `first`/`rest` tables must not contain `first`/`rest` themselves (`design.page.header.first.rest:
 unknown key`). Unknown keys anywhere are errors with the usual hint (§4.4). Furniture `size`,
@@ -959,6 +1151,21 @@ In this order, each part only when its keys are set:
    replaces the theme's own `p` margin and alignment, while the theme's class rules (`.date`'s
    top margin, the last child of a quote or a cell) and a container's alignment (`.title-block`,
    `div.center`) still hold (T104; R13 §1.2).
+1a. Lists, definition lists and quotes (T112; §0.4): `text.paragraph_spacing` also writes
+   `ul, ol, dl, blockquote { margin-block: 0 <P> }`. `lists.tight_spacing` → `li+li {
+   margin-top: S }`, `li>ul, li>ol { margin-block: S 0 }` and `li>:is(pre, blockquote, dl,
+   table, figure, div):where(:not(:first-child)) { margin-top: S }`; `lists.indent` with
+   `marker_gap` → `ul, ol { padding-inline-start: I − G }`, and `marker_gap` → `li:where(:not(nav.toc
+   li)) { padding-inline-start: G }`; `lists.bullets` → `list-style-type: "<bullet>"` on `ul`
+   and on `:where(ul,ol) ul` repeated, nine levels, the bullets cycling. The built-in part
+   alone adds `@counter-style w-decimal { system: extends decimal; suffix: "." }` with `ol {
+   list-style-type: w-decimal }`, and the task box's place, `.task-list-item>input,
+   .task-list-item>p>input { position: absolute; inset-inline-start: auto;
+   inset-inline-end: 100%; margin-inline-end: 0 }` and `.task-list-item { list-style-type:
+   none }` (D25), and `text.paragraph_spacing` writes `li:has(>p)>:is(ul,ol) { margin-bottom:
+   <P> }`, a list in a loose item P above the next item or block. Each rule is in the part of
+   its own keys. The theme keeps `.task-list > .task-list-item { list-style: none }`, so a plain
+   item of a task list keeps its bullet, and the checkbox's top margin.
 2. `page.paper`/`page.margin` → `@page { size: <css size>; margin: <top> <right> <bottom> <left>; }`
    with only the set descriptors; a partly set margin uses `margin-top:` etc. CSS size names:
    `a3` → `A3`, `a4` → `A4`, `a5` → `A5`, `iso-b4` → `B4`, `iso-b5` → `B5`, `jis-b4` → `JIS-B4`,
@@ -1097,8 +1304,13 @@ the built-in design is always applied.
   otherwise start a second page). The first block then keeps its space before on page 1 and
   loses it at the top of a later page, as in Word. A body that opens with `page(..)` or
   `pagebreak()` and a `title-block` function (it lays out its own page, §8.7) get no mark.
-- *Lists and cells.* Inside a tight list `par.spacing` is `0pt` (an item's nested list or block
-  sits right under its text); a loose list restores `P`. An empty table cell holds one line box
+- *Lists and cells.* Inside a tight list `par.spacing` is `0pt`, and since T112 (§0.4,
+  `block-layout`) its items are `lists.tight_spacing` apart and an item's nested list or other
+  block sits that far under its text (`set par(spacing: S)`, which the text's paragraph end
+  carries); a loose list restores `P`, between its items too, and a description's paragraphs
+  keep `P` (`show terms`). An item is a flow of its own, which drops the space above its first
+  block and below its last: `show list` and `show enum` carry both out of the item (§0.4, M4).
+  An empty table cell holds one line box
   (`empty-cell`), as every cell holds a paragraph in Word.
 - *Footnotes and display equations.* Typst reads `par.leading` there as well (R12 §3). `show
   footnote.entry: set par(leading: 0pt)` replaces the entry's own `0.5em`, so a note's lines are
@@ -1283,13 +1495,13 @@ the generator rewrites these elements of the asset's XML (docx-output.md §2.2�
 | `fonts.mono` | every `w:rFonts` naming `Consolas` (Source Code, Verbatim Char, …) = family |
 | `text.size` | `rPrDefault` `w:sz`/`w:szCs` = half-points; styles whose `w:sz` is relative to the body in §2.3 (footnotes, code) are scaled by `new/22` and rounded to even half-points; the headings, the title block (T109) and the captions (T110) have no `w:sz` in the asset and take their size from layer 0's styles, whose em sizes follow `text.size` (§8.5) |
 | `text.line_height` | `pPrDefault/w:spacing` `w:line` = `round(240 × n / s)` with `w:lineRule="auto"`, or twips with `w:lineRule="exact"`. Word's `auto` rule multiplies the font's single line, not its size; `s` is that line in ems (§7.4) for the body font, else for the family the document defaults' `w:rFonts w:ascii` names. A Word line is then `n × size` as in HTML, and still scales with each paragraph's size. For 1.35 in Source Sans 3 (single line 1.424) `w:line` is 228; `round(1.35 × 240)` = 324 drew 7.5 mm lines at 11 pt |
-| `text.paragraph_spacing` | `pPrDefault/w:spacing` `w:after` = twips, and Body Text's `w:spacing` becomes `w:before="0"` `w:after` = twips (its §2.3 `sp 120/120` would otherwise override the default); First Paragraph, based on Body Text, inherits it. Body paragraphs are therefore the spacing apart, with none before them, as HTML's `margin-block: 0 <spacing>` and Typst's `par(spacing:)` set them. Every other §2.3 style keeps its own `sp b/a` values (Compact, Block Text, captions, headings, …); one without them inherits the default `w:after`, except `footer`, whose lines sit together (§9.5) |
+| `text.paragraph_spacing` | `pPrDefault/w:spacing` `w:after` = twips, and Body Text's `w:spacing` becomes `w:before="0"` `w:after` = twips (its §2.3 `sp 120/120` would otherwise override the default); First Paragraph, based on Body Text, inherits it. Body paragraphs are therefore the spacing apart, with none before them, as HTML's `margin-block: 0 <spacing>` and Typst's `par(spacing:)` set them. Every other §2.3 style keeps its own `sp b/a` values (Compact, List Item, captions, headings, …); one without them inherits the default `w:after`, except `footer`, whose lines sit together (§9.5) |
 | `text.justify` | `pPrDefault/w:jc` `both` when true (`left` when false) |
 | `colors.text` | `rPrDefault/w:color` (inserted) = hex without `#`; Table's top, bottom and header rules (T111) |
 | `colors.link`, `links.underline` | Hyperlink style `w:color` = hex, and `w:u w:val="single"` while `underline` is true (none when false); a resolved reference's runs take the Hyperlink style, the title block's email does not; code in a link or reference (Verbatim Char) carries the colour and the line as run properties (T111, R13 D20) |
 | `colors.error` | an unresolved reference's or citation's runs: `w:color` and, while `links.underline` is true, `w:u single` (T111, D21) |
 | `colors.muted` | Block Text, footer, Cell Prompt and Code Line Number text (T111); captions and the title block's lines through layer 0's styles (T109, T110) |
-| `colors.border` | Block Text's left, Horizontal Rule's bottom and Cell Output's left border (T111) |
+| `colors.border` | Block Text's left, Horizontal Rule's top (T112) and Cell Output's left border (T111) |
 | `colors.code_bg`, `colors.background` | Source Code's fill; Cell Output's fill (T111) |
 | `colors.highlight` | the shading of a highlighted code line's runs (T111) |
 | `colors.callout.<kind>` | Callout (`other`) and Callout Note … Callout Caution left borders (T111); their fills stay the asset's (T113) |
@@ -1601,7 +1813,8 @@ spaces and writer spaces the inside as direct formatting (`Emitter::space_div`,
   div: the style's base before the design's keys are laid over it (`StyleTable::block_spacing`:
   `Body Text`'s `w:before`/`w:after` along its `basedOn` chain down to the document defaults,
   after §7.1's edits, so `(0, P)` when `text.paragraph_spacing` is set and the asset's 6 pt and
-  6 pt otherwise), or `Compact`'s for an item of a tight list inside the div.
+  6 pt otherwise), or `List Item`'s for an item of a tight list inside the div (T112: before 0,
+  after S, and the list's last item P).
 - A div of one paragraph gets no direct formatting. Neither does a paragraph that already has
   direct spacing, nor one that takes another style (a heading, a nested div of another style).
 - Only a div style writer wrote with `space_before` or `space_after` is treated so: a name
@@ -1697,6 +1910,9 @@ in R11 (`docs/research/R11-typst-vocabulary-styles.md`).
 | `Caption` | every caption | `show figure.caption: set …` with the text keys, `align` and `line_height` only; its `space_after` is the gap above a listing's code |
 | `Table Caption`, `Image Caption` | captions of tables, of images (writer writes a sub-figure group as `kind: image`) | `show figure.caption.where(kind: table): set …`, `.where(kind: image)`, after `Caption`, the same keys; `Table Caption`'s `space_after` and `Image Caption`'s `space_before` are the figure's `gap` |
 | `Compact` | table cells | `show table.cell: set …` (text keys, `align`, `line_height`) and `set table(inset: (top: space_before, bottom: space_after))` around the cell's line box, as Word's rows are built (package `0.5.0`). A side whose space is unset, and both sides under a declared design without `Compact`, is Typst's `5pt` less what the line box adds outside the capitals (`line-trim`: the top edge minus the cap height above, the bottom edge's depth below; never below `0pt`), so such a cell looks as before: 2.404 pt and 0.446 pt at 11 pt Libertinus Serif without a `line_height`. Left and right stay `5pt` |
+| `Block Text` | block quotes (`quote(block: true)`) | `show quote.where(block: true)`: the quote's body in `writer-styled`'s block of the style, as a div (§8.4), with the box keys per D26 and the body's spaces where the style sets none; Typst's own quote spaces and padding are dropped (package `0.7.0`, T112) |
+| `Definition Term`, `Definition` | the terms and descriptions of a definition list (`terms`) | `set terms(indent: 0pt, hanging-indent: <Definition's left indent>, separator: [#parbreak()#v(<the larger of Definition's space_before and Definition Term's space_after>, weak: true)], spacing: <the larger of Definition's space_after, P when unset, and Definition Term's space_before>)` and a `show terms` that sets the description's text keys and the term's over them (T112, C7) |
+| `Horizontal Rule` | a thematic break (`#writer-rule()`, typst-dialect.md) | an empty block of the style: its border is the line, its spaces the block's (T112, C8) |
 | `Title`, `Subtitle`, `Author`, `Date` | the parts of the title block | the title block below |
 | `Abstract`, `Abstract Title` | the abstract and its title | the abstract below (package `0.7.0`) |
 | `Header`, `footer` | the furniture lines (§9.4) | the style's `font` and `line_height`, in place of the document's |
@@ -1804,10 +2020,24 @@ space after it in the caption's own weight; writer writes `caption: []` for a nu
 without a caption, which shows the label alone (the separator dropped), as Word and HTML do.
 `0.6.0` and earlier left a figure's spaces and gap at Typst's and centred every caption.
 
+**Lists** (package `0.7.0`, T112; §0.4). `block-layout` reads `[design.lists]`: `set
+list(indent: 0pt, body-indent: G, marker: <the first bullet>)` and `set enum(indent: 0pt,
+body-indent: G, numbering: ..)`, each marker or number right-aligned in a box I − G wide; `show
+list` hands the next bullet to the lists inside it, and so does `show enum`, so the bullets cycle
+by depth through numbered lists too (C1), each level's box marked with its level; a tight
+list's `spacing` is S and the paragraphs in it S apart (`set par(spacing: S)`; a quote's
+`above` S), a loose one's `spacing` is P. The space below an item's last block (a
+`writer-rule`'s or `writer-div`'s, after its `metadata` mark, a figure's, a quote's, a nested
+list's last item's) and the space above its first (a heading's, a `writer-rule`'s or
+`writer-div`'s, before its `metadata` mark, a figure's, a quote's, a nested list's first
+item's) are carried out of the item (§0.4, M4). A list or enum whose items start
+with ☐ or ☒ (writer's task items) is shown as an `enum` whose numbering returns each item's box,
+in the same box as a bullet, and for an item without a box its bullet or its own number (D25). A template's own `set enum(numbering: ..)` after
+`writer-doc` replaces the boxed numbers (customization.md).
+
 **Not applied in the PDF** (these names restyle Word only): `Body Text`, `First Paragraph`,
-`Block Text`, `Footnote Text`, `Bibliography`, `Definition Term`,
-`Definition`, `Source Code`, `Captioned Figure`; `Compact` on tight lists; a caption's space on
-the side away from the figure's body. `writer-div` applies a style to a div (§8.4), with a
+`List Item` (the PDF takes `[design.lists] tight_spacing`), `Footnote Text`, `Bibliography`,
+`Source Code`, `Captioned Figure`; a caption's space on the side away from the figure's body. `writer-div` applies a style to a div (§8.4), with a
 style's `font` going through the face rule above.
 
 **Layer 0 declares them** (§0.4; T109 retired "Absent means unchanged"). Every build's design
@@ -1857,6 +2087,10 @@ rule's specificity is therefore the selector's own (`h2` is one element), which 
 | `[design.caption] label_weight` | `.caption-label` | `font-weight` |
 | `Compact` | `th`, `td` | text, then `padding-top` (`space_before`) and `padding-bottom` (`space_after`) |
 | (always) | `td:empty::before`, `th:empty::before` | `content:"\200b"`: an empty cell holds one line, as every cell does in Word |
+| `Block Text` | `blockquote` | block, its box keys as below (D26: the border's `gap` is the padding, so the text is indent + width + gap in); the built-in part adds `blockquote>:first-child{margin-top:0}` and `blockquote>:last-child{margin-bottom:0}` (T112) |
+| `Definition Term` | `dt` | block (T112) |
+| `Definition` | `dd` | block (T112) |
+| `Horizontal Rule` | `hr` | the built-in part's `hr{border:0}` first, then block: the style's top border is the line (T112) |
 | `Title` | `.title` | block |
 | `Subtitle` | `p.subtitle` | block |
 | `Author` | `p.author` | text, then `margin-top:0` when `space_before` is set and `margin-bottom:0` when `space_after` is set |
@@ -1895,7 +2129,8 @@ so the margins are the style's numbers as written. HTML keeps its own line box (
 furniture's own rules, §9.3). A caption's space on the side away from the figure's body is
 written and collapses with `Figure`'s larger margin. The theme keeps the figures' alignment
 (`.kind-image, .kind-other { text-align: center; }`) and `figure.figure { margin-inline: 0; }`;
-since T110 it holds no caption or figure spacing, size, colour or label weight.
+since T110 it holds no caption or figure spacing, size, colour or label weight, and since T112 no
+list, definition list, quote or rule spacing, indent, border or colour (§5.3 item 1a).
 
 ## 9. Page furniture (T86 HTML, T87 DOCX, T88 Typst; T90 image gap, T91 page background)
 
@@ -2362,17 +2597,17 @@ so an edit elsewhere keeps the Libraries.
     specificity zero was dropped, because a theme's generic `h1 { … }` would then hide the
     design and the three outputs would disagree again (decision for the maintainer's sign-off,
     R12 §7).
-14. **Tight lists and `Compact`.** Word uses `Compact` for tight-list paragraphs as well as table
-    cells; the PDF and HTML apply it to cells only. Recommended: the follow-up that brings lists,
-    quotes, code blocks and the space around tables into §0.3's model decides it (R12 §8; T110
-    brought figures in).
+14. **Tight lists and `Compact`.** Resolved (2026-11-26, T112, R13 D17): a tight list's items
+    take Word's new `List Item` style, written from `[design.lists] tight_spacing` (§0.4), and
+    the PDF and HTML take the same key; `Compact` is the table cells' alone (T114).
 15. **A weight Word cannot select.** A theme reaches a semibold face in Word by naming it
     (`font = "Source Sans 3 SemiBold"`), which §8.7 translates for Typst. Recommended: a follow-up
     lets DOCX choose the face from `font` plus `weight` (family name lookup in the declared font
     files), so that a theme writes `weight = 600` and no backend needs the face's name.
-16. **Blocks outside §0.3's model.** Lists, block quotes, code blocks, the space around a table
-    outside a figure, footnotes, callouts, equations and headings no style declares keep each
-    backend's own spacing: an undeclared `Heading 3` sits 29.0 pt (Word), 30.9 pt (PDF) and
+16. **Blocks outside §0.3's model.** Code blocks, the space around a table outside a figure,
+    footnotes, callouts, equations and headings no style declares keep each backend's own
+    spacing (T110 brought figures in, T112 lists, quotes, rules and definitions; T113–T117 take
+    the rest): an undeclared `Heading 3` sits 29.0 pt (Word), 30.9 pt (PDF) and
     42.7 pt (HTML, default theme) below the paragraph before it. Recommended: a follow-up
     milestone with its own measurements (R12 §8 lists the differences found so far).
 

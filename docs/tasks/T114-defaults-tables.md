@@ -71,6 +71,10 @@ Set at hand-off: `[design.table]` `rule`, `header_rule`, `inset_x`, `header_bold
 ## From T111 (2026-11-26)
 - Typst's tables keep Typst's default black 1 pt strokes (the emitter writes no `stroke`, `src/typst/emit.rs:819`); Word's Table style borders take `colors.text` since T111 and HTML's rules `--w-text` and `--w-border`.
 
+## From T112 (2026-11-26)
+- `Compact` now serves table cells only: tight list items take Word's `List Item` (`src/docx/design.rs`, from `[design.lists] tight_spacing`). A table inside a list item gets S above it (C4), but Word writes no `w:tblInd`, so its table starts at the margin where HTML and the PDF put it at the item's text.
+- A table in a quote keeps `tblInd` 0 in Word, where HTML and the PDF put it at the quote's text (design.md §0.4 exception 7, T112's review). A table that ends a list item: the PDF does not carry its space below out of the item, as it does a rule's, a figure's, a div's or a quote's (`below` in `lib.typ`'s `block-layout`, design.md §0.4 M4).
+
 ## Before hand-off
 - D9 decided (full text width or content width).
 - T103's table readings in.

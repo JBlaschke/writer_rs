@@ -1,0 +1,16 @@
+# T112's Word probe: three levels of bullets, numbers and tasks, and lists
+# inside a block quote, in the built-in design (no [design]), as
+# tests/xfmt/case-e.toml. Only what the DOCX needs.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[docx]
+update_fields = false

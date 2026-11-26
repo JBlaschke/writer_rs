@@ -179,8 +179,12 @@ pub enum Part {
 pub enum Container {
     /// Resolved paragraph style identifier.
     Style(String),
-    /// Compact list item.
+    /// Tight list: its paragraphs take List Item unless an outer style
+    /// decides.
     TightList,
+    /// Loose list: its paragraphs are body paragraphs, even in a tight
+    /// list's item (the innermost list decides).
+    LooseList,
     /// Table cell.
     TableCell,
     /// Notebook cell output.
@@ -309,6 +313,7 @@ fn prepare_emitter<'a>(
     let numbering = reference_result(
         Numbering::from_reference(
             reference.and_then(|r| r.numbering_xml.as_deref()),
+            &opts.design.lists,
         ),
         opts.reference,
     )?;

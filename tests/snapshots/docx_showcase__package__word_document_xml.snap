@@ -102,6 +102,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="Heading2Unlisted"/>
+                <w:ind w:left="770"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">Abstract heading (unlisted)</w:t>
@@ -613,6 +614,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="BlockText"/>
+                <w:ind w:left="610"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">This nested quote also uses Block Text.</w:t>
@@ -620,102 +622,113 @@ expression: snapshot
         </w:p>
         <w:p>
             <w:pPr>
-                <w:pStyle w:val="Compact"/>
+                <w:pStyle w:val="ListItem"/>
                 <w:numPr>
                     <w:ilvl w:val="0"/>
                     <w:numId w:val="1001"/>
                 </w:numPr>
             </w:pPr>
             <w:r>
-                <w:t xml:space="preserve">This bullet uses Compact.</w:t>
+                <w:t xml:space="preserve">This bullet uses List Item.</w:t>
             </w:r>
         </w:p>
         <w:p>
             <w:pPr>
-                <w:pStyle w:val="Compact"/>
+                <w:pStyle w:val="ListItem"/>
                 <w:numPr>
                     <w:ilvl w:val="1"/>
                     <w:numId w:val="1002"/>
                 </w:numPr>
             </w:pPr>
             <w:r>
-                <w:t xml:space="preserve">This nested bullet uses Compact.</w:t>
+                <w:t xml:space="preserve">This nested bullet uses List Item.</w:t>
             </w:r>
         </w:p>
         <w:p>
             <w:pPr>
-                <w:pStyle w:val="Compact"/>
+                <w:pStyle w:val="ListItem"/>
                 <w:numPr>
                     <w:ilvl w:val="2"/>
                     <w:numId w:val="1003"/>
                 </w:numPr>
             </w:pPr>
             <w:r>
-                <w:t xml:space="preserve">This third-level bullet uses Compact.</w:t>
+                <w:t xml:space="preserve">This third-level bullet uses List Item.</w:t>
             </w:r>
         </w:p>
         <w:p>
             <w:pPr>
-                <w:pStyle w:val="Compact"/>
+                <w:pStyle w:val="ListItem"/>
                 <w:numPr>
                     <w:ilvl w:val="0"/>
                     <w:numId w:val="1001"/>
                 </w:numPr>
+                <w:spacing w:after="253"/>
             </w:pPr>
         </w:p>
         <w:p>
             <w:pPr>
-                <w:pStyle w:val="Compact"/>
+                <w:pStyle w:val="ListItem"/>
                 <w:numPr>
                     <w:ilvl w:val="0"/>
                     <w:numId w:val="1004"/>
                 </w:numPr>
             </w:pPr>
             <w:r>
-                <w:t xml:space="preserve">This ordered item uses Compact.</w:t>
+                <w:t xml:space="preserve">This ordered item uses List Item.</w:t>
             </w:r>
         </w:p>
         <w:p>
             <w:pPr>
-                <w:pStyle w:val="Compact"/>
+                <w:pStyle w:val="ListItem"/>
                 <w:numPr>
                     <w:ilvl w:val="0"/>
                     <w:numId w:val="1004"/>
                 </w:numPr>
+                <w:spacing w:after="253"/>
             </w:pPr>
             <w:r>
-                <w:t xml:space="preserve">This Compact item continues the ordered sequence.</w:t>
+                <w:t xml:space="preserve">This List Item continues the ordered sequence.</w:t>
             </w:r>
         </w:p>
         <w:p>
             <w:pPr>
-                <w:pStyle w:val="Compact"/>
+                <w:pStyle w:val="ListItem"/>
                 <w:numPr>
                     <w:ilvl w:val="0"/>
                     <w:numId w:val="1005"/>
                 </w:numPr>
             </w:pPr>
             <w:r>
-                <w:t xml:space="preserve">This Compact ordered list restarts at seven.</w:t>
+                <w:t xml:space="preserve">This List Item ordered list restarts at seven.</w:t>
             </w:r>
         </w:p>
         <w:p>
             <w:pPr>
-                <w:pStyle w:val="Compact"/>
+                <w:pStyle w:val="ListItem"/>
                 <w:numPr>
                     <w:ilvl w:val="0"/>
                     <w:numId w:val="1005"/>
                 </w:numPr>
+                <w:spacing w:after="253"/>
             </w:pPr>
         </w:p>
         <w:p>
             <w:pPr>
-                <w:pStyle w:val="Compact"/>
-                <w:ind w:left="720" w:hanging="360"/>
+                <w:pStyle w:val="ListItem"/>
+                <w:tabs>
+                    <w:tab w:val="right" w:pos="440"/>
+                </w:tabs>
+                <w:ind w:left="605" w:hanging="605"/>
             </w:pPr>
+            <w:r>
+                <w:tab/>
+            </w:r>
             <w:r>
                 <w:rPr>
                     <w:rFonts w:ascii="Segoe UI Symbol" w:hAnsi="Segoe UI Symbol"/>
+                    <w:sz w:val="18"/>
+                    <w:szCs w:val="18"/>
                 </w:rPr>
                 <w:t xml:space="preserve">☐</w:t>
             </w:r>
@@ -723,17 +736,26 @@ expression: snapshot
                 <w:tab/>
             </w:r>
             <w:r>
-                <w:t xml:space="preserve">This unchecked task uses Compact.</w:t>
+                <w:t xml:space="preserve">This unchecked task uses List Item.</w:t>
             </w:r>
         </w:p>
         <w:p>
             <w:pPr>
-                <w:pStyle w:val="Compact"/>
-                <w:ind w:left="720" w:hanging="360"/>
+                <w:pStyle w:val="ListItem"/>
+                <w:tabs>
+                    <w:tab w:val="right" w:pos="440"/>
+                </w:tabs>
+                <w:spacing w:after="253"/>
+                <w:ind w:left="605" w:hanging="605"/>
             </w:pPr>
+            <w:r>
+                <w:tab/>
+            </w:r>
             <w:r>
                 <w:rPr>
                     <w:rFonts w:ascii="Segoe UI Symbol" w:hAnsi="Segoe UI Symbol"/>
+                    <w:sz w:val="18"/>
+                    <w:szCs w:val="18"/>
                 </w:rPr>
                 <w:t xml:space="preserve">☒</w:t>
             </w:r>
@@ -741,7 +763,7 @@ expression: snapshot
                 <w:tab/>
             </w:r>
             <w:r>
-                <w:t xml:space="preserve">This checked task uses Compact.</w:t>
+                <w:t xml:space="preserve">This checked task uses List Item.</w:t>
             </w:r>
         </w:p>
         <w:p>

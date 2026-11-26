@@ -298,6 +298,14 @@ fn rewrite(
             .to_ascii_lowercase();
         if name == "body text" {
             spaced = design.text.paragraph_spacing.map(twips);
+        } else if name == "list item" {
+            // A tight list's items: S apart, the only key for it (R13 §3.4
+            // M4, D17).
+            spaced = design
+                .lists
+                .tight_spacing
+                .or(defaults::builtin().lists.tight_spacing)
+                .map(twips);
         } else if name == "footer" {
             spaced = Some(0);
         } else if FIGURE_PARTS.contains(&name.as_str()) {
@@ -440,7 +448,7 @@ const PALETTE: &[(&str, &[&str], &str, &str)] = &[
         "w:color",
         "callout.caution",
     ),
-    ("horizontal rule", &["w:pPr", "w:pBdr", "w:bottom"], "w:color", "border"),
+    ("horizontal rule", &["w:pPr", "w:pBdr", "w:top"], "w:color", "border"),
     ("cell prompt", &["w:rPr", "w:color"], "w:val", "muted"),
     ("cell output", &["w:pPr", "w:pBdr", "w:left"], "w:color", "border"),
     ("cell output", &["w:pPr", "w:shd"], "w:fill", "background"),
@@ -839,6 +847,9 @@ pub fn style_xml(
         spacing.insert("w:after".into(), twips(space).to_string());
     }
     figure_spacing(&name.to_ascii_lowercase(), design, &mut spacing);
+    if style.space_after.is_some() {
+        rule_spacing(name, &mut spacing);
+    }
     let family = match &style.font {
         Some(FontRef::Family(family)) => Some(family.as_str()),
         Some(role) => design.font_for(role).map(|font| font.family.as_str()),
@@ -876,22 +887,28 @@ pub fn style_xml(
     if lines && (style.space_before.is_some() || style.space_after.is_some()) {
         paragraph.set("w:contextualSpacing", "<w:contextualSpacing/>");
     }
-    if let Some(indent) = style.indent {
+    if style.indent.is_some() || style.border.is_some() {
         let mut attrs = child("w:pPr")
             .and_then(|node| node.children.iter().find(|n| n.name == "w:ind"))
             .map(|node| node.attrs.clone())
             .unwrap_or_default();
-        for (key, side) in [("w:left", indent.left), ("w:right", indent.right)]
-        {
-            if let Some(side) = side {
-                attrs.insert(key.into(), twips(side).to_string());
+        if let Some(indent) = style.indent {
+            for (key, side) in
+                [("w:left", indent.left), ("w:right", indent.right)]
+            {
+                if let Some(side) = side {
+                    attrs.insert(key.into(), twips(side).to_string());
+                }
             }
         }
-        let attrs: Vec<_> = attrs
-            .iter()
-            .map(|(key, value)| (key.as_str(), value.clone()))
-            .collect();
-        paragraph.set("w:ind", property("w:ind", &attrs));
+        border_box(style, &mut attrs);
+        if !attrs.is_empty() {
+            let attrs: Vec<_> = attrs
+                .iter()
+                .map(|(key, value)| (key.as_str(), value.clone()))
+                .collect();
+            paragraph.set("w:ind", property("w:ind", &attrs));
+        }
     }
     if let Some(border) = &style.border {
         paragraph.set("w:pBdr", paragraph_border(border, style.padding));
@@ -991,14 +1008,12 @@ pub fn style_xml(
     definition.to_xml()
 }
 
-/// A style's border as `w:pBdr`: one line per bordered side, its gap (else
-/// the padding on that side) as the space to the text, which Word holds in
-/// whole points up to 31.
-pub(crate) fn paragraph_border(
-    border: &crate::design::Border, padding: Option<crate::design::Margin>,
-) -> String {
+/// The sides a border draws, each with its `w:pBdr` tag.
+fn border_sides(
+    border: &crate::design::Border,
+) -> &'static [(&'static str, crate::design::BorderSide)] {
     use crate::design::BorderSide;
-    let sides: &[(&str, BorderSide)] = match border.side {
+    match border.side {
         BorderSide::All => &[
             ("w:top", BorderSide::Top),
             ("w:left", BorderSide::Left),
@@ -1009,21 +1024,118 @@ pub(crate) fn paragraph_border(
         BorderSide::Left => &[("w:left", BorderSide::Left)],
         BorderSide::Bottom => &[("w:bottom", BorderSide::Bottom)],
         BorderSide::Right => &[("w:right", BorderSide::Right)],
+    }
+}
+
+/// A border's stroke width: its own, else 0.75 pt.
+fn border_width(border: &crate::design::Border) -> Pt {
+    border.width.unwrap_or(Pt(0.75))
+}
+
+/// The space between a border's stroke and the text on `side`: the
+/// border's gap, else the padding on that side, else 0.
+fn border_gap(
+    border: &crate::design::Border, padding: Option<crate::design::Margin>,
+    side: crate::design::BorderSide,
+) -> Pt {
+    use crate::design::BorderSide;
+    let padding = padding.and_then(|padding| match side {
+        BorderSide::Top => padding.top,
+        BorderSide::Left => padding.left,
+        BorderSide::Bottom => padding.bottom,
+        _ => padding.right,
+    });
+    border.gap.or(padding).unwrap_or(Pt(0.0))
+}
+
+/// HTML's border box on a bordered left or right side (D26): the indent,
+/// then the stroke, then the gap, then the text. Word's `w:ind` is where
+/// the text starts and Word draws the stroke `w:space` outside it, so the
+/// indent grows by the stroke's width and the gap. `attrs` holds the
+/// definition's `w:ind` attributes so far.
+fn border_box(
+    style: &crate::design::Style, attrs: &mut BTreeMap<String, String>,
+) {
+    use crate::design::BorderSide;
+    let Some(border) = &style.border else {
+        return;
     };
-    let width = border.width.unwrap_or(Pt(0.75));
+    for &(_, side) in border_sides(border) {
+        let key = match side {
+            BorderSide::Left => "w:left",
+            BorderSide::Right => "w:right",
+            _ => continue,
+        };
+        let inset =
+            border_width(border).0 + border_gap(border, style.padding, side).0;
+        let base = attrs
+            .get(key)
+            .and_then(|value| value.parse::<i64>().ok())
+            .unwrap_or(0);
+        let left = base + i64::from(twips(Pt(inset)));
+        attrs.insert(key.into(), left.to_string());
+    }
+}
+
+/// The Horizontal Rule's paragraph is the stroke and an exact line below
+/// it (C8); the line comes out of the design's space after, so that the
+/// stroke sits the style's space before and after from the paragraphs
+/// around it (the asset's space after is already short of its line).
+fn rule_spacing(name: &str, spacing: &mut BTreeMap<String, String>) {
+    if super::styles::vocabulary_paragraph(name) != Some("Horizontal Rule")
+        || spacing.get("w:lineRule").map(String::as_str) != Some("exact")
+    {
+        return;
+    }
+    let value = |key: &str| {
+        spacing.get(key).and_then(|value| value.parse::<u32>().ok())
+    };
+    if let (Some(after), Some(line)) = (value("w:after"), value("w:line")) {
+        spacing
+            .insert("w:after".into(), after.saturating_sub(line).to_string());
+    }
+}
+
+/// How much further from the text Word draws a left border's stroke than
+/// its `w:space` says (design.md §0.4, D26): 1.40 pt.
+///
+/// Word for Mac 16.115.2 read it on 2026-11-26
+/// (`docs/dev/word-record/t112/readings.json`, every line with a
+/// `border`): the predicted inner edge, the first-line indent less
+/// `w:space`, less the edge read in the capture is 1.39 or 1.40 pt on 17 of
+/// the 20 bordered lines and 1.24 or 1.25 pt on the other three (the nested
+/// quote and, in both lists documents, the second-level item in a quote),
+/// with a median of 1.40 and a mean of 1.375. It is the same for `w:space`
+/// 0, 4 and 14 and for `w:sz` 4 and 12 (the variant's lines), so it is
+/// neither the whole-point `w:space` nor the stroke's width. Read again
+/// after the fix (`readings-round2.json`), a right border stands 1.44 pt
+/// out and a left one 1.41, so one offset serves both sides.
+const WORD_BORDER_OFFSET: Pt = Pt(1.4);
+
+/// A style's border as `w:pBdr`: one line per bordered side, its gap (else
+/// the padding on that side) as the space to the text, which Word holds in
+/// whole points up to 31. On a left or right side that space is the gap
+/// less [`WORD_BORDER_OFFSET`], so that Word's stroke ends the gap before
+/// the text, as HTML's and the PDF's do (D26); a top or bottom side keeps
+/// the gap.
+pub(crate) fn paragraph_border(
+    border: &crate::design::Border, padding: Option<crate::design::Margin>,
+) -> String {
+    use crate::design::BorderSide;
+    let width = border_width(border);
     let mut lines = String::new();
-    for &(tag, side) in sides {
-        let padding = padding.and_then(|padding| match side {
-            BorderSide::Top => padding.top,
-            BorderSide::Left => padding.left,
-            BorderSide::Bottom => padding.bottom,
-            _ => padding.right,
-        });
-        let gap = border.gap.or(padding).unwrap_or(Pt(0.0));
+    for &(tag, side) in border_sides(border) {
+        let gap = border_gap(border, padding, side);
+        let space = match side {
+            BorderSide::Left | BorderSide::Right => {
+                gap.0 - WORD_BORDER_OFFSET.0
+            }
+            _ => gap.0,
+        };
         let mut attrs = vec![
             ("w:val", "single".to_string()),
             ("w:sz", eighths(width).clamp(2, 96).to_string()),
-            ("w:space", (gap.0.round().clamp(0.0, 31.0) as u32).to_string()),
+            ("w:space", (space.round().clamp(0.0, 31.0) as u32).to_string()),
         ];
         attrs.push((
             "w:color",
@@ -1529,5 +1641,52 @@ mod tests {
         assert_eq!(twips(Pt(0.025)), 1);
         assert_eq!(half_points(Pt(0.25)), 1);
         assert_eq!(eighths(Pt(0.0625)), 1);
+    }
+
+    #[test]
+    fn side_borders_leave_word_its_offset_out_of_the_gap() {
+        use crate::design::{Border, BorderSide};
+        let space = |side, gap| {
+            let border = Border {
+                side,
+                width: Some(Pt(1.5)),
+                color: None,
+                gap: Some(Pt(gap)),
+            };
+            let xml = paragraph_border(&border, None);
+            let at = xml.find("w:space=\"").unwrap() + "w:space=\"".len();
+            let end = at + xml[at..].find('"').unwrap();
+            xml[at..end].parse::<u32>().unwrap()
+        };
+        // Word draws a side border 1.4 pt further out than `w:space`
+        // (D26): layer 0's quote, a 13.75 pt gap, is 12.35 → 12.
+        assert_eq!(space(BorderSide::Left, 13.75), 12);
+        assert_eq!(space(BorderSide::Right, 13.75), 12);
+        assert_eq!(space(BorderSide::Left, 4.0), 3);
+        // Clamped to Word's 0 to 31 points.
+        assert_eq!(space(BorderSide::Left, 1.0), 0);
+        assert_eq!(space(BorderSide::Left, 40.0), 31);
+        // Top and bottom borders matched the model: the gap itself.
+        assert_eq!(space(BorderSide::Top, 13.75), 14);
+        assert_eq!(space(BorderSide::Bottom, 4.0), 4);
+        let all = paragraph_border(
+            &Border {
+                side: BorderSide::All,
+                width: None,
+                color: None,
+                gap: Some(Pt(6.0)),
+            },
+            None,
+        );
+        for (tag, space) in
+            [("top", 6), ("left", 5), ("bottom", 6), ("right", 5)]
+        {
+            assert!(
+                all.contains(&format!(
+                    "<w:{tag} w:val=\"single\" w:sz=\"6\" w:space=\"{space}\""
+                )),
+                "{all}"
+            );
+        }
     }
 }
