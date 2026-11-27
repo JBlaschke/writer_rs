@@ -83,7 +83,7 @@ locale = ""                # CSL locale; "" → document.lang
 [math]
 html = "katex"             # "katex" (client-side KaTeX, vendored) | "mathml" (math-core, no JS) | "image" (compiler-rendered SVG)
 mathml_font = "embed"      # for MathML output (html = "mathml", and typst math under any html but "image"):
-                           # "embed" (Latin Modern Math woff2 inlined, +≈518 KB as base64) | "system" (font-family rule only)
+                           # "embed" (the math font inlined; New Computer Modern Math's woff2 is +≈1.01 MB as base64) | "system" (font-family rule only)
 katex_options = {}         # passed to katex.render (e.g. { macros = { "\\R" = "\\mathbb{R}" } })
 
 [html]
@@ -133,7 +133,7 @@ hide_input_tags  = ["hide-input", "remove-input"]
 hide_output_tags = ["hide-output", "remove-output"]
 remove_cell_tags = ["remove-cell", "hide-cell", "skip"]
 cell_options = true        # read quarto-style `#| key: value` lines
-show_prompts = true        # In [n] / Out [n] in HTML and DOCX
+show_prompts = true        # In [n] / Out [n] in HTML, DOCX and PDF
 
 [serve]
 host = "127.0.0.1"
@@ -201,7 +201,7 @@ LaTeX export requires `.bib` resources even when YAML resolves in other formats.
 | Key | Default | Purpose |
 |---|---|---|
 | `html` | `"katex"` | KaTeX, MathML or equation images for HTML |
-| `mathml_font` | `"embed"` | Embedded or system font when MathML is emitted |
+| `mathml_font` | `"embed"` | Embedded or system font when MathML is emitted: the design's math font, New Computer Modern Math unless set (about 1.01 MB in a standalone page), or the files a math font declares |
 | `katex_options` | `{}` | KaTeX options, including math macros |
 
 ## `[html]`
@@ -210,7 +210,7 @@ LaTeX export requires `.bib` resources even when YAML resolves in other formats.
 |---|---|---|
 | `theme` | `"default"` | Built-in theme or directory |
 | `standalone` | `true` | One HTML file instead of a site directory |
-| `fonts` | `"embed"` | `"embed"` inlines writer's Libertinus fonts (about 1.25 MB in a standalone page); `"system"` names the families only |
+| `fonts` | `"embed"` | `"embed"` inlines writer's Libertinus fonts (about 1.25 MB in a standalone page) and, in a page with code blocks, inline code or notebook cells, DejaVu Sans Mono (about 0.54 MB); `"system"` names the families only |
 
 ## `[pdf]`
 
@@ -322,7 +322,8 @@ Color tokens can refer to each other but cannot form a cycle. Weights accept
 
 An unset key keeps the backend's current value. The defaults below describe
 that behavior; selecting one font role does not select any other role.
-`<role>` means `body`, `heading` or `mono`; `<slot>` means `header` or `footer`;
+`<role>` means `body`, `heading`, `mono` or `math`; `<slot>` means `header`
+or `footer`;
 `<kind>` means `note`, `tip`, `important`, `warning`, `caution` or `other`;
 `<Name>` is an arbitrary declared paragraph-style name.
 
@@ -332,7 +333,8 @@ that behavior; selecting one font role does not select any other role.
 |---|---|---|
 | `fonts.body` | Family string or font table | Unset: HTML theme, PDF Libertinus Serif, Word Calibri |
 | `fonts.heading` | Family string or font table | Unset: HTML theme, PDF body font, Word built-in heading fonts |
-| `fonts.mono` | Family string or font table | Unset: HTML theme, PDF DejaVu Sans Mono, Word Consolas |
+| `fonts.mono` | Family string or font table | `DejaVu Sans Mono`: code blocks, inline code and notebook prompts in every output |
+| `fonts.math` | Family string or font table | `New Computer Modern Math`: equations in the PDF, in HTML's MathML and equation images, and in Word |
 | `fonts.<role>.family` | String | Required when using a font table |
 | `fonts.<role>.files` | List of file paths | `[]`; HTML embeds/copies files, PDF loads them, Word uses family names only |
 
@@ -342,6 +344,17 @@ the parent's list. Files are optional, but each declared file must exist.
 Word's built-in headings use Calibri Light at levels one and two and Calibri
 at later levels; setting `fonts.heading` selects one family for heading and
 title styles.
+
+writer bundles DejaVu Sans Mono and New Computer Modern Math. HTML serves the
+mono faces to a page with code ([`[html] fonts`](#html)) and embeds the math
+font where it emits MathML ([`[math] mathml_font`](#math)); KaTeX keeps its
+own fonts. A `fonts.math` table's files replace the bundled font there, and a
+family without files is named only. Word names `fonts.math` as the font of
+its equations (New Computer Modern Math under its installed name,
+NewComputerModernMath), so Word shows it only where it is installed and
+otherwise sets equations in its own math font, Cambria Math, without a
+notice. HTML's MathML stack names the installed
+names too, for `mathml_font = "system"`.
 
 ### Body text
 
@@ -397,14 +410,14 @@ styles](#named-paragraph-styles).
 |---|---|---|
 | `colors.text` | Color | `#23262b`: the text, math included, in every output |
 | `colors.accent` | Color | `#366b76`: the HTML accent token (link hover and focus) |
-| `colors.muted` | Color | `#5c626d`: captions, listing line numbers, block quotes and the HTML muted token |
+| `colors.muted` | Color | `#5c626d`: captions, code line numbers, block quotes, notebook prompts and the HTML muted token |
 | `colors.link` | Color | `#235c93`: links and resolved cross-references |
 | `colors.background` | Color | `#ffffff`: HTML background and PDF page fill; Word does not apply it |
-| `colors.border` | Color | `#c8c9c3`: the title block's closing rule, the edge of block quotes and horizontal rules; notebook output borders in Word |
-| `colors.code_bg` | Color | `#f2f1ec`: the fill of code blocks (Word, HTML and a PDF listing with line numbers or highlighted lines) |
+| `colors.border` | Color | `#c8c9c3`: the title block's closing rule, the edge of block quotes and horizontal rules |
+| `colors.code_bg` | Color | `#f2f1ec`: the fill of code blocks, of a notebook cell's code and text output and of inline code, through `code.background` |
 | `colors.highlight` | Color | `#fff0b3`: highlighted code lines and inline highlights |
-| `colors.error` | Color | `#cc0000`: unresolved references and citations, `[?label]` |
-| `colors.callout.<kind>` | Color | A callout's edge, in the order of `<kind>` above (`other` for every kind without its own): `#326b9a`, `#2c7758`, `#7954a1`, `#946118`, `#b24438`, `#5c626d` |
+| `colors.error` | Color | `#cc0000`: unresolved references and citations, `[?label]`; the rule beside a notebook's error output and standard-error stream, on a 7% tint of it over `colors.background` |
+| `colors.callout.<kind>` | Color | A callout's bar, and its `callout.fill` tint, in the order of `<kind>` above (`other` for every kind without its own): `#326b9a`, `#2c7758`, `#7954a1`, `#946118`, `#b24438`, `#5c626d` |
 
 Printed HTML keeps the design's colors: writer repeats them after the default
 theme's print stylesheet. A theme's own entries still override them, in print
@@ -459,6 +472,59 @@ A list inside a block quote, a definition or a div starts at that block's
 text. In Word the items of a tight list take the `List Item` style, whose
 spaces are `tight_spacing`; declaring `List Item`'s spaces would change Word
 alone, and `writer check` warns about it.
+
+### Code, callouts and math
+
+| Key | Type / unit | Default and effect |
+|---|---|---|
+| `code.background` | Color | `code_bg`: the fill behind code blocks, a notebook cell's code and text output, and inline code |
+| `code.padding` | Length or sides table; em of `Source Code`'s size | `1em` on each side (9.5 pt): between the fill's edge and the code |
+| `code.radius` | Length; em of `text.size` | `0.25em`: the fill's corners in HTML and the PDF; Word's are square |
+| `code.line_height` | Positive multiple or Length | `1.5`: the code's line pitch, where `Source Code` sets no `line_height` |
+| `code.theme` | String | `"InspiredGitHub"`: the syntax colors; `"none"` turns them off |
+| `callout.border_width` | Length; em of `text.size` | `0.25em`: the bar on a callout's left, in its `colors.callout.<kind>` |
+| `callout.fill` | Number from 0 to 1 | `0`: a tint of the kind's color behind the callout, mixed over `colors.background`; 0 draws none |
+| `callout.padding` | Length or sides table; em of `text.size` | `0.85em` above and below and `1.15em` at the sides: between the box's edges and the text, on the left from the bar |
+| `callout.radius` | Length; em of `text.size` | `0pt`: the box's corners in HTML and the PDF |
+
+A padding is one length for every side or a table of `top`, `right`,
+`bottom` and `left`, as `page.margin` is. `code.padding`'s em is the size of
+the `Source Code` style, so at the built-in sizes a code block is 9.5 pt text on a
+14.25 pt pitch, 9.5 pt in from the text around it, in all three outputs. A
+code block has no space above it, keeping the space below the block before,
+and the paragraph spacing below it; tabs stop every 4 columns. Word draws one
+paragraph per line in a box of borders and shading, keeps the first two and
+the last two lines of a block together, and shows inline code at its size on
+the fill, without padding or rounded corners.
+
+`code.theme` takes `"none"` or one of the syntax themes writer bundles; an
+unknown name is an error that suggests the closest one, and the terminal
+themes `ansi`, `base16` and `base16-256` are refused. A theme other than
+`"InspiredGitHub"` colors HTML and Word; the PDF keeps Typst's own colors for
+it. Plain code is `colors.text` on `code.background` in every theme, and
+printed HTML takes `code.theme` too.
+
+A notebook cell's input and outputs are the paragraph spacing apart. With
+`[notebook] show_prompts`, `In [n]:` and `Out [n]:` are lines in the `Cell
+Prompt` style above the code and the counted result, kept with what follows.
+An error output and a stream on standard error are code boxes with a rule in
+`colors.error` on their left, on a 7% tint of it.
+
+A callout is a block with `Callout`'s spaces, 1.5em above and below, and its
+title takes `Callout Title`: the heading font, bold, in the text color, 0.4em
+above the body. Its text is `border_width` plus the left padding in, 15.4 pt
+at the built-in sizes. Word draws the bar as the paragraphs' left border,
+through their spacing, so writer moves the space around a callout onto the
+paragraphs before and after it, and the bar runs along the padding as in HTML
+and the PDF. Beside another callout, a block quote or a table the bar runs on
+through the space between them, and a callout at the top of a page loses its
+top padding in Word. In Word a callout nested in another draws its bar in
+place of the outer one's, which stops where the inner callout starts.
+
+A display equation has `Equation`'s spaces, 1.5em above and below, and never
+breaks across pages. Its font is `fonts.math`. Word lays out its equations
+itself: it leaves more room above a display equation and less below it than
+HTML and the PDF, and a line holding an inline fraction grows taller.
 
 ### Page geometry and furniture slots
 
@@ -621,6 +687,11 @@ names to the elements listed below.
 | The lines of the title block | `Title`, `Subtitle`, `Author`, `Date` |
 | The abstract and its title | `Abstract`, `Abstract Title` |
 | Header and footer lines in the PDF (font and line height) | `Header`, `footer` |
+| Code blocks, and a notebook cell's code and text output | `Source Code` |
+| Inline code | `Verbatim Char` |
+| A notebook cell's `In [n]:` and `Out [n]:` lines | `Cell Prompt` |
+| Callouts and their titles | `Callout`, `Callout Title` |
+| Display equations | `Equation` (`space_before`, `space_after`) |
 
 `space_before` and `space_after` are spaces between line boxes ([body
 text](#body-text)), in all three outputs: a heading with `space_before =
@@ -648,7 +719,7 @@ that face in both outputs: Word by the name, the PDF as the family `Source
 Sans 3` at weight 600.
 
 These names restyle Word only: `Body Text`, `First Paragraph`, `List Item`,
-`Footnote Text`, `Bibliography`, `Source Code` and `Captioned Figure`. writer's built-in design declares every name in
+`Footnote Text`, `Bibliography` and `Captioned Figure`. writer's built-in design declares every name in
 the table, so its rules reach every document. In a Typst
 template, a rule for one of these elements written before `show:
 base.writer-doc.with(..args)` loses to the design's; write it after that

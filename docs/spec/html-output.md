@@ -111,8 +111,10 @@ whole `header` when all are absent. Title, subtitle and date are plain strings (
 <pre id class="hl-code[ numbered][ classes]" style="counter-reset:line S-1" …><code class="language-LANG">LINES</code></pre>
 ```
 - Attributes come from `markdown::code::CodeAttrs::from_attrs(&attrs)` (markdown-dialect.md §4.6; struct in
-  Deviations). `numbered` is added when `CodeAttrs.numbered`; `style` only when numbered and `start ≠ 1` (value
-  `start − 1`); `class="language-LANG"` only when `lang` is `Some` (verbatim, escaped). Consumed pairs: `start`,
+  Deviations). `numbered` is added when `CodeAttrs.numbered`; `style` only when numbered, holding
+  `counter-reset:line S-1` when `start ≠ 1` and `--_line-digits:D` when the last line's number has D > 3 digits (the
+  numbers' column is max(3, D) ch wide, as in the PDF; T113), joined by `;`; `class="language-LANG"` only when `lang`
+  is `Some` (verbatim, escaped). Consumed pairs: `start`,
   `highlight`, `lines`, `caption`, `include`, `trim`, `escape`, `ansi`; classes `numbered` and `plain` are not repeated.
 - `LINES`: drop one trailing `\n`, read `\r\n` as `\n`, split on `\n` (empty text → no lines); each line is
   `<span class="line">…</span>`, or `<span class="line highlight">…</span>` when `CodeAttrs::is_highlighted(start + i)`
@@ -137,7 +139,7 @@ whole `header` when all are absent. Title, subtitle and date are plain strings (
   pub enum SyntaxChoice { Plain, Unknown, Syntax(&'static SyntaxReference) }
   pub fn resolve_syntax(lang: Option<&str>, plain: bool) -> SyntaxChoice;                  // aliases + rules above
   pub fn highlight_lines(syntax: &SyntaxReference, text: &str) -> Option<Vec<String>>;      // one HTML string per line, spans closed
-  pub fn builtin_code_theme(name: &str) -> Option<&'static syntect::highlighting::Theme>;  // exact two-face as_name(); None for ansi, base16, base16-256 (§3.3)
+  pub fn builtin_code_theme(name: &str) -> Option<&'static syntect::highlighting::Theme>;  // crate::syntax::builtin_theme: "InspiredGitHub" is writer.tmTheme (T113), else exact two-face as_name(); None for ansi, base16, base16-256 (§3.3)
   pub fn code_theme_css(theme: &syntect::highlighting::Theme) -> String;                   // css_for_theme_with_class_style(…, hl-)
   ```
 
@@ -196,7 +198,10 @@ pub trait MathHook {   // returns exactly one element, `<span class="math inline
 pub struct KatexOnly { pub usage: MathUsage }   // T13's hook: unit tests, and the pipeline until T1A's MathRenderer
 // src/html/math.rs (T1A, math.md §4): the image and typst routes compile through the borrowed World
 pub struct MathRenderer<'a> { /* private */ }
-impl<'a> MathRenderer<'a> { pub fn new(config: &'a Config, world: &'a mut WriterWorld) -> MathRenderer<'a>; }   // + impl MathHook
+impl<'a> MathRenderer<'a> {
+    pub fn new(config: &'a Config, world: &'a mut WriterWorld) -> MathRenderer<'a>;
+    pub fn with_design(self, design: &Design) -> Self;   // image size in em of the declared text.size (T113, math.md §4.4)
+}   // + impl MathHook
 ```
 `span` = the `Block::Math`'s span; for `Inline::Math` (no span in ir.md) the span of the nearest enclosing block that
 has one (`None` in the title block and abstract).
@@ -391,8 +396,9 @@ extends = "default"            # optional: a built-in name or a directory relati
 description = "…"
 [styles]
 entries = ["styles/theme.css"] # .css only; concatenated into the theme stylesheet (§5)
-code_theme = "InspiredGitHub"  # a two-face theme name (exact as_name()), a .tmTheme path relative to this file, or "none"
-code_theme_dark = "OneHalfDark"# same; wrapped in @media (prefers-color-scheme: dark)
+code_theme = "InspiredGitHub"  # a two-face theme name (exact as_name()), a .tmTheme path relative to this file, or "none";
+                               # unset in the whole chain: the design's [design.code] theme, normalised (T113)
+code_theme_dark = "OneHalfDark"# same; wrapped in @media screen and (prefers-color-scheme: dark)
 [scripts]
 entries = []                   # e.g. ["scripts/extra.js"], loaded at the end of <body>
 [vars]                         # free-form; templates read theme.vars.*
@@ -441,7 +447,7 @@ pub fn resolve(spec: &str, search_roots: &[&Path]) -> Result<Theme>;   pub fn bu
 pub struct Theme { pub chain: Vec<ThemeDir> }   // child → root
 impl Theme { pub fn name(&self) -> &str; pub fn vars(&self) -> serde_json::Map<String, serde_json::Value>;
     pub fn style_entries(&self) -> Result<Vec<ThemeFile>>; pub fn script_entries(&self) -> Result<Vec<ThemeFile>>;   // parent-first
-    pub fn code_themes(&self) -> Result<(Option<CodeTheme>, Option<CodeTheme>)>;   // (light, dark); None = "none"
+    pub fn code_themes(&self, design: &Design) -> Result<(Option<CodeTheme>, Option<CodeTheme>)>;   // (light, dark); None = "none"; light falls back to design.code.theme (T113)
     pub fn read_template(&self, name: &str) -> Result<Option<(String, String)>>; pub fn read_asset(&self, rel: &str) -> Result<Option<Vec<u8>>>;
     pub fn watch_dirs(&self) -> Vec<PathBuf>; pub fn problems(&self) -> Vec<Diagnostic>;
     pub fn environment(&self, debug: bool) -> Result<minijinja::Environment<'static>>; }
@@ -488,7 +494,8 @@ built-ins, `attrs` (a map → ` k="v"` pairs, escaped, `none` skipped), `json` (
 
 Helper paths (one resolver, `html::paths::resolve_helper_path`, also behind the `/__writer/asset/{*path}` route) are
 normalized (`/`, `\`, `.`, `..`; climbing out finds nothing), then resolved by first segment: `vendor/…` → the embedded
-vendor tree; `writer/…` → `assets/writer/`, and `writer/fonts/<face>.woff` → the WOFF files of `html::webfonts`;
+vendor tree; `writer/…` → `assets/writer/`, and `writer/fonts/<face>.woff` → the WOFF files of `html::webfonts`
+(Libertinus Serif's four faces; DejaVu Sans Mono's Regular and Bold since T113, R13 D27);
 `@<theme>/<path>` → that theme's root directory; else the chain's `assets/`, child first. Nothing found →
 `Error::Template` naming the path and where it looked.
 
@@ -500,6 +507,13 @@ vendor tree; `writer/…` → `assets/writer/`, and `writer/fonts/<face>.woff` �
 > `assets/<name>-<hash>.woff`) or, in serve mode, `/__writer/asset/writer/fonts/<face>.woff`. `"system"` writes the
 > family names only. A served family's fallback is `serif`.
 
+> **Contract change (T113, 2026-11-27; R13 D27).** `html::webfonts` also serves DejaVu Sans Mono, the built-in mono
+> family, at `writer/fonts/DejaVuSansMono.woff` (400) and `DejaVuSansMono-Bold.woff` (700), upright only, made the same
+> way from typst-assets' TTFs (204,800 and 202,100 B). Its faces are written only to a page with code
+> (`features.code`: a code block, inline code or a notebook cell; `tokens_css`'s `code` argument), and its fallback
+> is `ui-monospace,monospace` (`webfonts::Family`). Inline code sets `features.code` since T113's HTML stage
+> (`markdown::collect_features`), so a page with inline code alone also gets the code theme's CSS (§5).
+
 > **Contract change (coordinator, 2026-11-01):** new helper `design_furniture(slot, variant)` (`slot`
 > `"header"` | `"footer"`, `variant` `"first"` | `"rest"`) returning the screen furniture of
 > design.md §9.3 or `""` (T86). `render`/`EmitOptions` receive `&Design` (design.md §5.5).
@@ -509,11 +523,19 @@ vendor tree; `writer/…` → `assets/writer/`, and `writer/fonts/<face>.woff` �
 `style("vendor/katex/katex.min.css")`, `<script>window.__writerKatexOptions = JSON;</script>`
 (`config.math.katex_options` through `script_safe_json`, `{}` when empty), `script("vendor/katex/katex.min.js")`,
 `script("writer/math.js")`; (2) with `mathml` or `typst_mathml`: `<style id="writer-math">\n` + (`[math] mathml_font
-= "embed"`: `@font-face { font-family: "Latin Modern Math"; src:
-url("<asset("vendor/latin-modern-math/latinmodern-math.woff2")>") format("woff2"); }\n`) + `math { font-family: "Latin
-Modern Math", "STIX Two Math", "Cambria Math", "Libertinus Math", math; }` + (with `typst_mathml`: `\n` +
+= "embed"`: the math font's `@font-face` rules, below) + `math { font-family: <F>, "STIX Two Math", "Cambria Math",
+"Libertinus Math", math; }` + (with `typst_mathml`: `\n` +
 `crate::typst::html::EQUATION_CSS`, T03's const of typst-dialect.md §9) + `\n</style>`. Vendor paths are
 vendored-assets.md §2's; `math.js` is T1A's lift of presenter's (globals `__writerRenderMath`, `__writerKatexOptions`).
+
+> **Contract change (T113, 2026-11-27; R13 D28).** `<F>` is the design's `fonts.math` family as a CSS string ("New
+> Computer Modern Math", layer 0's, when unset), where it was "Latin Modern Math", followed by the names an
+> installed copy of it answers to (`design::installed_families`: "NewComputerModernMath", "NewComputerModern Math"
+> for layer 0's, whose name is Typst's alias; design.md exception 25). Under `mathml_font = "embed"` a
+> `fonts.math` with files gets one `@font-face` per face of its files (`design::font_file_faces`, as §5's design fonts,
+> `resolve_css`d for the inline style); New Computer Modern Math without files gets `@font-face { font-family: "New
+> Computer Modern Math"; src: url("<asset("vendor/new-computer-modern-math/NewCMMath-Book.woff2")>")
+> format("woff2"); }\n`; another family without files none.
 The image form needs nothing here.
 
 ### 4.4 `document.html` and rendering
@@ -544,10 +566,25 @@ pub fn serve_stylesheet(theme: &Theme, key: &str, css: &str) -> Result<String>; 
 - **Compiled theme stylesheet** = the entries' absolute `@import`s (hoisted, below); per entry of the chain,
   parent-first, `/* @<theme>/<path> */\n` + its text (UTF-8, one BOM removed, `url()`s rewritten), ensuring a final `\n`; then, only
   with `features.code`, for a light code theme `/* code theme: <label> */\n` + `code_theme_css(light)` + `\n`, and for a
-  dark one `/* code theme (dark): <label> */\n@media (prefers-color-scheme: dark) {\n` + `code_theme_css(dark)` + `}\n`.
-  When both are set the light CSS is wrapped too, in `@media not all and (prefers-color-scheme: dark) {\n` … `}\n`: 115
-  of InspiredGitHub's 131 selectors have no rule in OneHalfDark's CSS, and its two-class rules (`.hl-storage.hl-type`)
-  outrank the dark one-class rules, so unwrapped light rules leak into dark mode.
+  dark one `/* code theme (dark): <label> */\n@media screen and (prefers-color-scheme: dark) {\n` +
+  `code_theme_css(dark)` + `}\n`. When both are set the light CSS is wrapped too, in `@media print, not all and
+  (prefers-color-scheme: dark) {\n` … `}\n`: 115 of InspiredGitHub's 131 selectors have no rule in OneHalfDark's CSS,
+  and its two-class rules (`.hl-storage.hl-type`) outrank the dark one-class rules, so unwrapped light rules leak into
+  dark mode; and print takes the light theme on a dark screen too (T113, C16).
+
+> **Contract change (T113, 2026-11-27; R13 D16, C16, C17).** The light code theme is the first `code_theme` of the
+> chain, else the design's `[design.code] theme` (`Theme::code_themes(design)`): layer 0's `"InspiredGitHub"` is
+> `assets/typst/writer-doc/writer.tmTheme`, the file the PDF reads, and a design's theme is normalised in memory
+> (`crate::syntax::normalise`: no root foreground or background, and no scope background equal to the root's), so its
+> root `.hl-code` rule sets no colour and code is `colors.text` on `colors.code_bg`; `"none"` writes no light theme.
+> A scope rule whose foreground is the root's is kept and written as `color: var(--w-text)`, and a rule with an
+> explicitly empty font style as `font-weight: normal; font-style: normal`
+> (`html::highlight::code_theme_css_own`): Typst and Word resolve a token's full style and leave it in the text
+> colour where that style's foreground is the theme's, so a specific rule of the theme's colour (Python's `def`
+> name) wins over a general coloured one in all three (`inherit` would take an enclosing span's colour). A
+> chain's `code_theme` is used as written. The default theme sets no `code_theme` (§7); `code_theme_dark` stays. The
+> language aliases of `resolve_syntax` (`console`/`shell` → `bash`, `jsx` → `js`, `fortran` → `f90`, `ipynb` →
+> `json`) and its plain names are `crate::syntax::alias` and `is_plain`, shared with Word and the Typst emitter.
 - `theme/styles.rs` (grass, 1,711 LOC) is not lifted. In the lifted `compile`, `compile_entry` becomes `decode_text` of
   a `.css` entry (other extensions, `.scss`/`.sass` included: `Error::Theme`, `theme-style-entry`, "SCSS themes arrive
   with T79"), and `inline_imports` becomes a scan of the entry's top-level `@import`s with presenter's
@@ -614,8 +651,10 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 
 ### 6.2 What each mode contains
 - **Standalone:** one file, no request at load time except remote URLs the author wrote and absolute `@import`s
-  (warning); KaTeX (JS, CSS, 20 woff2 as `data:`) only when `Emitted.math.katex`, Latin Modern Math (+≈ 518 KB) only
-  when `Emitted.math.mathml || Emitted.math.typst_mathml` and `mathml_font = "embed"`, Libertinus Serif's four WOFF
+  (warning); KaTeX (JS, CSS, 20 woff2 as `data:`) only when `Emitted.math.katex`, the math font (New Computer Modern
+  Math, +≈ 1.01 MB, T113) only when `Emitted.math.mathml || Emitted.math.typst_mathml` and `mathml_font = "embed"`,
+  DejaVu Sans Mono's two WOFF faces (+≈ 543 KB) when the page has code (`features.code`), the design's mono family is
+  it and `[html] fonts = "embed"` (T113, R13 D27), Libertinus Serif's four WOFF
   faces (+≈ 1.25 MB) when the design's body or heading family is one writer serves and `[html] fonts = "embed"`
   (T108); no `asset:` and no `/__writer/`
   substring remains (tested). **Site:** the same page with
@@ -632,13 +671,15 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 | code themes, only with `features.code` | InspiredGitHub 15,772 B + OneHalfDark 3,334 B (measured; other two-face themes 1.2–22.9 KB, ≈ 16 KB is the planning figure) |
 | document without math | ≈ 45–60 KB; T16 asserts `minimal.md` ≤ 60 KB |
 | KaTeX inlined (only `math.katex`) | +644,746 B (js 273,081 + css 24,793 + 20 woff2 as data URIs 346,872; vendored-assets.md §6); T16 asserts `math.md` ≤ 700,000 B (KaTeX + theme entries ≤ 24 KiB + head, scripts and markup ≤ 30 KB; the fixture has no code, so no code CSS) |
-| MathML (math-core or typst) with `mathml_font = "embed"` | +≈ 518 KB (388 KB × 4/3); `system`: +≈ 2 KB |
+| MathML (math-core or typst) with `mathml_font = "embed"` | +1,014,127 B (New Computer Modern Math, 760,576 B × 4/3, T113; Latin Modern Math's was +≈ 518 KB); `system`: +≈ 2 KB |
+| DejaVu Sans Mono with `features.code` and `[html] fonts = "embed"` (T113, R13 D27) | +≈ 543 KB (two WOFF faces, 406,900 B, as data URIs); `"system"`: 0 |
 | Libertinus Serif with `[html] fonts = "embed"` (T108) | +1,254,968 B (four WOFF faces, 941,224 B, as data URIs); T16 counts them apart and asserts ≤ 1,300,000 B; `"system"`: 0 |
 | images | bytes × 4/3 |
 
 ## 7. Default theme obligations — T19 (`assets/themes/default/`; T15 writes the first `theme.toml` and templates)
 - `theme.toml`: `name = "default"`; `[styles] entries = […]` (T19's CSS files; T15 starts with `[]`),
-  `code_theme = "InspiredGitHub"`, `code_theme_dark = "OneHalfDark"`; `[scripts] entries = []` (§3.2).
+  `code_theme_dark = "OneHalfDark"` (no `code_theme` since T113: the design's `[design.code] theme` gives the light
+  theme, §5); `[scripts] entries = []` (§3.2).
 - **Classes:** every class of `html::emit::MARKUP_CLASSES`, the directive classes `columns`, `column`, `center`,
   `small`, `large` (markdown-dialect.md §5.5), the typst-frontend classes of typst-dialect.md §2.4
   (`span.overline { text-decoration: overline }`, `span.highlight { background: var(--w-code-highlight) }`, distinct
@@ -714,6 +755,29 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 > colour-only fallbacks for links a layout places outside `[data-writer-document]` (e.g. a sidebar `html.toc`);
 > the underline and the other link rules are the design's and apply only inside the document. In the print block above, read no `a[href^="http"]::after` rule: printed URLs
 > are the design's `links.print_url` (layer 0 false), an `@media print` rule written only when it is true.
+
+> **Contract change (T113, 2026-11-27; R13 §3.4 M7, D27–D29; C12, C13, C16, C17, C22–C25, C27).** Code, inline
+> code, equations, callouts and notebook cells are the design's, through the vocabulary (design.md §5.3), as the
+> paragraph is. `Source Code` → `pre`, `Verbatim Char` → `:not(pre)>code`, `Cell Prompt` → `.cell-prompt`, `Equation`
+> → `.equation`, `Callout` → `.callout` and `Callout Title` → `.callout-title` (C13); these six write no
+> `[data-style]` rule. The built-in part (before the entries) holds the structure: `pre` in `--w-text`,
+> `text-align:start` and `tab-size:4` (C25), `pre>code` a block in the inherited font, `pre .line` an inline block of
+> the full width, the numbers (`pre.numbered .line::before`, `max(3, --_line-digits)` ch, `--w-muted`, right
+> aligned, not selectable), `pre .line.highlight` in `--w-code-highlight` and reaching the block's edges through
+> negative margins equal to the padding, a stderr or error output (`pre.output-stream-stderr, pre.output-error`) with
+> a 1.5 pt left rule in `--w-error` on `--w-error-bg` (C23), and a callout's kind colour in the private property
+> `--_callout`. Layer 0's values (layer 0 at 11 pt): `pre` 0.8636rem (9.5 pt) at line height 1.5 with 0.8636rem
+> padding (C12), 0.25rem radius, `--w-code-bg` and a paragraph's space below, as a cell and a prompt; an input's
+> outputs and each next output a paragraph apart; inline code 0.9091rem with `.1em .3em` padding; the prompt
+> 0.7727rem in `--w-muted` (D29); an equation 1.5rem above and below, KaTeX's own margin removed (C27); a callout
+> 1.5rem above and below, `.85rem 1.15rem` padding plus its 0.25rem bar, which is a background gradient in
+> `--_callout` (Chrome snaps a border's width to whole device pixels, a background's not), no fill and no radius
+> (`[design.callout] fill` and `radius` write `color-mix(in srgb, var(--_callout) N%, transparent)` and
+> `border-radius`); its title in the heading font, bold, 0.4rem above the body (C24). A code block under a tight
+> item's text is `S` below it (C22). `theme.css` keeps `pre.hl-code { overflow-x: auto }`, `span.highlight`, the
+> equation's flex layout and the cells' positioning; `notebook.css` the wide screen's prompts in the margin, the
+> subcaption and ANSI rules; `print.css` the code's wrapping, and code prints in the design's colours and syntax
+> theme (C16). Image math is sized in em of the text size (math.md §4.4).
 
 ## 8. Diagnostics
 | code | level | raised by | when |
@@ -829,7 +893,8 @@ Cargo (no `onig`, R6 §A.1; exact pins as vendored-assets.md §7.3):
   `pub mod l10n; pub use l10n::{LangTag, Term, term, supplement, caption_separator};` into `src/resolve/mod.rs` (stub:
   T01 → T17, like `markdown/mod.rs`), so `resolve::*` paths hold. T01 writes them complete; T17 consumes them. Waves
   unchanged.
-- **Math assets in standalone files:** KaTeX is inlined iff `Emitted.math.katex`; Latin Modern Math iff
+- **Math assets in standalone files:** KaTeX is inlined iff `Emitted.math.katex`; the math font (Latin Modern Math
+  until T113, now `fonts.math`'s, §4.3) iff
   (`math.mathml` or `math.typst_mathml`) and `mathml_font = "embed"`, which includes typst math under the default
   `html = "katex"` (typst equations always render as MathML, math.md §4.5). This supersedes vendored-assets.md §2.1's
   "only when `features.math` and `html = "katex"`" and "only for `html = "mathml"`".

@@ -36,7 +36,8 @@ pub fn stylesheets() -> Vec<String> {
 pub fn builtin_css() -> String {
     let design = Design::default().view(APPLIED).unwrap();
     let mut targets = Targets::ServeUrls;
-    let tokens = tokens_css(&design, &mut targets, HtmlFonts::System).unwrap();
+    let tokens =
+        tokens_css(&design, &mut targets, HtmlFonts::System, false).unwrap();
     tokens + &defaults_css(&design)
 }
 

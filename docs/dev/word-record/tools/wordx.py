@@ -9,26 +9,39 @@ timeout stops the script (Word may be showing a dialog) and nothing is
 retried.
 
   wordx.py open <in.docx> <out dir> [--embed] [--zoom Z] [--tag t112]
+          [--families "Libertinus Serif,DejaVu Sans Mono" [--prefix T113]]
       Copies the DOCX to ~/Documents/writer-spacing-scratch as
       <tag>-<time>-<stem>.docx without w:updateFields (with --embed, through
       wordembed.py: the built-in design's Libertinus Serif embedded under
-      a family of its own), opens it, sets its window to Print Layout at
-      Z % (default: 0.2 pt per pixel), and writes <out dir>/word.json: per
+      a family of its own; with --families, each family named, T113),
+      opens it, sets its window to Print Layout at Z % (default: 0.2 pt
+      per pixel), and writes <out dir>/word.json: per
       paragraph its text, style id, list string and, at its first
       character, Word's `vertical position relative to page` (the line
       top), `horizontal position relative to page` (the text start) and
       page; with --chars also every character's x of the first paragraph
-      whose text starts with that tag. <out dir>/name holds the copy's
-      name.
-  wordx.py shoot <out dir> [--captures N] [--step K]
+      whose text starts with that tag (fonts are read after the captures,
+      below). <out dir>/name holds the copy's name.
+  wordx.py shoot <out dir> [--captures N] [--step K] [--right]
       Captures the copy's window (screencapture -l, the window only) at the
       top of the document and after each K small scrolls further down:
-      c0.png, c1.png, ...; writes params.json (zoom, scale, step).
+      c0.png, c1.png, ...; with --right also r0.png, r1.png, ... scrolled
+      fully right at the same height (T113: a box's right edge, read from
+      the page's right edge); writes params.json (zoom, scale, step).
+  wordx.py fonts <out dir> [--fonts] [--charfonts MB1,MD1] [--select MB1]
+      After the captures: the font of each paragraph's first character,
+      of every character of the paragraphs starting with a prefix, and
+      the ribbon's font box with a character selected (sel.png; T113).
   wordx.py close <out dir>
       Closes the copy by its exact name without saving and deletes it and
       its lock file.
   wordx.py read <in.docx> <out dir> [options]
-      open, shoot and close in turn; close runs whatever happens."""
+      open, shoot, fonts (with any of its options) and close in turn;
+      close runs whatever happens.
+
+Every osascript call first checks that Word is running (`pgrep -x`), so
+that no call launches it, and none follows a timeout, -609, -600 or -1712
+(T113's second reading); close then leaves the copy and says so."""
 import json
 import pathlib
 import re
@@ -50,16 +63,43 @@ class Stop(Exception):
     """Word did not answer in time, or refused: stop, do not retry."""
 
 
+# Errors after which Word is not asked anything more (T113's second
+# reading): the connection is gone (-609), the application is not running
+# (-600), an Apple event timed out (-1712), or osascript itself timed out.
+FATAL = (-609, -600, -1712)
+STATE = {"dead": None}
+
+
+def word_running():
+    found = subprocess.run(
+        ["pgrep", "-x", "Microsoft Word"], capture_output=True, text=True,
+        timeout=30,
+    )
+    return found.returncode == 0
+
+
 def osascript(script, timeout=120):
+    """Runs `script` only while Word is running (a `tell` would launch
+    it) and nothing has gone wrong with Word before."""
+    if STATE["dead"]:
+        raise Stop(f"not asking Word again: {STATE['dead']}")
+    if not word_running():
+        STATE["dead"] = "Word is not running"
+        raise Stop(STATE["dead"])
     try:
         result = subprocess.run(
             ["osascript", "-e", script],
             capture_output=True, text=True, timeout=timeout,
         )
     except subprocess.TimeoutExpired as error:
-        raise Stop(f"osascript timed out after {timeout} s") from error
+        STATE["dead"] = f"osascript timed out after {timeout} s"
+        raise Stop(STATE["dead"]) from error
     if result.returncode != 0:
-        raise Stop("osascript failed: " + result.stderr.strip())
+        message = result.stderr.strip()
+        code = re.search(r"\((-\d+)\)\s*$", message)
+        if code and int(code[1]) in FATAL:
+            STATE["dead"] = message
+        raise Stop("osascript failed: " + message)
     return result.stdout.strip()
 
 
@@ -151,11 +191,34 @@ tell application "Microsoft Word"
 end tell
 '''
 
+FONT = '''
+tell application "Microsoft Word"
+    set d to document "{name}"
+    set acc to ""
+    repeat with s in {{{offsets}}}
+        set r to create range d start s end (s + 1)
+        set acc to acc & s & "{sep}" & (name of font object of r) & linefeed
+    end repeat
+    return acc
+end tell
+'''
+
 SCROLL = '''
 tell application "Microsoft Word"
     set w to window 1 of document "{name}"
     set horizontal percent scrolled of w to 0
     {move}
+    return vertical percent scrolled of w
+end tell
+'''
+
+# `horizontal percent scrolled` neither moves the view nor reads back
+# (Word 16.115.2): small scrolls to the side do, 60 reaching either end
+# at 500 % (T113).
+RIGHT = '''
+tell application "Microsoft Word"
+    set w to window 1 of document "{name}"
+    small scroll w {side} 60
     return vertical percent scrolled of w
 end tell
 '''
@@ -190,7 +253,12 @@ def do_open(source, out, options):
     stamp = time.strftime("%H%M%S")
     name = f"{tag}-{stamp}-{source.stem}.docx"
     copy = SCRATCH / name
-    if "--embed" in sys.argv:
+    if "--families" in options:
+        wordembed.families_copy(
+            source, copy, options["--families"].split(","),
+            options.get("--prefix", "T113"), wordembed.FONTS
+        )
+    elif "--embed" in sys.argv:
         wordembed.scratch_copy(
             source, copy, "Libertinus Serif", "T112", wordembed.FONTS
         )
@@ -238,6 +306,10 @@ def do_query(source, out, options):
     styles = styles_of(source)
     for paragraph, style in zip(paragraphs, styles):
         paragraph["style"] = style
+    # A table's end-of-row marks are paragraphs to Word, not to the DOCX:
+    # past a table the styles run short (and out of step).
+    for paragraph in paragraphs:
+        paragraph.setdefault("style", "")
     found = where(name, [paragraph["start"] for paragraph in paragraphs])
     for paragraph in paragraphs:
         top, left, page = found[paragraph["start"]]
@@ -259,7 +331,8 @@ def do_query(source, out, options):
     result = {
         "name": name, "source": str(source), "zoom": zoom_set,
         "scale": scale, "pt_per_px": 100 / (zoom_set * scale),
-        "word": version, "embedded": "--embed" in sys.argv,
+        "word": version,
+        "embedded": options.get("--families", "--embed" in sys.argv),
         "paragraphs": paragraphs, "chars": chars,
     }
     (out / "word.json").write_text(json.dumps(
@@ -277,6 +350,92 @@ def do_query(source, out, options):
         )
         last = paragraph
     return result
+
+
+CHARFONT = '''
+tell application "Microsoft Word"
+    set d to document "{name}"
+    set acc to ""
+    repeat with s from {start} to {stop}
+        set r to create range d start s end (s + 1)
+        set acc to acc & s & "{sep}" & (name of font object of r) & linefeed
+    end repeat
+    return acc
+end tell
+'''
+
+SELECT = '''
+tell application "Microsoft Word"
+    set d to document "{name}"
+    select (create range d start {start} end {stop})
+    return "selected"
+end tell
+'''
+
+
+def do_fonts(out, options):
+    """After the captures (T113's second reading): the font Word sets each
+    paragraph's first character in (`--fonts`), every character's of the
+    paragraphs whose text starts with one of `--charfonts` (comma-
+    separated prefixes: an equation's, where m:mathFont names a font Word
+    may not have), and with `--select P` the first character of the
+    paragraph starting with P selected and the window captured (sel.png:
+    the ribbon's font box). Written into word.json."""
+    name = (out / "name").read_text().strip()
+    info = json.loads((out / "word.json").read_text())
+    paragraphs = info["paragraphs"]
+    if "--fonts" in sys.argv:
+        answer = osascript(FONT.format(
+            name=quoted(name), sep=SEP, offsets=", ".join(
+                str(paragraph["start"]) for paragraph in paragraphs
+            )
+        ), timeout=240)
+        fonts = dict(
+            row.split(SEP, 1) for row in answer.splitlines() if row.strip()
+        )
+        for paragraph in paragraphs:
+            paragraph["font"] = fonts.get(str(paragraph["start"]), "")
+    prefixes = [
+        prefix for prefix in options.get("--charfonts", "").split(",")
+        if prefix
+    ]
+    for paragraph in paragraphs:
+        if not any(paragraph["text"].startswith(p) for p in prefixes):
+            continue
+        answer = osascript(CHARFONT.format(
+            name=quoted(name), sep=SEP, start=paragraph["start"],
+            stop=paragraph["end"] - 1
+        ), timeout=240)
+        # Offsets are UTF-16 units: a math italic (U+1D465) takes two, and
+        # the text is not echoed (a paragraph mark or half a surrogate
+        # pair would break the rows).
+        paragraph["char_fonts"] = [
+            row.split(SEP, 1) for row in answer.split("\n") if row.strip()
+        ]
+    if "--select" in options:
+        target = next(
+            paragraph for paragraph in paragraphs
+            if paragraph["text"].startswith(options["--select"])
+        )
+        osascript(SELECT.format(
+            name=quoted(name), start=target["start"],
+            stop=target["start"] + 1
+        ))
+        time.sleep(0.5)
+        shoot_one(name, out / "sel.png")
+        info["selected"] = target["text"]
+    (out / "word.json").write_text(json.dumps(
+        info, indent=1, ensure_ascii=False
+    ))
+    for paragraph in paragraphs:
+        if "font" in paragraph or "char_fonts" in paragraph:
+            fonts = sorted({
+                row[-1] for row in paragraph.get("char_fonts", [])
+            })
+            print(
+                f"{paragraph['text'][:24]:<24} first: "
+                f"{paragraph.get('font', '')}  chars: {', '.join(fonts)}"
+            )
 
 
 def shoot_one(name, path):
@@ -299,16 +458,24 @@ def do_shoot(out, options):
         name=quoted(name), move="set vertical percent scrolled of w to 0"
     ))
     osascript(SCROLL.format(name=quoted(name), move="small scroll w up 400"))
-    shoot_one(name, out / "c0.png")
-    for index in range(1, count):
-        osascript(SCROLL.format(
-            name=quoted(name), move=f"small scroll w down {step}"
-        ))
-        time.sleep(0.5)
+    right = "--right" in sys.argv
+    for index in range(count):
+        if index:
+            osascript(SCROLL.format(
+                name=quoted(name), move=f"small scroll w down {step}"
+            ))
+            time.sleep(0.5)
         shoot_one(name, out / f"c{index}.png")
+        if right:
+            # The page's right side at the same vertical scroll (T113).
+            osascript(RIGHT.format(name=quoted(name), side="to right"))
+            time.sleep(0.5)
+            shoot_one(name, out / f"r{index}.png")
+            osascript(RIGHT.format(name=quoted(name), side="to left"))
+            time.sleep(0.5)
     params = {
         "zoom": info["zoom"], "scale": info["scale"], "step": step,
-        "count": count,
+        "count": count, "right": right,
     }
     (out / "params.json").write_text(json.dumps(params))
     print(
@@ -318,15 +485,24 @@ def do_shoot(out, options):
 
 
 def do_close(out):
+    """Closes the copy by its exact name without saving and deletes it;
+    after Word stopped answering it asks nothing (the copy stays, and the
+    stop is reported), and with Word gone it only deletes the copy."""
     name = (out / "name").read_text().strip()
+    copy = (out / "copy").read_text().strip()
+    if STATE["dead"] and word_running():
+        print(f"not closed: {name} ({STATE['dead']}); copy kept")
+        return
     try:
-        osascript(CLOSE.format(name=quoted(name)), timeout=60)
-        print("closed", name)
+        if not STATE["dead"]:
+            osascript(CLOSE.format(name=quoted(name)), timeout=60)
+            print("closed", name)
     finally:
-        copy = (out / "copy").read_text().strip()
-        for stale in (SCRATCH / copy, SCRATCH / ("~$" + copy[2:])):
-            if stale.exists():
-                stale.unlink()
+        if not STATE["dead"] or not word_running():
+            for stale in (SCRATCH / copy, SCRATCH / ("~$" + copy[2:])):
+                if stale.exists():
+                    stale.unlink()
+                    print("deleted", stale)
 
 
 def main():
@@ -344,12 +520,16 @@ def main():
             do_shoot(pathlib.Path(args[0]), options)
         elif command == "close":
             do_close(pathlib.Path(args[0]))
+        elif command == "fonts":
+            do_fonts(pathlib.Path(args[0]), options)
         elif command == "read":
             out = pathlib.Path(args[1])
             out.mkdir(parents=True, exist_ok=True)
             try:
                 do_open(pathlib.Path(args[0]), out, options)
                 do_shoot(out, options)
+                if {"--fonts", "--charfonts", "--select"} & set(sys.argv):
+                    do_fonts(out, options)
             finally:
                 if (out / "name").exists():
                     do_close(out)

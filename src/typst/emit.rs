@@ -13,8 +13,8 @@ use crate::design::Design;
 use crate::error::{Diagnostic, Diagnostics, Error, Result};
 use crate::ir::{
     self, Align, Attrs, Block, Cell, CiteItem, CiteMode, Document, FigureKind,
-    Inline, ListItem, ListKind, MathDialect, RefForm, Row, SourceKind,
-    SourceSpan, TableCell,
+    Inline, ListItem, ListKind, MathDialect, OutputKind, RefForm, Row,
+    SourceKind, SourceSpan, TableCell,
 };
 use crate::markdown::code::CodeAttrs;
 use crate::math::latex_source;
@@ -789,6 +789,9 @@ impl<'a> Emitter<'a> {
     }
 
     fn raw_block(&mut self, lang: Option<&str>, text: &str, indent: usize) {
+        // HTML's and Word's aliases, so that the PDF finds the same grammar
+        // (`console` is Bash); plain names stay as written.
+        let lang = lang.map(crate::syntax::alias);
         if let Some(lang) = lang.filter(|lang| !typst_syntax::is_ident(lang)) {
             self.write(&format!(
                 "#raw(block: true, lang: {}, {})",
@@ -1057,7 +1060,26 @@ impl<'a> Emitter<'a> {
                 .execution_count
                 .map_or_else(|| "none".into(), |count| count.to_string()),
         );
-        self.write(&format!(", lang: {}, input: ", string(&cell.language)));
+        self.write(&format!(", lang: {}", string(&cell.language)));
+        // The prompts (D29) and each output's kind, which the package needs
+        // for the prompt above a result and for an error's frame (C23).
+        if self.opts.config.notebook.show_prompts {
+            self.write(", prompts: true");
+        }
+        if cell.show_output && !cell.outputs.is_empty() {
+            let kinds = cell
+                .outputs
+                .iter()
+                .map(|output| match &output.kind {
+                    OutputKind::Stream { name } => string(name),
+                    OutputKind::Error { .. } => string("error"),
+                    OutputKind::Display => string("display"),
+                    OutputKind::Result => string("result"),
+                })
+                .collect::<Vec<_>>();
+            self.write(&format!(", kinds: {}", array(&kinds)));
+        }
+        self.write(", input: ");
         if cell.show_input {
             self.write("[\n");
             self.indent(indent + 2);

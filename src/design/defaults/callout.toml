@@ -1,5 +1,6 @@
-# Layer 0, callouts (R13 §4.3). Group: CALLOUTS (T113); the kind colours are
-# colors.callout. em is of text.size.
+# Layer 0, callouts (R13 §4.3). Group: CALLOUTS (T113), with the Callout and
+# Callout Title styles; the kind colours are colors.callout. em is of
+# text.size.
 
 [design.callout]
 border_width = "0.25em"

@@ -165,16 +165,20 @@ def squash(text):
 
 MARKER = re.compile(r"^(?:[^\w\s]|\d+[.)]|[a-zA-Z][.)]|[ivxlc]+[.)])\s+")
 TASK = re.compile(r"^[☐☑☒]\s*")
+# A code line's number: Word and the PDF set it as text, HTML in ::before,
+# which the screen layout does not read (T113).
+LINE_NUMBER = re.compile(r"^\d+\s+(?=[A-Z]{2}\d)")
 LEADER = re.compile(r"(?:\s*[.·…]){3,}\s*\S*$")
 
 
 def key(text):
-    """What lines are matched by across formats: the text without a list
-    marker, a task's box (after a marker or in its place; HTML's box is a
-    checkbox, not text), a leader and page number, or spaces, in one case
-    (a style's `case` changes the PDF's text, not Word's or the page's); its
-    first 16 characters."""
-    text = TASK.sub("", MARKER.sub("", text.strip()))
+    """What lines are matched by across formats: the text without a code
+    line's number, a list marker, a task's box (after a marker or in its
+    place; HTML's box is a checkbox, not text), a leader and page number, or
+    spaces, in one case (a style's `case` changes the PDF's text, not Word's
+    or the page's); its first 16 characters."""
+    text = LINE_NUMBER.sub("", text.strip())
+    text = TASK.sub("", MARKER.sub("", text))
     text = LEADER.sub("", text)
     return squash(text).casefold()[:16]
 

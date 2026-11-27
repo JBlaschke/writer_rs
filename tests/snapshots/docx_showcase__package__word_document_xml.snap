@@ -793,12 +793,26 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="SourceCode"/>
+                <w:keepNext/>
+                <w:pBdr>
+                    <w:top w:val="single" w:sz="4" w:space="9" w:color="F2F1EC"/>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve"> 1 </w:t>
+                <w:t xml:space="preserve">  1</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -806,45 +820,70 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">/// DocumentationTok: a documented type.</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="FFF0B3"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="FFF0B3"/>
+                </w:pBdr>
+                <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
-                <w:t xml:space="preserve"> 2 </w:t>
+                <w:t xml:space="preserve">  2</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="AnnotationTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">#[</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="VariableTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">derive</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="AnnotationTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">(Debug)]</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve"> 3 </w:t>
+                <w:t xml:space="preserve">  3</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -870,14 +909,28 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve"> Example {</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve"> 4 </w:t>
+                <w:t xml:space="preserve">  4</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -921,14 +974,28 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">,</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve"> 5 </w:t>
+                <w:t xml:space="preserve">  5</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -936,14 +1003,28 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">}</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve"> 6 </w:t>
+                <w:t xml:space="preserve">  6</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -1005,14 +1086,28 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve"> {</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve"> 7 </w:t>
+                <w:t xml:space="preserve">  7</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -1056,14 +1151,28 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">;</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve"> 8 </w:t>
+                <w:t xml:space="preserve">  8</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -1107,14 +1216,28 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">;</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve"> 9 </w:t>
+                <w:t xml:space="preserve">  9</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -1158,14 +1281,28 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">;</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">10 </w:t>
+                <w:t xml:space="preserve"> 10</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -1221,14 +1358,28 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">;</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">11 </w:t>
+                <w:t xml:space="preserve"> 11</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -1242,14 +1393,29 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">// CommentTok: ordinary comment.</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:keepNext/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">12 </w:t>
+                <w:t xml:space="preserve"> 12</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -1317,14 +1483,28 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve"> }</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:bottom w:val="single" w:sz="4" w:space="9" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">13 </w:t>
+                <w:t xml:space="preserve"> 13</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -1344,12 +1524,26 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="SourceCode"/>
+                <w:keepNext/>
+                <w:pBdr>
+                    <w:top w:val="single" w:sz="12" w:space="8" w:color="F2F1EC"/>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">1 </w:t>
+                <w:t xml:space="preserve">  1</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -1363,38 +1557,64 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve"> math</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="FFF0B3"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="FFF0B3"/>
+                </w:pBdr>
+                <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
-                <w:t xml:space="preserve">2 </w:t>
+                <w:t xml:space="preserve">  2</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="AnnotationTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">@</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="BuiltInTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">staticmethod</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">3 </w:t>
+                <w:t xml:space="preserve">  3</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -1411,6 +1631,7 @@ expression: snapshot
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="FunctionTok"/>
+                    <w:color w:val="23262B"/>
                 </w:rPr>
                 <w:t xml:space="preserve">example</w:t>
             </w:r>
@@ -1435,6 +1656,9 @@ expression: snapshot
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="DataTypeTok"/>
+                    <w:b w:val="0"/>
+                    <w:bCs w:val="0"/>
+                    <w:color w:val="0086B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">int</w:t>
             </w:r>
@@ -1468,14 +1692,28 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">):</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">4 </w:t>
+                <w:t xml:space="preserve">  4</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -1489,14 +1727,28 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">&quot;&quot;&quot;DocumentationTok: a documented function.&quot;&quot;&quot;</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">5 </w:t>
+                <w:t xml:space="preserve">  5</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -1510,14 +1762,28 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve"># CommentTok: ordinary comment.</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">6 </w:t>
+                <w:t xml:space="preserve">  6</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -1555,14 +1821,29 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">&quot;</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:keepNext/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">7 </w:t>
+                <w:t xml:space="preserve">  7</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -1618,14 +1899,28 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">:</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:bottom w:val="single" w:sz="12" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">8 </w:t>
+                <w:t xml:space="preserve">  8</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -1693,12 +1988,26 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="SourceCode"/>
+                <w:keepNext/>
+                <w:pBdr>
+                    <w:top w:val="single" w:sz="4" w:space="9" w:color="F2F1EC"/>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">1 </w:t>
+                <w:t xml:space="preserve">  1</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -1718,45 +2027,70 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">&lt;stdio.h&gt;</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="FFF0B3"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="FFF0B3"/>
+                </w:pBdr>
+                <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
-                <w:t xml:space="preserve">2 </w:t>
+                <w:t xml:space="preserve">  2</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="ImportTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">#define</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="PreprocessorTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve"> SCALE </w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="DecValTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">2</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">3 </w:t>
+                <w:t xml:space="preserve">  3</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -1818,14 +2152,28 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">;</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">4 </w:t>
+                <w:t xml:space="preserve">  4</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -1863,14 +2211,28 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">;</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">5 </w:t>
+                <w:t xml:space="preserve">  5</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -1944,14 +2306,28 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">;</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">6 </w:t>
+                <w:t xml:space="preserve">  6</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -2001,14 +2377,29 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">) {</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:keepNext/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">7 </w:t>
+                <w:t xml:space="preserve">  7</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -2052,14 +2443,28 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">;</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:bottom w:val="single" w:sz="4" w:space="9" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">8 </w:t>
+                <w:t xml:space="preserve">  8</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -2079,12 +2484,26 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="SourceCode"/>
+                <w:keepNext/>
+                <w:pBdr>
+                    <w:top w:val="single" w:sz="12" w:space="8" w:color="F2F1EC"/>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">1 </w:t>
+                <w:t xml:space="preserve">  1</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -2158,66 +2577,88 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">;</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="FFF0B3"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="FFF0B3"/>
+                </w:pBdr>
+                <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
-                <w:t xml:space="preserve">2 </w:t>
+                <w:t xml:space="preserve">  2</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="DataTypeTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">function</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="NormalTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="FunctionTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">example</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="NormalTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">(</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="VariableTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">value</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="NormalTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">) {</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">3 </w:t>
+                <w:t xml:space="preserve">  3</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -2273,14 +2714,29 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">;</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:keepNext/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">4 </w:t>
+                <w:t xml:space="preserve">  4</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -2360,14 +2816,28 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">);</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:bottom w:val="single" w:sz="12" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">5 </w:t>
+                <w:t xml:space="preserve">  5</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -2387,12 +2857,26 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="SourceCode"/>
+                <w:keepNext/>
+                <w:pBdr>
+                    <w:top w:val="single" w:sz="4" w:space="9" w:color="F2F1EC"/>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">1 </w:t>
+                <w:t xml:space="preserve">  1</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -2403,6 +2887,9 @@ expression: snapshot
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="KeywordTok"/>
+                    <w:b w:val="0"/>
+                    <w:bCs w:val="0"/>
+                    <w:color w:val="63A35C"/>
                 </w:rPr>
                 <w:t xml:space="preserve">article</w:t>
             </w:r>
@@ -2460,45 +2947,71 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">&gt;</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:keepNext/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="FFF0B3"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="FFF0B3"/>
+                </w:pBdr>
+                <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
-                <w:t xml:space="preserve">2 </w:t>
+                <w:t xml:space="preserve">  2</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="NormalTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">    NormalTok </w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CharTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">&amp;amp;</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="NormalTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve"> text</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:bottom w:val="single" w:sz="4" w:space="9" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">3 </w:t>
+                <w:t xml:space="preserve">  3</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -2509,6 +3022,9 @@ expression: snapshot
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="KeywordTok"/>
+                    <w:b w:val="0"/>
+                    <w:bCs w:val="0"/>
+                    <w:color w:val="63A35C"/>
                 </w:rPr>
                 <w:t xml:space="preserve">article</w:t>
             </w:r>
@@ -2530,12 +3046,26 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="SourceCode"/>
+                <w:keepNext/>
+                <w:pBdr>
+                    <w:top w:val="single" w:sz="12" w:space="8" w:color="F2F1EC"/>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:spacing w:after="0"/>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
                 </w:rPr>
-                <w:t xml:space="preserve">1 </w:t>
+                <w:t xml:space="preserve">  1</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
@@ -2591,76 +3121,81 @@ expression: snapshot
                 </w:rPr>
                 <w:t xml:space="preserve">,</w:t>
             </w:r>
-            <w:r>
-                <w:br/>
-            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="FFF0B3"/>
+                    <w:bottom w:val="single" w:sz="12" w:space="8" w:color="FFF0B3"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="FFF0B3"/>
+                </w:pBdr>
+                <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
+                <w:tabs>
+                    <w:tab w:val="left" w:pos="705"/>
+                </w:tabs>
+                <w:ind w:left="705" w:right="190" w:hanging="515"/>
+            </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="CodeLineNumber"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
-                <w:t xml:space="preserve">2 </w:t>
+                <w:t xml:space="preserve">  2</w:t>
+            </w:r>
+            <w:r>
+                <w:tab/>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="NormalTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="StringTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">&quot;ErrorTok&quot;</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="NormalTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">: </w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="ErrorTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">invalid,</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="NormalTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="StringTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">&quot;FloatTok&quot;</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="NormalTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">: </w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="FloatTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">1.5</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="NormalTok"/>
-                    <w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>
                 </w:rPr>
                 <w:t xml:space="preserve">}</w:t>
             </w:r>
@@ -3079,12 +3614,16 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:top w:val="single" w:sz="4" w:space="9" w:color="F2F1EC"/>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:bottom w:val="single" w:sz="4" w:space="9" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
                 <w:spacing w:before="0" w:after="385"/>
+                <w:ind w:left="190" w:right="190"/>
             </w:pPr>
             <w:r>
-                <w:rPr>
-                    <w:rStyle w:val="VerbatimChar"/>
-                </w:rPr>
                 <w:t xml:space="preserve">This plain Source Code run uses Verbatim Char.</w:t>
             </w:r>
         </w:p>
@@ -3191,6 +3730,7 @@ expression: snapshot
                     <w:p>
                         <w:pPr>
                             <w:pStyle w:val="Compact"/>
+                            <w:spacing w:before="0" w:after="0"/>
                         </w:pPr>
                     </w:p>
                 </w:tc>
@@ -3202,6 +3742,7 @@ expression: snapshot
                     <w:p>
                         <w:pPr>
                             <w:pStyle w:val="Equation"/>
+                            <w:spacing w:before="0" w:after="0"/>
                             <w:jc w:val="center"/>
                         </w:pPr>
                         <m:oMathPara>
@@ -3236,6 +3777,7 @@ expression: snapshot
                     <w:p>
                         <w:pPr>
                             <w:pStyle w:val="Equation"/>
+                            <w:spacing w:before="0" w:after="0"/>
                             <w:jc w:val="right"/>
                         </w:pPr>
                         <w:r>
@@ -3268,6 +3810,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="FirstParagraph"/>
+                <w:spacing w:before="330"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">The editable Equation and Normal Table frame above are </w:t>
@@ -3287,6 +3830,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="Callout"/>
+                <w:spacing w:after="330"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">This paragraph uses the base Callout style.</w:t>
@@ -3296,6 +3840,7 @@ expression: snapshot
             <w:pPr>
                 <w:pStyle w:val="CalloutNote"/>
                 <w:keepNext/>
+                <w:spacing w:before="517" w:after="88"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
@@ -3307,6 +3852,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="CalloutNote"/>
+                <w:spacing w:after="517"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">This paragraph uses Callout Note.</w:t>
@@ -3316,6 +3862,7 @@ expression: snapshot
             <w:pPr>
                 <w:pStyle w:val="CalloutTip"/>
                 <w:keepNext/>
+                <w:spacing w:before="704" w:after="88"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
@@ -3327,6 +3874,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="CalloutTip"/>
+                <w:spacing w:after="517"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">This paragraph uses Callout Tip.</w:t>
@@ -3336,6 +3884,7 @@ expression: snapshot
             <w:pPr>
                 <w:pStyle w:val="CalloutImportant"/>
                 <w:keepNext/>
+                <w:spacing w:before="704" w:after="88"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
@@ -3347,6 +3896,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="CalloutImportant"/>
+                <w:spacing w:after="517"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">This paragraph uses Callout Important.</w:t>
@@ -3356,6 +3906,7 @@ expression: snapshot
             <w:pPr>
                 <w:pStyle w:val="CalloutWarning"/>
                 <w:keepNext/>
+                <w:spacing w:before="704" w:after="88"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
@@ -3367,6 +3918,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="CalloutWarning"/>
+                <w:spacing w:after="517"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">This paragraph uses Callout Warning.</w:t>
@@ -3376,6 +3928,7 @@ expression: snapshot
             <w:pPr>
                 <w:pStyle w:val="CalloutCaution"/>
                 <w:keepNext/>
+                <w:spacing w:before="704" w:after="88"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
@@ -3387,6 +3940,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="CalloutCaution"/>
+                <w:spacing w:after="517"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">This paragraph uses Callout Caution.</w:t>
@@ -3396,6 +3950,7 @@ expression: snapshot
             <w:pPr>
                 <w:pStyle w:val="CalloutExample"/>
                 <w:keepNext/>
+                <w:spacing w:before="704" w:after="88"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
@@ -3407,6 +3962,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="CalloutExample"/>
+                <w:spacing w:after="187"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">This paragraph uses Callout Example.</w:t>
@@ -3415,6 +3971,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="CellPrompt"/>
+                <w:spacing w:before="517"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">In [1]:</w:t>
@@ -3423,6 +3980,13 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:top w:val="single" w:sz="12" w:space="8" w:color="F2F1EC"/>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:bottom w:val="single" w:sz="12" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:ind w:left="190" w:right="190"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
@@ -3460,11 +4024,15 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="CellOutput"/>
+                <w:pBdr>
+                    <w:top w:val="single" w:sz="4" w:space="9" w:color="F2F1EC"/>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:bottom w:val="single" w:sz="4" w:space="9" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:ind w:left="190" w:right="190"/>
             </w:pPr>
             <w:r>
-                <w:rPr>
-                    <w:rStyle w:val="VerbatimChar"/>
-                </w:rPr>
                 <w:t xml:space="preserve">This output uses Cell Output and Verbatim Char.</w:t>
             </w:r>
         </w:p>

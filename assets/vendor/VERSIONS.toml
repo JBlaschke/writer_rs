@@ -24,24 +24,16 @@ url = "https://registry.npmjs.org/morphdom/-/morphdom-2.7.8.tgz"
 sha256 = "06bfcd3edc6dcb0fcaa4e6f2aab28656830fd29816bfc96553c6d221bfab4bf3"
 
 [[package]]
-name = "latin-modern-math"
-version = "1.959"
+name = "new-computer-modern-math"
+version = "8.1"
 license = "GUST Font License"
 role = "font"
-date = "2026-10-25"
-path = "latin-modern-math"
+date = "2026-11-27"
+path = "new-computer-modern-math"
+note = "NewCMMath-Book.woff2 is built from typst-assets' files/fonts/NewCMMath-Book.otf (SHA-256 2ea09ebc9167b1e1a66f31390dc917f2d4004ecfca72d51b28010e4ad6becd95) by fontTools 4.69.1 and brotli 1.2.1 (SHA-256 48b4860d277f4cd4028bedc208811cb31322c3ed6fd4d38130c235a3ecd0d294); GUST-FONT-LICENSE.txt is quoted from its NOTICE"
 [[package.source]]
-url = "https://raw.githubusercontent.com/fred-wang/MathFonts/9182b146cb64ac1a5e9cb92a09cd79612ca95d1c/LatinModern/latinmodern-math.woff2"
-sha256 = "811ec18a1f3dca9e118c4f26bd3d39a677bcc73e009b83c10f940c950b170c13"
-[[package.source]]
-url = "https://raw.githubusercontent.com/fred-wang/MathFonts/9182b146cb64ac1a5e9cb92a09cd79612ca95d1c/LatinModern/GUST-FONT-LICENSE.txt"
-sha256 = "2bd69affc3da00715116f713f57eab9707e96daf3562ad0215987b15b9c16f73"
-[[package.source]]
-url = "https://raw.githubusercontent.com/fred-wang/MathFonts/9182b146cb64ac1a5e9cb92a09cd79612ca95d1c/LatinModern/README-Latin-Modern-Math.txt"
-sha256 = "e6fdd5fb44b656146fa988d191f58901c09a347d3f4fbaa3b45b24a6ad7ec30b"
-[[package.source]]
-url = "https://raw.githubusercontent.com/fred-wang/MathFonts/9182b146cb64ac1a5e9cb92a09cd79612ca95d1c/LatinModern/MANIFEST-Latin-Modern-Math.txt"
-sha256 = "1daa729f7922c42ba5ce8da7dfe4ecdc9e5c878ad86217fd6f32c4671505b007"
+url = "https://static.crates.io/crates/typst-assets/typst-assets-0.15.1.crate"
+sha256 = "bcee505dac6702dd1c5e65aa2e94a6179d19ee09e2e5637d7313db91765dc4e0"
 
 [[package]]
 name = "mitex"

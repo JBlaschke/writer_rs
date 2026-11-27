@@ -435,15 +435,23 @@ when a latex equation went through the `katex` route, `mathml` when math-core wr
 `@font-face`, then the font rule, then (`typst_mathml`) `EQUATION_CSS`:
 
 ```css
-math { font-family: "Latin Modern Math", "STIX Two Math", "Cambria Math", "Libertinus Math", math; }
+math { font-family: "New Computer Modern Math", "NewComputerModernMath", "NewComputerModern Math", "STIX Two Math", "Cambria Math", "Libertinus Math", math; }
 ```
 
 because the UA default (`font-family: math`) rendered badly in Chromium 152 even with STIX Two
-Math installed (R4 §3.2). The `@font-face { font-family: "Latin Modern Math"; src:
+Math installed (R4 §3.2). The `@font-face { font-family: "New Computer Modern Math"; src:
 url("data:font/woff2;base64,…") format("woff2"); }` comes from the vendored
-`latinmodern-math.woff2` (388,212 B, GUST FL; source and license per vendored-assets.md) — +≈ 518
-KB base64 (388,212 × 4/3 = 517,616 B), so `"mathml"` is only lighter than KaTeX with
-`mathml_font = "system"`. `MathError::Syntax` → the span's content is `err.html` (a
+`NewCMMath-Book.woff2` (760,576 B, GUST FL; source and license per vendored-assets.md §1.1) — +≈
+1.01 MB base64 (760,576 × 4/3 = 1,014,104 B), so `"mathml"` is only lighter than KaTeX with
+`mathml_font = "system"`.
+
+> **Contract change (T113, 2026-11-27; R13 D28).** The first family of the rule is the design's
+> `fonts.math` (layer 0: New Computer Modern Math, the PDF's math font), where it was Latin Modern
+> Math (388,212 B, +≈ 518 KB). Under `"embed"` a `fonts.math` with files embeds those files
+> instead of the vendored WOFF2, and another family without files is named only
+> (html-output.md §4.3). The names an installed copy answers to follow the design's family
+> ("NewComputerModernMath", "NewComputerModern Math" for layer 0's, whose name is Typst's
+> alias; design.md exception 25), so that `"system"` finds an installed copy. `MathError::Syntax` → the span's content is `err.html` (a
 `span.math-error` whose `title` is the message and whose `<code>` is the source) and
 `math-syntax` is raised; the default theme colours `.math-error` `#cc0000`. Alignment is
 self-contained (`mtd style=` inline, R4 §2.4 row 8); no extra CSS.
@@ -454,11 +462,18 @@ self-contained (`mtd style=` inline, R4 §2.4 row 8); no extra CSS.
 `latex_source::for_typst(source, &macros).0`, through mitex; typst: `source`, native) → the SVG is
 registered (`assets.register_bytes(r.svg.clone(), "image/svg+xml", &format!("eq-{n}.svg"))`, ir.md
 §3) and the span holds `<img src="asset:<id>" alt="<source>"
-style="height:<H>pt;vertical-align:-<D>pt">` with `H = height_pt × s`, `D = (height_pt −
-baseline_pt) × s` (R4 §5.2) and `s = 12/11` (the theme's 16 px = 12 pt body text over the
-rendition's 11 pt), so the picture's baseline sits on the text baseline; `assets::emit` resolves
-`asset:` as for any image (data URI standalone, file in site mode, `/__writer/doc-asset/<id>?v=…`
-in serve). A render failure → `<code class="math-error">source</code>` + `math-conversion-failed`.
+style="height:<H>em;vertical-align:-<D>em">` with `H = height_pt / t`, `D = (height_pt −
+baseline_pt) / t` (R4 §5.2), to four places, where `t` is the size the rendition's text was set
+at: the design's `text.size` (11 pt at layer 0), which the world's `writer-design` input gives
+`typst::render`'s prelude, else Typst's 11 pt (`MathRenderer::with_design`). The picture's
+baseline sits on the text baseline and it scales with the text around it, on screen (12 pt) and
+in print (11 pt) alike; `assets::emit` resolves `asset:` as for any image (data URI standalone,
+file in site mode, `/__writer/doc-asset/<id>?v=…` in serve). A render failure → `<code
+class="math-error">source</code>` + `math-conversion-failed`.
+
+> **Contract change (T113, 2026-11-27).** The size was `height_pt × 12/11` in pt (the theme's
+> 16 px = 12 pt screen text over the rendition's 11 pt), which printed 12/11 too large at 11 pt
+> and ignored a design's `text.size`; it is now in em of the size the rendition was set at.
 
 ### 4.5 typst math
 
@@ -855,8 +870,8 @@ let mathml = &html[start..end];                           // `<style>…</style>
 ```
 
 ```css
-math { font-family: "Latin Modern Math", "STIX Two Math", "Cambria Math", "Libertinus Math", math; }
-@font-face { font-family: "Latin Modern Math"; src: url("data:font/woff2;base64,…") format("woff2"); } /* mathml_font = "embed" */
+math { font-family: "New Computer Modern Math", "NewComputerModernMath", "NewComputerModern Math", "STIX Two Math", "Cambria Math", "Libertinus Math", math; }
+@font-face { font-family: "New Computer Modern Math"; src: url("data:font/woff2;base64,…") format("woff2"); } /* mathml_font = "embed"; fonts.math since T113 */
 ```
 
 ## Fixtures
@@ -921,9 +936,10 @@ math { font-family: "Latin Modern Math", "STIX Two Math", "Cambria Math", "Liber
 - `tests/fixtures/math/` (with `latex/`, `typst/`, `mathml/`, `macros.toml`,
   `expectations.toml`) is a new fixture directory (PLAN §7 lists only `md/math.md` and
   `typ/math.typ`); ownership as in Fixtures above.
-- `latinmodern-math.woff2` (388,212 B, GUST Font License) is vendored for `[math] mathml_font =
-  "embed"` (config.md names it); it is not in PLAN §1's vendored list and must be added to
-  vendored-assets.md (T00) with its license file.
+- `latinmodern-math.woff2` (388,212 B, GUST Font License) was vendored for `[math] mathml_font =
+  "embed"` (config.md names it); it is not in PLAN §1's vendored list and was added to
+  vendored-assets.md (T00) with its license file. T113 (R13 D28) replaced it with New Computer
+  Modern Math Book's WOFF2, built from typst-assets' OTF (vendored-assets.md §1.1).
 - R4 §4.4 recommended server-side `katex-rs`; the plan's binding choice (client-side KaTeX 0.19.1)
   stands. `katex-rs` is not a dependency.
 

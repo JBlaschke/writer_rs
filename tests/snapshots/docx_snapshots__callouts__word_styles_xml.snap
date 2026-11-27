@@ -63,11 +63,9 @@ expression: snapshot
         <w:basedOn w:val="BodyText"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="24" w:space="8" w:color="5C626D"/>
+                <w:left w:val="single" w:color="5C626D" w:space="11" w:sz="22"/>
             </w:pBdr>
-            <w:shd w:val="clear" w:color="auto" w:fill="F6F8FA"/>
-            <w:spacing w:before="60" w:after="60"/>
-            <w:ind w:left="240"/>
+            <w:ind w:left="308" w:right="253"/>
         </w:pPr>
     </w:style>
     <w:style w:type="paragraph" w:customStyle="1" w:styleId="CalloutNote">
@@ -75,9 +73,8 @@ expression: snapshot
         <w:basedOn w:val="Callout"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="24" w:space="8" w:color="326B9A"/>
+                <w:left w:val="single" w:color="326B9A" w:space="11" w:sz="22"/>
             </w:pBdr>
-            <w:shd w:val="clear" w:color="auto" w:fill="DDF4FF"/>
         </w:pPr>
     </w:style>
     <w:style w:type="character" w:customStyle="1" w:styleId="CalloutTitle">
@@ -93,9 +90,8 @@ expression: snapshot
         <w:basedOn w:val="Callout"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="24" w:space="8" w:color="2C7758"/>
+                <w:left w:val="single" w:color="2C7758" w:space="11" w:sz="22"/>
             </w:pBdr>
-            <w:shd w:val="clear" w:color="auto" w:fill="DAFBE1"/>
         </w:pPr>
     </w:style>
     <w:style w:type="paragraph" w:customStyle="1" w:styleId="CalloutImportant">
@@ -103,9 +99,8 @@ expression: snapshot
         <w:basedOn w:val="Callout"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="24" w:space="8" w:color="7954A1"/>
+                <w:left w:val="single" w:color="7954A1" w:space="11" w:sz="22"/>
             </w:pBdr>
-            <w:shd w:val="clear" w:color="auto" w:fill="FBEFFF"/>
         </w:pPr>
     </w:style>
     <w:style w:type="paragraph" w:customStyle="1" w:styleId="CalloutWarning">
@@ -113,9 +108,8 @@ expression: snapshot
         <w:basedOn w:val="Callout"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="24" w:space="8" w:color="946118"/>
+                <w:left w:val="single" w:color="946118" w:space="11" w:sz="22"/>
             </w:pBdr>
-            <w:shd w:val="clear" w:color="auto" w:fill="FFF8C5"/>
         </w:pPr>
     </w:style>
     <w:style w:type="paragraph" w:customStyle="1" w:styleId="CalloutCaution">
@@ -123,9 +117,8 @@ expression: snapshot
         <w:basedOn w:val="Callout"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:val="single" w:sz="24" w:space="8" w:color="B24438"/>
+                <w:left w:val="single" w:color="B24438" w:space="11" w:sz="22"/>
             </w:pBdr>
-            <w:shd w:val="clear" w:color="auto" w:fill="FFEBE9"/>
         </w:pPr>
     </w:style>
     <w:style w:type="paragraph" w:customStyle="1" w:styleId="CalloutAside">
@@ -139,45 +132,40 @@ expression: snapshot
             <w:spacing w:before="0" w:after="55"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="VerbatimChar">
-        <w:name w:val="Verbatim Char"/>
-        <w:basedOn w:val="BodyTextChar"/>
+    <w:style w:type="character" w:customStyle="1" w:styleId="BuiltInTok">
+        <w:name w:val="BuiltInTok"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
-            <w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/>
-            <w:sz w:val="20"/>
-            <w:szCs w:val="20"/>
+            <w:color w:val="62A35C"/>
+        </w:rPr>
+    </w:style>
+    <w:style w:type="character" w:customStyle="1" w:styleId="NormalTok">
+        <w:name w:val="NormalTok"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
+    </w:style>
+    <w:style w:type="character" w:customStyle="1" w:styleId="DecValTok">
+        <w:name w:val="DecValTok"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
+        <w:rPr>
+            <w:color w:val="0086B3"/>
         </w:rPr>
     </w:style>
     <w:style w:type="paragraph" w:customStyle="1" w:styleId="SourceCode">
         <w:name w:val="Source Code"/>
         <w:basedOn w:val="Normal"/>
-        <w:link w:val="VerbatimChar"/>
         <w:pPr>
-            <w:shd w:val="clear" w:color="auto" w:fill="F2F1EC"/>
+            <w:pBdr>
+                <w:left w:color="F2F1EC" w:space="8" w:sz="2" w:val="single"/>
+                <w:right w:color="F2F1EC" w:space="8" w:sz="2" w:val="single"/>
+            </w:pBdr>
+            <w:shd w:color="auto" w:fill="F2F1EC" w:val="clear"/>
             <w:wordWrap w:val="off"/>
-            <w:spacing w:before="120" w:after="120"/>
+            <w:spacing w:after="253" w:before="0"/>
+            <w:ind w:left="190" w:right="190"/>
         </w:pPr>
         <w:rPr>
             <w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/>
             <w:sz w:val="20"/>
-        </w:rPr>
-    </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="BuiltInTok">
-        <w:name w:val="BuiltInTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
-        <w:rPr>
-            <w:color w:val="008000"/>
-        </w:rPr>
-    </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="NormalTok">
-        <w:name w:val="NormalTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
-    </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="DecValTok">
-        <w:name w:val="DecValTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
-        <w:rPr>
-            <w:color w:val="40A070"/>
         </w:rPr>
     </w:style>
     <w:style w:type="paragraph" w:styleId="Footer">

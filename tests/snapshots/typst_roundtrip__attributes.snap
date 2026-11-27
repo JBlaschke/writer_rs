@@ -137,7 +137,7 @@ expression: "stable_snapshot(actual, &right.assets)"
     ],
     "features": {
       "math": false,
-      "code": false,
+      "code": true,
       "notebook": false,
       "citations": false,
       "footnotes": false

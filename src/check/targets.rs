@@ -192,7 +192,8 @@ fn html(
         }
     };
     let mut renderer =
-        crate::html::math::MathRenderer::new(&prepared.config, world);
+        crate::html::math::MathRenderer::new(&prepared.config, world)
+            .with_design(&prepared.design);
     let mut assets = prepared.assets.clone();
     for (source, dialect, display, location) in equations {
         let request = MathRequest {

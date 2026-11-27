@@ -1,0 +1,23 @@
+# T113's probe (n2): callouts beside a callout, a heading, a figure and a
+# code block; on page 2, a callout nested at the end of a callout, then a
+# paragraph or a heading (the inner padding stays inside the outer box).
+# Only what the harness needs.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false

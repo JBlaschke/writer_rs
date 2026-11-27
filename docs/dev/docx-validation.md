@@ -453,6 +453,272 @@ borders within 0.24 pt in x). Against HTML and the PDF, the nested
 quote's bar is 0.59 / 0.49 pt off and the bar steps in beside the lists
 in a quote (exception 7); record2.py lists these as `bar`.
 
+## T113 Word record
+
+Taken on 2026-11-27 in Word for Mac 16.115.2 on macOS 26.7 (25G229), in
+Print Layout with Word's dark page at 500 % on a 1× display (0.2 pt per
+pixel). Inputs: tests/xfmt case-l, case-n, case-n2, case-o, case-o2, p7
+(r12) and case-d for the code, callouts and cells, and T112's case-i,
+case-j and case-k for their rows, all built by this branch's release
+binary (writer 0.3.1, v0.3.1-44-ge22e52fc-dirty) and opened as scratch
+copies with Libertinus Serif and DejaVu Sans Mono embedded under
+families of their own (neither is installed here; p7's Source Sans 3
+is). docs/dev/word-record's README ("T113 Word record") gives the
+commands and tools; t113/readings.json holds every reading next to its
+prediction (scripts/xfmt/word.py's model for rows; the DOCX's indents,
+borders and spacing for x and the boxes).
+
+- C: baselines, text starts, box, bar and band edges from window
+  captures, the boxes in the red channel (paper 34, code box 48,
+  highlight 64, error fill 59). x is set so that the first paragraph's
+  text is at 0 (a correction of −0.30 to −0.37 pt). The first baseline
+  reads 0.28 pt above the model (p7's 0.05); gaps, baseline to
+  baseline, do not carry it.
+
+Readings, in pt from the left margin and the page's top, the prediction
+in brackets (Word's model, then HTML's and the PDF's where they differ);
+a difference is reading minus prediction.
+
+- **Rows** (C30). Every code, callout and cell gap within −0.24..+0.27
+  of the model (case-l, case-n, case-n2, case-o, case-o2), p7's within
+  −0.09..+0.16, case-d's within −0.15..+0.29. p7: 32.61 (32.70), 14.40
+  (14.24), 35.79 (35.82); case-d's listing: 31.21 (31.34), 43.99
+  (44.00); a paragraph to code 39.01 four times and 38.81 in a quote
+  (38.74); code to a paragraph 37.39 and 37.19 (37.40); around a
+  callout 43.40 and 43.60 (43.46); a title to its body 22.00 (22.01); a
+  callout to a callout 52.80 (52.81); a cell's input to its output
+  45.80 to 46.00 (45.89). The first line of every code box reads about
+  0.26 pt lower than its neighbours, so the first pitch reads 14.00 and
+  the next 14.20 (14.24); the box's total and Word's own line tops agree
+  with the model, so this is where the screen puts the line.
+- **Code x.** Code text at 9.41 (9.50); 15.23 for OB1's B (15.22);
+  35.21 after line numbers (35.25); 39.61 as a list item's block
+  (39.75); 25.21 in a quote (25.25). Line numbers: the digit's origin
+  20.77–20.78 (20.94), its advance edge 26.69–26.70 (26.66). Prompts:
+  `In [1]:` at 0.06 (0), `Out [1]:`'s 1 at 25.47 (25.59); output text
+  −0.16..−0.06.
+- **The box** (C14, case-l, case-o, case-o2, p7, case-d). Top +0.10 or
+  +0.11 and bottom −0.13 against the line boxes plus the borders, which
+  HTML's and the PDF's padding equal (both 9.5): LB1–LB3 101.20..162.40
+  (101.09..162.53). Left 0.04–0.10 (Word −0.15, the fill-coloured
+  border's outer edge; HTML 0), as a list item's block 30.25 (30.10;
+  30.25); right 454.05 (453.75; 453.60), p7 482.20 (482.05; 481.90).
+  The first and last rows start at the same column as the rest: square
+  corners.
+- **Highlight** (case-l LF2). 319.60..333.80 (the line's box,
+  319.59..333.83), across the box's whole width, 0.05..454.05.
+- **Code in a quote** (C20, case-l LP1). The quote's bar 0.45..1.85
+  (0.35..1.85; HTML 0..1.50); the fill starts at 15.85, 9.40 left of
+  the text as for any code box, not at the bar (predicted 1.85; HTML
+  15.75).
+- **Inline code** (C15, case-l LH1). The shading's band 400.60..413.20
+  covers the line's tallest ascent and descent (Libertinus 11 pt:
+  400.57..413.11), not the run's own (DejaVu 10 pt: 401.12..412.76); x
+  21.85..39.85 (21.70..39.77).
+- **Error output** (case-o2 OF1, OG1). The rule 0.30..1.71 (0.10..1.60;
+  HTML 0..1.50), the fill from 1.78, the text at 16.63 (16.72).
+- **Callouts** (C21, case-n, case-n2). Text at 15.40 (15.40), the
+  title's 15.21–15.33. The bar at 0.47–0.48..3.07–3.08 (0.25..3.00;
+  HTML 0..2.75), 2.6 wide on the grid. Its ends do not follow C21: Word
+  draws the bar through the paragraphs' spacing, from the title's line
+  top less its space before beyond the previous paragraph's space
+  after, to the last line's bottom plus the last paragraph's whole
+  space after, whatever the next paragraph's space before. That rule
+  predicts all 16 ends within 0.11 pt:
+
+  | Callout | Before | Top | C21 | HTML | Bottom | C21 | HTML |
+  |---|---|---|---|---|---|---|---|
+  | NB1 (note) | paragraph | 101.08 | 114.17 | 104.82 | 209.72 | 183.97 | 193.32 |
+  | NE1 (warning) | paragraph | 240.07 | 253.37 | 244.02 | 348.93 | 323.17 | 332.52 |
+  | Tip | rule | 411.47 | 420.77 | 411.42 | 486.13 | 460.37 | 469.72 |
+  | RB1 (note) | paragraph | 101.08 | 114.17 | 104.82 | 179.58 | 153.78 | 163.13 |
+  | RD1 (tip) | callout | 179.62 | 188.97 | 179.62 | 254.33 | 228.58 | 237.93 |
+  | RG1 (note) | heading | 317.88 | 330.37 | 321.02 | 395.72 | 369.98 | 379.33 |
+  | RK1 (note) | caption | 514.88 | 524.17 | 514.82 | 589.52 | 563.78 | 573.13 |
+  | RN1 (warning) | code | 635.47 | 648.57 | 639.22 | 714.13 | 688.18 | 697.53 |
+
+  So Word's bar is longer than HTML's and the PDF's: by 3.74 at the top
+  after a paragraph or code (the title's 25.85 before against their
+  12.65 after) and 3.14 after a heading, by 0 after a callout, a caption
+  or a rule (writer's before already exceeds their after by the 9.35
+  padding there), and by 16.4–16.6 at every bottom; two adjacent
+  callouts' bars join (RB1's ends at 179.58 where RD1's starts,
+  179.62), where HTML and the PDF leave 16.5 pt between them.
+- **T112's rows** (case-i, case-j, case-k). Every gap within −0.27..+0.30
+  of the model; text starts within −0.14..+0.02 (headings not read).
+- **Tables** (p7, case-d; no Word prediction, T114). p7's table to its
+  rows and on: 27.80, 19.00, 18.40, 17.80 (PDF 26.64, 17.26, 17.26,
+  25.88); case-d: 25.60, 21.80, 39.40 (PDF 25.24, 20.01, 36.85).
+- **Math** (C19). Not read. Word quit (Connection is invalid, −609)
+  while opening case-m's copy with New Computer Modern Math's Book face
+  embedded under its installed name; under the task's stop rule Word was
+  not opened again, so neither the copy with the font installed nowhere
+  nor the Cambria Math copy was read. writer embeds no math font.
+
+Flags (over 0.3 pt in y, 0.5 in x, against Word's prediction): every
+callout bar end (top −9.29 to −13.29, bottom +25.75 to +25.95 against
+C21; the spacing rule above predicts them); LP1's fill left (+14.00
+against a prediction at the bar; +0.10 against HTML); case-i's IH1 → II1,
+67.40 (67.10), +0.30 at the grid's edge (IH1's baseline −0.29, II1's
++0.01: two rounded lines). Against HTML and the PDF, beyond the bars'
+ends: the box's right edge +0.45, the quote's bar +0.45 / +0.35 and the
+callout's +0.48 / +0.33, all under 0.5.
+
+Acted on, the same day (design.md §0.4 and exceptions 6, 7, 23;
+docx-output.md §4.6, §4.7): writer now gives the spaces around a
+callout to its neighbours (`callout_gap`, `last_in_flow` in
+`src/docx/body.rs`). The paragraph before a callout holds `Callout`'s
+space before as its space after where its own is smaller (NA1, ND1, RA1,
+RF1's heading, RM1's code, RR1: `w:after` 330), and the callout's last
+paragraph keeps the bottom padding alone (`w:after` 187; 374 under a
+nested callout; also at the end of the body or a footnote), the next
+paragraph's `w:before` holding the gap (517, 704 after a nested one). Every harness row is unchanged (Word keeps the
+larger space). The rule above then puts every end in the table at
+HTML's, but RB1's bottom, which stays at 179.58: RB1's last paragraph
+keeps its 517 before RD1, a callout, so the two bars still meet. Not
+read yet: case-n and case-n2 again, to confirm the ends; and case-m
+twice for C19, once with New Computer Modern Math installed nowhere and
+not embedded (what Word substitutes), once with t113/mathfont.py's
+Cambria Math copy (the display, numbered and inline equations' line
+heights and gaps). Until then `m:mathFont` follows `fonts.math`, with
+Cambria Math as C19's fallback.
+
+### Second reading
+
+Taken on 2026-11-27, after the spaces moved, in the same Word (16.115.2),
+macOS (26.7, 25G229), display (1×), zoom (500 %, 0.2 pt per pixel) and
+dark page, from the same release binary (writer 0.3.1,
+v0.3.1-44-ge22e52fc-dirty). Inputs: case-n and case-n2 (both pages) for
+the callouts; case-m and docs/dev/word-record/t113/t113-math.md (an
+inline fraction and a display sum with limits over a fraction, built
+with case-m.toml) for C19, each read twice: (a) as writer writes it,
+`m:mathFont` NewComputerModernMath, a font neither installed here nor
+embedded; (b) t113/mathfont.py's copy naming Cambria Math in
+`m:mathFont` and in every math run's `w:rFonts`. Libertinus Serif and
+DejaVu Sans Mono were embedded as before; no math font was. HTML's and
+the PDF's bars, baselines and equation ink come from scripts/xfmt/run.py's
+outputs (t113/ends.py: the PDF at 720 dpi; HTML in run.py's layout over
+the DevTools protocol); t113/read2.py sets them beside Word's in
+t113/readings-round2.json. The word-record README ("Second reading")
+gives the commands.
+
+- **Callout bars** (C21, exception 23). Each end against its own line's
+  baseline (the bar's top less the title's baseline, its bottom less the
+  last line's), Word / PDF / HTML after c. HTML's bar spans the CSS line
+  boxes, whose baseline Chrome hangs 12.00 pt below the box's top where
+  Word and the PDF hang it 9.83 (R13 §3.2), so HTML's own ends read
+  2.17 higher at both ends (−21.34 and +14.94); its length is the PDF's
+  within 0.06.
+
+  | Callout | Top | Bottom | Word − PDF |
+  |---|---|---|---|
+  | NB1 (note) | −19.12 / −19.17 / −19.17 | 17.12 / 17.16 / 17.11 | +0.05, −0.04 |
+  | NE1 (warning) | −19.13 / −19.18 / −19.17 | 17.13 / 17.15 / 17.11 | +0.05, −0.02 |
+  | Tip (after a rule) | −19.13 / −19.18 / −19.17 | 16.93 / 17.16 / 17.11 | +0.05, −0.23 |
+  | RB1 (before a tip) | −19.12 / −19.17 / −19.17 | 33.58 / 17.15 / 17.11 | +0.05, +16.43 |
+  | RD1 (after a note) | −19.18 / −19.17 / −19.17 | 16.93 / 17.15 / 17.11 | −0.01, −0.22 |
+  | RG1 (after a heading) | −19.12 / −19.18 / −19.17 | 17.12 / 17.14 / 17.11 | +0.06, −0.02 |
+  | RK1 (after a caption) | −19.12 / −19.20 / −19.17 | 16.92 / 17.14 / 17.11 | +0.08, −0.22 |
+  | RN1 (after code) | −19.13 / −19.19 / −19.17 | 17.13 / 17.13 / 17.11 | +0.06, 0.00 |
+  | RS1 (outer, p. 2) | −19.12 / −19.17 / −19.17 | 24.12 / 91.95 / 91.88 (below RT1) | +0.05, −67.83 |
+  | RU1 (nested in RS1's) | −19.13 / −19.18 / −19.17 | 26.33 / 17.16 / 17.11 | +0.05, +9.17 |
+  | RX1 (outer, p. 2) | −19.12 / −19.17 / −19.17 | 24.32 / 91.95 / 91.88 (below RY1) | +0.05, −67.63 |
+  | RZ1 (nested in RX1's) | −19.13 / −19.18 / −19.17 | 26.33 / 17.16 / 17.11 | +0.05, +9.17 |
+
+  Every top within −0.01..+0.08 of the PDF and −0.01..+0.05 of HTML
+  after c; every bottom beside a paragraph, heading, caption, code or
+  rule within −0.23..0.00 of the PDF and −0.19..+0.02 of HTML after c.
+  Word's own rule (read.py's `*_space`) predicts all 24 ends within
+  −0.20..+0.06. The bar at 0.47–0.48..3.07–3.08 (0.25..3.00; HTML
+  0..2.75), a nested one's at 15.87..18.47 (15.65..18.40; HTML
+  15.40..18.15); text at 15.40, titles 15.21–15.33. Rows: every callout
+  gap within −0.21..+0.14 of the model, as in the first reading
+  (RN1 → RP1 and RX1 → RY1 21.80, 22.01).
+- **The math font** (C19). In both copies Word sets every math character
+  in Cambria Math: the object model's font for each (wordx.py
+  `--charfonts`), and the Home tab's font box ("Cambria M…", 11) beside
+  the Equation tab with the cursor in MB1 (sel.png). Word shows no
+  substitution notice for (a), and the font box does not name
+  NewComputerModernMath. The captures of (a) and (b) are identical pixel
+  for pixel in the document view (all four of case-m and of t113-math),
+  and so are Word's line tops: with the named font missing, Word's
+  equations are exactly Cambria Math's.
+- **Equations** (the same in (a) and (b)). Baselines, an equation's from
+  its first capital's left stem (upright M, P); Word / PDF / HTML and
+  Word less each:
+
+  | Gap | Word | PDF | HTML | − PDF | − HTML |
+  |---|---|---|---|---|---|
+  | MA1 → MB1 (display) | 38.60 | 31.78 | 29.60 | +6.82 | +9.00 |
+  | MB1 → MC1 | 25.00 | 26.33 | 28.50 | −1.33 | −3.50 |
+  | MA1 → MC1, across | 63.60 | 58.11 | 58.10 | +5.49 | +5.50 |
+  | MC1 → MD1 (numbered) | 37.20 | 34.10 | 34.65 | +3.10 | +2.55 |
+  | MD1 → ME1 | 31.60 | 34.10 | 33.55 | −2.50 | −1.95 |
+  | MC1 → ME1, across | 68.80 | 68.20 | 68.20 | +0.60 | +0.60 |
+  | ME1 → MG1 (ME1 holds 𝑥) | 30.40 | 30.25 | 30.25 | +0.15 | +0.15 |
+  | PA1 → PB1 (PB1 holds a/b) | 32.60 | 30.25 | 30.25 | +2.35 | +2.35 |
+  | PB1 → PC1 | 33.20 | 30.25 | 30.25 | +2.95 | +2.95 |
+  | PC1 → PD1 (display sum) | 50.20 | 40.39 | 38.13 | +9.81 | +12.07 |
+  | PD1 → PE1 | 36.60 | 38.31 | 40.39 | −1.71 | −3.79 |
+  | PC1 → PE1, across | 86.80 | 78.70 | 78.52 | +8.10 | +8.28 |
+
+  Ink (rows inked at half the band's peak): MB1 and MD1 7.56 tall, all
+  above the baseline (the PDF 7.52; HTML's `math` box, which holds the
+  ink, 7.50); PD1 34.56, 20.51 above the baseline and 14.05 below (the
+  PDF 28.08, HTML 27.93): Cambria Math's sum and limits stand further
+  out than New Computer Modern's. From the text lines' boxes (Word's and
+  the PDF's 9.83 above a baseline and 7.77 below, HTML's 12.00 and
+  5.60) to the ink: Word 23.27 above MB1 and 15.17 below it, 21.91
+  above PD1 and 12.71 below; the PDF and HTML 16.48–16.53 on each side
+  of both, `Equation`'s 1.5em. Around the numbered equation (a table row
+  in Word): Word 21.87 and 21.77, HTML 21.54 and 21.55, the PDF 18.80
+  and 24.28. Word's OMML line, read where the row bounds it (the row
+  starts at MC1's box plus its 12.65 after, the cell's line 3.85 below
+  that; the row ends at ME1's box less its 16.5 before): 18.2–18.3 pt
+  for single-spaced 11 pt capitals, the baseline 12.9–13.05 below its
+  top; Word reports an equation paragraph's top about 2.5 inside it.
+  Were MB1's line the same, Word would leave 17.8 above it and 9.9
+  below where the paragraphs ask 16.5 and 16.5. The inline fraction
+  makes PB1's `auto`-spaced line 22.75 tall (Word's tops; a plain line
+  17.6–17.75), its baseline 11.85 below its top (plain 9.55–9.95),
+  where Typst and CSS keep the 30.25 pitch; the inline 𝑥 leaves ME1's
+  line alone. MB1 is centred: ink 199.13..253.72, its middle 226.75
+  with the captures' x offset (−0.32) taken out, the text width's
+  226.78.
+
+Flags (over 0.3 pt in y, 0.5 in x): against Word's rule, none. Against
+HTML and the PDF: RB1's bottom (+16.43; it meets RD1's top, 179.58 and
+179.62, exception 23); both nested pairs: Word draws one left border per
+paragraph, so the outer note's bar covers its own paragraphs only and
+stops where the inner tip's starts (170.12 and 170.27; 353.92 and
+354.07), 67.6–67.8 short of the PDF's and HTML's outer ends, and the
+inner tip's bar, 15.40 in, runs through both bottom paddings to 0.17
+above where the PDF's outer bar ends (+9.17 past the PDF's inner end).
+In Word a nested callout's bar steps in, where HTML and the PDF draw a
+bar beside a bar. Every gap at a display or numbered equation and at
+the inline fraction's line (the table above): Word's own OMML layout,
+the same under both names, with more room above a display equation's
+ink and less below than 1.5em, a taller sum in Cambria Math, and an
+`auto`-spaced line that grows round an inline fraction; the numbered
+equation's total is within 0.6.
+
+C19 from this reading: `m:mathFont` keeps `fonts.math`
+(NewComputerModernMath at layer 0). With the font missing, Word draws
+exactly what the Cambria Math copy draws and says nothing, so naming
+the design's font costs nothing there and gives the font where it is
+installed; the differences above are Word's and stay under Cambria
+Math. Not read: a machine with New Computer Modern Math installed,
+where Word would set the equations in it.
+
+Acted on, the same day: C19 is settled as above, with no Cambria Math
+exception (design.md §0.4 "Display math", exceptions 5 and 24;
+docx-output.md §6.4), and exception 23 and docx-output.md §4.7 carry
+the callout readings, the nested bars included. No code, snapshot or
+harness row changed. Not tested: whether `m:mathPr`'s `m:dispDef` or an
+explicit `m:preSp` and `m:postSp` would give Word `Equation`'s 1.5em
+round a display equation (a t113-math-style copy read with wordx.py
+first).
+
 ## Manual release checklist
 
 These checks are **not performed by the automated tests**. Before each release,

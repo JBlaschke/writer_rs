@@ -9,7 +9,7 @@ body{background-color:var(--w-bg);color:var(--w-text);font-family:var(--w-font-b
 :where([data-writer-document]) .task-list-item{list-style-type:none}
 :where([data-writer-document]) li+li{margin-top:0.25rem}
 :where([data-writer-document]) li>ul,:where([data-writer-document]) li>ol{margin-block:0.25rem 0}
-:where([data-writer-document]) li>:is(pre,blockquote,dl,table,figure,div):where(:not(:first-child)){margin-top:0.25rem}
+:where([data-writer-document]) li>pre,:where([data-writer-document]) li>:is(blockquote,dl,table,figure,div):where(:not(:first-child)){margin-top:0.25rem}
 :where([data-writer-document]) ul,:where([data-writer-document]) ol{padding-inline-start:2rem}
 :where([data-writer-document]) li:where(:not(nav.toc li)){padding-inline-start:0.75rem}
 @counter-style w-decimal{system:extends decimal;suffix:"."}
@@ -134,6 +134,30 @@ body{background-color:var(--w-bg);color:var(--w-text);font-family:var(--w-font-b
 :where([data-writer-document]) dd{margin-top:0.25rem;margin-left:1.5rem}
 :where([data-writer-document]) hr{border:0}
 :where([data-writer-document]) hr{margin-top:2rem;margin-bottom:2rem;border-top:0.75pt solid var(--w-border)}
+:where([data-writer-document]) pre{color:var(--w-text);text-align:start;tab-size:4}
+:where([data-writer-document]) pre>code{display:block;font:inherit}
+:where([data-writer-document]) pre .line{display:inline-block;min-width:100%}
+:where([data-writer-document]) pre.numbered{counter-reset:line}
+:where([data-writer-document]) pre.numbered .line::before{counter-increment:line;content:counter(line);display:inline-block;min-width:calc(var(--_line-digits,3)*1ch);margin-right:1.5ch;color:var(--w-muted);text-align:right;user-select:none}
+:where([data-writer-document]) pre .line.highlight{background-color:var(--w-code-highlight)}
+:where([data-writer-document]) pre.output-stream-stderr,:where([data-writer-document]) pre.output-error{border-left:1.5pt solid var(--w-error);border-top-left-radius:0;border-bottom-left-radius:0;background-color:var(--w-error-bg,color-mix(in srgb,var(--w-error) 7%,var(--w-bg)))}
+:where([data-writer-document]) .cell>:last-child,:where([data-writer-document]) .cell-outputs>:last-child,:where([data-writer-document]) .output>:last-child{margin-bottom:0}
+:where([data-writer-document]) .equation .katex-display{margin:0}
+:where([data-writer-document]) pre .line.highlight{margin-right:-0.8636rem;padding-right:0.8636rem;margin-left:-0.8636rem;padding-left:0.8636rem}
+:where([data-writer-document]) pre{line-height:1.5;padding-top:0.8636rem;padding-right:0.8636rem;padding-bottom:0.8636rem;padding-left:0.8636rem;border-radius:0.25rem;background-color:var(--w-code-bg);font-family:var(--w-font-mono);font-size:0.8636rem}
+:where([data-writer-document]) :not(pre)>code{padding:0.1em 0.3em;border-radius:0.2em;background-color:var(--w-code-bg);font-family:var(--w-font-mono);font-size:0.9091rem}
+:where([data-writer-document]) .cell-prompt{font-family:var(--w-font-mono);font-size:0.7727rem;color:var(--w-muted)}
+:where([data-writer-document]) .equation{margin-top:1.5rem;margin-bottom:1.5rem}
+:where([data-writer-document]) .callout{--_callout:var(--w-callout-other)}
+:where([data-writer-document]) .callout-note{--_callout:var(--w-callout-note)}
+:where([data-writer-document]) .callout-tip{--_callout:var(--w-callout-tip)}
+:where([data-writer-document]) .callout-important{--_callout:var(--w-callout-important)}
+:where([data-writer-document]) .callout-warning{--_callout:var(--w-callout-warning)}
+:where([data-writer-document]) .callout-caution{--_callout:var(--w-callout-caution)}
+:where([data-writer-document]) .callout>:first-child{margin-top:0}
+:where([data-writer-document]) .callout>:last-child{margin-bottom:0}
+:where([data-writer-document]) .callout{margin-top:1.5rem;margin-bottom:1.5rem;padding-top:0.85rem;padding-right:1.15rem;padding-bottom:0.85rem;padding-left:1.4rem;background-image:linear-gradient(var(--_callout),var(--_callout));background-size:0.25rem 100%;background-repeat:no-repeat;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+:where([data-writer-document]) .callout-title{font-family:var(--w-font-heading);font-weight:700;margin-bottom:0.4rem}
 :where([data-writer-document]) td:empty::before,:where([data-writer-document]) th:empty::before{content:"\200b"}
 :where([data-writer-document]) .title{font-family:var(--w-font-heading);font-size:2.4091rem;line-height:1.25;font-weight:700;text-align:center;margin-top:0;margin-bottom:0.9636rem}
 :where([data-writer-document]) p.subtitle{font-family:var(--w-font-heading);font-size:1.1818rem;color:var(--w-muted);text-align:center;margin-top:0;margin-bottom:1.4773rem}
@@ -208,7 +232,6 @@ a:focus-visible { outline: 2px solid var(--w-accent); outline-offset: 3px; }
 /* Lists, definition lists, block quotes and rules are the design's
    ([design.lists], Block Text, Definition Term, Definition and Horizontal
    Rule; T112). */
-pre { margin: 0 0 1.15em; }
 
 /* The title block's look, its closing rule and the abstract's are the
    design's (Title to Abstract, [design.title_block]). */
@@ -253,45 +276,20 @@ figure.figure { margin-inline: 0; }
 .kind-image > img { display: block; margin: 0 auto; }
 .kind-table, .kind-listing { text-align: left; }
 
-.hl-code {
-    background-color: var(--w-code-bg);
-    color: var(--w-text);
-}
-pre.hl-code {
-    overflow-x: auto;
-    padding: 1em;
-    border-radius: .25rem;
-    font-family: var(--w-font-mono);
-    font-size: .85em;
-    line-height: 1.5;
-    tab-size: 4;
-}
-pre.hl-code > code { display: block; font: inherit; }
-:not(pre) > code {
-    padding: .1em .3em;
-    border-radius: .2em;
-    background-color: var(--w-code-bg);
-    font-family: var(--w-font-mono);
-    font-size: .9em;
-}
-pre.numbered { counter-reset: line; }
-pre.numbered .line::before {
-    counter-increment: line;
-    content: counter(line);
-    display: inline-block;
-    min-width: 3ch;
-    margin-right: 1.5ch;
-    color: var(--w-muted);
-    text-align: right;
-    user-select: none;
-}
-pre.hl-code .line { display: inline-block; min-width: 100%; }
-.line.highlight, span.highlight { background-color: var(--w-code-highlight); }
+/* The code's look, its line numbers and highlighted lines, inline code,
+   the equations' spaces and the callouts are the design's (Source Code,
+   Verbatim Char, Equation, Callout, Callout Title, [design.code] and
+   [design.callout]; T113). A wide code block scrolls. */
+pre.hl-code { overflow-x: auto; }
+span.highlight { background-color: var(--w-code-highlight); }
 
-.equation { display: flex; align-items: center; gap: 1em; margin: 1.5em 0; }
+.equation { display: flex; align-items: center; gap: 1em; }
+/* A display equation scrolls when it is too wide; its padding keeps the
+   ink of a tall operator from being clipped without adding to its box. */
 .equation > .math.display {
     flex: 1 1 auto;
     min-width: 0;
+    margin-block: -.5em;
     padding-block: .5em;
     overflow-x: auto;
     overflow-y: hidden;
@@ -309,23 +307,6 @@ pre.hl-code .line { display: inline-block; min-width: 100%; }
 @media (prefers-color-scheme: dark) {
     .math img { filter: invert(1) hue-rotate(180deg); }
 }
-
-.callout {
-    margin: 1.5em 0;
-    padding: .85em 1.15em;
-    border-left: .25em solid var(--w-callout-other);
-}
-.callout-note { border-left-color: var(--w-callout-note); }
-.callout-tip { border-left-color: var(--w-callout-tip); }
-.callout-important { border-left-color: var(--w-callout-important); }
-.callout-warning { border-left-color: var(--w-callout-warning); }
-.callout-caution { border-left-color: var(--w-callout-caution); }
-.callout-title {
-    margin-bottom: .4em;
-    font-family: var(--w-font-heading);
-    font-weight: bold;
-}
-.callout > :last-child { margin-bottom: 0; }
 
 .columns {
     display: grid;
@@ -370,32 +351,16 @@ span.overline { text-decoration: overline; }
     .page-break { display: none; }
 }
 /* @default/styles/notebook.css */
-.cell { position: relative; margin: 1.75em 0; }
-.cell-input, .output { position: relative; }
-.cell-input > pre { margin-bottom: .5em; }
-.cell-outputs { margin-top: .5em; }
-.output { min-width: 0; margin: .5em 0; }
-.output-display, .output-result { margin: 1em 0; }
-.output-stream { margin: .25em 0; }
-.stdout { color: var(--w-text); }
-.stderr { border-left: 2px solid var(--w-error); }
-.output-text, .output-stream-stdout, .output-stream-stderr, .output-json {
-    font-size: .85em;
-}
-.output-error { border-radius: .25rem; }
-.output.stderr > pre, pre.output-error {
-    background-color: var(--w-error-bg);
-    color: var(--w-text);
-}
-.output > :last-child { margin-bottom: 0; }
+/* A cell's spaces, its prompts' look (Cell Prompt, D29) and its outputs'
+   code and error frames (C23) are the design's (T113). On a wide screen a
+   prompt sits in the margin, left of its input or output. */
+.cell, .cell-input, .output { position: relative; }
+.output { min-width: 0; }
 .cell-prompt {
     position: absolute;
     right: calc(100% + .75rem);
     top: .75rem;
     width: 6rem;
-    font-family: var(--w-font-mono);
-    font-size: .75em;
-    color: var(--w-muted);
     text-align: right;
     white-space: nowrap;
 }
@@ -447,7 +412,6 @@ span.overline { text-decoration: overline; }
     .cell-prompt {
         position: static;
         width: auto;
-        margin-bottom: .25rem;
         text-align: left;
     }
 }
@@ -474,28 +438,13 @@ span.overline { text-decoration: overline; }
     .cell-prompt {
         position: static;
         width: auto;
-        margin-bottom: .25rem;
         text-align: left;
     }
 
-    pre.hl-code {
-        color: var(--w-text);
-        background-color: var(--w-code-bg);
-    }
-
+    /* Code prints in the design's colours and syntax theme (C16). */
     pre.hl-code .line {
         width: 100%;
         overflow-wrap: anywhere;
-    }
-
-    /* Syntax themes load last and may use deeply nested selectors. */
-    pre.hl-code [class*="hl-"] {
-        color: inherit !important;
-        background-color: transparent !important;
-    }
-
-    .output.stderr > pre, pre.output-error {
-        background-color: var(--w-error-bg);
     }
 }
 /* design: print colors */
@@ -522,6 +471,8 @@ html{font-size:100%}
 [data-style="Signature"]{line-height:1.1rem;margin-top:0;margin-bottom:0;break-inside:avoid}
 [data-style="Signature"]>:first-child{margin-top:0}
 [data-style="Signature"]>:last-child{margin-bottom:0}
+:where([data-writer-document]) pre,:where([data-writer-document]) .cell,:where([data-writer-document]) .cell-prompt{margin-block:0 0.9277rem}
+:where([data-writer-document]) .cell-input+.cell-outputs,:where([data-writer-document]) .output+.output{margin-top:0.9277rem}
 :where([data-writer-document]) p.date{font-size:0.9091rem;margin-bottom:0.7731rem}
 .w-furniture{display:grid;grid-template-columns:1fr auto;gap:0 1em}
 .w-furniture[data-align=left]{text-align:left}

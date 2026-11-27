@@ -448,8 +448,10 @@ pub(crate) fn footer_xml(style_id: &str) -> String {
 }
 
 /// Merges ordered settings, preserving repeatable children and root namespaces.
+///
+/// The math properties are writer's, with `math_font` for equations (C19).
 pub(crate) fn settings_xml(
-    reference: Option<&str>, update_fields: bool,
+    reference: Option<&str>, update_fields: bool, math_font: &str,
 ) -> Result<String> {
     let builtin = vendor::get_str("docx/settings.xml")?;
     let builtin_tree = parse_xml(&builtin).map_err(Error::Other)?;
@@ -509,7 +511,16 @@ pub(crate) fn settings_xml(
             for child in
                 builtin_tree.children.iter().filter(|node| node.name == *name)
             {
-                xml.push_str(&builtin[child.range.clone()]);
+                let source = &builtin[child.range.clone()];
+                if *name == "m:mathPr" {
+                    let font = format!(
+                        r#"<m:mathPr><m:mathFont m:val="{}"/>"#,
+                        escape(math_font)
+                    );
+                    xml.push_str(&source.replacen("<m:mathPr>", &font, 1));
+                } else {
+                    xml.push_str(source);
+                }
             }
         }
     }
@@ -622,7 +633,7 @@ mod tests {
         let reference = format!(
             r#"<w:settings xmlns:w="{NS_W}" xmlns:m="{NS_M}" xmlns:w14="urn:w14" xmlns:mc="urn:mc" mc:Ignorable="w14"><w:activeWritingStyle w:lang="en"/><w:activeWritingStyle w:lang="de"/><w:zoom w:percent="73"/><w:updateFields w:val="false"/><w:footnotePr/><w:endnotePr/><w:compat><w:compatSetting w:name="reference"/></w:compat><w:rsids><w:rsidRoot w:val="1234"/></w:rsids><m:mathPr><m:mathFont m:val="Ignored"/></m:mathPr><w14:docId w14:val="1"/></w:settings>"#
         );
-        let xml = settings_xml(Some(&reference), true).unwrap();
+        let xml = settings_xml(Some(&reference), true, "Cambria Math").unwrap();
         let tree = parse_xml(&xml).unwrap();
         assert_eq!(tree.attrs["xmlns:w14"], "urn:w14");
         assert!(!xml.contains("mc:Ignorable"));
@@ -643,7 +654,7 @@ mod tests {
             2
         );
         assert!(
-            !settings_xml(Some(&reference), false)
+            !settings_xml(Some(&reference), false, "Cambria Math")
                 .unwrap()
                 .contains("w:updateFields")
         );

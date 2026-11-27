@@ -135,6 +135,10 @@ def stem(image, paper, x0, x1, y0, y1):
     line = strength[row]
     level = line[first + 1] / 2 if last > first + 1 else high / 2
     edge = crossing(line[max(0, first - 4):last + 1], level)
+    if edge is None:
+        # The middle row never crosses half its stem's strength (a faint
+        # or broken stem): the stem's first column.
+        edge = first - max(0, first - 4)
     left = x0 + max(0, first - 4) + edge + 0.5
     return {"left": left, "cap": cap, "base": base,
             "width": last - first + 1}

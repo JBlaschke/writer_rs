@@ -74,6 +74,9 @@ Set at hand-off: the `[design.footnotes]` keys of R13 §4.2.
 ## From T112 (2026-11-26)
 - Quotes in notes keep Word's `Footnote Block Text` (480 twips each side, no border), while the PDF's and HTML's quotes in notes take Block Text's muted colour and border box (D26) at the note's size. HTML's endnotes `<hr>` is the design's `Horizontal Rule` since T112 (0.75 pt in `colors.border`, 2em above and below).
 
+## From T113 (2026-11-27)
+- Code blocks, inline code, callouts and quotes in footnotes are not measured: T113 sizes `Source Code`, `Verbatim Char` and the code box in points from `text.size` (9.5 pt, 10 pt, 9.5 pt padding), not from `Footnote Text`, in all three formats.
+
 ## Before hand-off
 - The coordinator prototypes the PDF bibliography as content, with links, checks `#cite` and the
   Typst export, and measures the footnote pitch.

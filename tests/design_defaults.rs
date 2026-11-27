@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use assert_cmd::Command;
 use serde_json::{Value, json};
 use writer::design::{
-    APPLIED, Border, BorderSide, Case, Design, Domains, Indent, Layer,
+    APPLIED, Border, BorderSide, Case, Design, Domains, FontRef, Indent, Layer,
     LineHeight, Origin, PathMode, Pt, Weight, defaults, merge,
 };
 use writer::pipeline::{self, BuildOptions};
@@ -257,7 +257,32 @@ fn layer_0_resolves_to_r13s_proposed_values() {
     let zero = Some(Pt(0.0));
     assert_eq!(quote.indent, Some(Indent { left: zero, right: zero }));
     close(design.styles["toc 3"].indent.unwrap().left, 26.4);
-    close(design.code.padding.unwrap().top, 9.35);
+    // The code padding is 1em of Source Code's 9.5 pt (0.85em of 11 pt,
+    // rounded by D19), not of the body (C12).
+    close(design.styles["Source Code"].size, 9.5);
+    close(design.code.padding.unwrap().top, 9.5);
+    close(design.code.padding.unwrap().left, 9.5);
+    close(design.code.radius, 2.75);
+    // Inline code is 0.9em, 9.9 pt rounded to 10 pt; a cell's prompt is
+    // 0.75em, 8.25 pt rounded to 8.5 pt, in the muted colour (C13).
+    close(design.styles["Verbatim Char"].size, 10.0);
+    let prompt = &design.styles["Cell Prompt"];
+    close(prompt.size, 8.5);
+    assert_eq!(prompt.color, design.colors.muted);
+    // A callout and a display equation are 1.5em from their neighbours;
+    // a callout's title is bold in the heading font, 0.4em above the body.
+    for name in ["Callout", "Equation"] {
+        close(design.styles[name].space_before, 16.5);
+        close(design.styles[name].space_after, 16.5);
+    }
+    let title = &design.styles["Callout Title"];
+    assert_eq!(title.font, Some(FontRef::Heading));
+    assert_eq!(title.weight, Some(Weight(700)));
+    close(title.space_after, 4.4);
+    let callout = design.callout.padding.unwrap();
+    close(callout.top, 9.35);
+    close(callout.left, 12.65);
+    close(design.callout.border_width, 2.75);
     // Image and table captions are 0.6em of Caption's 0.9em from the body:
     // 0.54em of the body, 5.94 pt, though D19 rounds Caption to 10 pt.
     close(design.styles["Caption"].size, 10.0);
@@ -318,8 +343,9 @@ fn a_users_side_keeps_layer_0s_other_sides() {
     }
     let padding = design.code.padding.unwrap();
     close(padding.left, 2.0);
+    // 1em of Source Code's 9.5 pt (C12).
     for side in [padding.top, padding.right, padding.bottom] {
-        close(side, 0.85 * 11.0);
+        close(side, 9.5);
     }
     let indent = design.styles["Abstract"].indent.unwrap();
     close(indent.left, 3.5 * 11.0);
@@ -704,4 +730,63 @@ fn check_findings_leave_layer_0_out() {
     assert!(!message.contains("header/footer"), "{message}");
     assert!(message.contains("document defaults"), "{message}");
     assert!(message.contains("styles: Heading 1"), "{message}");
+}
+
+/// The Windows-platform names (name ID, text) of an OpenType font's `name`
+/// table.
+fn font_names(data: &[u8]) -> Vec<(u16, String)> {
+    let u16_at = |at: usize| u16::from_be_bytes([data[at], data[at + 1]]);
+    let u32_at = |at: usize| {
+        u32::from_be_bytes([data[at], data[at + 1], data[at + 2], data[at + 3]])
+    };
+    let tables = usize::from(u16_at(4));
+    let Some(record) = (0..tables)
+        .map(|index| 12 + 16 * index)
+        .find(|&record| &data[record..record + 4] == b"name")
+    else {
+        return Vec::new();
+    };
+    let table = u32_at(record + 8) as usize;
+    let count = usize::from(u16_at(table + 2));
+    let strings = table + usize::from(u16_at(table + 4));
+    (0..count)
+        .map(|index| table + 6 + 12 * index)
+        .filter(|&record| u16_at(record) == 3)
+        .map(|record| {
+            let length = usize::from(u16_at(record + 8));
+            let at = strings + usize::from(u16_at(record + 10));
+            let units: Vec<u16> = data[at..at + length]
+                .chunks(2)
+                .map(|pair| u16::from_be_bytes([pair[0], pair[1]]))
+                .collect();
+            (u16_at(record + 6), String::from_utf16_lossy(&units))
+        })
+        .collect()
+}
+
+/// Layer 0's `fonts.math` is Typst's alias of New Computer Modern Math:
+/// an installed copy answers only to its name table's families, which
+/// Word's `m:mathFont` and HTML's MathML stack name (design.md §0.4).
+#[test]
+fn the_math_fonts_installed_names_are_its_name_tables() {
+    let design = Design::default().view(Domains::ALL).unwrap();
+    let family = &design.fonts.math.as_ref().unwrap().family;
+    let installed = writer::design::installed_families(family);
+    let names = typst_assets::fonts()
+        .map(font_names)
+        .find(|names| {
+            names.iter().any(|(id, name)| *id == 6 && name == "NewCMMath-Book")
+        })
+        .expect("typst-assets has New Computer Modern Math Book");
+    let families: Vec<&str> = names
+        .iter()
+        .filter(|(id, _)| [1, 16].contains(id))
+        .map(|(_, name)| name.as_str())
+        .collect();
+    assert_eq!(installed, ["NewComputerModernMath", "NewComputerModern Math"]);
+    for name in installed {
+        assert!(families.contains(name), "{name}: {families:?}");
+    }
+    assert!(names.iter().all(|(_, name)| name != family), "{names:?}");
+    assert!(writer::design::installed_families("STIX Two Math").is_empty());
 }

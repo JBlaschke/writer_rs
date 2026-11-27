@@ -86,7 +86,7 @@ fn theme_json(theme: &Theme, design: &crate::design::Design) -> Result<Value> {
         .collect();
     let chain: Vec<&str> =
         theme.chain.iter().map(|dir| dir.name.as_str()).collect();
-    let (light, dark) = theme.code_themes()?;
+    let (light, dark) = theme.code_themes(design)?;
     let mut map = Map::new();
     map.insert("name".into(), theme.name().into());
     map.insert("chain".into(), chain.into());

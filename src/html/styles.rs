@@ -16,7 +16,7 @@ use std::sync::LazyLock;
 
 use regex::{Captures, Regex};
 
-use super::highlight::code_theme_css;
+use super::highlight::{code_theme_css, code_theme_css_own};
 use super::paths::{
     is_builtin, join_relative, normalize_helper_path, resolve_helper_path,
     versioned_serve_url,
@@ -97,7 +97,8 @@ pub(super) fn compile(
     features: &Features, mut targets: Targets<'_>,
     remote: &mut Vec<(String, String)>,
 ) -> Result<String> {
-    let mut css = super::design::tokens_css(design, &mut targets, fonts)?;
+    let mut css =
+        super::design::tokens_css(design, &mut targets, fonts, features.code)?;
     css.push_str(&super::design::defaults_css(design));
     let mut imports = Vec::new();
     for entry in theme.style_entries()? {
@@ -160,7 +161,7 @@ pub(super) fn compile(
     }
     css.push_str(&super::design::layout_css(design, &mut targets)?);
     if features.code {
-        append_code_css(theme, &mut css)?;
+        append_code_css(theme, design, &mut css)?;
     }
     let mut head = String::new();
     for (key, rule) in imports {
@@ -181,16 +182,24 @@ fn default_token_baseline(text: &str) -> String {
     }
 }
 
-/// Writes the two code themes in disjoint colour-scheme queries when both
-/// exist.
-fn append_code_css(theme: &Theme, css: &mut String) -> Result<()> {
-    let (light, dark) = theme.code_themes()?;
+/// Writes the two code themes in disjoint media queries when both exist:
+/// the light one for print and light screens, the dark one for dark screens
+/// only, so that paper always gets the light theme (design.md §0.4,
+/// exception 2).
+fn append_code_css(
+    theme: &Theme, design: &crate::design::Design, css: &mut String,
+) -> Result<()> {
+    let (light, dark) = theme.code_themes(design)?;
     if let Some(light) = light {
         let _ = writeln!(css, "/* code theme: {} */", light.label);
         if dark.is_some() {
-            css.push_str("@media not all and (prefers-color-scheme: dark) {\n");
+            css.push_str(
+                "@media print, not all and (prefers-color-scheme: dark) {\n",
+            );
         }
-        css.push_str(&code_theme_css(&light.theme));
+        // The design's theme gives its own colour's rules the code's own
+        // colour (C17); a theme file or a manifest's name keeps its colours.
+        css.push_str(&code_theme_css_own(&light.theme, light.own));
         if dark.is_some() {
             css.push_str("}\n");
         } else {
@@ -200,7 +209,7 @@ fn append_code_css(theme: &Theme, css: &mut String) -> Result<()> {
     if let Some(dark) = dark {
         let _ = writeln!(
             css,
-            "/* code theme (dark): {} */\n@media (prefers-color-scheme: dark) {{",
+            "/* code theme (dark): {} */\n@media screen and (prefers-color-scheme: dark) {{",
             dark.label
         );
         css.push_str(&code_theme_css(&dark.theme));

@@ -9,12 +9,12 @@
   25.08   25.06   25.04   25.04   24.75  ok                 2. HH2 EFH → HK1 EFH (FirstParagraph)
   25.08   25.05   25.04   25.04   25.50  ok                 HK1 EFH → HL1 EFH (BlockText)
   25.08   25.06   25.04   25.04   24.75  ok                 HL1 EFH → HM1 EFH (FirstParagraph)
-  23.20   22.92   33.63   32.50   33.75  H+9.58             HM1 EFH → HN1 EFH (SourceCode)
-  11.06   11.88   14.03   14.03   14.25  W-0.82 H+2.15      HN1 EFH → HN2 EFH (SourceCode)
-  18.94   24.22   34.86   36.00   34.50  W-5.28 H+11.78     HN2 EFH → HT1 EFH (FirstParagraph)
-      -   26.64   38.34       -   38.25  -                  HT1 EFH → HX1 EFH (th)
-      -   17.26   26.59       -   27.00  -                  HX1 EFH → HX2 EFH (td)
-      -   17.26   25.84       -   25.50  -                  HX2 EFH → HX4 EFH (td)
+  32.70   32.69   34.54   32.65   34.50  ok                 HM1 EFH → HN1 EFH (SourceCode)
+  14.24   14.25   14.25   14.25   14.25  ok                 HN1 EFH → HN2 EFH (SourceCode)
+  35.82   35.82   33.94   35.82   33.75  ok                 HN2 EFH → HT1 EFH (FirstParagraph)
+      -   26.64   38.34       -   39.00  -                  HT1 EFH → HX1 EFH (th)
+      -   17.26   26.59       -   26.25  -                  HX1 EFH → HX2 EFH (td)
+      -   17.26   25.84       -   26.25  -                  HX2 EFH → HX4 EFH (td)
       -   25.88   38.34       -   38.25  -                  HX4 EFH → HZ1 EFH (FirstParagraph)
       -  832.73       -       -       -  -                  p1 at: 1
-xfmt result: p7: 12 gaps checked, 4 outside tolerance; print: 16 baselines, 0 off the 0.75 pt grid, mean gap after c +2.11 pt against the PDF over 11 gaps outside
+xfmt result: p7: 12 gaps checked, 0 outside tolerance; print: 16 baselines, 0 off the 0.75 pt grid, mean gap after c -0.05 pt against the PDF over 11 gaps ok

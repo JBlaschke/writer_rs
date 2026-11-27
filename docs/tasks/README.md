@@ -107,7 +107,7 @@ Generated from PLAN.md §5 (titles shortened); PLAN.md is authoritative.
 | T110 | Captions, figures and images | M9 | M | T109, T120 | done (`claude/m9-defaults`) |
 | T111 | Links and colour palette | M9 | M | T110 | done (`claude/m9-defaults`) |
 | T112 | Lists, quotes, rules and definitions | M9 | M | T103, T111 | done (`claude/m9-defaults`) |
-| T113 | Code, math, callouts and notebook cells | M9 | L | T103, T112 | brief |
+| T113 | Code, math, callouts and notebook cells | M9 | L | T103, T112 | done (`claude/m9-defaults`) |
 | T114 | Tables | M9 | M | T103, T113 | brief |
 | T115 | Footnotes and bibliography | M9 | L | T103, T114 | brief |
 | T116 | Furniture, page numbers and page background | M9 | M | T115 | brief |

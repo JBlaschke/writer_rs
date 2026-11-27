@@ -269,7 +269,7 @@ expression: stable_document(&parsed.document)
   ],
   "features": {
     "math": true,
-    "code": false,
+    "code": true,
     "notebook": false,
     "citations": false,
     "footnotes": true

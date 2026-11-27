@@ -633,3 +633,196 @@ python3 $R/t112/record2.py $R/t112/readings-round2.json --date 2026-11-26 \
   Horizontal Rule's top border starts against its indent (`left_diff`)
   and the 1.4 model (`left_word_diff`). A heading's x is not read (the
   stem offsets are the 11 pt body's).
+
+## T113 Word record
+
+T113 (code, callouts, notebook cells and math in writer's built-in
+design) was read in Word on 2026-11-27 (Word 16.115.2, macOS 26.7
+(25G229)): docs/dev/docx-validation.md's "T113 Word record" lists the
+readings and flags; t113/readings.json holds every one next to its
+prediction. The math reading was not taken: Word quit (below); the
+second reading (below) took it and read the callouts again. These
+inputs are built, not committed:
+
+| File | Source | Design | What it probes | Task |
+|---|---|---|---|---|
+| case-l.docx | tests/xfmt/case-l.md, case-l.toml | built-in | code boxes, numbered and highlighted lines, inline code, code as a list item's block and in a quote | T113 |
+| case-n.docx, case-n2.docx | tests/xfmt/case-n*.md, *.toml | built-in | callouts: a note, a warning, a tip, two adjacent, after a heading, a caption and code, nested | T113 |
+| case-o.docx, case-o2.docx | tests/xfmt/case-o*.md, *.toml | built-in | notebook cells: prompts, code, outputs, a stream on stderr and an error | T113 |
+| p7.docx | tests/xfmt/r12/p7.md, r12/writer.toml | p7's | a code block among lists, quotes and a table (C30) | T113 |
+| case-d.docx | tests/xfmt/case-d.md, case-d.toml | built-in | a listing after a table (C30) | T113 |
+| case-i.docx, case-j.docx, case-k.docx | tests/xfmt/case-i.md ... | built-in | T112's rows, against the model | T113 |
+| case-m.docx | tests/xfmt/case-m.md, case-m.toml | built-in | equations: display, numbered, inline (second reading) | T113 |
+| t113-math.docx | t113/t113-math.md, tests/xfmt/case-m.toml | built-in | an inline fraction, a display sum with limits over a fraction (second reading) | T113 |
+
+```sh
+cargo build --release
+S=$TMPDIR/t113read
+R=docs/dev/word-record
+for c in case-l case-n case-n2 case-o case-o2 case-d case-i case-j \
+        case-k case-m; do
+    target/release/writer --quiet build --config tests/xfmt/$c.toml \
+        tests/xfmt/$c.md --to docx -o $S/$c/$c.docx
+done
+target/release/writer --quiet build --config tests/xfmt/r12/writer.toml \
+    tests/xfmt/r12/p7.md --to docx -o $S/p7/p7.docx
+F="Libertinus Serif,DejaVu Sans Mono"
+python3 $R/tools/wordx.py read $S/case-l/case-l.docx $S/read-l \
+    --families "$F" --tag t113 --zoom 500 --captures 7 --step 8 --right
+# the same for case-o (5 captures), case-o2 and case-d (7), with --right;
+# case-n (6), case-n2, case-i, case-j and case-k (7) without; p7 (7,
+# --right) with --families "DejaVu Sans Mono", its body being Source
+# Sans 3, which is installed; then
+python3 $R/t113/read.py $R/t113/readings.json --date 2026-11-27 \
+    case-l $S/read-l $S/case-l/case-l.docx \
+    case-n $S/read-n $S/case-n/case-n.docx \
+    case-n2 $S/read-n2 $S/case-n2/case-n2.docx \
+    case-o $S/read-o $S/case-o/case-o.docx \
+    case-o2 $S/read-o2 $S/case-o2/case-o2.docx \
+    p7 $S/read-p7 $S/p7/p7.docx \
+    case-d $S/read-d $S/case-d/case-d.docx \
+    case-i $S/read-i $S/case-i/case-i.docx \
+    case-j $S/read-j $S/case-j/case-j.docx \
+    case-k $S/read-k $S/case-k/case-k.docx
+```
+
+- **The fonts.** Neither Libertinus Serif nor DejaVu Sans Mono is
+  installed here. `--families` (tools/wordembed.py's `families_copy`)
+  embeds each family named, in the faces FACES lists, under a family of
+  its own ("T113 Libertinus Serif", "T113 DejaVu Sans Mono"), which the
+  copy's runs and styles name; the renaming goes by name ID, so the
+  embedded fonts' full and PostScript names follow. `--fonts` (wordx.py)
+  also writes the font Word sets each paragraph's first character in, to
+  see a substitution.
+- **The display** was 1× (wordx.py's `scale`): 500 % gives 0.2 pt per
+  pixel, and Word draws strokes and lines on that grid, as in T112's
+  round 1.
+- **`--right`** (wordx.py) takes a second capture at each height,
+  scrolled fully right with small scrolls (Word 16.115.2 neither moves
+  nor reports `horizontal percent scrolled`): r0.png, r1.png, ... A code
+  box's right edge is read there against the page's right outline,
+  placed at 595.3 pt.
+- **The colours.** Word showed its dark page: paper grey 34, a code box
+  48 (rgb 48, 47, 41), the highlight bar rgb 64, 48, 0, the error fill
+  red 59. t113/read.py reads boxes in the red channel, which parts the
+  paper, the box and the bar; a callout's bar ends are walked in colour
+  (rgb within half the bar's distance from the paper), since two
+  adjacent callouts' bars join and the note's and the tip's are the same
+  grey (165).
+- **t113/read.py** pairs Word's paragraphs, the DOCX's and the model's
+  lines by their text and reads every line's baseline and text start
+  from the left stem of its first flat-footed capital (as T112's
+  record.py did; a list item's text starts at `w:left`, after its
+  label's tab; a heading's x is not read). Its docstring lists the
+  code's own readings (box edges, highlight, line numbers, inline-code
+  band, callout bar, error rule) and their predictions. A gap is read
+  baseline to baseline, so the captures' common offset (the first
+  baseline reads 0.28 pt above the model, p7's 0.05) drops out.
+  tools/wordink.py's `stem` now takes the stem's first column when its
+  middle row never crosses half the stem's strength (one of case-j's
+  lines stopped the script there).
+- **The math reading.** Word 16.115.2 quit (osascript error -609,
+  "Connection is invalid") while opening case-m's scratch copy with New
+  Computer Modern Math's Book face embedded under its installed name
+  beside the two text families (`--families "Libertinus Serif,DejaVu
+  Sans Mono,NewComputerModernMath" --fonts`). The close call that
+  followed found Word relaunched and the copy gone from it; the copy was
+  deleted. Under the task's stop rule Word was not opened again, so the
+  copy without the math font embedded (what Word substitutes) and the
+  copy naming Cambria Math (t113/mathfont.py: `mathfont.py <in.docx>
+  <out.docx> "Cambria Math"` replaces the one `m:mathFont` in
+  word/settings.xml) were not read. writer embeds no math font, so the
+  crash belongs to the probe, not to writer's output.
+
+### Second reading
+
+Taken on 2026-11-27 in the same Word, macOS and display, after the
+callouts' spaces moved to their neighbours (docx-validation.md's "T113
+Word record", "Second reading", lists the readings and flags;
+t113/readings-round2.json holds them). Each copy was opened alone under
+a name starting t113b-, read, closed by its name without saving and
+deleted; no math font was embedded.
+
+```sh
+cargo build --release
+S=$TMPDIR/t113b
+R=docs/dev/word-record
+for c in case-n case-n2 case-m; do
+    target/release/writer --quiet build --config tests/xfmt/$c.toml \
+        tests/xfmt/$c.md --to docx -o $S/$c/$c.docx
+done
+target/release/writer --quiet build --config tests/xfmt/case-m.toml \
+    $R/t113/t113-math.md --to docx -o $S/t113-math/t113-math.docx
+mkdir -p $S/case-m-cambria $S/t113-math-cambria
+python3 $R/t113/mathfont.py $S/case-m/case-m.docx \
+    $S/case-m-cambria/case-m-cambria.docx "Cambria Math" --runs
+python3 $R/t113/mathfont.py $S/t113-math/t113-math.docx \
+    $S/t113-math-cambria/t113-math-cambria.docx "Cambria Math" --runs
+F="Libertinus Serif,DejaVu Sans Mono"
+python3 $R/tools/wordx.py read $S/case-n/case-n.docx $S/read-n \
+    --families "$F" --tag t113b --zoom 500 --captures 6 --step 8 --fonts
+python3 $R/tools/wordx.py read $S/case-n2/case-n2.docx $S/read-n2 \
+    --families "$F" --tag t113b --zoom 500 --captures 16 --step 8
+python3 $R/tools/wordx.py read $S/case-m/case-m.docx $S/read-ma \
+    --families "$F" --tag t113b --zoom 500 --captures 4 --step 8 \
+    --fonts --charfonts "MB1,MD1,ME1" --select MB1
+# the same for case-m-cambria (read-mb); t113-math (read-pa) and
+# t113-math-cambria (read-pb) with --charfonts "PB1,PD1" --select PD1
+python3 scripts/xfmt/run.py --out $S/xfmt case-m case-n case-n2
+python3 scripts/xfmt/run.py --out $S/xfmt-math \
+    --doc $R/t113/t113-math.md --config tests/xfmt/case-m.toml
+for d in xfmt/case-n xfmt/case-n2 xfmt/case-m xfmt-math/t113-math; do
+    python3 $R/t113/ends.py $S/$d $S/ends-$(basename $d).json
+done
+python3 $R/t113/read.py $S/callouts.json --date 2026-11-27 \
+    case-n $S/read-n $S/case-n/case-n.docx \
+    case-n2 $S/read-n2 $S/case-n2/case-n2.docx \
+    case-n2@2 $S/read-n2 $S/case-n2/case-n2.docx
+python3 $R/t113/read2.py $R/t113/readings-round2.json \
+    --date 2026-11-27 --callouts $S/callouts.json \
+    case-n=$S/ends-case-n.json case-n2=$S/ends-case-n2.json \
+    --math case-m $S/read-ma $S/case-m/case-m.docx $S/ends-case-m.json \
+    case-m-cambria $S/read-mb $S/case-m-cambria/case-m-cambria.docx \
+    $S/ends-case-m.json \
+    t113-math $S/read-pa $S/t113-math/t113-math.docx \
+    $S/ends-t113-math.json \
+    t113-math-cambria $S/read-pb \
+    $S/t113-math-cambria/t113-math-cambria.docx $S/ends-t113-math.json
+```
+
+- **The stop rule** (tools/wordx.py). Every osascript call first checks
+  `pgrep -x "Microsoft Word"`, so that no call launches Word, and none
+  follows an osascript timeout or error -609, -600 or -1712; `close`
+  then leaves the copy and says so rather than asking a Word that has
+  gone. No call stopped this time.
+- **Fonts after the captures** (wordx.py's `fonts` step, run by `read`
+  when any of its options is given): `--fonts` writes the font of each
+  paragraph's first character, `--charfonts MB1,MD1` every character's
+  of the paragraphs starting with a prefix, and `--select MB1` puts the
+  cursor on that paragraph's first character and captures the window
+  (sel.png: the Home tab's font box). They moved out of `open`, so that
+  the captures come first.
+- **Page 2** (t113/read.py). `case-n2@2` reads the second page: its top
+  is the first paper row below the canvas between the pages, in the
+  first capture after c0 whose probe column (12 px into the page) runs
+  from paper through the canvas (c8 for case-n2); the captures before
+  and after are placed from it.
+- **HTML and the PDF** (t113/ends.py, new). From run.py's outputs: the
+  PDF rendered at 720 dpi, a callout's bar read down the column at its
+  middle (saturation, half-coverage ends), an equation's ink as the band
+  of inked rows between the text lines; HTML's lines.js rows and the
+  `.callout`, `.equation` and `math` boxes from one headless Chrome
+  (cdp-eval.mjs) with print media emulated at 605 px, as run.py lays
+  out its screen column.
+- **The math lines** (t113/read2.py, new). A text line's baseline from
+  its first capital's stem (wordink.stem); an equation's ink from the
+  band between the text lines around it and its baseline from its first
+  glyph's stem (an upright M or P); the captures placed by the lines two
+  of them share (each move was 0 px). It also sets each Word bar from
+  read.py beside the PDF's and HTML's, all against their own baselines,
+  HTML's after its residual c (2.17 pt).
+- **The Cambria Math copy** (t113/mathfont.py `--runs`). Besides the one
+  `m:mathFont`, each math run (`m:r`) gets a `w:rPr` with `w:rFonts`
+  naming the font (ascii and hAnsi) after its `m:rPr`, as Word writes
+  the runs of an equation typed in it (9 runs in case-m, 13 in
+  t113-math).

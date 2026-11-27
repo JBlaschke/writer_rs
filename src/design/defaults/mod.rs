@@ -19,7 +19,8 @@ use super::{Design, Layer, Origin, Pt};
 /// colours and page geometry since T108; headings, the title block and the
 /// contents since T109; captions, figure spaces and image sizing since T110;
 /// the whole palette and the links since T111; list geometry, block quotes,
-/// rules and definition lists since T112.
+/// rules and definition lists since T112; code, callouts and the math font
+/// since T113.
 pub const APPLIED: Domains = Domains::TEXT
     .union(Domains::FONTS)
     .union(Domains::COLORS)
@@ -30,7 +31,10 @@ pub const APPLIED: Domains = Domains::TEXT
     .union(Domains::PALETTE)
     .union(Domains::LINKS)
     .union(Domains::LISTS)
-    .union(Domains::QUOTES);
+    .union(Domains::QUOTES)
+    .union(Domains::CODE)
+    .union(Domains::CALLOUTS)
+    .union(Domains::MATH_FONT);
 
 /// A set of key groups of the built-in design, one bit per group.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -67,11 +71,13 @@ impl Domains {
     /// The Block Text, Horizontal Rule, Definition Term and Definition
     /// styles. Switched on by T112.
     pub const QUOTES: Self = Self(1 << 10);
-    /// `[design.code]` and the Source Code style. Switched on by T113.
+    /// `[design.code]` and the Source Code, Verbatim Char and Cell Prompt
+    /// styles. Switched on by T113.
     pub const CODE: Self = Self(1 << 11);
-    /// `[design.callout]`. Switched on by T113.
+    /// `[design.callout]` and the Callout and Callout Title styles.
+    /// Switched on by T113.
     pub const CALLOUTS: Self = Self(1 << 12);
-    /// `fonts.math`. Switched on by T113.
+    /// `fonts.math` and the Equation style. Switched on by T113.
     pub const MATH_FONT: Self = Self(1 << 13);
     /// `[design.table]` and the Compact style. Switched on by T114.
     pub const TABLES: Self = Self(1 << 14);
@@ -141,7 +147,10 @@ impl Domains {
         if self.0 & colors.0 != 0 {
             needs = needs.union(Self::COLORS);
         }
-        let palette = Self::QUOTES.union(Self::CODE).union(Self::FOOTNOTES);
+        let palette = Self::QUOTES
+            .union(Self::CODE)
+            .union(Self::CALLOUTS)
+            .union(Self::FOOTNOTES);
         if self.0 & palette.0 != 0 {
             needs = needs.union(Self::COLORS).union(Self::PALETTE);
         }
@@ -200,7 +209,9 @@ fn style_group(name: &str) -> Domains {
         "Block Text" | "Horizontal Rule" | "Definition Term" | "Definition" => {
             Domains::QUOTES
         }
-        "Source Code" => Domains::CODE,
+        "Source Code" | "Verbatim Char" | "Cell Prompt" => Domains::CODE,
+        "Callout" | "Callout Title" => Domains::CALLOUTS,
+        "Equation" => Domains::MATH_FONT,
         "Compact" => Domains::TABLES,
         "Footnote Text" | "Bibliography" => Domains::FOOTNOTES,
         "Header" | "Footer" => Domains::PAGE_NUMBERS,
@@ -424,5 +435,7 @@ mod tests {
         assert!(Domains::ALL.contains(Domains::ALL.needs()));
         assert_eq!(Domains::TEXT.needs(), Domains::NONE);
         assert!(Domains::QUOTES.needs().contains(Domains::PALETTE));
+        assert!(Domains::CALLOUTS.needs().contains(Domains::PALETTE));
+        assert!(APPLIED.contains(Domains::CODE | Domains::MATH_FONT));
     }
 }

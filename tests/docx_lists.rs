@@ -514,11 +514,9 @@ fn blocks_in_a_quote_start_at_the_quotes_text() {
         "<w:pBdr><w:left w:val=\"single\" w:sz=\"12\" w:space=\"12\" ",
         "w:color=\"C8C9C3\"/></w:pBdr>",
     );
-    for (text, style, left) in [
-        ("Term", "DefinitionTerm", 305),
-        ("Desc", "Definition", 635),
-        ("Code", "SourceCode", 305),
-    ] {
+    for (text, style, left) in
+        [("Term", "DefinitionTerm", 305), ("Desc", "Definition", 635)]
+    {
         assert_eq!(
             props(&parts.document, text),
             format!(
@@ -526,6 +524,24 @@ fn blocks_in_a_quote_start_at_the_quotes_text() {
             ),
         );
     }
+    // C20: the quote's bar is the code box's left side, its space grown by
+    // the box's padding (9.5 pt, held in whole points: 10), as is the
+    // text's indent; the top, bottom and right sides are the box's.
+    assert_eq!(
+        props(&parts.document, "Code"),
+        concat!(
+            "<w:pStyle w:val=\"SourceCode\"/><w:pBdr>",
+            "<w:top w:val=\"single\" w:sz=\"4\" w:space=\"9\" ",
+            "w:color=\"F2F1EC\"/>",
+            "<w:left w:val=\"single\" w:sz=\"12\" w:space=\"22\" ",
+            "w:color=\"C8C9C3\"/>",
+            "<w:bottom w:val=\"single\" w:sz=\"4\" w:space=\"9\" ",
+            "w:color=\"F2F1EC\"/>",
+            "<w:right w:val=\"single\" w:sz=\"2\" w:space=\"8\" ",
+            "w:color=\"F2F1EC\"/></w:pBdr>",
+            "<w:ind w:left=\"505\" w:right=\"190\"/>",
+        ),
+    );
     // C9: the heading ends the quote, so it has the quote's space after.
     assert_eq!(
         props(&parts.document, "Heading"),

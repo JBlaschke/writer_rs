@@ -208,12 +208,42 @@ space_after    = "0pt"
 indent       = { left = "1.5em" }
 space_before = "0.25em"
 
-# CODE (T113). Source Code keeps the body's spaces.
+# CODE (T113): code blocks, inline code and notebook prompts. Source Code
+# keeps the body's spaces, and its line height is [design.code]'s (1.5), so
+# that a user's `code.line_height` applies where `Source Code` sets none;
+# Verbatim Char is inline code (0.9em, 10 pt after D19); Cell Prompt is a
+# notebook cell's prompt line above its input.
 
 [design.styles."Source Code"]
-font        = "mono"
-size        = "0.85em"
-line_height = 1.5
+font = "mono"
+size = "0.85em"
+
+[design.styles."Verbatim Char"]
+font = "mono"
+size = "0.9em"
+
+[design.styles."Cell Prompt"]
+font  = "mono"
+size  = "0.75em"
+color = "muted"
+
+# CALLOUTS (T113): the space around a callout and its title's look; the box
+# is [design.callout] (callout.toml).
+
+[design.styles.Callout]
+space_before = "1.5em"
+space_after  = "1.5em"
+
+[design.styles."Callout Title"]
+font        = "heading"
+weight      = "bold"
+space_after = "0.4em"
+
+# MATH_FONT (T113): the space around a display equation.
+
+[design.styles.Equation]
+space_before = "1.5em"
+space_after  = "1.5em"
 
 # TABLES (T114): Compact's spaces are a cell's y inset.
 

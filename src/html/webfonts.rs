@@ -1,10 +1,12 @@
-//! The web fonts writer serves to HTML from the fonts every build embeds
-//! (R13 D7): the four faces of Libertinus Serif, the built-in body and
-//! heading family, as WOFF files under the helper path `writer/fonts/`.
+//! The web fonts writer serves to HTML from the fonts every build embeds, as
+//! WOFF files under the helper path `writer/fonts/`: the four faces of
+//! Libertinus Serif, the built-in body and heading family (R13 D7), and the
+//! regular and bold faces of DejaVu Sans Mono, the built-in mono family,
+//! which a page needs only when it has code (R13 D27, [`Family::code_only`]).
 //!
 //! The files are made from the embedded OpenType files on first use, one
 //! zlib stream per table (WOFF 1.0), and kept for the rest of the process.
-//! `[html] fonts = "system"` names the family without serving them.
+//! `[html] fonts = "system"` names the families without serving them.
 
 use std::io::Write as _;
 use std::sync::OnceLock;
@@ -27,63 +29,111 @@ pub struct Face {
     pub italic: bool,
 }
 
-const FAMILY: &str = "Libertinus Serif";
+/// One family writer serves.
+#[derive(Debug)]
+pub struct Family {
+    /// The family name, as the embedded fonts give it.
+    pub name: &'static str,
+    /// The CSS fallback a stack naming the family ends with.
+    pub fallback: &'static str,
+    /// Whether a page gets the faces only when it has code, a code block,
+    /// inline code or a notebook cell (`Features::code`; R13 D27).
+    pub code_only: bool,
+    /// The faces served.
+    pub faces: &'static [Face],
+}
 
-const FACES: [Face; 4] = [
-    Face {
-        file: "LibertinusSerif-Regular.woff",
-        weight: 400,
-        italic: false,
+const FAMILIES: [Family; 2] = [
+    Family {
+        name: "Libertinus Serif",
+        fallback: "serif",
+        code_only: false,
+        faces: &[
+            Face {
+                file: "LibertinusSerif-Regular.woff",
+                weight: 400,
+                italic: false,
+            },
+            Face {
+                file: "LibertinusSerif-Italic.woff",
+                weight: 400,
+                italic: true,
+            },
+            Face {
+                file: "LibertinusSerif-Bold.woff",
+                weight: 700,
+                italic: false,
+            },
+            Face {
+                file: "LibertinusSerif-BoldItalic.woff",
+                weight: 700,
+                italic: true,
+            },
+        ],
     },
-    Face {
-        file: "LibertinusSerif-Italic.woff",
-        weight: 400,
-        italic: true,
-    },
-    Face {
-        file: "LibertinusSerif-Bold.woff",
-        weight: 700,
-        italic: false,
-    },
-    Face {
-        file: "LibertinusSerif-BoldItalic.woff",
-        weight: 700,
-        italic: true,
+    Family {
+        name: "DejaVu Sans Mono",
+        fallback: "ui-monospace,monospace",
+        code_only: true,
+        faces: &[
+            Face { file: "DejaVuSansMono.woff", weight: 400, italic: false },
+            Face {
+                file: "DejaVuSansMono-Bold.woff",
+                weight: 700,
+                italic: false,
+            },
+        ],
     },
 ];
+
+/// Every face of [`FAMILIES`], in order, with its family.
+fn all_faces() -> impl Iterator<Item = (&'static Family, &'static Face)> {
+    FAMILIES
+        .iter()
+        .flat_map(|family| family.faces.iter().map(move |face| (family, face)))
+}
+
+/// The family writer serves of this name (compared without case), if any.
+pub fn family(name: &str) -> Option<&'static Family> {
+    let name = name.trim();
+    FAMILIES.iter().find(|family| family.name.eq_ignore_ascii_case(name))
+}
 
 /// The faces writer serves for `family` (compared without case), none for a
 /// family it does not serve.
 pub fn faces(family: &str) -> &'static [Face] {
-    if family.trim().eq_ignore_ascii_case(FAMILY) {
-        &FACES
-    } else {
-        &[]
-    }
+    self::family(family).map_or(&[], |family| family.faces)
 }
 
 /// Whether writer serves a WOFF file at the helper path `key`.
 pub fn serves(key: &str) -> bool {
     key.strip_prefix(DIR)
-        .is_some_and(|file| FACES.iter().any(|face| face.file == file))
+        .is_some_and(|file| all_faces().any(|(_, face)| face.file == file))
 }
 
 /// The WOFF file at the helper path `key` (`writer/fonts/<file>`), if writer
 /// serves one there.
 pub fn get(key: &str) -> Option<Vec<u8>> {
-    static FILES: [OnceLock<Option<Vec<u8>>>; 4] =
-        [const { OnceLock::new() }; 4];
+    static FILES: [OnceLock<Option<Vec<u8>>>; 6] =
+        [const { OnceLock::new() }; 6];
     let file = key.strip_prefix(DIR)?;
-    let index = FACES.iter().position(|face| face.file == file)?;
-    FILES[index].get_or_init(|| encode(&FACES[index])).clone()
+    let index = all_faces().position(|(_, face)| face.file == file)?;
+    let (family, face) = all_faces().nth(index)?;
+    FILES[index].get_or_init(|| encode(family, face)).clone()
 }
 
-/// The face's embedded OpenType file as WOFF.
-fn encode(face: &Face) -> Option<Vec<u8>> {
+/// The face's embedded OpenType file as WOFF. An upright face is the
+/// family's normal style, not its oblique.
+fn encode(family: &Family, face: &Face) -> Option<Vec<u8>> {
+    let style = if face.italic {
+        FontStyle::Italic
+    } else {
+        FontStyle::Normal
+    };
     let (font, _) = crate::typst::fonts::embedded().find(|(_, info)| {
-        info.family == FAMILY
+        info.family == family.name
             && info.variant.weight.to_number() == face.weight
-            && (info.variant.style == FontStyle::Italic) == face.italic
+            && info.variant.style == style
     })?;
     woff(&font.data()[..])
 }
@@ -176,13 +226,42 @@ mod tests {
         let regular = get("writer/fonts/LibertinusSerif-Regular.woff")
             .expect("the regular face is embedded");
         assert_eq!(&regular[..8], b"wOFFOTTO");
+        assert!(!family("Libertinus Serif").unwrap().code_only);
+    }
+
+    #[test]
+    fn dejavu_sans_mono_is_served_upright_for_code() {
+        let mono = family(" dejavu sans mono ").unwrap();
+        assert!(mono.code_only);
+        assert_eq!(mono.fallback, "ui-monospace,monospace");
+        assert_eq!(faces("DejaVu Sans Mono").len(), 2);
+        for (file, size) in [
+            ("DejaVuSansMono.woff", 204_800),
+            ("DejaVuSansMono-Bold.woff", 202_100),
+        ] {
+            let key = format!("{DIR}{file}");
+            assert!(serves(&key), "{key}");
+            let woff = get(&key).expect("the face is embedded");
+            assert_eq!(&woff[..8], b"wOFF\0\x01\0\0", "{file}");
+            assert_eq!(woff.len(), size, "{file}");
+        }
+        // The upright faces, not the obliques the family also embeds.
+        let regular = get("writer/fonts/DejaVuSansMono.woff").unwrap();
+        let (oblique, _) = crate::typst::fonts::embedded()
+            .find(|(_, info)| {
+                info.family == "DejaVu Sans Mono"
+                    && info.variant.style != FontStyle::Normal
+                    && info.variant.weight.to_number() == 400
+            })
+            .unwrap();
+        assert_ne!(regular, woff(&oblique.data()[..]).unwrap());
     }
 
     /// Every table decodes to the sfnt's own bytes.
     #[test]
     fn woff_tables_decode_to_the_sfnt() {
         let (font, _) = crate::typst::fonts::embedded()
-            .find(|(_, info)| info.family == FAMILY)
+            .find(|(_, info)| info.family == FAMILIES[0].name)
             .unwrap();
         let sfnt = &font.data()[..];
         let woff = woff(sfnt).unwrap();

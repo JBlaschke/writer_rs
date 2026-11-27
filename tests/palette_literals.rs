@@ -41,40 +41,16 @@ fn without_block(text: &str, opening: &str) -> String {
     panic!("unclosed {opening}")
 }
 
-/// Syntax token colours (T113) and callout fills (T113) stay in the Word
-/// styles; the palette's properties are written from the design.
+/// The Word styles name no colour (T113): the palette's properties, the
+/// syntax theme's token looks (C18) and the callout bars and fills (C24)
+/// are written from the design.
 #[test]
-fn word_styles_name_only_syntax_colours_and_callout_fills() {
-    const SYNTAX: [&str; 15] = [
-        "007020", "008000", "06287E", "19177C", "4070A0", "40A070", "60A0B0",
-        "666666", "7D9029", "880000", "902000", "BA2121", "BB6688", "BC7A00",
-        "FF0000",
-    ];
-    const CALLOUT_FILLS: [&str; 6] =
-        ["F6F8FA", "DDF4FF", "DAFBE1", "FBEFFF", "FFF8C5", "FFEBE9"];
+fn word_styles_name_no_colours() {
     let styles = read("assets/docx/styles.xml");
-    let style = Regex::new(r#"(?s)<w:style\b[^>]*>.*?</w:style>"#).unwrap();
-    let id = Regex::new(r#"w:styleId="([^"]+)""#).unwrap();
     let colour = Regex::new(r#"(w:[A-Za-z]+)="([0-9A-Fa-f]{6})""#).unwrap();
-    let mut syntax = BTreeSet::new();
-    let mut fills = BTreeSet::new();
-    for found in style.find_iter(&styles) {
-        let id = &id.captures(found.as_str()).unwrap()[1];
-        for captures in colour.captures_iter(found.as_str()) {
-            let (attribute, value) = (&captures[1], &captures[2]);
-            if id.ends_with("Tok") {
-                syntax.insert(value.to_owned());
-            } else if id.starts_with("Callout") && attribute == "w:fill" {
-                fills.insert(value.to_owned());
-            } else {
-                panic!("{id} names {attribute}=\"{value}\"");
-            }
-        }
-    }
-    assert_eq!(syntax, SYNTAX.map(str::to_owned).into());
-    assert_eq!(fills, CALLOUT_FILLS.map(str::to_owned).into());
-    let outside = style.replace_all(&styles, "");
-    assert!(!colour.is_match(&outside), "a colour outside the styles");
+    let found: Vec<_> =
+        colour.find_iter(&styles).map(|found| found.as_str()).collect();
+    assert_eq!(found, Vec::<&str>::new());
 }
 
 /// The theme's light colours are the design's tokens: only the dark

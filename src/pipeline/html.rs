@@ -4,7 +4,6 @@ use std::path::{Path, PathBuf};
 
 use crate::assets::emit::OutputMode;
 use crate::assets::registry::AssetRegistry;
-use crate::config::Config;
 use crate::error::{Diagnostics, Error, Result};
 use crate::html::emit::MathHook;
 use crate::html::{BuildInfo, RenderInput, RenderedDocument};
@@ -21,9 +20,12 @@ pub const SITE_INDEX: &str = "index.html";
 pub const SITE_ASSETS_DIR: &str = "assets";
 
 fn math_hook<'a>(
-    config: &'a Config, world: &'a mut WriterWorld,
+    prepared: &'a Prepared, world: &'a mut WriterWorld,
 ) -> Box<dyn MathHook + 'a> {
-    Box::new(crate::html::math::MathRenderer::new(config, world))
+    Box::new(
+        crate::html::math::MathRenderer::new(&prepared.config, world)
+            .with_design(&prepared.design),
+    )
 }
 
 /// Renders using a cloned asset registry, retaining newly generated resources.
@@ -32,7 +34,7 @@ pub fn render(
     world: &mut WriterWorld,
 ) -> Result<(RenderedDocument, AssetRegistry)> {
     let mut assets = prepared.assets.clone();
-    let mut math = math_hook(&prepared.config, world);
+    let mut math = math_hook(prepared, world);
     let rendered = crate::html::render(RenderInput {
         document: &prepared.document,
         assets: &mut assets,
@@ -95,7 +97,7 @@ pub fn context(
     let opts = BuildOptions::new(&prepared.document.source.path);
     let theme = super::resolve_theme(prepared, &opts)?;
     let mut assets = prepared.assets.clone();
-    let mut math = math_hook(&prepared.config, world);
+    let mut math = math_hook(prepared, world);
     crate::html::context::context_json(&mut RenderInput {
         document: &prepared.document,
         assets: &mut assets,

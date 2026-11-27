@@ -101,7 +101,7 @@ $ sum_(i=0)^n i $ <eq-sum>
 
 #bibliography(("refs.bib",), style: "ieee")
 
-#code-cell(index: 3, count: 2, lang: "python", input: [
+#code-cell(index: 3, count: 2, lang: "python", prompts: true, kinds: ("stdout", "error", "display", "result"), input: [
   ```python
   df.describe()
   ```

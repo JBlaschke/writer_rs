@@ -29,6 +29,7 @@ pub mod pdf;
 pub mod pipeline;
 pub mod resolve;
 pub mod serve;
+pub mod syntax;
 pub mod theme;
 pub mod typst;
 pub mod vendor;

@@ -10,6 +10,7 @@ expression: snapshot
             <w:pPr>
                 <w:pStyle w:val="CalloutNote"/>
                 <w:keepNext/>
+                <w:spacing w:before="517" w:after="88"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
@@ -21,6 +22,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="CalloutNote"/>
+                <w:spacing w:after="517"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">note body</w:t>
@@ -32,6 +34,7 @@ expression: snapshot
             <w:pPr>
                 <w:pStyle w:val="CalloutTip"/>
                 <w:keepNext/>
+                <w:spacing w:before="704" w:after="88"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
@@ -43,6 +46,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="CalloutTip"/>
+                <w:spacing w:after="517"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">tip body</w:t>
@@ -54,6 +58,7 @@ expression: snapshot
             <w:pPr>
                 <w:pStyle w:val="CalloutImportant"/>
                 <w:keepNext/>
+                <w:spacing w:before="704" w:after="88"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
@@ -65,6 +70,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="CalloutImportant"/>
+                <w:spacing w:after="517"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">important body</w:t>
@@ -76,6 +82,7 @@ expression: snapshot
             <w:pPr>
                 <w:pStyle w:val="CalloutWarning"/>
                 <w:keepNext/>
+                <w:spacing w:before="704" w:after="88"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
@@ -87,6 +94,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="CalloutWarning"/>
+                <w:spacing w:after="517"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">warning body</w:t>
@@ -98,6 +106,7 @@ expression: snapshot
             <w:pPr>
                 <w:pStyle w:val="CalloutCaution"/>
                 <w:keepNext/>
+                <w:spacing w:before="704" w:after="88"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
@@ -109,6 +118,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="CalloutCaution"/>
+                <w:spacing w:after="517"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">caution body</w:t>
@@ -120,6 +130,7 @@ expression: snapshot
             <w:pPr>
                 <w:pStyle w:val="CalloutAside"/>
                 <w:keepNext/>
+                <w:spacing w:before="704" w:after="88"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
@@ -131,6 +142,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="CalloutAside"/>
+                <w:spacing w:after="517"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">aside body</w:t>
@@ -141,6 +153,7 @@ expression: snapshot
             <w:pPr>
                 <w:pStyle w:val="CalloutNote"/>
                 <w:keepNext/>
+                <w:spacing w:before="704" w:after="88"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
@@ -162,10 +175,10 @@ expression: snapshot
                 </w:numPr>
                 <w:tabs>
                     <w:tab w:val="clear" w:pos="605"/>
-                    <w:tab w:val="num" w:pos="845"/>
+                    <w:tab w:val="num" w:pos="913"/>
                 </w:tabs>
-                <w:spacing w:before="0" w:after="60"/>
-                <w:ind w:left="845" w:hanging="165"/>
+                <w:spacing w:before="0" w:after="120"/>
+                <w:ind w:left="913" w:hanging="165"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">Tight inside callout</w:t>
@@ -174,7 +187,14 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="SourceCode"/>
-                <w:ind w:left="240"/>
+                <w:pBdr>
+                    <w:top w:val="single" w:sz="4" w:space="9" w:color="F2F1EC"/>
+                    <w:left w:val="single" w:color="326B9A" w:space="21" w:sz="22"/>
+                    <w:bottom w:val="single" w:sz="4" w:space="9" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:spacing w:after="187"/>
+                <w:ind w:left="508" w:right="443"/>
             </w:pPr>
             <w:r>
                 <w:rPr>

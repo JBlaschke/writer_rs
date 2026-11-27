@@ -461,7 +461,9 @@ pub enum HtmlMath {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum MathmlFont {
-    /// Inline Latin Modern Math WOFF2.
+    /// Embed the math font (R13 D28): a declared `fonts.math`'s files, or
+    /// writer's New Computer Modern Math WOFF2 (760,576 B, about 1.01 MB as a
+    /// base64 data URI against Latin Modern Math's 0.52 MB before T113).
     Embed,
     /// Use a font-family rule without embedding a font.
     System,
@@ -1048,7 +1050,7 @@ locale = ""                # CSL locale; "" → document.lang
 [math]
 html = "katex"             # "katex" (client-side KaTeX, vendored) | "mathml" (math-core, no JS) | "image" (compiler-rendered SVG)
 mathml_font = "embed"      # for MathML output (html = "mathml", and typst math under any html but "image"):
-                           # "embed" (Latin Modern Math woff2 inlined, +≈518 KB as base64) | "system" (font-family rule only)
+                           # "embed" (the math font inlined; New Computer Modern Math's woff2 is +≈1.01 MB as base64) | "system" (font-family rule only)
 katex_options = {}         # passed to katex.render (e.g. { macros = { "\\R" = "\\mathbb{R}" } })
 
 [html]
@@ -1098,7 +1100,7 @@ hide_input_tags  = ["hide-input", "remove-input"]
 hide_output_tags = ["hide-output", "remove-output"]
 remove_cell_tags = ["remove-cell", "hide-cell", "skip"]
 cell_options = true        # read quarto-style `#| key: value` lines
-show_prompts = true        # In [n] / Out [n] in HTML and DOCX
+show_prompts = true        # In [n] / Out [n] in HTML, DOCX and PDF
 
 [serve]
 host = "127.0.0.1"

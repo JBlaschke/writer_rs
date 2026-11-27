@@ -660,10 +660,7 @@ fn the_themes_class_rules_outrank_the_paragraph_rule() {
     assert_eq!(specificity("p"), paragraph);
     // The default theme's own margins for these paragraphs win over it.
     let theme = theme_css::rules(&theme_css::css());
-    for selector in [
-        "th > :last-child", "td > :last-child", ".callout-title",
-        ".callout > :last-child",
-    ] {
+    for selector in ["th > :last-child", "td > :last-child"] {
         let margins = ["margin", "margin-top", "margin-bottom"]
             .map(|property| theme_css::decl(&theme, "", selector, property));
         assert!(margins.iter().any(Option::is_some), "no margin: {selector}");
@@ -683,13 +680,21 @@ fn the_themes_class_rules_outrank_the_paragraph_rule() {
         assert!(rule.contains("margin-top:"), "{rule}");
         assert!(specificity(selectors(rule)[0]) > paragraph, "{rule}");
     }
-    // And layer 0's for a block quote's last paragraph (T112).
-    let rule = builtin
-        .lines()
-        .find(|line| line.contains(") blockquote>:last-child{"))
-        .unwrap();
-    assert!(rule.ends_with("{margin-bottom:0}"), "{rule}");
-    assert!(specificity(selectors(rule)[0]) > paragraph, "{rule}");
+    // And layer 0's for a block quote's last paragraph (T112), a callout's
+    // title and last paragraph and a cell's last part (T113).
+    for (selector, margin) in [
+        ("blockquote>:last-child", "{margin-bottom:0}"),
+        (".callout>:last-child", "{margin-bottom:0}"),
+        (".callout-title", ";margin-bottom:0.4rem}"),
+        (".output>:last-child", "{margin-bottom:0}"),
+    ] {
+        let rule = builtin
+            .lines()
+            .find(|line| line.contains(&format!(") {selector}{{")))
+            .unwrap_or_else(|| panic!("no rule: {selector}"));
+        assert!(rule.ends_with(margin), "{rule}");
+        assert!(specificity(selectors(rule)[0]) > paragraph, "{rule}");
+    }
 }
 
 #[test]
@@ -703,8 +708,10 @@ fn vocabulary_rules_follow_the_paragraph_rule_and_outrank_it() {
                 margin-block:0 0.5455rem;text-align:inherit}\n";
     let paragraph = css.find(rule).unwrap();
     let vocabulary = vocabulary_css(&full);
-    // The empty-cell rule is layer 0's: it precedes the theme.
-    let first = vocabulary.lines().find(|l| !l.contains("td:empty")).unwrap();
+    // Layer 0's structural rules, such as the empty cell's and a notebook
+    // cell's last part's, precede the theme.
+    let builtin = writer::html::design::defaults_css(&full);
+    let first = vocabulary.lines().find(|l| !builtin.contains(l)).unwrap();
     assert!(paragraph + rule.len() <= css.find(first).unwrap());
     let floor = specificity(selectors(rule)[0]);
     for rule in vocabulary.lines() {

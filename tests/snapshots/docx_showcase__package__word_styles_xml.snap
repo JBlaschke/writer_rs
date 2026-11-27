@@ -118,6 +118,27 @@ expression: snapshot
             <w:color w:val="5C626D"/>
         </w:rPr>
     </w:style>
+    <w:style w:customStyle="1" w:styleId="Callout" w:type="paragraph">
+        <w:name w:val="Callout"/>
+        <w:basedOn w:val="BodyText"/>
+        <w:qFormat/>
+        <w:pPr>
+            <w:pBdr>
+                <w:left w:color="5C626D" w:space="11" w:sz="22" w:val="single"/>
+            </w:pBdr>
+            <w:ind w:left="308" w:right="253"/>
+        </w:pPr>
+    </w:style>
+    <w:style w:customStyle="1" w:styleId="CalloutTitle" w:type="character">
+        <w:name w:val="Callout Title"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
+        <w:qFormat/>
+        <w:rPr>
+            <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+            <w:b/>
+            <w:bCs/>
+        </w:rPr>
+    </w:style>
     <w:style w:styleId="Caption" w:type="paragraph">
         <w:name w:val="Caption"/>
         <w:basedOn w:val="Normal"/>
@@ -132,6 +153,21 @@ expression: snapshot
             <w:color w:val="5C626D"/>
             <w:sz w:val="20"/>
             <w:szCs w:val="20"/>
+        </w:rPr>
+    </w:style>
+    <w:style w:customStyle="1" w:styleId="CellPrompt" w:type="paragraph">
+        <w:name w:val="Cell Prompt"/>
+        <w:basedOn w:val="Normal"/>
+        <w:qFormat/>
+        <w:pPr>
+            <w:keepNext/>
+            <w:spacing w:before="0" w:after="253" w:line="330" w:lineRule="auto"/>
+        </w:pPr>
+        <w:rPr>
+            <w:rFonts w:ascii="DejaVu Sans Mono" w:hAnsi="DejaVu Sans Mono" w:cs="DejaVu Sans Mono"/>
+            <w:color w:val="5C626D"/>
+            <w:sz w:val="17"/>
+            <w:szCs w:val="17"/>
         </w:rPr>
     </w:style>
     <w:style w:styleId="Date" w:type="paragraph">
@@ -172,6 +208,15 @@ expression: snapshot
             <w:b/>
             <w:bCs/>
         </w:rPr>
+    </w:style>
+    <w:style w:customStyle="1" w:styleId="Equation" w:type="paragraph">
+        <w:name w:val="Equation"/>
+        <w:basedOn w:val="Normal"/>
+        <w:qFormat/>
+        <w:pPr>
+            <w:spacing w:before="330" w:after="330" w:line="240" w:lineRule="auto"/>
+            <w:jc w:val="center"/>
+        </w:pPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="Figure" w:type="paragraph">
         <w:name w:val="Figure"/>
@@ -416,6 +461,26 @@ expression: snapshot
             <w:jc w:val="center"/>
         </w:pPr>
     </w:style>
+    <w:style w:customStyle="1" w:styleId="SourceCode" w:type="paragraph">
+        <w:name w:val="Source Code"/>
+        <w:basedOn w:val="Normal"/>
+        <w:qFormat/>
+        <w:pPr>
+            <w:pBdr>
+                <w:left w:color="F2F1EC" w:space="8" w:sz="2" w:val="single"/>
+                <w:right w:color="F2F1EC" w:space="8" w:sz="2" w:val="single"/>
+            </w:pBdr>
+            <w:shd w:color="auto" w:fill="F2F1EC" w:val="clear"/>
+            <w:wordWrap w:val="off"/>
+            <w:spacing w:before="0" w:after="253" w:line="309" w:lineRule="auto"/>
+            <w:ind w:left="190" w:right="190"/>
+        </w:pPr>
+        <w:rPr>
+            <w:rFonts w:ascii="DejaVu Sans Mono" w:hAnsi="DejaVu Sans Mono" w:cs="DejaVu Sans Mono"/>
+            <w:sz w:val="19"/>
+            <w:szCs w:val="19"/>
+        </w:rPr>
+    </w:style>
     <w:style w:styleId="SubtitleChar" w:type="character">
         <w:name w:val="Subtitle Char"/>
         <w:basedOn w:val="DefaultParagraphFont"/>
@@ -505,6 +570,17 @@ expression: snapshot
             <w:bCs/>
             <w:sz w:val="53"/>
             <w:szCs w:val="53"/>
+        </w:rPr>
+    </w:style>
+    <w:style w:customStyle="1" w:styleId="VerbatimChar" w:type="character">
+        <w:name w:val="Verbatim Char"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
+        <w:qFormat/>
+        <w:rPr>
+            <w:rFonts w:ascii="DejaVu Sans Mono" w:hAnsi="DejaVu Sans Mono" w:cs="DejaVu Sans Mono"/>
+            <w:sz w:val="20"/>
+            <w:szCs w:val="20"/>
+            <w:shd w:color="auto" w:fill="F2F1EC" w:val="clear"/>
         </w:rPr>
     </w:style>
     <w:style w:styleId="TOC1" w:type="paragraph">
@@ -661,15 +737,6 @@ expression: snapshot
         <w:next w:val="BodyText"/>
         <w:qFormat/>
     </w:style>
-    <w:style w:customStyle="1" w:styleId="VerbatimChar" w:type="character">
-        <w:name w:val="Verbatim Char"/>
-        <w:basedOn w:val="BodyTextChar"/>
-        <w:rPr>
-            <w:rFonts w:ascii="DejaVu Sans Mono" w:hAnsi="DejaVu Sans Mono" w:cs="DejaVu Sans Mono"/>
-            <w:sz w:val="20"/>
-            <w:szCs w:val="20"/>
-        </w:rPr>
-    </w:style>
     <w:style w:styleId="Hyperlink" w:type="character">
         <w:name w:val="Hyperlink"/>
         <w:basedOn w:val="BodyTextChar"/>
@@ -692,191 +759,178 @@ expression: snapshot
             <w:spacing w:before="0" w:after="55"/>
         </w:pPr>
     </w:style>
-    <w:style w:customStyle="1" w:styleId="SourceCode" w:type="paragraph">
-        <w:name w:val="Source Code"/>
-        <w:basedOn w:val="Normal"/>
-        <w:link w:val="VerbatimChar"/>
-        <w:pPr>
-            <w:shd w:color="auto" w:fill="F2F1EC" w:val="clear"/>
-            <w:wordWrap w:val="off"/>
-            <w:spacing w:after="120" w:before="120"/>
-        </w:pPr>
-        <w:rPr>
-            <w:rFonts w:ascii="DejaVu Sans Mono" w:hAnsi="DejaVu Sans Mono" w:cs="DejaVu Sans Mono"/>
-            <w:sz w:val="20"/>
-        </w:rPr>
-    </w:style>
-    <w:style w:customStyle="1" w:styleId="CodeLineNumber" w:type="character">
-        <w:name w:val="Code Line Number"/>
-        <w:basedOn w:val="VerbatimChar"/>
-        <w:rPr>
-            <w:color w:val="5C626D"/>
-        </w:rPr>
-    </w:style>
     <w:style w:customStyle="1" w:styleId="DocumentationTok" w:type="character">
         <w:name w:val="DocumentationTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
             <w:i/>
-            <w:color w:val="BA2121"/>
+            <w:iCs/>
+            <w:color w:val="969896"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="AnnotationTok" w:type="character">
         <w:name w:val="AnnotationTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
-        <w:rPr>
-            <w:b/>
-            <w:i/>
-            <w:color w:val="60A0B0"/>
-        </w:rPr>
+        <w:basedOn w:val="DefaultParagraphFont"/>
     </w:style>
     <w:style w:customStyle="1" w:styleId="VariableTok" w:type="character">
         <w:name w:val="VariableTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
-        <w:rPr>
-            <w:color w:val="19177C"/>
-        </w:rPr>
+        <w:basedOn w:val="DefaultParagraphFont"/>
     </w:style>
     <w:style w:customStyle="1" w:styleId="KeywordTok" w:type="character">
         <w:name w:val="KeywordTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
             <w:b/>
-            <w:color w:val="007020"/>
+            <w:bCs/>
+            <w:color w:val="A71D5D"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="NormalTok" w:type="character">
         <w:name w:val="NormalTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
     </w:style>
     <w:style w:customStyle="1" w:styleId="DataTypeTok" w:type="character">
         <w:name w:val="DataTypeTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
-            <w:color w:val="902000"/>
+            <w:b/>
+            <w:bCs/>
+            <w:color w:val="A71D5D"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="FunctionTok" w:type="character">
         <w:name w:val="FunctionTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
-            <w:color w:val="06287E"/>
+            <w:b/>
+            <w:bCs/>
+            <w:color w:val="795DA3"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="OperatorTok" w:type="character">
         <w:name w:val="OperatorTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
-            <w:color w:val="666666"/>
+            <w:b/>
+            <w:bCs/>
+            <w:color w:val="A71D5D"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="BaseNTok" w:type="character">
         <w:name w:val="BaseNTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
-            <w:color w:val="40A070"/>
+            <w:color w:val="0086B3"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="FloatTok" w:type="character">
         <w:name w:val="FloatTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
-            <w:color w:val="40A070"/>
+            <w:color w:val="0086B3"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="ConstantTok" w:type="character">
         <w:name w:val="ConstantTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
-            <w:color w:val="880000"/>
+            <w:color w:val="0086B3"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="StringTok" w:type="character">
         <w:name w:val="StringTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
-            <w:color w:val="4070A0"/>
+            <w:color w:val="183691"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="SpecialCharTok" w:type="character">
         <w:name w:val="SpecialCharTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
-            <w:color w:val="4070A0"/>
+            <w:color w:val="0086B3"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="CommentTok" w:type="character">
         <w:name w:val="CommentTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
             <w:i/>
-            <w:color w:val="60A0B0"/>
+            <w:iCs/>
+            <w:color w:val="969896"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="ControlFlowTok" w:type="character">
         <w:name w:val="ControlFlowTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
             <w:b/>
-            <w:color w:val="007020"/>
+            <w:bCs/>
+            <w:color w:val="A71D5D"/>
+        </w:rPr>
+    </w:style>
+    <w:style w:customStyle="1" w:styleId="CodeLineNumber" w:type="character">
+        <w:name w:val="Code Line Number"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
+        <w:rPr>
+            <w:color w:val="5C626D"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="ImportTok" w:type="character">
         <w:name w:val="ImportTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
             <w:b/>
-            <w:color w:val="008000"/>
+            <w:bCs/>
+            <w:color w:val="A71D5D"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="BuiltInTok" w:type="character">
         <w:name w:val="BuiltInTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
-            <w:color w:val="008000"/>
+            <w:color w:val="62A35C"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="DecValTok" w:type="character">
         <w:name w:val="DecValTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
-            <w:color w:val="40A070"/>
+            <w:color w:val="0086B3"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="PreprocessorTok" w:type="character">
         <w:name w:val="PreprocessorTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
-        <w:rPr>
-            <w:color w:val="BC7A00"/>
-        </w:rPr>
+        <w:basedOn w:val="DefaultParagraphFont"/>
     </w:style>
     <w:style w:customStyle="1" w:styleId="SpecialStringTok" w:type="character">
         <w:name w:val="SpecialStringTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
-            <w:color w:val="BB6688"/>
+            <w:color w:val="183691"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="AttributeTok" w:type="character">
         <w:name w:val="AttributeTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
-            <w:color w:val="7D9029"/>
+            <w:color w:val="795DA3"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="CharTok" w:type="character">
         <w:name w:val="CharTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
-            <w:color w:val="4070A0"/>
+            <w:color w:val="0086B3"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="ErrorTok" w:type="character">
         <w:name w:val="ErrorTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
             <w:b/>
-            <w:color w:val="FF0000"/>
+            <w:bCs/>
+            <w:color w:val="B52A1D"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="CaptionedFigure" w:type="paragraph">
@@ -917,52 +971,22 @@ expression: snapshot
             <w:spacing w:after="36" w:before="36"/>
         </w:pPr>
     </w:style>
-    <w:style w:customStyle="1" w:styleId="Equation" w:type="paragraph">
-        <w:name w:val="Equation"/>
-        <w:basedOn w:val="Normal"/>
-        <w:pPr>
-            <w:spacing w:after="120" w:before="120"/>
-            <w:jc w:val="center"/>
-        </w:pPr>
-    </w:style>
-    <w:style w:customStyle="1" w:styleId="Callout" w:type="paragraph">
-        <w:name w:val="Callout"/>
-        <w:basedOn w:val="BodyText"/>
-        <w:pPr>
-            <w:pBdr>
-                <w:left w:color="5C626D" w:space="8" w:sz="24" w:val="single"/>
-            </w:pBdr>
-            <w:shd w:color="auto" w:fill="F6F8FA" w:val="clear"/>
-            <w:spacing w:after="60" w:before="60"/>
-            <w:ind w:left="240"/>
-        </w:pPr>
-    </w:style>
     <w:style w:customStyle="1" w:styleId="CalloutNote" w:type="paragraph">
         <w:name w:val="Callout Note"/>
         <w:basedOn w:val="Callout"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:color="326B9A" w:space="8" w:sz="24" w:val="single"/>
+                <w:left w:color="326B9A" w:space="11" w:sz="22" w:val="single"/>
             </w:pBdr>
-            <w:shd w:color="auto" w:fill="DDF4FF" w:val="clear"/>
         </w:pPr>
-    </w:style>
-    <w:style w:customStyle="1" w:styleId="CalloutTitle" w:type="character">
-        <w:name w:val="Callout Title"/>
-        <w:basedOn w:val="DefaultParagraphFont"/>
-        <w:rPr>
-            <w:b/>
-            <w:bCs/>
-        </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="CalloutTip" w:type="paragraph">
         <w:name w:val="Callout Tip"/>
         <w:basedOn w:val="Callout"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:color="2C7758" w:space="8" w:sz="24" w:val="single"/>
+                <w:left w:color="2C7758" w:space="11" w:sz="22" w:val="single"/>
             </w:pBdr>
-            <w:shd w:color="auto" w:fill="DAFBE1" w:val="clear"/>
         </w:pPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="CalloutImportant" w:type="paragraph">
@@ -970,9 +994,8 @@ expression: snapshot
         <w:basedOn w:val="Callout"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:color="7954A1" w:space="8" w:sz="24" w:val="single"/>
+                <w:left w:color="7954A1" w:space="11" w:sz="22" w:val="single"/>
             </w:pBdr>
-            <w:shd w:color="auto" w:fill="FBEFFF" w:val="clear"/>
         </w:pPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="CalloutWarning" w:type="paragraph">
@@ -980,9 +1003,8 @@ expression: snapshot
         <w:basedOn w:val="Callout"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:color="946118" w:space="8" w:sz="24" w:val="single"/>
+                <w:left w:color="946118" w:space="11" w:sz="22" w:val="single"/>
             </w:pBdr>
-            <w:shd w:color="auto" w:fill="FFF8C5" w:val="clear"/>
         </w:pPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="CalloutCaution" w:type="paragraph">
@@ -990,37 +1012,17 @@ expression: snapshot
         <w:basedOn w:val="Callout"/>
         <w:pPr>
             <w:pBdr>
-                <w:left w:color="B24438" w:space="8" w:sz="24" w:val="single"/>
+                <w:left w:color="B24438" w:space="11" w:sz="22" w:val="single"/>
             </w:pBdr>
-            <w:shd w:color="auto" w:fill="FFEBE9" w:val="clear"/>
         </w:pPr>
     </w:style>
     <w:style w:type="paragraph" w:customStyle="1" w:styleId="CalloutExample">
         <w:name w:val="Callout Example"/>
         <w:basedOn w:val="Callout"/>
     </w:style>
-    <w:style w:customStyle="1" w:styleId="CellPrompt" w:type="paragraph">
-        <w:name w:val="Cell Prompt"/>
-        <w:basedOn w:val="Normal"/>
-        <w:pPr>
-            <w:keepNext/>
-            <w:spacing w:after="0" w:before="120"/>
-        </w:pPr>
-        <w:rPr>
-            <w:rFonts w:ascii="DejaVu Sans Mono" w:hAnsi="DejaVu Sans Mono" w:cs="DejaVu Sans Mono"/>
-            <w:color w:val="5C626D"/>
-            <w:sz w:val="18"/>
-        </w:rPr>
-    </w:style>
     <w:style w:customStyle="1" w:styleId="CellOutput" w:type="paragraph">
         <w:name w:val="Cell Output"/>
         <w:basedOn w:val="SourceCode"/>
-        <w:pPr>
-            <w:pBdr>
-                <w:left w:color="C8C9C3" w:space="8" w:sz="8" w:val="single"/>
-            </w:pBdr>
-            <w:shd w:color="auto" w:fill="FFFFFF" w:val="clear"/>
-        </w:pPr>
     </w:style>
     <w:style w:styleId="Bibliography" w:type="paragraph">
         <w:name w:val="Bibliography"/>
@@ -1064,59 +1066,57 @@ expression: snapshot
     </w:style>
     <w:style w:customStyle="1" w:styleId="VerbatimStringTok" w:type="character">
         <w:name w:val="VerbatimStringTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
-            <w:color w:val="4070A0"/>
+            <w:color w:val="183691"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="CommentVarTok" w:type="character">
         <w:name w:val="CommentVarTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
-            <w:b/>
             <w:i/>
-            <w:color w:val="60A0B0"/>
+            <w:iCs/>
+            <w:color w:val="969896"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="OtherTok" w:type="character">
         <w:name w:val="OtherTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
-        <w:rPr>
-            <w:color w:val="007020"/>
-        </w:rPr>
+        <w:basedOn w:val="DefaultParagraphFont"/>
     </w:style>
     <w:style w:customStyle="1" w:styleId="ExtensionTok" w:type="character">
         <w:name w:val="ExtensionTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
     </w:style>
     <w:style w:customStyle="1" w:styleId="RegionMarkerTok" w:type="character">
         <w:name w:val="RegionMarkerTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
     </w:style>
     <w:style w:customStyle="1" w:styleId="InformationTok" w:type="character">
         <w:name w:val="InformationTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
-            <w:b/>
             <w:i/>
-            <w:color w:val="60A0B0"/>
+            <w:iCs/>
+            <w:color w:val="969896"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="WarningTok" w:type="character">
         <w:name w:val="WarningTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
-            <w:b/>
             <w:i/>
-            <w:color w:val="60A0B0"/>
+            <w:iCs/>
+            <w:color w:val="969896"/>
         </w:rPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="AlertTok" w:type="character">
         <w:name w:val="AlertTok"/>
-        <w:basedOn w:val="VerbatimChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
             <w:b/>
-            <w:color w:val="FF0000"/>
+            <w:bCs/>
+            <w:color w:val="B52A1D"/>
         </w:rPr>
     </w:style>
 </w:styles>

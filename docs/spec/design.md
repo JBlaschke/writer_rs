@@ -13,9 +13,11 @@ package `0.6.0`), T108 (§0.2 and §0.4: layer 0's text, fonts, colours and page
 backend), T109 (§0.4 and §8.7: headings, title block, abstract and contents), T110 (§0.4, §4.5,
 §8.5, §8.7 and §8.8: captions, the space around figures and images' natural size), T111 (§0.4,
 §2.2, §5.2, §6.1 and §7.1: links, references and the full colour palette), T112 (§0.3, §0.4,
-§2.2, §5.3, §7.1, §8.5, §8.7 and §8.8: lists, block quotes, rules and definitions), T123 (package
-`0.7.0`) and T120 (§0.4: the LaTeX template reads the design, latex-output.md §2.2). Planned and
-not in force: T113–T119, T121 and T122 (§0.4 one set of defaults). Consumers:
+§2.2, §5.3, §7.1, §8.5, §8.7 and §8.8: lists, block quotes, rules and definitions), T113 (§0.3,
+§0.4, §1.1, §2.2, §4.3, §7.1, §8.7 and §8.8: code, inline code, the math font, callouts and
+notebook cells), T123 (package `0.7.0`) and T120 (§0.4: the LaTeX template reads the design,
+latex-output.md §2.2). Planned and not in force: T114–T119, T121 and T122 (§0.4 one set of
+defaults). Consumers:
 `check` (§10, extends T71's passes), live reload (§12), T74's guide pages (T89 edits them).
 
 The design layer is one table, `[design]`, that describes a document's typography, colours, page
@@ -104,25 +106,29 @@ lines by its constant can (R12 §6), which the generated CSS does not do.
 (image, table, listing or sub-figure group) is a block of the `Figure` style (§8.5, §8.7, §8.8).
 Since T112 lists, definition lists, block quotes and horizontal rules are blocks of the model too
 (§0.4: a list has the body's spaces, its items `[design.lists] tight_spacing` apart when tight;
-the quotes, rules and definitions take their styles). Code blocks, the space around a table
-outside a figure, footnotes, callouts, equations and headings no style declares keep each
-backend's own spacing for now; R12 §8 lists what a follow-up needs. In
+the quotes, rules and definitions take their styles). Since T113 code blocks, notebook cells,
+callouts and display equations are blocks of the model too (§0.4: `Source Code` and `[design.code]`,
+`Cell Prompt`, `Callout` and `[design.callout]`, `Equation`). The space around a table outside a
+figure, footnotes and headings no style declares keep each backend's own spacing for now; R12 §8
+lists what a follow-up needs. In
 the PDF those spaces are Typst's own or `P`, between line boxes like every other space, so they
 are not where package `0.4.0` had them (R12 §7), and footnotes and display equations get rules
 of their own so that their lines keep a pitch (§6.2). Since T108 that holds for a document
 without `[design]` too. The tasks of §0.4's table bring the rest into the model; §0.4 lists the
 residuals.
 
-### 0.4 One set of defaults (M9; T102–T123; in force for the domains of T108, T109, T110, T111, T112 and T120)
+### 0.4 One set of defaults (M9; T102–T123; in force for the domains of T108, T109, T110, T111, T112, T113 and T120)
 **In force domain by domain.** This section records a contract change that milestone M9 makes
 (`docs/research/R13-single-source-defaults.md`). The owner signed it on 2026-11-22 (R13 decisions
 D13, the built-in design applies to every document, and D14, package `0.6.0`; T123 moved the
-package to `0.7.0` on 2026-11-23) and decisions D3–D19 on 2026-11-23. T105 added the built-in
+package to `0.7.0` on 2026-11-23), decisions D3–D19 on 2026-11-23, D20–D26 on 2026-11-26 and
+D27–D29 on 2026-11-27. T105 added the built-in
 design as layer 0 (§1.1's contract-change box); T108 (2026-11-23) applies text, fonts, colours
 and page geometry, T109 (2026-11-23) headings, the title block, abstract and contents, T110
 (2026-11-26) captions, the space around figures and every image's natural size, T111
 (2026-11-26) links, references and the full colour palette, T112 (2026-11-26) lists, block
-quotes, rules and definitions, and T120 (2026-11-23) the LaTeX template's text, fonts, page,
+quotes, rules and definitions, T113 (2026-11-27) code blocks, inline code, the math font,
+callouts and notebook cells, and T120 (2026-11-23) the LaTeX template's text, fonts, page,
 colours, language and metadata. Until the
 task named for a domain below has merged, §0.2's "Absent means unchanged" and "Unset means the
 backend's default" hold for that domain as written.
@@ -409,6 +415,188 @@ heading; printed HTML on Chrome's 0.75 pt grid, mean +0.00). Across the line, th
 (`tests/typst_lists.rs`; HTML read through DevTools, docs/dev/xfmt-harness.md), a description
 16.5 pt in, a quote's text 15.25 pt and a nested quote's 30.5 pt.
 
+**Code, math, callouts and notebook cells (T113, 2026-11-27; R13 §3.4 M7, §4.3, D16,
+D27–D29; the coordinator's C12–C30, all in force).** `APPLIED` gains `CODE` (`[design.code]`, and the
+styles `Source Code`, `Verbatim Char` at 0.9em and `Cell Prompt` at 0.75em in `colors.muted`,
+all in `fonts.mono`), `CALLOUTS` (`[design.callout]`; `Callout` with 1.5em above and below,
+`Callout Title` bold in the heading font with 0.4em after) and `MATH_FONT` (`fonts.math`, New
+Computer Modern Math; `Equation` with 1.5em above and below). Layer 0's code padding is 1em on
+each side in em of `Source Code`'s own size (C12: 9.5 pt at 11 pt), its radius in em of
+`text.size`. Word, the PDF and HTML apply them:
+- **One syntax theme** (C16, C17). `assets/typst/writer-doc/writer.tmTheme` is InspiredGitHub
+  unmodified (two-face's, MIT: `assets/licenses/inspired-github.txt`), in the package for the
+  PDF. `src/syntax.rs` loads the same file for HTML and Word, so plain code is `colors.text`
+  on `colors.code_bg` in every format, as Typst draws the file: Typst resolves a token's full
+  style and leaves it uncoloured where that style's foreground is the theme's, and ignores
+  backgrounds. Word compares each token's full style the same way (`Look::of`). HTML
+  normalises the theme in memory: no root foreground or background and no scope background
+  equal to the root's; a scope rule whose foreground is the root's stays and is written as
+  `color: var(--w-text)` (the review's C17 fix), so that a more specific rule of the theme's
+  own colour (Python's `def` name, a JavaScript binding, CSS's `rgb()`) wins over a general
+  coloured rule in the cascade, as it wins in Typst and Word; and a rule whose font style is
+  explicitly empty writes `font-weight: normal; font-style: normal`, as its full style drops a
+  general rule's bold or italic. `tests/design_formats.rs` reads such tokens in the three
+  formats (`color: inherit` would take an enclosing token's colour). `[design.code] theme`
+  selects the theme: layer 0's `"InspiredGitHub"` is the file; `"none"` turns the syntax
+  colours off in every format; another of two-face's theme names is that theme, normalised, in
+  HTML and Word (the PDF keeps Typst's own theme for it, exception 16); any other
+  name is a design error with a did-you-mean hint, and the terminal themes `ansi`, `base16`
+  and `base16-256` are refused. The default theme's `theme.toml` no longer sets `code_theme`;
+  a theme chain's `code_theme` still wins in HTML. HTML scopes the light theme to `@media
+  print, not all and (prefers-color-scheme: dark)` and `code_theme_dark` to `@media screen and
+  (prefers-color-scheme: dark)`, so print always takes the design's theme. HTML, Word and the
+  Typst emitter share the language aliases (`console` and `shell` → `bash`, `jsx` → `js`,
+  `fortran` → `f90`, `ipynb` → `json`; `syntax::alias`); `text`, `plain`, `txt`, `none`,
+  `output`, `ps1` and `powershell` stay plain in HTML and Word, and the Typst source keeps them
+  as written.
+- **D27, the mono font in HTML.** `src/html/webfonts.rs` serves DejaVu Sans Mono Regular (400)
+  and Bold (700) as WOFF (204,800 and 202,100 B, encoded from typst-assets' TTFs) under
+  `writer/fonts/`, with the fallback `ui-monospace,monospace`, to a document with a code block
+  or a notebook cell (`Features::code`); `[html] fonts = "system"` names the family without
+  serving it. Inline code sets `Features::code` too (T113's HTML stage), so a page with
+  inline code alone gets the faces and the code theme's CSS.
+- **D28, MathML's font.** The `math` rule's stack is `fonts.math`'s family, the names an
+  installed copy of it answers to (for layer 0's, "NewComputerModernMath" and
+  "NewComputerModern Math", exception 25), then "STIX Two Math", "Cambria Math", "Libertinus
+  Math" and `math`. Under `[math] mathml_font = "embed"` a
+  declared `fonts.math` with files embeds those files (one `@font-face` per face, as §4.3);
+  layer 0's New Computer Modern Math embeds
+  `vendor/new-computer-modern-math/NewCMMath-Book.woff2` (760,576 B, about 1.01 MB as base64
+  against the 0.52 MB of Latin Modern Math, which it replaces; vendored-assets.md); another
+  family without files is named only.
+- **D29, prompts in the PDF.** The PDF shows a cell's prompts, as HTML and Word do, under
+  `[notebook] show_prompts`.
+- **Code blocks** (C12, C14, C25, C26). A code block is `Source Code`'s lines, 9.5 pt DejaVu
+  Sans Mono at 1.5 (a 14.25 pt pitch) in `colors.text`, in a box of `colors.code_bg` padded
+  9.5 pt on each side. The 1.5 is `[design.code] line_height`'s: layer 0's `Source Code`
+  names no line height, so that a user's `code.line_height` takes effect, and a `Source Code`
+  line height wins over it in every format (the integration stage; `tests/design_formats.rs`).
+  The text is 9.5 pt in from the text the block belongs to; no space above (the
+  block before keeps its own: S under a tight item's text, C4, C22) and P below, also where it
+  ends a list item (M4). Tabs stop every 4 columns (C25). The PDF: `lib.typ`'s `code-frame`
+  and `code-layout`, `set raw(theme: "writer.tmTheme", tab-size: 4)`; `listing-line` sets each
+  line of a numbered or highlighted listing as one full-width box at the code's own size, so
+  the listing keeps 9.5 pt and 14.25 pt (it was 7.92 pt on 12.67 pt), its numbers in
+  `colors.muted` in a column max(3, digits) + 1.5 digits wide, tagged as an artifact, and a
+  highlighted line's `colors.highlight` band outset by the padding to span the box. Word: one
+  `Source Code` paragraph per line (`Cell Output` in a cell's output; `src/docx/code.rs`,
+  docx-output.md §4.6), the box drawn as direct borders, its sides hairlines in the fill colour
+  whose `w:space` is the padding less Word's 1.4 pt offset (D26), the first line's top and the
+  last line's bottom border, the fill as paragraph shading, `w:after` 0 between the lines and
+  `keepNext` on line 1 and line n − 1, so that the first two and the last two lines stay
+  together (C26); numbers are right-aligned `Code Line Number` runs in a hanging indent, and a
+  highlighted line's shading is a full-width bar. Word's corners are square (C14, exception
+  6), HTML's and the PDF's 2.75 pt. HTML: `pre`, each `.line` the box's width, a highlighted
+  line reaching the box's edges through negative margins of the padding (below).
+- **Tokens** (C16–C18). The PDF is Typst's highlighting with `writer.tmTheme`; HTML writes the
+  normalised theme's classes; Word's 31 `*Tok` styles each take the look (colour, bold,
+  italic) of one representative scope of the theme (`TOKEN_LOOKS` in `src/docx/code.rs`), and a
+  run adds a direct `w:color`, `w:b` or `w:i` only where its own scope stack's look differs
+  (C18). `assets/docx/styles.xml` names no colour.
+- **Inline code** (C15). `Verbatim Char`, 0.9em mono (10 pt), on `colors.code_bg`: the PDF a
+  box whose top and bottom outset leave the line's pitch alone, HTML `:not(pre)>code` with
+  padding and a radius, Word `w:sz` 20 with a `w:shd` and neither (exception 6). A line with
+  inline code keeps the paragraph's pitch (30.25 pt in every format).
+- **Notebook cells** (D29, C23). A cell's input and outputs are P apart. Under `[notebook]
+  show_prompts`, on by default, `In [n]:` above the input and `Out [n]:` above a counted result
+  are `Cell Prompt` lines: 0.75em mono (8.5 pt) in `colors.muted`, nothing above, P below, kept
+  with the next. Word gives the style the body's multiple of its own font's single line
+  (`w:line` 330 for DejaVu Sans Mono at 1.6, where the defaults' 337 is Libertinus Serif's),
+  as it does any style whose font is not the body's, so that its line is 1.6 × 8.5 pt as in
+  HTML and the PDF. A stream on stderr and an error output are code boxes with a 1.5 pt left
+  rule in `colors.error`, inside the padding, on a 7% tint of `colors.error` over
+  `colors.background` (C23: `FBEDED` at layer 0, computed by `color.mix`, `color-mix()` and
+  `src/docx/design.rs`'s `mix`); their text is 1.5 pt further in. The PDF's `Out` prompt shows
+  the cell's count, HTML's and Word's the output's `execution_count`, which a notebook writes
+  as the same number. On a screen wider than 64rem the default theme keeps the prompts in the
+  left margin, out of the flow; in print and on narrower screens they are lines as above.
+- **Callouts** (C21, C22, C24, D26). A callout is a block of `Callout`, 1.5em (16.5 pt) above
+  and below, carried out of a list item (C22), in `[design.callout]`'s box: a 0.25em (2.75 pt)
+  bar in `colors.callout.<kind>`, then the padding (0.85em above and below, 1.15em at the
+  sides), so that its text is 15.40 pt in; no fill and no radius at layer 0 (a `fill` above 0
+  is that tint of the kind's colour over `colors.background` in every format). Its title is
+  `Callout Title`: the heading font, bold, in the text colour, 0.4em above the body (C24). The
+  PDF: `callout.typ`, D26's `style-box`, the title a sticky block, `writer-above` and
+  `writer-below` marks for the list items. HTML: the bar is a background gradient of the bar's
+  width, so that the text is exactly padding + width in (Chrome snaps a border's width to whole
+  device pixels). Word: the bar is the kind style's left border (`w:sz` 22, `w:space` the
+  side padding less 1.4 pt), `w:ind` 308 and 253 twips, and the top and bottom padding are
+  direct spacing (C21), shared with the neighbours so that the bar, which Word draws through
+  a paragraph's spacing (T113's Word record, exception 23), runs along the padding as the box
+  does in HTML and the PDF: the title's `w:before` is the padding plus the larger of
+  `Callout`'s space before and the previous paragraph's space after (less a rule's line after a
+  rule), and a previous paragraph whose space after is smaller than `Callout`'s space before
+  takes that space as its `w:after`; the last paragraph's `w:after` is the bottom padding, and
+  the next paragraph's `w:before` the padding plus the larger of `Callout`'s space after and
+  its own (`callout_gap` in `src/docx/body.rs`; at the end of the body or a footnote the
+  last paragraph keeps the padding alone). Word keeps the larger of two paragraphs' spaces, so
+  the gaps are unchanged. Next to another callout, a bordered paragraph or a table
+  the bar still runs through the space, and a callout that starts a later page loses its top
+  padding in Word (exception 23). A callout that ends another keeps its bottom padding inside
+  the outer one's: the shared last paragraph's `w:after` is both paddings, and the next
+  paragraph's `w:before` holds them and the outer callout's space, as the boxes nest in HTML
+  and the PDF. Code in a callout, as in a quote, takes the container's bar in Word (C20,
+  exception 7).
+- **Display math** (C19, C26, C27, D28). `Equation` has 1.5em above and below in all three,
+  and an equation never breaks across pages. The math font is `fonts.math`, New Computer Modern
+  Math at layer 0: the PDF sets it with `show math.equation: set text(font: ..)`, and so do
+  HTML's equation images, which `src/typst/render.rs` sets at the design's `text.size` and
+  HTML sizes in em of it (math.md §4.4); MathML as D28; Word names it in `settings.xml`'s
+  `m:mathFont` (C19), under an installed copy's name, "NewComputerModernMath" at layer 0
+  (exception 25). Word sets the equations in it where it is installed; where it is not, Word
+  sets them in Cambria Math and shows no notice, pixel for pixel as when `m:mathFont` and
+  every math run name Cambria Math (T113's Word record, second reading: case-m and a display
+  sum with limits, docs/dev/docx-validation.md). Naming the design's font costs nothing where
+  it is missing, so Word keeps no Cambria Math exception; Word's lines round an equation are
+  its own OMML layout's under either name (exception 24). A Word with the font installed was
+  not read. A numbered equation's frame paragraphs in Word
+  take `w:before` = max(0, Equation's space before − the previous paragraph's space after).
+  The box each format counts the spaces from differs (exception 24).
+- **HTML.** The vocabulary sets `pre` from `Source Code` and `[design.code]`, inline code from
+  `Verbatim Char`, the prompt from `Cell Prompt`, `.equation` from `Equation` and `.callout`
+  and `.callout-title` from `Callout`, `Callout Title` and `[design.callout]` (C13; no
+  `[data-style]` rule for these six; §8.8); the default theme keeps none of their values
+  (html-output.md §7).
+- **Out of scope.** LaTeX's code, math and callouts (C28; the LaTeX template's callout box keeps
+  its `!5!white` back colour and white title, below); tables in list items and `Compact`'s cell
+  role (T114); footnotes (T115); keep rules beyond C26 (T117).
+
+Measured with `scripts/xfmt/run.py` (R12's p7, case-d, case-l to case-o and the integration's
+case-n2 and case-o2; R13 §3.2's c): every code, callout and cell row agrees within 0.03 pt
+between Word's XML model and the PDF, and HTML on screen after c within 0.05 pt (Word / PDF /
+HTML: p7's three code rows 32.70 / 32.69 / 32.65, 14.24 / 14.25 / 14.25 and 35.82 / 35.82 /
+35.82, case-d's two 31.34 / 31.32 / 31.28 and 44.00 / 44.02 / 44.00; a paragraph to code
+38.74 / 38.73 / 38.72, code to a paragraph 37.40 / 37.42 / 37.40, a tight item's text to code
+28.84 / 28.83 / 28.82; around a callout 43.46 / 43.45 / 43.44, its title to its body 22.01 /
+22.00 / 22.00, a callout to the next 52.81 / 52.80 / 52.78; between a cell's input and its
+outputs 45.89 / 45.90 / 45.88, a prompt to its code 36.68 / 36.67 / 36.66; printed HTML on
+Chrome's 0.75 pt grid, mean within 0.07 pt). Across the line, the PDF and HTML put code text
+9.5 pt and a callout's text 15.40 pt from the margin (`tests/typst_code.rs`; HTML read through
+DevTools); the harness models no x position in Word, which Word itself gives (below). One
+build of the three formats (`tests/design_formats.rs`) reads acceptance 2 and 4: one callout
+palette, no fill, C24's title, a declared fill one tint, and the math font in the PDF's
+embedded fonts, `m:mathFont`, MathML's `@font-face` and the image renditions.
+
+Word itself (docs/dev/docx-validation.md, "T113 Word record", Word for Mac 16.115.2, read
+from the screen on a 0.2 pt grid): every code, callout and cell row of case-l, case-n,
+case-n2, case-o, case-o2, p7 and case-d within −0.24..+0.29 pt of the model (C30: p7 32.61,
+14.40, 35.79; case-d 31.21, 43.99; a paragraph to code 39.01; code to a paragraph 37.39;
+around a callout 43.40 and 43.60; a title to its body 22.00; a callout to a callout 52.80; a
+cell's input to its output 45.80 to 46.00). Code text at the margin + 9.41 (9.50 in the PDF
+and HTML), 35.21 after line numbers (35.25), 25.21 in a quote (25.25); a callout's text at
+15.40 (15.40). The code box within 0.13 pt of its padding above and below and 0.10 pt of the
+margin on the left, 0.45 pt wider on the right than HTML's and the PDF's, with square corners
+(C14); a highlighted line fills the box's width (acceptance 3). Two readings changed the
+layout or this text: the callout's bar ran through its outer spacing (3.1–3.7 pt longer than
+HTML's at the top after a paragraph, code or a heading, 16.4–16.6 pt at every bottom, two
+adjacent callouts' bars meeting), which the neighbours' spacing above now takes out (C21,
+exception 23; Word's second reading puts every bar end beside a paragraph, a heading, a
+caption, code or a rule within 0.23 pt of the PDF's and of HTML's after c); and quoted code's
+fill starts 9.40 pt left of the text, where HTML's box starts, not at the bar (exception 7).
+The second reading also read case-m: with `fonts.math` installed nowhere Word sets the
+equations in Cambria Math (C19 above), and its OMML layout leaves more room above a display
+equation's ink and less below than the PDF and HTML (exception 24).
+
 The new wording of §0.2 is written in before T108's hand-off, with the old invariants kept for
 the domains not yet in `APPLIED`, except the PDF's spacing, which T108 puts under §0.3 for every
 element; T118 is the last domain switch and the list of domains then goes. (Planned for T105's
@@ -435,15 +623,25 @@ names; R13 §5 gives the reasons and the measurements.
 1. **Footnotes in HTML** stay endnotes: a screen has no pages and Chrome has no CSS GCPM
    footnotes. Size, gap and marker are shared (R13 §5 item 1).
 2. **Dark mode** is HTML's own; the design defines the light palette (open point 2; R13 §5
-   item 2).
+   item 2). The theme's dark code theme (`code_theme_dark`, OneHalfDark in the default theme)
+   applies on a dark screen only; print takes the design's syntax theme (T113, C16).
 3. **Line and page breaks.** Chrome, Typst and Word break with different algorithms; the design
    fixes the inputs, not the break points (R13 §5 item 3).
 4. **Fonts in Word** that cannot be embedded: a licence that forbids it, CFF-only families,
    builds with embedding off (open point 1; R13 §5 item 4).
 5. **KaTeX.** Under `[math] html = "katex"` HTML keeps KaTeX's fonts and its 1.21em size; the
-   `mathml` and `image` modes follow `fonts.math` (T113; R13 §5 item 5).
-6. **Word runs** have no padding or corner radius: inline code and callout corners differ (R13 §5
-   item 6).
+   `mathml` and `image` modes follow `fonts.math` (T113, D28; R13 §5 item 5), as the PDF and
+   Word's `m:mathFont` do (C19, §0.4; a Word without the font sets Cambria Math, T113's Word
+   record).
+6. **Word runs** have no padding or corner radius: inline code is `Verbatim Char`'s shading
+   alone, where HTML pads it and rounds it and the PDF boxes it (C15; R13 §5 item 6). Word
+   shades a run from the line's tallest ascent to its deepest descent, not the run's own: on a
+   body line the band is Libertinus Serif's at 11 pt, not DejaVu Sans Mono's at 10 pt (case-l's
+   LH1 400.60..413.20 against the run's 401.12..412.76; T113's Word record). Word's
+   code box has square corners, HTML's and the PDF's `[design.code] radius` (2.75 pt; C14). A
+   highlighted first or last code line's shading also fills the box's top or bottom padding,
+   since Word shades a paragraph's border space; HTML and the PDF fill the line's band only
+   (T113).
 7. **The quote's bar in Word**: one paragraph border per paragraph, drawn from the paragraph's
    own indent (R13 §5 item 7), where HTML and the PDF draw one bar along the whole quote. The
    inset is drawn (C5): the nested quote's text steps one more indent + width + gap, with its
@@ -452,8 +650,14 @@ names; R13 §5 gives the reasons and the measurements.
    another indent, the bar steps in by that indent; beside a rule, which keeps its own top
    border, it breaks. A paragraph of another style in a quote with no border of its own (a
    term, a description, code, a heading) carries the quote's left border directly (T112), so
-   the bar is there, at its indent; Word's shading of a code paragraph is expected to fill the
-   gap up to it (not read). A table in a quote keeps `tblInd` 0 and no bar (T114).
+   the bar is there, at its indent. Code in a quote or a callout takes the container's bar as
+   its left border (C20): the code's left padding goes into the bar's `w:space`, and as
+   `w:space` holds whole points, quoted code's text is 0.5 pt right of the PDF's (505 twips
+   against 495 at layer 0; T113). Word fills the box from 9.40 pt left of the text, as it does
+   any code box, not from the bar, whatever the bar's `w:space`: the fill starts where HTML's
+   box does, the container's gap away from the bar (case-l's LP1: 15.85 against HTML's 15.75;
+   T113's Word record). A table in a quote keeps `tblInd` 0
+   and no bar (T114).
 8. **Overline in Word**: Word has no run property for it (R13 §5 item 8).
 9. **Per-line overrides in HTML margin boxes**: one string and one font per box; per-line
    weights need `print = "fixed"` (§9.3; R13 §5 item 9).
@@ -471,8 +675,13 @@ names; R13 §5 gives the reasons and the measurements.
 15. **Word half points**, only if R13 D19 is rejected: up to 0.25 pt per font size (R13 §5
     item 15).
 16. **Syntax tokenisation.** HTML and Word share two_face 0.5.2's grammars, Typst 0.15.1 uses
-    two_face 0.4.5's. One `.tmTheme` and a new alias map in the Typst emitter close most of the
-    gap (T113); one two_face release for writer and Typst closes the rest (R13 §5 item 16).
+    two_face 0.4.5's. One `.tmTheme` (`writer.tmTheme`) and one alias map (`src/syntax.rs`,
+    shared with the Typst emitter) close most of the gap (T113); one two_face release for writer
+    and Typst closes the rest (R13 §5 item 16). Typst ignores a token's background, so the
+    theme's few scope backgrounds (InspiredGitHub's `invalid` and diff lines) show in HTML only.
+    A `[design.code] theme` other than InspiredGitHub and `"none"` reaches HTML and Word; the
+    PDF keeps Typst's own theme for it (the package reads an optional `code.theme_source`, the
+    theme as `.tmTheme` XML, which writer does not write yet).
 17. **Link underlines in printed HTML and Word** (T111, D20). Chrome rounds a decoration's
     thickness and offset to whole CSS px (0.75 pt) in print, whether given as `from-font`, em or
     pt: at 11 pt Libertinus Serif the printed line is 0.75 pt thick with its centre 1.125 pt below
@@ -499,17 +708,79 @@ names; R13 §5 gives the reasons and the measurements.
 22. **The rule's left end in Word** (T112, C8). Word starts the rule's top border 1.24 to
     1.36 pt left of the margin (docs/dev/docx-validation.md, T112's record, both readings),
     where HTML and the PDF start it at the margin; writer leaves it.
+23. **A callout's bar ends in Word** (T113, C21). Word draws a paragraph's left border through
+    its spacing: from its space before less the previous paragraph's space after (none when
+    that is larger) to the end of its own whole space after, whatever the next paragraph's
+    space before (docs/dev/docx-validation.md, "T113 Word record": the rule gave all 16 ends
+    read within 0.11 pt). With the padding and the callout's spaces on its own paragraphs, as
+    C21 first had it, the bar ran 3.1–3.7 pt above HTML's and the PDF's after a paragraph, code
+    or a heading and 16.4–16.6 pt below theirs everywhere. writer therefore gives the spaces
+    around a callout to its neighbours (§0.4): the paragraph before holds `Callout`'s space
+    before as its space after and the paragraph after holds the space below as its space
+    before (a callout that ends the body or a footnote keeps the bottom padding alone), so
+    that the bar runs along the padding box, as HTML's and the PDF's do (Word's second
+    reading, case-n and case-n2: every end beside a paragraph, a heading, a caption, code or a
+    rule within 0.23 pt of the PDF's and of HTML's after c, and the rule above within 0.20 pt
+    of all 24 ends). It cannot where the neighbour carries a border or is not a paragraph:
+    two adjacent callouts' bars meet (the first's last paragraph keeps its padding and the
+    space, 25.85 pt at layer 0, where HTML and the PDF leave 16.5 pt between the boxes; Word's
+    reading: 179.58 and 179.62, the first bar 16.43 pt longer than the PDF's), a quote's bar
+    meets a callout's, and beside a table (a numbered equation's frame included) the bar runs
+    through the space between them. Word draws one left border per paragraph, so a nested
+    callout's bar steps in where HTML and the PDF draw a bar beside a bar: the outer callout's
+    bar covers its own paragraphs only and stops where the inner callout's starts (case-n2's
+    second page: 170.12 against 170.27 and 353.92 against 354.07, 67.6–67.8 pt short of the
+    PDF's and HTML's outer ends). A callout that ends another holds both bottom paddings on
+    the shared last paragraph, so that the inner bar runs one padding further than HTML's and
+    the PDF's (+9.22 and +9.17 pt), to 0.17 pt above where the PDF's outer bar ends. Word's
+    `fill` (none at layer 0) was not read. The text and the spaces around and inside the
+    callout agree (case-n, case-n2), except at the top of a later page: there Word drops the
+    title's `w:before` as it drops any space before (§0.3 "Page tops", R12 §2.4), and the top
+    padding goes with it. A callout that starts a page therefore has its title 0.85em
+    (9.35 pt at layer 0) higher in Word than in HTML and the PDF, which keep the padding inside
+    the box (a probe with the callout first on page 2: Word model 80.68, PDF 90.05, printed
+    HTML 91.50). A top border would keep the padding but break the bar's grouping (C21).
+24. **The equation's box** (T113, C27). `Equation`'s 1.5em above and below hold in every
+    format, each counted from its own box: the PDF's from Typst's equation frame, MathML's from
+    the `math` element's line box, whose baseline sits about 2.3 pt higher in it (case-m: 29.60
+    and 28.50 pt above and below an equation on screen against the PDF's 31.78 and 26.33, the
+    sum within 0.36 pt), KaTeX's from its display box (a paragraph to the next across an
+    equation 67.32 pt on screen against the PDF's 61.96 in a probe) and Word's from the OMML
+    line of an `auto`-spaced paragraph, which the harness's model does not compute. Word
+    (T113's Word record, second reading; the same whether Cambria Math is named or
+    substituted): 38.60 and 25.00 pt between the baselines around a display equation (the
+    PDF's 31.78 and 26.33; 63.60 across against 58.11), 37.20 and 31.60 around the numbered
+    one (68.80 across against 68.20) and 50.20 and 36.60 around a display sum with limits
+    (86.80 across against 78.70). Counted from the text lines' boxes, Word's OMML layout
+    leaves 21.9–23.3 pt above a display equation's ink and 12.7–15.2 pt below it, where the
+    PDF and HTML leave 16.5; and an inline fraction grows Word's `auto`-spaced line to
+    22.75 pt (a plain line 17.6–17.75), so that the baseline gaps on either side of it read
+    32.60 and 33.20 where the PDF and HTML keep 30.25. Not an acceptance row (C27). Whether
+    writer's `m:dispDef` or an explicit `m:preSp` and `m:postSp` in `m:mathPr` would give Word
+    `Equation`'s 1.5em was not tested.
+25. **The math font's installed names** (T113 review, C19, D28). Layer 0's `fonts.math`, "New
+    Computer Modern Math", is the name Typst gives the font (typst-library's font exceptions),
+    which the PDF and the equation images use. No copy of the font carries it: typst-assets'
+    `NewCMMath-Book.otf` names its family "NewComputerModernMath" (name ID 1) and
+    "NewComputerModern Math" (name ID 16), and CTAN's copy the first only, and Word and a
+    browser match the name table. Word's `m:mathFont` therefore names "NewComputerModernMath",
+    and HTML's MathML stack names both after the design's family (`design::installed_families`;
+    under `mathml_font = "embed"` the `@font-face` declares the design's name itself). Any
+    other family is used as written.
 
-**Colour literals that stay** (T111; T121's allowlist, checked by `tests/palette_literals.rs`):
-the syntax token styles (Word's `*Tok` styles, LaTeX's highlighting colours; T113); the callout
-fills and titles (Word's `Callout*` `w:fill`, `callout.typ`'s `lighten(94%)` tint and
-kind-coloured title, LaTeX's `!5!white` back colour and `coltitle=white`; T113); the 16 ANSI colours
-(`src/notebook/ansi.rs`, `notebook.css`); HTML's dark-mode tokens (exception 2); serve mode's own
-pages (`src/serve/`); KaTeX's `currentColor`; `currentColor` and Word's `auto` as fallbacks for an
-unset colour; `src/design/resolve.rs`'s black furniture-rule fallback (T116); `print.css`'s
-`transparent` behind syntax spans (T113); and `template.typ`'s example heading colour (line 36).
-Left to later tasks: table strokes (T114), footnote separator lines in every format (T115), and the callout title's colour and the PDF's code block
-fill (T113; a listing with line numbers or highlighted lines already takes `colors.code_bg`).
+**Colour literals that stay** (T111, T113; T121's allowlist, checked by
+`tests/palette_literals.rs`): the syntax theme, `assets/typst/writer-doc/writer.tmTheme`
+(InspiredGitHub, one file for the three formats; T113, C16), and LaTeX's highlighting colours;
+the LaTeX template's callout back colour `!5!white` and `coltitle=white` (C28); the 16 ANSI
+colours (`src/notebook/ansi.rs`, `notebook.css`); HTML's dark-mode tokens and dark code theme
+(exception 2); serve mode's own pages (`src/serve/`); KaTeX's `currentColor`; `currentColor` and
+Word's `auto` as fallbacks for an unset colour; `white` under a callout's tint and an error
+output's in the PDF when `colors.background` is unset, and `callout.typ`'s earlier box (a
+`lighten(94%)` tint and a kind-coloured title) for an explicit design without `[design.callout]`;
+`src/design/resolve.rs`'s black furniture-rule fallback (T116); and `template.typ`'s example
+heading colour (line 36). Word's `styles.xml` names no colour since T113: the token looks come
+from the theme (C18) and the callouts have no fill. Left to later tasks: table strokes (T114)
+and footnote separator lines in every format (T115).
 
 ## 1. Where `[design]` lives and how layers combine
 
@@ -553,9 +824,10 @@ native Typst document are not a design source either (§6.6).
 >   `margin`); and the element tables `[design.lists]` (`tight_spacing`, `indent`, `marker_gap`,
 >   `bullets`), `[design.table]` (`rules = { outer, header }`, `rule_color`, `inset_x`,
 >   `header_weight`, `header_fill`, `width` = `"full"` or `"content"`), `[design.code]`
->   (`background`, `padding`, `radius`, `line_height`, `theme`), `[design.callout]`
->   (`border_width`, `fill` = a tint from 0 to 1, `padding`, `radius`), `[design.image]`
->   (`dpi`), `[design.footnotes]` (`separator = { length = "<n>%", width, color }`, `gap`,
+>   (`background`, `padding`, whose em is of the `Source Code` style's size (T113, C12),
+>   `radius`, `line_height`, `theme` = `"none"` or a built-in theme name (§0.4, T113)),
+>   `[design.callout]` (`border_width`, `fill` = a tint from 0 to 1, `padding`, `radius`),
+>   `[design.image]` (`dpi`), `[design.footnotes]` (`separator = { length = "<n>%", width, color }`, `gap`,
 >   `clearance`) and `[design.links]` (`underline`, `print_url`); T109 adds `[design.title_block]`
 >   and T110 `[design.caption]` (§2.2). `merge` validates and resolves
 >   them; no backend reads them before its domain task (§0.4). §3.3 leaves each of them out
@@ -576,9 +848,12 @@ native Typst document are not a design source either (§6.6).
 >   contents), T110 `CAPTIONS | IMAGES` (captions, the space around figures and image
 >   sizing), T111 `PALETTE | LINKS` (the colour tokens `code_bg`, `highlight`, `error`
 >   and `callout`, and `[design.links]`; T109 put `colors.border` in `COLORS` for the title
->   rule) and T112 `LISTS | QUOTES` (`[design.lists]`, and the styles `Block Text`,
->   `Horizontal Rule`, `Definition Term` and `Definition`). Some groups' values name another
->   group's colour tokens (`Domains::needs`); a test keeps `APPLIED` closed under them.
+>   rule), T112 `LISTS | QUOTES` (`[design.lists]`, and the styles `Block Text`,
+>   `Horizontal Rule`, `Definition Term` and `Definition`) and T113 `CODE | CALLOUTS |
+>   MATH_FONT` (`[design.code]`, `[design.callout]` and `fonts.math`, and the styles `Source
+>   Code`, `Verbatim Char`, `Cell Prompt`, `Callout`, `Callout Title` and `Equation`). Some
+>   groups' values name another group's colour tokens (`Domains::needs`); a test keeps
+>   `APPLIED` closed under them.
 > - **The view and two flags.** The design the pipeline resolves is the view
 >   `Design::view(APPLIED)`: layer 0 cut to the applied groups, under sources 1–3. Its
 >   `declared` is true when the view's merged table has a key; the backends,
@@ -654,6 +929,8 @@ body    = { family = "Source Sans 3",       # string; default unset (HTML: theme
             files  = ["assets/fonts/SourceSans3-Regular.ttf"] }   # paths (§1.3); default []; see §4.3 for what each backend does with them
 heading = "Source Sans 3"      # same shape; default unset (HTML: theme; PDF: the body font; DOCX: built-in heading fonts)
 mono    = "Source Code Pro"    # same shape; default unset (HTML: theme; PDF: DejaVu Sans Mono; DOCX: Consolas)
+math    = "New Computer Modern Math"   # same shape; layer 0's value shown (T113, R13 §3.4 M7): the PDF's and the
+                               # equation images' math font, MathML's first family and embedded file (D28), Word's m:mathFont
 
 [design.text]
 size              = "11pt"     # Length; default unset (HTML: theme; PDF 11pt; DOCX 11pt)
@@ -668,7 +945,7 @@ muted      = "#575757"         # HTML --w-muted; furniture text defaults to it i
 link       = "#a96d4b"         # links and resolved references (T111, D20): HTML --w-link; PDF `show link`, `show ref`; DOCX Hyperlink style
 background = "#ffffff"         # HTML --w-bg; PDF page fill; DOCX: not applied (open point 3)
 border     = "#c8c9c3"         # HTML --w-border (T109); DOCX Block Text, Horizontal Rule and Cell Output borders (T111); PDF Block Text and Horizontal Rule (T112)
-code_bg    = "#f2f1ec"         # T111: HTML --w-code-bg; PDF listing fill; DOCX Source Code fill
+code_bg    = "#f2f1ec"         # T111: HTML --w-code-bg; code blocks' and inline code's fill in every format (T113)
 highlight  = "#fff0b3"         # T111: highlighted code lines and inline highlights (HTML --w-code-highlight)
 error      = "#cc0000"         # T111: unresolved references and citations (D21), HTML --w-error
 callout    = { note = "#326b9a", tip = "#2c7758", important = "#7954a1",
@@ -766,6 +1043,23 @@ tight_spacing = "0.25em"       # Length: between a tight list's items, and above
 indent        = "2.75em"       # Length: from the text a list belongs to, to its items' text; every level, bulleted or numbered
 marker_gap    = "0.75em"       # Length: from a marker's right edge (the marker right-aligned) to the item's text
 bullets       = ["•", "◦", "‣"] # non-empty list of strings: the bullets by depth, repeating, in the body font
+
+[design.code]                  # code blocks and a notebook cell's input and outputs (§0.4; T113, C12, C16); layer 0's values shown
+background  = "code_bg"        # Color of the box and of inline code
+padding     = { top = "1em", right = "1em", bottom = "1em", left = "1em" }
+                               # like page.margin; em of the `Source Code` style's resolved size (9.5 pt at layer 0), not
+                               # text.size (C12): the box's space around the text, on each side
+radius      = "0.25em"         # Length (em of text.size): the box's corners in HTML and the PDF; Word's are square (C14)
+line_height = 1.5              # LineHeight of a code line when `Source Code` sets none
+theme       = "InspiredGitHub" # "InspiredGitHub" (writer.tmTheme, every format), "none" (no token colours) or another of
+                               # two-face's theme names (HTML and Word; exception 16); others are errors
+
+[design.callout]               # the callout's box (§0.4; T113, C21, C24, D26); layer 0's values shown; the kind colours are colors.callout
+border_width = "0.25em"        # Length (em of text.size): the bar on the left, in the kind's colour; "0pt" draws none
+fill         = 0.0             # number from 0 to 1: a tint of the kind's colour over colors.background; 0 = no fill
+padding      = { top = "0.85em", right = "1.15em", bottom = "0.85em", left = "1.15em" }
+                               # like page.margin (em of text.size): between the bar and the text, and above and below it
+radius       = "0pt"           # Length: the box's corners in HTML and the PDF; Word's are square
 ```
 `first`/`rest` tables must not contain `first`/`rest` themselves (`design.page.header.first.rest:
 unknown key`). Unknown keys anywhere are errors with the usual hint (§4.4). Furniture `size`,
@@ -986,7 +1280,7 @@ docx-reference` are unchanged (the template delegates to `writer-doc`, which rea
 ### 4.3 Font files per backend
 | backend | what happens with `fonts.<role>.files` |
 |---|---|
-| HTML | one `@font-face` per file, `src: url(..)` through the asset pipeline (§5.2); weight and style read from the file (`typst::text::FontInfo`) |
+| HTML | one `@font-face` per file, `src: url(..)` through the asset pipeline (§5.2); weight and style read from the file (`typst::text::FontInfo`). `fonts.math`'s files go in the `writer-math` style, under `[math] mathml_font = "embed"` only (§0.4 D28, T113) |
 | PDF | each file is loaded into the World's font book (§6.5); the family is selected by name |
 | DOCX | by name (`w:rFonts`); the file is not embedded (open point 1). Its metrics size `line_height` multiples (§7.4) |
 | LaTeX | not loaded; XeLaTeX and LuaLaTeX set the body and mono families by name when `\IfFontExistsTF` finds them, else Libertinus Serif and DejaVu Sans Mono from TeX Live's files, pdfLaTeX loads a package for Libertinus Serif and DejaVu Sans Mono only, and Latin Modern stands in otherwise (latex-output.md §2.2, §9.1; T120) |
@@ -1242,7 +1536,8 @@ design, which wins over the built-in design (typst-dialect.md §4.2's middle run
 |---|---|
 | `fonts.body.family` | `set text(font: F)` |
 | `fonts.heading.family` | `show heading: set text(font: F)` |
-| `fonts.mono.family` | `show raw: set text(font: F)` |
+| `fonts.mono.family` | `show raw: set text(font: F)`; `Source Code`, `Verbatim Char` and `Cell Prompt` name the role (§8.7, T113) |
+| `fonts.math.family` | `show math.equation: set text(font: F)`, New Computer Modern Math when unset; equation renditions (`src/typst/render.rs`) take it too (T113, R13 §3.4 M7) |
 | `text.size` | `set text(size: S * 1pt)` |
 | `text.line_height` | §0.3's line box: `set text(top-edge: a, bottom-edge: −d)` and `set par(leading: 0pt)`, see "Lines and blocks" below (package `0.5.0`). Packages `0.3.0` and `0.4.0` set `par(leading: pitch − cap height)` instead, which gave the same pitch but hung every block from its capitals, so the spaces around a block were measured from other edges than Word's and HTML's |
 | `text.paragraph_spacing` | `set par(spacing: P * 1pt)` and `set block(above: 0pt, below: P * 1pt)`, with every paragraph's spacing carried by a block ("Lines and blocks" below; package `0.5.0`). Packages `0.3.0` and `0.4.0` set `par(spacing: L + P)` |
@@ -1250,8 +1545,9 @@ design, which wins over the built-in design (typst-dialect.md §4.2's middle run
 | `colors.text` | `set text(fill: rgb(C))`; math renditions (`src/typst/render.rs`) take it too (T111) |
 | `colors.link`, `links.underline` | `show link` and `show ref` (a resolved reference; a citation keeps its look): `text(fill: rgb(C))` and, while `underline` is true, `underline(evade: false)` at the font's own thickness and offset (T111, R13 D20). The title block's email (labelled `<writer-plain>`) keeps its contact line's look; outline entries and footnote markers are no `link` elements, and a link, reference or `writer-unresolved` that a heading repeats in the contents is left plain by the `writer-in-contents` state that `show outline.entry` sets (D23) |
 | `colors.error` | `writer-unresolved` (typst-dialect.md §5.6): an unresolved reference or citation in the colour, underlined like a link (T111, D21) |
-| `colors.muted`, `colors.highlight`, `colors.code_bg` | a listing's line numbers, its highlighted lines and its block fill (T111) |
-| `colors.callout.<kind>` | the callout's edge, `other` for a kind outside the five (T111) |
+| `colors.muted`, `colors.highlight`, `colors.code_bg` | a listing's line numbers, its highlighted lines and every code block's and inline code's fill (T111; every block since T113, through `[design.code] background`) |
+| `colors.callout.<kind>` | the callout's bar, `other` for a kind outside the five (T111), and its tint when `[design.callout] fill` is above 0 (T113) |
+| `colors.error` with `colors.background` | a stderr or error output's 1.5 pt left rule on a 7% `color.mix` tint (T113, C23) |
 | `colors.background` | `set page(fill: rgb(C))` |
 | `page.paper` | `paper` default (`auto` → `pdf.paper` argument → design → built-in, which is `writer-config.paper`) |
 | `page.margin.*` | `set page(margin: (top:, right:, bottom:, left:))`, an unset side takes the built-in design's |
@@ -1493,18 +1789,19 @@ the generator rewrites these elements of the asset's XML (docx-output.md §2.2�
 | `fonts.body` | `rPrDefault/w:rFonts` `ascii`/`hAnsi`/`cs` = family (replaces `Calibri`); Author and Date, whose `w:rFonts` name `Calibri` only to undo Title's heading font, follow it (T92) |
 | `fonts.heading` | Heading 1–9, Title, Subtitle and their linked character styles = family (the asset uses both `Calibri Light` and `Calibri`) |
 | `fonts.mono` | every `w:rFonts` naming `Consolas` (Source Code, Verbatim Char, …) = family |
+| `fonts.math` | `settings.xml`'s `m:mathPr/m:mathFont` = family, New Computer Modern Math when unset, under its installed name (T113, C19, §0.4; a Word without the font sets Cambria Math) |
 | `text.size` | `rPrDefault` `w:sz`/`w:szCs` = half-points; styles whose `w:sz` is relative to the body in §2.3 (footnotes, code) are scaled by `new/22` and rounded to even half-points; the headings, the title block (T109) and the captions (T110) have no `w:sz` in the asset and take their size from layer 0's styles, whose em sizes follow `text.size` (§8.5) |
 | `text.line_height` | `pPrDefault/w:spacing` `w:line` = `round(240 × n / s)` with `w:lineRule="auto"`, or twips with `w:lineRule="exact"`. Word's `auto` rule multiplies the font's single line, not its size; `s` is that line in ems (§7.4) for the body font, else for the family the document defaults' `w:rFonts w:ascii` names. A Word line is then `n × size` as in HTML, and still scales with each paragraph's size. For 1.35 in Source Sans 3 (single line 1.424) `w:line` is 228; `round(1.35 × 240)` = 324 drew 7.5 mm lines at 11 pt |
 | `text.paragraph_spacing` | `pPrDefault/w:spacing` `w:after` = twips, and Body Text's `w:spacing` becomes `w:before="0"` `w:after` = twips (its §2.3 `sp 120/120` would otherwise override the default); First Paragraph, based on Body Text, inherits it. Body paragraphs are therefore the spacing apart, with none before them, as HTML's `margin-block: 0 <spacing>` and Typst's `par(spacing:)` set them. Every other §2.3 style keeps its own `sp b/a` values (Compact, List Item, captions, headings, …); one without them inherits the default `w:after`, except `footer`, whose lines sit together (§9.5) |
 | `text.justify` | `pPrDefault/w:jc` `both` when true (`left` when false) |
 | `colors.text` | `rPrDefault/w:color` (inserted) = hex without `#`; Table's top, bottom and header rules (T111) |
 | `colors.link`, `links.underline` | Hyperlink style `w:color` = hex, and `w:u w:val="single"` while `underline` is true (none when false); a resolved reference's runs take the Hyperlink style, the title block's email does not; code in a link or reference (Verbatim Char) carries the colour and the line as run properties (T111, R13 D20) |
-| `colors.error` | an unresolved reference's or citation's runs: `w:color` and, while `links.underline` is true, `w:u single` (T111, D21) |
+| `colors.error` | an unresolved reference's or citation's runs: `w:color` and, while `links.underline` is true, `w:u single` (T111, D21); a stderr or error output's 1.5 pt left border and, 7% of it over `colors.background`, its lines' fill (T113, C23) |
 | `colors.muted` | Block Text, footer, Cell Prompt and Code Line Number text (T111); captions and the title block's lines through layer 0's styles (T109, T110) |
-| `colors.border` | Block Text's left, Horizontal Rule's top (T112) and Cell Output's left border (T111) |
-| `colors.code_bg`, `colors.background` | Source Code's fill; Cell Output's fill (T111) |
-| `colors.highlight` | the shading of a highlighted code line's runs (T111) |
-| `colors.callout.<kind>` | Callout (`other`) and Callout Note … Callout Caution left borders (T111); their fills stay the asset's (T113) |
+| `colors.border` | Block Text's left and Horizontal Rule's top (T112) |
+| `colors.code_bg` | the shading of Source Code's and Cell Output's line paragraphs and their direct side, top and bottom borders, which draw the box (T113, C12; `[design.code] background` names the token); Verbatim Char's `w:shd` (C15) |
+| `colors.highlight` | a highlighted code line's paragraph shading and side borders: a full-width bar (T113) |
+| `colors.callout.<kind>` | Callout (`other`) and Callout Note … Callout Caution left borders, `w:sz` from `[design.callout] border_width` (T111, T113); no fill unless `[design.callout] fill` is above 0, a tint over `colors.background` (C24) |
 | `colors.accent`, `page.*` | not applied to styles (accent is used by furniture, §9.5; page: §7.2) |
 | `styles.*` | appended as `w:style` definitions, §8.5; a §2.3 paragraph name restyles that built-in definition in place (§8.1, T92) |
 
@@ -1913,6 +2210,11 @@ in R11 (`docs/research/R11-typst-vocabulary-styles.md`).
 | `Block Text` | block quotes (`quote(block: true)`) | `show quote.where(block: true)`: the quote's body in `writer-styled`'s block of the style, as a div (§8.4), with the box keys per D26 and the body's spaces where the style sets none; Typst's own quote spaces and padding are dropped (package `0.7.0`, T112) |
 | `Definition Term`, `Definition` | the terms and descriptions of a definition list (`terms`) | `set terms(indent: 0pt, hanging-indent: <Definition's left indent>, separator: [#parbreak()#v(<the larger of Definition's space_before and Definition Term's space_after>, weak: true)], spacing: <the larger of Definition's space_after, P when unset, and Definition Term's space_before>)` and a `show terms` that sets the description's text keys and the term's over them (T112, C7) |
 | `Horizontal Rule` | a thematic break (`#writer-rule()`, typst-dialect.md) | an empty block of the style: its border is the line, its spaces the block's (T112, C8) |
+| `Source Code` | code blocks, listings and a notebook cell's input and outputs (`raw(block: true)`) | `code-layout`: the style's font, size and colour (else `colors.text`, not a quote's) and line box (its `line_height`, else `[design.code]`'s), inside `code-frame`'s box of `[design.code]`; none above, P below (package `0.7.0`, T113) |
+| `Verbatim Char` | inline code (`raw(block: false)`) | the text keys, on a `[design.code] background` box outset to the line so that the pitch stays (T113, C15) |
+| `Cell Prompt` | a cell's `In [n]:` and `Out [n]:` lines (`cell-prompt`, cells.typ) | the text keys, its spaces (none above and P below when unset), sticky (T113, D29) |
+| `Callout`, `Callout Title` | callouts (`callout.typ`) and their titles | `Callout`'s spaces around `[design.callout]`'s box (D26's `style-box`), carried out of a list item; `Callout Title`'s text keys and space after on the title's sticky block (T113, C24) |
+| `Equation` | display equations (`math.equation.where(block: true)`) | `block(above:, below:)` from its spaces, through `block-layout` (T113, C27) |
 | `Title`, `Subtitle`, `Author`, `Date` | the parts of the title block | the title block below |
 | `Abstract`, `Abstract Title` | the abstract and its title | the abstract below (package `0.7.0`) |
 | `Header`, `footer` | the furniture lines (§9.4) | the style's `font` and `line_height`, in place of the document's |
@@ -2037,7 +2339,9 @@ in the same box as a bullet, and for an item without a box its bullet or its own
 
 **Not applied in the PDF** (these names restyle Word only): `Body Text`, `First Paragraph`,
 `List Item` (the PDF takes `[design.lists] tight_spacing`), `Footnote Text`, `Bibliography`,
-`Source Code`, `Captioned Figure`; a caption's space on the side away from the figure's body. `writer-div` applies a style to a div (§8.4), with a
+`Captioned Figure`, `Cell Output` (a cell's outputs are `Source Code`'s, as in HTML), `Code Line
+Number` (the numbers take `colors.muted`); a caption's space on the side away from the figure's
+body. (`Source Code` was in this list until T113.) `writer-div` applies a style to a div (§8.4), with a
 style's `font` going through the face rule above.
 
 **Layer 0 declares them** (§0.4; T109 retired "Absent means unchanged"). Every build's design
@@ -2091,6 +2395,12 @@ rule's specificity is therefore the selector's own (`h2` is one element), which 
 | `Definition Term` | `dt` | block (T112) |
 | `Definition` | `dd` | block (T112) |
 | `Horizontal Rule` | `hr` | the built-in part's `hr{border:0}` first, then block: the style's top border is the line (T112) |
+| `Source Code` | `pre` | text, then `margin-block: 0 <space_after, else P>`, `[design.code]`'s `padding`, `border-radius` and `background-color`; the built-in part holds the lines, numbers, highlight and error frame (T113, C13; html-output.md §7) |
+| `Verbatim Char` | `:not(pre)>code` | text, on `[design.code] background`; the built-in part adds `padding:0.1em 0.3em` and `border-radius:0.2em` (writer's own CSS, before a theme's entries, which can override it; Word has neither, exception 6) (T113, C15) |
+| `Cell Prompt` | `.cell-prompt` | text, then its spaces (none above and P below when unset; T113, D29) |
+| `Equation` | `.equation` | `margin-top`, `margin-bottom`; KaTeX's own display margin removed (T113, C27) |
+| `Callout` | `.callout` | `margin-top`, `margin-bottom`, then `[design.callout]`: the bar as a background gradient of `border_width` in the kind's `--_callout`, `padding` (its left plus `border_width`), a `fill` as `color-mix(in srgb, var(--_callout) N%, transparent)` and a `radius` (T113, D26) |
+| `Callout Title` | `.callout-title` | block (T113, C24) |
 | `Title` | `.title` | block |
 | `Subtitle` | `p.subtitle` | block |
 | `Author` | `p.author` | text, then `margin-top:0` when `space_before` is set and `margin-bottom:0` when `space_after` is set |
@@ -2129,8 +2439,9 @@ so the margins are the style's numbers as written. HTML keeps its own line box (
 furniture's own rules, §9.3). A caption's space on the side away from the figure's body is
 written and collapses with `Figure`'s larger margin. The theme keeps the figures' alignment
 (`.kind-image, .kind-other { text-align: center; }`) and `figure.figure { margin-inline: 0; }`;
-since T110 it holds no caption or figure spacing, size, colour or label weight, and since T112 no
-list, definition list, quote or rule spacing, indent, border or colour (§5.3 item 1a).
+since T110 it holds no caption or figure spacing, size, colour or label weight, since T112 no
+list, definition list, quote or rule spacing, indent, border or colour, and since T113 no code,
+inline code, prompt, equation or callout spacing, size, padding, colour or border (§5.3 item 1a).
 
 ## 9. Page furniture (T86 HTML, T87 DOCX, T88 Typst; T90 image gap, T91 page background)
 
@@ -2604,10 +2915,10 @@ so an edit elsewhere keeps the Libraries.
     (`font = "Source Sans 3 SemiBold"`), which §8.7 translates for Typst. Recommended: a follow-up
     lets DOCX choose the face from `font` plus `weight` (family name lookup in the declared font
     files), so that a theme writes `weight = 600` and no backend needs the face's name.
-16. **Blocks outside §0.3's model.** Code blocks, the space around a table outside a figure,
-    footnotes, callouts, equations and headings no style declares keep each backend's own
-    spacing (T110 brought figures in, T112 lists, quotes, rules and definitions; T113–T117 take
-    the rest): an undeclared `Heading 3` sits 29.0 pt (Word), 30.9 pt (PDF) and
+16. **Blocks outside §0.3's model.** The space around a table outside a figure, footnotes and
+    headings no style declares keep each backend's own spacing (T110 brought figures in, T112
+    lists, quotes, rules and definitions, T113 code, notebook cells, callouts and equations;
+    T114–T117 take the rest): an undeclared `Heading 3` sits 29.0 pt (Word), 30.9 pt (PDF) and
     42.7 pt (HTML, default theme) below the paragraph before it. Recommended: a follow-up
     milestone with its own measurements (R12 §8 lists the differences found so far).
 

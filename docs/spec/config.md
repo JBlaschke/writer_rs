@@ -68,7 +68,7 @@ locale = ""                # CSL locale; "" → document.lang
 [math]
 html = "katex"             # "katex" (client-side KaTeX, vendored) | "mathml" (math-core, no JS) | "image" (compiler-rendered SVG)
 mathml_font = "embed"      # for MathML output (html = "mathml", and typst math under any html but "image"):
-                           # "embed" (Latin Modern Math woff2 inlined, +≈518 KB as base64) | "system" (font-family rule only)
+                           # "embed" (the math font inlined; New Computer Modern Math's woff2 is +≈1.01 MB as base64) | "system" (font-family rule only)
 katex_options = {}         # passed to katex.render (e.g. { macros = { "\\R" = "\\mathbb{R}" } })
 
 [html]
@@ -118,7 +118,7 @@ hide_input_tags  = ["hide-input", "remove-input"]
 hide_output_tags = ["hide-output", "remove-output"]
 remove_cell_tags = ["remove-cell", "hide-cell", "skip"]
 cell_options = true        # read quarto-style `#| key: value` lines
-show_prompts = true        # In [n] / Out [n] in HTML and DOCX
+show_prompts = true        # In [n] / Out [n] in HTML, DOCX and PDF
 
 [serve]
 host = "127.0.0.1"
@@ -136,6 +136,15 @@ view = ""                  # "" → "pages" for .typ inputs, "web" otherwise | "
 > Latin Modern Math (math.md §4.3, §4.5; html-output.md; vendored-assets.md §2.1). The size is the
 > base64 data URI's (388,212 B × 4/3 ≈ 518 KB), not the woff2's. `default_toml()` carries the
 > same two comment lines.
+
+> **Contract change (T113, R13 D28, 2026-11-27):** MathML's font is the design's `fonts.math`.
+> `"embed"` inlines a declared `fonts.math`'s files, or, for layer 0's New Computer Modern Math,
+> writer's woff2 of its Book face (`vendor/new-computer-modern-math/NewCMMath-Book.woff2`,
+> 760,576 B × 4/3 ≈ 1.01 MB as base64, against Latin Modern Math's 518 KB above); another family
+> without files is named only. `"system"` names the family without embedding it. The `math`
+> rule's stack is `fonts.math`'s family and the names an installed copy of it answers to
+> ("NewComputerModernMath", "NewComputerModern Math" for layer 0's; design.md exception 25),
+> then "STIX Two Math", "Cambria Math", "Libertinus Math" and `math`. The comment line in the block above and in `default_toml()` says so.
 
 > **Contract change (coordinator, 2026-10-25):** the `[typst] strict` comment now says exactly what
 > the key escalates (`W-TYP-*`, math ones included, and `E-TYP-MATH-CODE`) and that only `--strict`

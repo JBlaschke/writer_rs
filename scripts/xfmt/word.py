@@ -23,8 +23,11 @@ not run.
   the level's `w:rPr` (`word/numbering.xml`).
 - A paragraph's top border (`w:pBdr/w:top`) adds its `w:space` (pt) and
   its width (`w:sz`, eighths of a point) above the first line, its bottom
-  border the same below the last line, before the space after. Word's
-  grouping of adjacent paragraphs with equal borders is not modelled.
+  border the same below the last line, before the space after; at the top
+  of a page, forced or not, the top border stays where the space before
+  goes. Word's grouping of adjacent paragraphs with equal borders is not
+  modelled (writer's code boxes alternate their borders so that Word
+  never groups two of them).
 - A paragraph that holds one inline picture (`wp:inline`) and no text, at
   an `auto` line rule, is one line whose box is the picture's height plus
   (L - 1) times the paragraph mark's natural height. T103 read 71.45 and
@@ -418,10 +421,12 @@ def model(path, metrics, wrap=None):
             segment=state["segment"] + 1, y=0.0, anchored=False, fresh=False
         )
 
-    def place(text, edges, sid, below, space, record=True):
+    def place(text, edges, sid, below, space, record=True, top=0.0):
         """Places one line; returns the part of its box below the
         baseline. A line not recorded (a picture's) only takes its
-        space."""
+        space. `top` is the part of `below` that is the paragraph's own
+        top border, which a line moved to a new page keeps, as at a
+        forced break."""
         above, down = edges
         y = state["y"] + below + space + above
         if (
@@ -429,7 +434,7 @@ def model(path, metrics, wrap=None):
             and y + down > bottom + 0.01
         ):
             new_page()
-            y = state["y"] + above
+            y = state["y"] + top + above
         if record:
             result.append({
                 "text": text, "style": sid, "page": state["page"],
@@ -472,6 +477,7 @@ def model(path, metrics, wrap=None):
         if state["fresh"] and not state["start"]:
             space = below = 0.0
         below += props.border_top
+        top = props.border_top
         for line in lines:
             if height is not None:
                 edges = picture_box(props, line["fonts"], metrics, height)
@@ -479,18 +485,19 @@ def model(path, metrics, wrap=None):
                     lose()
                     below = space = 0.0
                 else:
-                    below = place("", edges, sid, below, space, False)
+                    below = place("", edges, sid, below, space, False, top)
                     space = 0.0
+                top = 0.0
                 continue
             edges = box(props, line["fonts"], metrics)
             if edges is None:
                 lose()
-                below = space = 0.0
+                below = space = top = 0.0
                 continue
             text = " ".join(line["text"].split())
             for part in (wrap(text) if wrap else None) or [text]:
-                below = place(part, edges, sid, below, space)
-                space = 0.0
+                below = place(part, edges, sid, below, space, top=top)
+                space = top = 0.0
             if line["page_break"]:
                 new_page()
                 below = 0.0

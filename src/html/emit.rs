@@ -1077,13 +1077,25 @@ impl<'d> Emitter<'d, '_, '_> {
         if code.numbered {
             classes.push("numbered");
         }
-        let own = if code.numbered && code.start != 1 {
-            vec![value(
-                "style",
-                format!("counter-reset:line {}", code.start - 1),
-            )]
-        } else {
+        let mut style = Vec::new();
+        if code.numbered && code.start != 1 {
+            style.push(format!("counter-reset:line {}", code.start - 1));
+        }
+        // The numbers' column is max(3, digits) wide, as in the PDF (T113).
+        if code.numbered {
+            let source = attrs.pairs.get("ansi").map_or(text, String::as_str);
+            let lines = source.replace("\r\n", "\n");
+            let lines = lines.strip_suffix('\n').unwrap_or(&lines);
+            let count = lines.split('\n').count() as u64;
+            let digits = code.start.saturating_add(count - 1).to_string().len();
+            if digits > 3 {
+                style.push(format!("--_line-digits:{digits}"));
+            }
+        }
+        let own = if style.is_empty() {
             Vec::new()
+        } else {
+            vec![value("style", style.join(";"))]
         };
         let consumed = [
             "start", "highlight", "lines", "caption", "include", "trim",

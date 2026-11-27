@@ -99,23 +99,18 @@ expression: snapshot
             <w:ind w:left="480" w:right="480"/>
         </w:pPr>
     </w:style>
-    <w:style w:type="character" w:customStyle="1" w:styleId="VerbatimChar">
-        <w:name w:val="Verbatim Char"/>
-        <w:basedOn w:val="BodyTextChar"/>
-        <w:rPr>
-            <w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/>
-            <w:sz w:val="20"/>
-            <w:szCs w:val="20"/>
-        </w:rPr>
-    </w:style>
     <w:style w:type="paragraph" w:customStyle="1" w:styleId="SourceCode">
         <w:name w:val="Source Code"/>
         <w:basedOn w:val="Normal"/>
-        <w:link w:val="VerbatimChar"/>
         <w:pPr>
-            <w:shd w:val="clear" w:color="auto" w:fill="F2F1EC"/>
+            <w:pBdr>
+                <w:left w:color="F2F1EC" w:space="8" w:sz="2" w:val="single"/>
+                <w:right w:color="F2F1EC" w:space="8" w:sz="2" w:val="single"/>
+            </w:pBdr>
+            <w:shd w:color="auto" w:fill="F2F1EC" w:val="clear"/>
             <w:wordWrap w:val="off"/>
-            <w:spacing w:before="120" w:after="120"/>
+            <w:spacing w:after="253" w:before="0"/>
+            <w:ind w:left="190" w:right="190"/>
         </w:pPr>
         <w:rPr>
             <w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/>

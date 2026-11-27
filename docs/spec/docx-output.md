@@ -235,49 +235,66 @@ No `asciiTheme`/`hAnsiTheme`/`eastAsiaTheme`/`cstheme`/`themeColor`/`themeShade`
 | Figure / Captioned Figure | Figure / CaptionedFigure | p | Normal / Figure | — | — | ✓ | jc center (spaces and single line spacing the design's since T110) / keepNext |
 | TOC Heading | TOCHeading | p | Heading1 | BodyText | — | | outlineLvl 9 |
 | toc 1 … toc 6 | TOC1 … TOC6 | p | Normal | BodyText | — | | ind left (N−1)×240, sp 0/60; uiPriority 39 |
-| Source Code | SourceCode | p | Normal | — | VerbatimChar | ✓ | wordWrap off, shd clear fill `code_bg`, sp 120/120; font M, sz 20 |
+| Source Code | SourceCode | p | Normal | — | — | ✓ | wordWrap off; font M, sz 20 (the design's since T113, design.md §0.4: pBdr left and right single sz 2 space 8 and shd clear, both in `[design.code] background`, sp 0/253 line 309 auto, ind left 190 right 190; DejaVu Sans Mono sz 19; the box's top and bottom are direct, §4.6) |
 | footer | Footer | p | Normal | — | — | | jc center; sz 18, color `muted` |
 | Default Paragraph Font | DefaultParagraphFont | c | — | — | — | | default, semiHidden, unhideWhenUsed, uiPriority 1 |
 | Body Text Char | BodyTextChar | c | DefaultParagraphFont | — | BodyText | | — |
-| Verbatim Char | VerbatimChar | c | BodyTextChar | — | — | ✓ | font M, sz 20 szCs 20 |
+| Verbatim Char | VerbatimChar | c | DefaultParagraphFont | — | — | ✓ | font M, sz 20 szCs 20, shd clear (the design's: fill `[design.code] background`, T113 C15; no padding, square; Word shades the line's tallest ascent to its deepest descent, Libertinus Serif 11 pt's on a body line, not the run's own: case-l's LH1 400.60..413.20 against DejaVu Sans Mono 10 pt's 401.12..412.76, T113's Word record) |
 | Section Number | SectionNumber | c | BodyTextChar | — | — | ✓ | — |
 | Footnote Reference | FootnoteReference | c | BodyTextChar | — | — | | vertAlign superscript |
 | Hyperlink | Hyperlink | c | BodyTextChar | — | — | | color `link`, u single while `links.underline` |
 | Normal Table | TableNormal | t | — | — | — | | default, semiHidden, unhideWhenUsed, uiPriority 99; tblInd 0 dxa; tblCellMar top 0, left 108, bottom 0, right 108 (dxa) |
 | Table | Table | t | TableNormal | — | — | | qFormat; tblBorders top + bottom single sz 8 color `text`; tblStylePr firstRow: rPr b bCs, tcPr tcBorders bottom single sz 4 color `text`, vAlign bottom |
-| 31 token styles | = name | c | VerbatimChar | — | — | ✓ | §2.4 |
-| Callout † | Callout | p | BodyText | — | — | ✓ | pBdr left single sz 24 space 8 color `callout.other`, shd clear fill F6F8FA, ind left 240, sp 60/60 |
-| Callout Note/Tip/Important/Warning/Caution † | CalloutNote … | p | Callout | — | — | ✓ | pBdr left color `callout.<kind>`; shd fill DDF4FF, DAFBE1, FBEFFF, FFF8C5, FFEBE9 |
-| Callout Title † | CalloutTitle | c | DefaultParagraphFont | — | — | ✓ | b bCs |
-| Equation † | Equation | p | Normal | — | — | ✓ | jc center, sp 120/120 |
+| 31 token styles | = name | c | DefaultParagraphFont | — | — | ✓ | none in the asset; the design's syntax theme gives each the look of one scope (§2.4, T113) |
+| Callout † | Callout | p | BodyText | — | — | ✓ | pBdr left single (the design's since T113: sz 22 space 11 color `callout.other`, from `[design.callout] border_width` and the side padding less Word's 1.4 pt, ind left 308 right 253; the spaces are direct, §4.7) |
+| Callout Note/Tip/Important/Warning/Caution † | CalloutNote … | p | Callout | — | — | ✓ | pBdr left single (the design's: Callout's, color `callout.<kind>`; with `[design.callout] fill` above 0 shd clear of that tint of the kind's colour over `background`; none at layer 0) |
+| Callout Title † | CalloutTitle | c | DefaultParagraphFont | — | — | ✓ | b bCs (the design's: font H; its space after is the title paragraph's direct `w:after`, §4.7) |
+| Equation † | Equation | p | Normal | — | — | ✓ | jc center, line 240 auto (the design's since T113: sp 330/330) |
 | Horizontal Rule † | HorizontalRule | p | Normal | — | — | ✓ | pBdr top single sz 6 space 0 color `border`, sp 120/100 line 20 exact; sz 2 (T112: an exact 1 pt line under the stroke; the design writes sp 440/420, its space after less the line) |
-| Cell Prompt † | CellPrompt | p | Normal | — | — | ✓ | keepNext, sp 120/0; font M, sz 18, color `muted` |
-| Cell Output † | CellOutput | p | SourceCode | — | — | ✓ | shd clear fill `background`, pBdr left single sz 8 space 8 color `border` |
-| Code Line Number † | CodeLineNumber | c | VerbatimChar | — | — | ✓ | color `muted` |
+| Cell Prompt † | CellPrompt | p | Normal | — | — | ✓ | keepNext; font M, sz 18, color `muted` (the design's since T113: sp 0/253, line 330 auto, the body's 1.6 over DejaVu Sans Mono's single line; DejaVu Sans Mono sz 17) |
+| Cell Output † | CellOutput | p | SourceCode | — | — | ✓ | — (Source Code's box; an error or stderr output's box is direct, §4.7) |
+| Code Line Number † | CodeLineNumber | c | DefaultParagraphFont | — | — | ✓ | — (the design's: color `muted`; the code's font and size from the paragraph) |
 | Heading 1 Unlisted … Heading 6 Unlisted † | Heading1Unlisted … Heading6Unlisted | p | Heading*N* | BodyText | — | ✓ | outlineLvl 9 (body text: out of Word's TOC, §4.4) |
 
 `custom ✓` = `w:customStyle="1"`. Borders: `w:val`, `w:sz` (eighths of a point), `w:space`, `w:color`; shading `<w:shd w:val="clear" w:color="auto" w:fill="…"/>`.
 A colour in backticks is a `[design.colors]` token (T111, R13 §3.4 M8, §4.2): the asset names no palette colour, and
 `docx::design`'s `PALETTE` table writes each (style, property) from the design, layer 0's for an undeclared design
-(design.md §7.1). Only the 31 token styles' colours (§2.4) and the callout fills stay literal (T113).
+(design.md §7.1). Since T113 no colour stays literal: the token styles' looks come from the design's syntax theme (§2.4),
+the callouts have no fill unless `[design.callout] fill` is above 0, and the code box's colours are `[design.code] background`,
+`highlight` and `error` (§4.6, §4.7).
 
-### 2.4 Token styles (T04) and the syntect mapping (T40, `src/docx/body.rs`)
-`<w:rPr>` per id (pandoc's default style, verified in pandoc 3.12.1 output): KeywordTok b 007020 ·
-DataTypeTok 902000 · DecValTok, BaseNTok, FloatTok 40A070 · ConstantTok 880000 · CharTok,
-SpecialCharTok, StringTok, VerbatimStringTok 4070A0 · SpecialStringTok BB6688 · ImportTok b 008000 ·
-CommentTok i 60A0B0 · DocumentationTok i BA2121 · AnnotationTok, CommentVarTok, InformationTok,
-WarningTok b i 60A0B0 · OtherTok 007020 · FunctionTok 06287E · VariableTok 19177C · ControlFlowTok b
-007020 · OperatorTok 666666 · BuiltInTok 008000 · PreprocessorTok BC7A00 · AttributeTok 7D9029 ·
-AlertTok, ErrorTok b FF0000 · ExtensionTok, RegionMarkerTok, NormalTok none (`b` = `<w:b/>`, `i` = `<w:i/>`, hex = `<w:color w:val>`).
+### 2.4 Token styles (T04) and the syntect mapping (T40; `src/docx/code.rs` since T113)
+The 31 ids (pandoc's vocabulary): KeywordTok, DataTypeTok, DecValTok, BaseNTok, FloatTok,
+ConstantTok, CharTok, SpecialCharTok, StringTok, VerbatimStringTok, SpecialStringTok, ImportTok,
+CommentTok, DocumentationTok, AnnotationTok, CommentVarTok, InformationTok, WarningTok, OtherTok,
+FunctionTok, VariableTok, ControlFlowTok, OperatorTok, BuiltInTok, ExtensionTok, PreprocessorTok,
+AttributeTok, RegionMarkerTok, AlertTok, ErrorTok, NormalTok. The asset gives them no `w:rPr`
+(T113, C18; pandoc's literal colours until then). A style is written when a run uses it, and its
+`w:rPr` is the look (`w:color`, `w:b`, `w:i`, `w:u`) that the design's syntax theme
+(`[design.code] theme`, layer 0's InspiredGitHub, `src/syntax.rs`; design.md §0.4) gives one
+representative scope, `TOKEN_LOOKS` in `src/docx/code.rs`: KeywordTok `keyword`, ControlFlowTok
+`keyword.control`, OperatorTok `keyword.operator`, ImportTok `keyword.control.import`, DataTypeTok
+`storage.type`, FunctionTok `entity.name.function`, BuiltInTok `support.function.builtin`,
+AttributeTok `entity.other.attribute-name`, ConstantTok `constant.language`, DecValTok, BaseNTok
+and FloatTok `constant.numeric`, CharTok `constant.character`, SpecialCharTok
+`constant.character.escape`, StringTok, SpecialStringTok and VerbatimStringTok `string`,
+CommentTok, DocumentationTok, CommentVarTok, InformationTok and WarningTok `comment`, ErrorTok and
+AlertTok `invalid`; AnnotationTok, PreprocessorTok, VariableTok, OtherTok, ExtensionTok,
+RegionMarkerTok and NormalTok none (the code's own look). A foreground equal to the theme's own is
+no colour: the run keeps `colors.text`, as Typst leaves such a token uncoloured (C17). A run whose
+own scope stack looks different from its style's carries the difference as direct `w:color`,
+`w:b`/`w:b w:val="0"`, `w:i`/`w:i w:val="0"` or `w:u` (C18), so that every run has the look HTML
+and the PDF give it.
 
 Syntax = `html::highlight::resolve_syntax(lang, plain)` over `html::highlight::SYNTAXES`
 (html-output.md §1.5: aliases; `None`, `.plain`, `text|plain|txt|none|output|ps1|powershell` →
-`Plain`); `Plain` and `Unknown` → §4.6's unhighlighted form, no diagnostic. With `Syntax(s)`: per
+`Plain`; `syntax::alias` first, design.md §0.4); `Plain`, `Unknown` and a design whose
+`[design.code] theme` is `"none"` → §4.6's unhighlighted form, no diagnostic. With `Syntax(s)`: per
 line (`LinesWithEndings`) `ParseState::parse_line` → `ScopeRegionIterator`, one `ScopeStack`
 carried across lines. A region's style: walk its stack from the innermost scope outwards; the
 first scope that some row's prefix matches (`Scope::is_prefix_of`, rows tried in order) decides; no
 match → NormalTok. A parse error on any line → the whole block unhighlighted, as in HTML.
-`SCOPE_TOKENS` lives in `src/docx/body.rs` (T40):
+`SCOPE_TOKENS` lives in `src/docx/code.rs` (T40; `src/docx/body.rs` until T113):
 ```rust
 pub const SCOPE_TOKENS: &[(&str, &str)] = &[("comment.block.documentation","DocumentationTok"),("comment.line.documentation","DocumentationTok"),
  ("comment","CommentTok"),("string.regexp","SpecialStringTok"),("constant.character.escape","SpecialCharTok"),("constant.character","CharTok"),
@@ -423,30 +440,97 @@ Block Text; not across a table cell or a cell output), such a paragraph whose st
 border and none on the left (design.md §0.4, exception 7).
 `DefinitionList`: per item a Definition Term paragraph, then each definition in the Definition container.
 
-### 4.6 Code blocks
+### 4.6 Code blocks (T113: `src/docx/body.rs` `code_block`, `code_lines`; `src/docx/code.rs`)
 `code = CodeAttrs::from_attrs(&attrs)` (markdown-dialect.md §4.6); `CodeAttrs` carries no language
 (html-output.md Deviations): `lang` = `CodeBlock.lang` (for a cell input, `Some(&cell.language)` when non-empty, else
-`None`, as html-output.md §1.9). One paragraph per block, pStyle
-Source Code (Cell Output inside cell outputs), lines separated by `<w:r><w:br/></w:r>` (the
-trailing newline dropped). One run per token region with rStyle = its token style when §2.4's
-`resolve_syntax(lang.as_deref(), code.plain)` is `Syntax` and the block has none of the classes
-`output-text`, `output-stream-*`, `output-error`, `output-json` (notebook outputs are never
-highlighted); else one run per line with rStyle Verbatim Char. The `ansi` pair is consumed, never
-printed; T18 adds its run arm in `body.rs` (notebook-mapping.md §5). `.numbered`: each
-line starts with a run, rStyle Code Line Number, holding the line number (`start` + index)
-right-aligned with spaces to the width of the last number, plus one space. `highlight` lines: every
-run of the line gets `<w:shd w:val="clear" w:color="auto" w:fill="{colors.highlight}"/>` (T111; FFF3BF until then).
+`None`, as html-output.md §1.9). One paragraph per line (the trailing newline dropped; an empty
+block is one empty line), pStyle Source Code (Cell Output inside cell outputs), each with direct
+properties that draw `[design.code]`'s box (`CodeBox`, layer 0's value for an unset key; C12,
+C14; until T113 one paragraph with `<w:r><w:br/></w:r>` between the lines):
+- `w:pBdr`: on every line a left and a right hair line (single, sz 2) in the box's fill, whose
+  `w:space` is that side's padding less Word's 1.4 pt border offset in whole points (8 for
+  9.5 pt, D26), so that the shading reaches the padding; on the first line `w:top` and on the
+  last `w:bottom`, single in the fill, `w:space` = ⌊padding − 0.25⌋ and the rest of the padding
+  the stroke's width (9.5 pt: space 9, sz 4). Direct borders on every line keep a block and
+  its neighbour out of one Word border group; two adjacent one-line boxes would still have
+  equal borders, which Word joins into one box (ECMA-376 §17.3.1.24), so every other box (code,
+  a cell's input and outputs, an equation shown as source; `Emitter::alternate_code_box`)
+  splits its top and bottom the other way: one point moves from the space to the stroke (9.5 pt:
+  space 8, sz 12), the same 9.5 pt outside the text in the fill colour; where the padding is
+  under 1.25 pt the right hair line is sz 3 instead. Corners are square (design.md exception 6).
+- `w:ind` left and right the side paddings (190 twips at layer 0) inside the text the block
+  belongs to; inside a quote or callout the container's bar is the left border instead of the
+  hair line, its `w:space` grown by the padding in whole points and the indent with it (C20,
+  design.md exception 7). Word still fills the line from 9.40 pt left of the text, as in any
+  code box, not from the bar, whatever the bar's `w:space` (case-l's LP1 at `w:space` 22: the
+  fill from 15.85 pt, HTML's box from 15.75; docs/dev/docx-validation.md, "T113 Word record").
+- `w:spacing w:after="0"` on every line but the last, which keeps the style's (P); a listing
+  figure's caption gap and figure spaces on the first and last line (T110).
+- `w:keepNext` on line 1 and on line n − 1 of an n-line block (n > 1), so that the first two and
+  the last two lines stay together (C26).
+- The fill is the style's shading. A block with the class `output-stream-stderr` or
+  `output-error` takes the error box (C23): a direct `w:shd` of `colors.error` at 7% over
+  `colors.background` (`FBEDED` at layer 0) and, as its left border, a 1.5 pt rule (sz 12) in
+  `colors.error` with the side padding's space; the text is 1.5 pt further in.
+
+Runs: one run per token region (§2.4) when §2.4's `resolve_syntax(lang.as_deref(),
+code.plain)` is `Syntax`, the design's theme is not `"none"` and the block has none of the
+classes `output-text`, `output-stream-*`, `output-error`, `output-json` (notebook outputs are
+never highlighted); else one run per line without a character style. An `ansi` pair
+(notebook-mapping.md §5) gives the runs its colours and effects, without a character style.
+Tabs become spaces to stops every 4 columns (`code::expand_tabs`, C25). `.numbered`: `w:ind`
+left = the padding + the number column, `w:hanging` = the column, (max(3, digits) + 1.5) ×
+DejaVu Sans Mono's digit advance (1233/2048 em) × the code's size, and a left tab at the text;
+each line starts with a run in rStyle Code Line Number holding the line number (`start` + index)
+right-aligned with spaces to max(3, digits) characters, then `<w:r><w:tab/></w:r>`. `highlight`
+lines: the line's shading and side hair lines in `colors.highlight`, a bar across the box (T113;
+run shading until then, in FFF3BF before T111).
 
 ### 4.7 Callouts, cells, raw XML
 `Callout`: Kind = `kind` with its first character uppercased; title = `title` inlines, else
 `term(&lang, Term::Note|Tip|Important|Warning|Caution)` for the five kinds, else Kind
 (html-output.md §1.4); style `Callout <Kind>` (`ensure` for the five, else `custom(name, Paragraph, Some("Callout"))`). Output: a title paragraph (container style +
-`<w:keepNext/>`, runs in rStyle Callout Title), then the blocks in that container; Word joins
-adjacent paragraphs with equal borders into one box (code, tables, equations keep their styles).
-`Cell`: if `show_input` — with `config.notebook.show_prompts` a Cell Prompt paragraph `In [n]:`
-(`In [ ]:` without a count) — then the source as a code block in `language`; if `show_output`, per
-output (a Cell Prompt `Out [n]:` first for a counted `Result` with prompts on) the blocks of
-`output.pick("docx")`, code blocks in Cell Output style. Raw `openxml` (block/inline) must parse as
+`<w:keepNext/>`, runs in rStyle Callout Title), then the blocks in that container. The
+paragraphs share the kind style's left border, which Word draws as one bar through their
+spacing: from a paragraph's space before less the previous paragraph's space after (none when
+that is larger) to the end of its whole space after, whatever the next paragraph's space before
+(docs/dev/docx-validation.md, "T113 Word record"). The box's top and bottom padding are direct
+spacing (T113, C21), and the spaces around the callout go to its neighbours so that the bar runs
+along the padding, as in HTML and the PDF:
+- Above: the title's `w:before` is the top padding plus the larger of Callout's space before and
+  the previous paragraph's space after (plus a rule's exact line after a horizontal rule, C8),
+  its `w:after` Callout Title's space after. A previous paragraph whose space after is smaller
+  than Callout's space before takes that as its `w:after` (not after a rule, whose line
+  `rule_line_space` shares out, nor across a table: `last_in_flow`).
+- Below: the last paragraph's `w:after` is the bottom padding plus Callout's space after until
+  the next paragraph starts; that paragraph then takes the larger of this and its own space before
+  (the latter plus the bottom padding where larger than Callout's space after) as its `w:before`,
+  and the last paragraph keeps the bottom padding alone (`callout_gap`). Word keeps the larger of
+  the two, so the gap is unchanged. A callout that ends the body or a footnote keeps the
+  bottom padding alone (`end_callout_space`, from `finish_block_sequence`). Before a table, a
+  numbered equation's frame or another callout the last paragraph keeps the whole space, and
+  the bar runs through it: two adjacent callouts' bars meet (design.md exception 23).
+
+Word's second reading (docx-validation.md, "T113 Word record") puts every bar end beside a
+paragraph, a heading, a caption, code or a rule within 0.23 pt of the PDF's and of HTML's after
+c (design.md exception 11).
+
+A callout whose last block is a callout keeps the inner bottom padding: the shared last
+paragraph's `w:after` is both paddings (plus the outer Callout's space after until the next
+paragraph takes it), and a larger space before after it adds both paddings (one per level of
+nesting). The inner bar, 15.40 pt in, then runs through both paddings, and the outer bar, a
+border of the outer callout's own paragraphs, stops where the inner callout's starts. At the
+top of a later page Word drops the title's `w:before`, padding included (design.md exception
+23); a `fill` was not read in Word. A code block in the callout draws the
+bar as its own left border (§4.6). A list item that starts or ends with a callout carries the
+callout's spaces out of the item (C22).
+`Cell` (D29, C22): if `show_input` — with `config.notebook.show_prompts` a Cell Prompt paragraph
+`In [n]:` (`In [ ]:` without a count) — then the source as a code block in `language`; if
+`show_output`, per output (a Cell Prompt `Out [n]:` first for a `Result` with an
+`execution_count`, with prompts on) the blocks of `output.pick("docx")`, code blocks in Cell
+Output style. Each part is a block P above the next: Cell Prompt has no space before and P after,
+and keeps with the next; a code box has P after (§4.6). A stderr stream or an error output is
+§4.6's error box (C23). Raw `openxml` (block/inline) must parse as
 `<w:body {§1.2 namespaces}>{text}</w:body>` (inline: `<w:p …>`), else it is dropped with `docx-raw-invalid`.
 
 ### 4.8 Footnotes (T40, `src/docx/footnotes.rs`)
@@ -606,8 +690,12 @@ latex_source::prepare(source)` (`removed` → `math-tag-ignored`), or from typst
 `<m:oMath>…</m:oMath>` (math.md owns the mapping). Every `renderer.equation` call passes `S` =
 `latex_source::for_typst(source, &macros).0` for LaTeX, the source for typst (math.md §3.4).
 Inline: the `m:oMath` is a sibling of the runs in the paragraph. Display: an Equation paragraph
-with `<m:oMathPara><m:oMathParaPr><m:jc m:val="center"/></m:oMathParaPr>{oMath}</m:oMathPara>`.
-Numbered display (`number: Some`) → a borderless 3-column table, nothing else in the paragraph:
+with `<m:oMathPara><m:oMathParaPr><m:jc m:val="center"/></m:oMathParaPr>{oMath}</m:oMathPara>`;
+Equation has the design's 1.5em above and below (330/330 twips at layer 0; T113, C27).
+Numbered display (`number: Some`) → a borderless 3-column table, nothing else in the paragraph.
+Since Word keeps a paragraph's space after outside a table, the frame's three paragraphs take
+`<w:spacing w:before="{max(0, Equation's before − the previous paragraph's after)}"
+w:after="0"/>`, and the paragraph after the table Equation's space after (T113, C27):
 ```xml
 <w:tbl><w:tblPr><w:tblStyle w:val="{Normal Table}"/><w:tblW w:w="5000" w:type="pct"/>
   <w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders>
@@ -621,7 +709,8 @@ Numbered display (`number: Some`) → a borderless 3-column table, nothing else 
 ```
 Fallback cascade (math.md §5.3, binding; message = the error, span = the block's): (1) LaTeX
 `to_mathml` fails → the source-text form (inline: a run in rStyle Verbatim Char; display: a Source
-Code paragraph with `<w:jc w:val="center"/>`, in the middle cell when numbered) + `math-syntax`;
+Code paragraph with `<w:jc w:val="center"/>` and §4.6's box as a one-line block, in the middle cell
+when numbered, without the box) + `math-syntax`;
 typst `typst_mathml` fails → display: step 2's picture, inline: the source-text run; +
 `math-conversion-failed`. (2) `from_mathml` fails → display: `renderer.equation(S, dialect, true)`
 as a picture run (§4.16; `descr` = the source) in the Equation paragraph or middle cell; inline: one
@@ -781,9 +870,14 @@ reference has neither: a4 → 11906 − 2880 = 9026 twips, a T04 unit test; pand
 Built-in `assets/docx/settings.xml` children: `<w:zoom w:percent="100"/>`,
 `<w:defaultTabStop w:val="720"/>`, `<w:characterSpacingControl w:val="doNotCompress"/>`,
 `<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat>`,
-`<m:mathPr><m:mathFont m:val="Cambria Math"/><m:brkBin m:val="before"/><m:brkBinSub m:val="--"/><m:smallFrac m:val="off"/><m:dispDef/><m:lMargin m:val="0"/><m:rMargin m:val="0"/><m:defJc m:val="centerGroup"/><m:wrapIndent m:val="1440"/><m:intLim m:val="subSup"/><m:naryLim m:val="undOvr"/></m:mathPr>`
+`<m:mathPr><m:brkBin m:val="before"/><m:brkBinSub m:val="--"/><m:smallFrac m:val="off"/><m:dispDef/><m:lMargin m:val="0"/><m:rMargin m:val="0"/><m:defJc m:val="centerGroup"/><m:wrapIndent m:val="1440"/><m:intLim m:val="subSup"/><m:naryLim m:val="undOvr"/></m:mathPr>`
 (Word's own default, verbatim: `word/settings.xml` of Word.app's `Contents/Resources/QuickStyles/Modern.dotx`,
-read 2026-10-25; supersedes math.md §5.1's list, Deviations),
+read 2026-10-25; supersedes math.md §5.1's list, Deviations), less its `<m:mathFont m:val="Cambria Math"/>`:
+`settings_xml` writes `<m:mathFont m:val="{fonts.math}"/>` as `m:mathPr`'s first child, the design's family,
+else layer 0's New Computer Modern Math under the name an installed copy answers to, "NewComputerModernMath"
+(`docx::design::math_font`, `design::installed_families`; T113, C19: design.md §0.4, exception 25; a
+Word without the font sets the equations in Cambria Math, as when it is named: docx-validation.md's
+T113 Word record),
 `<w:decimalSymbol w:val="."/>`, `<w:listSeparator w:val=","/>`; root namespaces `w`, `m`, `r`, `o`, `v`,
 `w10`, `sl`. Merge (after pandoc's `copyChildren`): for each name of `SETTINGS` in order, all occurrences
 (pandoc copies only the first; writer keeps repeatable ones such as `w:activeWritingStyle`, `w:smartTagType`)

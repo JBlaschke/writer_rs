@@ -1,0 +1,25 @@
+# T113's probe (m): display equations, a labelled one, and inline math,
+# as MathML in HTML (KaTeX splits text into spaced lines). Only what the
+# harness needs, and the math route.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[math]
+html = "mathml"

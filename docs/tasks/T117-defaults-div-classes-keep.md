@@ -62,5 +62,9 @@ None: the styles use existing keys.
   `quote_top`, `quote_bottom` in `src/docx/body.rs`, probe `tests/xfmt/case-i.md`). Extend it
   to the div classes here.
 
+## From T113 (2026-11-27)
+- C26 keeps only these: an equation never breaks across pages (all three), Word's code lines 1 and n − 1 `keepNext` (the first two and last two lines together), and printed HTML's `break-inside: avoid` on `pre`, `.callout`, `.equation`, `.cell` and `li` (`print.css`). The PDF's code boxes and callouts are breakable (`code-frame`, `callout.typ`), so the three disagree on breaking a code block or a callout; settle it here.
+- A boxed block at the top of a later page (T113's review): Word drops a callout title's `w:before`, top padding included (design.md exception 23), where HTML and the PDF keep the padding inside the box; a code box keeps its top border's space in Word (the harness's `word.py` keeps a top border at a page top since then). Settle the page-top behaviour of boxed blocks with the keep rules.
+
 ## Before hand-off
 - The coordinator prototypes the face lookup.

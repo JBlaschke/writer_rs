@@ -12,16 +12,17 @@ use crate::assets::natural_size::design_image_size;
 use crate::assets::registry::AssetRegistry;
 use crate::config::HtmlFonts;
 use crate::design::{
-    Align, BorderSide, Case, Color, Design, FontRef, LineHeight, Pt, Style,
-    metrics, normalise_style_key,
+    Align, BorderSide, Callouts, Case, Code, Color, Design, FontRef,
+    LineHeight, Pt, Style, metrics, normalise_style_key,
 };
 use crate::error::{Error, Result};
 
 /// Font faces and CSS tokens, before the theme's entries: a baseline the
 /// theme's own CSS may refine (design.md §5.2). `fonts` says whether the
-/// families writer ships (Libertinus Serif) come with their files.
+/// families writer ships (Libertinus Serif, and DejaVu Sans Mono where
+/// `code` says the page has code, R13 D27) come with their files.
 pub fn tokens_css(
-    design: &Design, targets: &mut Targets<'_>, fonts: HtmlFonts,
+    design: &Design, targets: &mut Targets<'_>, fonts: HtmlFonts, code: bool,
 ) -> Result<String> {
     if !design.declared {
         return Ok(String::new());
@@ -34,51 +35,17 @@ pub fn tokens_css(
     {
         if font.files.is_empty() {
             let family = font.family.to_lowercase();
-            if fonts == HtmlFonts::Embed && !served.contains(&family) {
+            // DejaVu Sans Mono only where there is code (R13 D27).
+            let wanted = webfonts::family(&font.family)
+                .is_some_and(|served| code || !served.code_only);
+            if fonts == HtmlFonts::Embed && wanted && !served.contains(&family)
+            {
                 web_font_faces(&mut css, &font.family, targets)?;
                 served.push(family);
             }
             continue;
         }
-        for file in &font.files {
-            let bytes = std::fs::read(file)?;
-            let url = file_url(file, targets)?;
-            let format = match file.extension().and_then(|ext| ext.to_str()) {
-                Some(ext) if ext.eq_ignore_ascii_case("ttf") => "truetype",
-                Some(ext) if ext.eq_ignore_ascii_case("otf") => "opentype",
-                Some(ext) if ext.eq_ignore_ascii_case("woff") => "woff",
-                Some(ext) if ext.eq_ignore_ascii_case("woff2") => "woff2",
-                _ => "",
-            };
-            let faces: Vec<_> = FontInfo::iter(&bytes).collect();
-            for face in
-                faces.iter().map(Some).chain(faces.is_empty().then_some(None))
-            {
-                let _ = write!(
-                    css,
-                    "@font-face{{font-family:{};src:url({})",
-                    css_string(&font.family),
-                    url,
-                );
-                if !format.is_empty() {
-                    let _ = write!(css, " format(\"{format}\")");
-                }
-                css.push(';');
-                if let Some(face) = face {
-                    let style = match face.variant.style {
-                        FontStyle::Normal => "normal",
-                        FontStyle::Italic => "italic",
-                        FontStyle::Oblique => "oblique",
-                    };
-                    let _ = write!(
-                        css,
-                        "font-weight:{};font-style:{style};",
-                        face.variant.weight.to_number(),
-                    );
-                }
-                css.push_str("font-display:swap}\n");
-            }
-        }
+        font_file_faces(&mut css, &font.family, &font.files, targets)?;
     }
     let units = Units::of(design);
     let mut tokens = Vec::new();
@@ -88,9 +55,10 @@ pub fn tokens_css(
         (&design.fonts.mono, "--w-font-mono", "ui-monospace,monospace"),
     ] {
         if let Some(font) = font {
-            // The family writer serves is a serif (Libertinus Serif).
-            let served = !webfonts::faces(&font.family).is_empty();
-            let fallback = if served { "serif" } else { fallback };
+            // A family writer serves names its own fallback: Libertinus
+            // Serif's is a serif.
+            let fallback = webfonts::family(&font.family)
+                .map_or(fallback, |served| served.fallback);
             tokens.push(format!(
                 "{property}:{},{fallback}",
                 css_string(&font.family)
@@ -113,6 +81,55 @@ pub fn tokens_css(
         let _ = writeln!(css, ":root{{{}}}", tokens.join(";"));
     }
     Ok(css)
+}
+
+/// `@font-face` rules for a design font's declared `files`, one per face
+/// each file holds, with the files registered as assets, or their document
+/// asset URLs in serve mode. HTML's MathML font uses it too (R13 D28).
+pub(crate) fn font_file_faces(
+    css: &mut String, family: &str, files: &[std::path::PathBuf],
+    targets: &mut Targets<'_>,
+) -> Result<()> {
+    for file in files {
+        let bytes = std::fs::read(file)?;
+        let url = file_url(file, targets)?;
+        let format = match file.extension().and_then(|ext| ext.to_str()) {
+            Some(ext) if ext.eq_ignore_ascii_case("ttf") => "truetype",
+            Some(ext) if ext.eq_ignore_ascii_case("otf") => "opentype",
+            Some(ext) if ext.eq_ignore_ascii_case("woff") => "woff",
+            Some(ext) if ext.eq_ignore_ascii_case("woff2") => "woff2",
+            _ => "",
+        };
+        let faces: Vec<_> = FontInfo::iter(&bytes).collect();
+        for face in
+            faces.iter().map(Some).chain(faces.is_empty().then_some(None))
+        {
+            let _ = write!(
+                css,
+                "@font-face{{font-family:{};src:url({})",
+                css_string(family),
+                url,
+            );
+            if !format.is_empty() {
+                let _ = write!(css, " format(\"{format}\")");
+            }
+            css.push(';');
+            if let Some(face) = face {
+                let style = match face.variant.style {
+                    FontStyle::Normal => "normal",
+                    FontStyle::Italic => "italic",
+                    FontStyle::Oblique => "oblique",
+                };
+                let _ = write!(
+                    css,
+                    "font-weight:{};font-style:{style};",
+                    face.variant.weight.to_number(),
+                );
+            }
+            css.push_str("font-display:swap}\n");
+        }
+    }
+    Ok(())
 }
 
 /// `@font-face` rules for the faces writer serves of `family` (none for a
@@ -444,12 +461,18 @@ fn list_rules(css: &mut String, design: &Design, part: Part) {
             &["li>ul", "li>ol"],
             &[format!("margin-block:{space} 0")],
         );
+        // A code block under a tight item's text, which is no element of
+        // its own, is S below it too (C22); one that starts an item adds
+        // nothing, its space collapsing into the item's own.
         push_rule(
             css,
-            &[concat!(
-                "li>:is(pre,blockquote,dl,table,figure,div)",
-                ":where(:not(:first-child))"
-            )],
+            &[
+                "li>pre",
+                concat!(
+                    "li>:is(blockquote,dl,table,figure,div)",
+                    ":where(:not(:first-child))"
+                ),
+            ],
             &[format!("margin-top:{space}")],
         );
     }
@@ -893,6 +916,10 @@ fn styles_part(design: &Design, part: Part) -> String {
     let units = Units::of(design);
     let mut css = String::new();
     for (name, style) in &design.styles {
+        let key = normalise_style_key(name);
+        if ELEMENT_STYLES.iter().any(|own| normalise_style_key(own) == key) {
+            continue;
+        }
         let style = &style_part(design, name, style, part);
         let declarations = block_declarations(style, units);
         if declarations.is_empty() {
@@ -1055,6 +1082,8 @@ fn vocabulary_part(design: &Design, part: Part) -> String {
     }
     figure_rules(&mut css, design, part, &style);
     quote_rules(&mut css, part, &style, units);
+    code_rules(&mut css, design, part, &style);
+    callout_rules(&mut css, design, part, &style);
     if let Some(style) = style("Compact") {
         let mut declarations = text_declarations(&style, units);
         declarations.extend(space_declarations(
@@ -1174,6 +1203,291 @@ fn quote_rules(
                 &["margin-bottom:0".into()],
             );
         }
+    }
+}
+
+/// The vocabulary styles HTML applies to its own elements and not to a div
+/// that names them (C13): code, inline code, prompts, equations and
+/// callouts. A div of one of these names keeps the element's look only when
+/// it is that element.
+const ELEMENT_STYLES: [&str; 6] = [
+    "Source Code", "Verbatim Char", "Cell Prompt", "Equation", "Callout",
+    "Callout Title",
+];
+
+/// Code, inline code, notebook cells and display equations in their
+/// vocabulary styles and `[design.code]` (R13 §4.3, design.md §8.8; T113,
+/// C12, C13, C22, C23, C25), each in the part of its keys: `Source Code` and
+/// the code box on `pre`, which keeps a paragraph's spaces (none above, P
+/// below) and the text colour inside a quote; line numbers in
+/// `colors.muted`, in a column of max(3, digits) + 1.5 ch; a highlighted
+/// line filled across the box, its padding included; a tab of 4 columns;
+/// `Verbatim Char` on inline code, on the code background with 0.1em and
+/// 0.3em of padding; a cell's parts P apart, its prompts in `Cell Prompt`
+/// with a paragraph's spaces; standard error and error outputs on a 7% tint
+/// of `colors.error` with a 1.5 pt rule in it on their left; and
+/// `Equation`'s spaces around a display equation, whose box is its own.
+fn code_rules(
+    css: &mut String, design: &Design, part: Part,
+    style: &dyn Fn(&str) -> Option<Style>,
+) {
+    let units = Units::of(design);
+    let code = &design.code;
+    let ours = |key: &str| Part::of_key(design, &["code", key]) == part;
+    let source = style("Source Code");
+    // The structure of a code block, where the design governs code at all.
+    let governs = source.is_some() || *code != Code::default();
+    if part == Part::Builtin && governs {
+        let mut pre = vec!["text-align:start".into(), "tab-size:4".into()];
+        if design.colors.text.is_some() {
+            pre.insert(0, "color:var(--w-text)".into());
+        }
+        push_rule(css, &["pre"], &pre);
+        push_rule(
+            css,
+            &["pre>code"],
+            &["display:block".into(), "font:inherit".into()],
+        );
+        push_rule(
+            css,
+            &["pre .line"],
+            &["display:inline-block".into(), "min-width:100%".into()],
+        );
+        push_rule(css, &["pre.numbered"], &["counter-reset:line".into()]);
+        let mut number = vec![
+            "counter-increment:line".to_string(),
+            "content:counter(line)".into(),
+            "display:inline-block".into(),
+            "min-width:calc(var(--_line-digits,3)*1ch)".into(),
+            "margin-right:1.5ch".into(),
+        ];
+        if design.colors.muted.is_some() {
+            number.push("color:var(--w-muted)".into());
+        }
+        number.extend(["text-align:right".into(), "user-select:none".into()]);
+        push_rule(css, &["pre.numbered .line::before"], &number);
+    }
+    if part == Part::Builtin {
+        if design.colors.highlight.is_some() {
+            push_rule(
+                css,
+                &["pre .line.highlight"],
+                &["background-color:var(--w-code-highlight)".into()],
+            );
+        }
+        // C23: the tint HTML's theme names `--w-error-bg`, else computed.
+        if design.colors.error.is_some() {
+            push_rule(
+                css,
+                &["pre.output-stream-stderr", "pre.output-error"],
+                &[
+                    "border-left:1.5pt solid var(--w-error)".into(),
+                    "border-top-left-radius:0".into(),
+                    "border-bottom-left-radius:0".into(),
+                    concat!(
+                        "background-color:var(--w-error-bg,",
+                        "color-mix(in srgb,var(--w-error) 7%,var(--w-bg)))"
+                    )
+                    .into(),
+                ],
+            );
+        }
+        if design.text.paragraph_spacing.is_some() {
+            push_rule(
+                css,
+                &[
+                    ".cell>:last-child", ".cell-outputs>:last-child",
+                    ".output>:last-child",
+                ],
+                &["margin-bottom:0".into()],
+            );
+        }
+        // An equation's spaces are `Equation`'s alone.
+        if style("Equation").is_some() {
+            push_rule(css, &[".equation .katex-display"], &["margin:0".into()]);
+        }
+    }
+    // A code block, a cell and a prompt keep a paragraph's spaces, and a
+    // cell's parts are a paragraph apart (R13 row 3.45).
+    if let Some(spacing) = design.text.paragraph_spacing
+        && Part::of(design, &[&["text", "paragraph_spacing"]]) == part
+    {
+        let space = units.len(spacing);
+        push_rule(
+            css,
+            &["pre", ".cell", ".cell-prompt"],
+            &[format!("margin-block:0 {space}")],
+        );
+        push_rule(
+            css,
+            &[".cell-input+.cell-outputs", ".output+.output"],
+            &[format!("margin-top:{space}")],
+        );
+    }
+    let mut pre = Vec::new();
+    if let Some(height) = code.line_height.filter(|_| ours("line_height"))
+        && code_style_line_height(design).is_none()
+    {
+        pre.push(format!("line-height:{}", units.line_height(height)));
+    }
+    if let Some(padding) = code.padding.filter(|_| ours("padding")) {
+        let mut sides = Vec::new();
+        for (side, value) in [
+            ("top", padding.top),
+            ("right", padding.right),
+            ("bottom", padding.bottom),
+            ("left", padding.left),
+        ] {
+            if let Some(value) = value {
+                pre.push(format!("padding-{side}:{}", units.len(value)));
+                if matches!(side, "left" | "right") {
+                    sides.push((side, units.len(value)));
+                }
+            }
+        }
+        // The highlighted line's fill spans the box (R13 rows 3.18-3.19).
+        let mut bar = Vec::new();
+        for (side, value) in &sides {
+            bar.push(format!("margin-{side}:-{value}"));
+            bar.push(format!("padding-{side}:{value}"));
+        }
+        push_rule(css, &["pre .line.highlight"], &bar);
+    }
+    if let Some(radius) = code.radius.filter(|_| ours("radius")) {
+        pre.push(format!("border-radius:{}", units.len(radius)));
+    }
+    let background = code
+        .background
+        .filter(|_| ours("background"))
+        .map(|color| format!("background-color:{}", units.color(color)));
+    pre.extend(background.clone());
+    if let Some(source) = source {
+        pre.extend(block_declarations(&source, units));
+    }
+    push_rule(css, &["pre"], &pre);
+    let verbatim = style("Verbatim Char");
+    let mut inline = Vec::new();
+    if part == Part::Builtin && (governs || verbatim.is_some()) {
+        inline.push("padding:0.1em 0.3em".into());
+        inline.push("border-radius:0.2em".into());
+    }
+    inline.extend(background);
+    if let Some(verbatim) = verbatim {
+        inline.extend(text_declarations(&verbatim, units));
+    }
+    push_rule(css, &[":not(pre)>code"], &inline);
+    if let Some(prompt) = style("Cell Prompt") {
+        push_rule(css, &[".cell-prompt"], &block_declarations(&prompt, units));
+    }
+    if let Some(equation) = style("Equation") {
+        push_rule(css, &[".equation"], &block_declarations(&equation, units));
+    }
+}
+
+/// `Source Code`'s line height, whichever layer set it: the code's own
+/// line box, before `[design.code] line_height` (as the PDF reads them).
+fn code_style_line_height(design: &Design) -> Option<LineHeight> {
+    let key = normalise_style_key("Source Code");
+    design
+        .styles
+        .iter()
+        .find(|(declared, _)| normalise_style_key(declared) == key)
+        .and_then(|(_, style)| style.line_height)
+}
+
+/// Callouts in `Callout`, `Callout Title` and `[design.callout]` (R13
+/// §4.3, D26; T113, C24), each in the part of its keys: the callout's
+/// spaces, its padding and its kind's bar on the left, drawn as a
+/// background `border_width` wide so that the text sits exactly the bar and
+/// the padding in, as in Word and the PDF (a CSS border would snap to whole
+/// device pixels); a tint of the kind's colour behind it when `fill` is
+/// above 0; the title in `Callout Title`. The bar's colour is the kind's
+/// token, `--w-callout-other` for a kind without one.
+fn callout_rules(
+    css: &mut String, design: &Design, part: Part,
+    style: &dyn Fn(&str) -> Option<Style>,
+) {
+    let units = Units::of(design);
+    let callout = &design.callout;
+    let ours = |key: &str| Part::of_key(design, &["callout", key]) == part;
+    let governs = style("Callout").is_some() || *callout != Callouts::default();
+    if part == Part::Builtin {
+        let colours = &design.colors.callout;
+        for (kind, colour) in [
+            ("other", colours.other),
+            ("note", colours.note),
+            ("tip", colours.tip),
+            ("important", colours.important),
+            ("warning", colours.warning),
+            ("caution", colours.caution),
+        ] {
+            if colour.is_none() {
+                continue;
+            }
+            let selector = if kind == "other" {
+                ".callout".to_string()
+            } else {
+                format!(".callout-{kind}")
+            };
+            push_rule(
+                css,
+                &[&selector],
+                &[format!("--_callout:var(--w-callout-{kind})")],
+            );
+        }
+    }
+    if part == Part::Builtin && governs {
+        push_rule(css, &[".callout>:first-child"], &["margin-top:0".into()]);
+        push_rule(css, &[".callout>:last-child"], &["margin-bottom:0".into()]);
+    }
+    let mut declarations = Vec::new();
+    if let Some(callout_style) = style("Callout") {
+        declarations.extend(block_declarations(&callout_style, units));
+    }
+    let width = callout.border_width.unwrap_or(Pt(0.0));
+    if let Some(padding) = callout.padding.filter(|_| ours("padding")) {
+        for (side, value) in [
+            ("top", padding.top),
+            ("right", padding.right),
+            ("bottom", padding.bottom),
+            ("left", padding.left),
+        ] {
+            if let Some(value) = value {
+                let value = if side == "left" {
+                    Pt(value.0 + width.0)
+                } else {
+                    value
+                };
+                declarations
+                    .push(format!("padding-{side}:{}", units.len(value)));
+            }
+        }
+    }
+    if ours("border_width") && width.0 > 0.0 {
+        declarations.extend([
+            "background-image:linear-gradient(var(--_callout),var(--_callout))"
+                .into(),
+            format!("background-size:{} 100%", units.len(width)),
+            "background-repeat:no-repeat".into(),
+            "print-color-adjust:exact".into(),
+            "-webkit-print-color-adjust:exact".into(),
+        ]);
+    }
+    if let Some(fill) = callout.fill.filter(|fill| *fill > 0.0 && ours("fill"))
+    {
+        let percent = (fill.min(1.0) * 1000.0).round() / 10.0;
+        declarations.push(format!(
+            "background-color:color-mix(in srgb,var(--_callout) {percent}%,transparent)"
+        ));
+    }
+    if let Some(radius) =
+        callout.radius.filter(|radius| radius.0 > 0.0 && ours("radius"))
+    {
+        declarations.push(format!("border-radius:{}", units.len(radius)));
+    }
+    push_rule(css, &[".callout"], &declarations);
+    if let Some(title) = style("Callout Title") {
+        push_rule(css, &[".callout-title"], &block_declarations(&title, units));
     }
 }
 
@@ -1867,7 +2181,7 @@ mod tests {
         let mut registry = AssetRegistry::new();
         let mut targets = Targets::Placeholders(&mut registry);
         let design = Design::default();
-        let tokens = tokens_css(&design, &mut targets, HtmlFonts::Embed);
+        let tokens = tokens_css(&design, &mut targets, HtmlFonts::Embed, true);
         assert_eq!(tokens.unwrap(), "");
         assert_eq!(defaults_css(&design), "");
         assert_eq!(layout_css(&design, &mut targets).unwrap(), "");
@@ -1907,10 +2221,20 @@ mod tests {
         assert!(!page.contains("margin-left"), "{defaults}");
         assert!(defaults.contains("html{font-size:"), "{defaults}");
         let tokens =
-            tokens_css(&design, &mut targets, HtmlFonts::System).unwrap();
+            tokens_css(&design, &mut targets, HtmlFonts::System, true).unwrap();
         assert!(!tokens.contains("@font-face"), "{tokens}");
         let tokens =
-            tokens_css(&design, &mut targets, HtmlFonts::Embed).unwrap();
+            tokens_css(&design, &mut targets, HtmlFonts::Embed, false).unwrap();
         assert_eq!(tokens.matches("@font-face").count(), 4, "{tokens}");
+        // Code adds DejaVu Sans Mono's regular and bold faces (D27).
+        let tokens =
+            tokens_css(&design, &mut targets, HtmlFonts::Embed, true).unwrap();
+        assert_eq!(tokens.matches("@font-face").count(), 6, "{tokens}");
+        assert!(
+            tokens.contains(
+                "--w-font-mono:\"DejaVu Sans Mono\",ui-monospace,monospace"
+            ),
+            "{tokens}"
+        );
     }
 }

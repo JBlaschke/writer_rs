@@ -179,6 +179,21 @@ pub fn vocabulary_paragraph(name: &str) -> Option<&'static str> {
         .map(|(candidate, _)| *candidate)
 }
 
+/// The §2.3 character name whose normalised key equals `name`'s, if any.
+///
+/// A design style of such a name (Verbatim Char, Callout Title) restyles
+/// writer's own character definition, whose run properties it holds.
+pub(crate) fn vocabulary_character(name: &str) -> Option<&'static str> {
+    let key = crate::design::normalise_style_key(name);
+    VOCABULARY
+        .iter()
+        .find(|(candidate, kind)| {
+            *kind == StyleKind::Character
+                && crate::design::normalise_style_key(candidate) == key
+        })
+        .map(|(candidate, _)| *candidate)
+}
+
 /// The paragraph style of the page furniture's header lines.
 ///
 /// §2.3 has no header entry, so the name gets a custom definition unless the
@@ -371,13 +386,7 @@ impl StyleTable {
     ) -> Result<Self> {
         let mut table = Self::read(styles_xml)?;
         table.lines = lines;
-        let reference_names = table
-            .names
-            .keys()
-            .filter_map(|(kind, name)| {
-                (*kind == StyleKind::Paragraph).then_some(name.clone())
-            })
-            .collect();
+        let reference_names = table.names.keys().cloned().collect();
         table.design = design.clone();
         let tree = style_root(styles_xml)?;
         let references: Vec<_> = tree
@@ -438,7 +447,8 @@ impl StyleTable {
     /// the paragraph style's. A character style the reference document
     /// defines keeps its own.
     fn link_run_properties(
-        &mut self, paragraph: &str, reference_names: &BTreeSet<String>,
+        &mut self, paragraph: &str,
+        reference_names: &BTreeSet<(StyleKind, String)>,
     ) {
         let parse = |xml: &str| {
             let wrapper = format!("<root xmlns:w=\"{NS_W}\">{xml}</root>");
@@ -464,7 +474,10 @@ impl StyleTable {
             return;
         };
         let name = child(&node, "w:name").and_then(|name| name.attr("w:val"));
-        if name.is_some_and(|name| reference_names.contains(name)) {
+        if name.is_some_and(|name| {
+            reference_names
+                .contains(&(StyleKind::Character, name.to_lowercase()))
+        }) {
             return;
         }
         // A character style's run properties are its last child.
@@ -507,39 +520,49 @@ impl StyleTable {
     /// Registers the design's styles, then formats each over its definition.
     ///
     /// A name the reference defines keeps the reference's definition. A
-    /// vocabulary name restyles writer's built-in definition in place; any
-    /// other name gets a custom definition based on Body Text.
-    fn install_design_styles(&mut self, reference_names: &BTreeSet<String>) {
+    /// vocabulary name restyles writer's built-in definition in place, a
+    /// §2.3 character name (Verbatim Char, Callout Title) its character
+    /// definition; any other name gets a custom definition based on Body
+    /// Text.
+    fn install_design_styles(
+        &mut self, reference_names: &BTreeSet<(StyleKind, String)>,
+    ) {
         let styles = self.design.styles.clone();
         let mut selected = Vec::new();
         for name in styles.keys() {
-            if let Some(reference) = reference_names.iter().find(|reference| {
-                crate::design::normalise_style_key(reference)
-                    == crate::design::normalise_style_key(name)
-            }) {
-                let id = self.names[&(StyleKind::Paragraph, reference.clone())]
-                    .clone();
-                self.names
-                    .insert((StyleKind::Paragraph, name.to_lowercase()), id);
+            let character = vocabulary_character(name);
+            let kind = match character {
+                Some(_) => StyleKind::Character,
+                None => StyleKind::Paragraph,
+            };
+            let key = crate::design::normalise_style_key(name);
+            if let Some((_, reference)) =
+                reference_names.iter().find(|(own, reference)| {
+                    *own == kind
+                        && crate::design::normalise_style_key(reference) == key
+                })
+            {
+                let id = self.names[&(kind, reference.clone())].clone();
+                self.names.insert((kind, name.to_lowercase()), id);
                 continue;
             }
-            let id = if let Some(vocabulary) = vocabulary_paragraph(name) {
+            let id = if let Some(vocabulary) = character {
+                self.ensure(vocabulary, StyleKind::Character)
+            } else if let Some(vocabulary) = vocabulary_paragraph(name) {
                 self.ensure(vocabulary, StyleKind::Paragraph)
             } else {
                 self.custom(name, StyleKind::Paragraph, None)
             };
-            self.names.insert(
-                (StyleKind::Paragraph, name.to_lowercase()),
-                id.clone(),
-            );
+            self.names.insert((kind, name.to_lowercase()), id.clone());
             selected.push((name, id));
         }
         for (name, id) in selected {
             let style = &styles[name];
             // A block quote is a div of Block Text (C9), so its space keys
-            // are its outer margins too.
-            let div = !writer_selects(name)
-                || vocabulary_paragraph(name) == Some("Block Text");
+            // are its outer margins too. A character style has no spaces.
+            let div = vocabulary_character(name).is_none()
+                && (!writer_selects(name)
+                    || vocabulary_paragraph(name) == Some("Block Text"));
             if div
                 && (style.space_before.is_some() || style.space_after.is_some())
             {
@@ -622,6 +645,19 @@ impl StyleTable {
     /// style: the nearest `w:ind` left (or start) along the `basedOn`
     /// chain, else 0.
     pub(crate) fn indent_of(&self, id: &str) -> i64 {
+        self.indent_side(id, ["w:left", "w:start"])
+    }
+
+    /// The right indent (twips) a paragraph of style `id` gets from its
+    /// style: the nearest `w:ind` right (or end) along the `basedOn` chain,
+    /// else 0.
+    pub(crate) fn right_indent_of(&self, id: &str) -> i64 {
+        self.indent_side(id, ["w:right", "w:end"])
+    }
+
+    /// The nearest `w:ind` value of `names` (one side, in either spelling)
+    /// along style `id`'s `basedOn` chain, else 0.
+    fn indent_side(&self, id: &str, names: [&str; 2]) -> i64 {
         let mut seen = BTreeSet::new();
         let mut next = Some(id.to_owned());
         while let Some(id) = next.take() {
@@ -636,7 +672,7 @@ impl StyleTable {
             let left = tree
                 .and_then(|node| child(node, "w:pPr"))
                 .and_then(|node| child(node, "w:ind"))
-                .and_then(|node| node.attr("w:left").or(node.attr("w:start")))
+                .and_then(|node| node.attr(names[0]).or(node.attr(names[1])))
                 .and_then(|value| value.parse().ok());
             if let Some(left) = left {
                 return left;
@@ -1181,64 +1217,49 @@ mod tests {
     #[test]
     fn token_formatting_and_heading_pairs() {
         let definitions = &BUILTIN.definitions;
-        for (name, flags, colour) in [
-            ("KeywordTok", "b", "007020"),
-            ("DataTypeTok", "", "902000"),
-            ("DecValTok", "", "40A070"),
-            ("BaseNTok", "", "40A070"),
-            ("FloatTok", "", "40A070"),
-            ("ConstantTok", "", "880000"),
-            ("CharTok", "", "4070A0"),
-            ("SpecialCharTok", "", "4070A0"),
-            ("StringTok", "", "4070A0"),
-            ("VerbatimStringTok", "", "4070A0"),
-            ("SpecialStringTok", "", "BB6688"),
-            ("ImportTok", "b", "008000"),
-            ("CommentTok", "i", "60A0B0"),
-            ("DocumentationTok", "i", "BA2121"),
-            ("AnnotationTok", "bi", "60A0B0"),
-            ("CommentVarTok", "bi", "60A0B0"),
-            ("OtherTok", "", "007020"),
-            ("FunctionTok", "", "06287E"),
-            ("VariableTok", "", "19177C"),
-            ("ControlFlowTok", "b", "007020"),
-            ("OperatorTok", "", "666666"),
-            ("BuiltInTok", "", "008000"),
-            ("ExtensionTok", "", ""),
-            ("PreprocessorTok", "", "BC7A00"),
-            ("AttributeTok", "", "7D9029"),
-            ("RegionMarkerTok", "", ""),
-            ("InformationTok", "bi", "60A0B0"),
-            ("WarningTok", "bi", "60A0B0"),
-            ("AlertTok", "b", "FF0000"),
-            ("ErrorTok", "b", "FF0000"),
-            ("NormalTok", "", ""),
-        ] {
-            let def = definitions.iter().find(|def| def.name == name).unwrap();
-            let mut expected = String::new();
-            if flags.contains('b') {
-                expected.push_str("<w:b/>");
-            }
-            if flags.contains('i') {
-                expected.push_str("<w:i/>");
-            }
-            if !colour.is_empty() {
-                expected.push_str(&format!("<w:color w:val=\"{colour}\"/>"));
-            }
+        // The asset's token styles hold no look: the theme's is written
+        // into them (C18), and the code's font and size are its
+        // paragraph's.
+        let tokens: Vec<_> = definitions
+            .iter()
+            .filter(|def| def.name.ends_with("Tok"))
+            .collect();
+        assert_eq!(tokens.len(), 31);
+        for def in &tokens {
             let root = style_root(&reference_xml(&def.raw)).unwrap();
-            let actual = child(&root.children[0], "w:rPr");
-            if expected.is_empty() {
-                assert!(actual.is_none(), "{name}");
-            } else {
-                let xml = reference_xml(&def.raw);
-                let props = actual.unwrap();
-                assert_eq!(
-                    &xml[props.range.clone()],
-                    format!("<w:rPr>{expected}</w:rPr>"),
-                    "{name}"
-                );
-            }
+            let style = &root.children[0];
+            assert!(child(style, "w:rPr").is_none(), "{}", def.name);
+            assert_eq!(
+                child(style, "w:basedOn").and_then(|n| n.attr("w:val")),
+                Some("DefaultParagraphFont"),
+                "{}",
+                def.name
+            );
         }
+        let mut table = StyleTable::builtin();
+        for name in ["KeywordTok", "CommentTok", "NormalTok"] {
+            table.ensure(name, StyleKind::Character);
+        }
+        let xml = table.to_xml();
+        let tree = parse_xml(&xml).unwrap();
+        let props = |id: &str| {
+            let style = tree
+                .children
+                .iter()
+                .find(|n| n.attr("w:styleId") == Some(id))
+                .unwrap_or_else(|| panic!("missing style {id}"));
+            child(style, "w:rPr")
+                .map_or(String::new(), |props| xml[props.range.clone()].into())
+        };
+        assert_eq!(
+            props("KeywordTok"),
+            "<w:rPr><w:b/><w:bCs/><w:color w:val=\"A71D5D\"/></w:rPr>"
+        );
+        assert_eq!(
+            props("CommentTok"),
+            "<w:rPr><w:i/><w:iCs/><w:color w:val=\"969896\"/></w:rPr>"
+        );
+        assert_eq!(props("NormalTok"), "");
         // The headings and the title have no run properties of their own
         // (T109): the design's styles give them, and the generated table
         // copies a paragraph style's to its linked character style.
@@ -1667,47 +1688,47 @@ toc 3|TOC3|paragraph|Normal|BodyText||0|0
 toc 4|TOC4|paragraph|Normal|BodyText||0|0
 toc 5|TOC5|paragraph|Normal|BodyText||0|0
 toc 6|TOC6|paragraph|Normal|BodyText||0|0
-Source Code|SourceCode|paragraph|Normal||VerbatimChar|1|0
+Source Code|SourceCode|paragraph|Normal|||1|0
 footer|Footer|paragraph|Normal|||0|0
 Default Paragraph Font|DefaultParagraphFont|character||||0|1
 Body Text Char|BodyTextChar|character|DefaultParagraphFont||BodyText|0|0
-Verbatim Char|VerbatimChar|character|BodyTextChar|||1|0
+Verbatim Char|VerbatimChar|character|DefaultParagraphFont|||1|0
 Section Number|SectionNumber|character|BodyTextChar|||1|0
 Footnote Reference|FootnoteReference|character|BodyTextChar|||0|0
 Hyperlink|Hyperlink|character|BodyTextChar|||0|0
 Normal Table|TableNormal|table||||0|1
 Table|Table|table|TableNormal|||0|0
-KeywordTok|KeywordTok|character|VerbatimChar|||1|0
-DataTypeTok|DataTypeTok|character|VerbatimChar|||1|0
-DecValTok|DecValTok|character|VerbatimChar|||1|0
-BaseNTok|BaseNTok|character|VerbatimChar|||1|0
-FloatTok|FloatTok|character|VerbatimChar|||1|0
-ConstantTok|ConstantTok|character|VerbatimChar|||1|0
-CharTok|CharTok|character|VerbatimChar|||1|0
-SpecialCharTok|SpecialCharTok|character|VerbatimChar|||1|0
-StringTok|StringTok|character|VerbatimChar|||1|0
-VerbatimStringTok|VerbatimStringTok|character|VerbatimChar|||1|0
-SpecialStringTok|SpecialStringTok|character|VerbatimChar|||1|0
-ImportTok|ImportTok|character|VerbatimChar|||1|0
-CommentTok|CommentTok|character|VerbatimChar|||1|0
-DocumentationTok|DocumentationTok|character|VerbatimChar|||1|0
-AnnotationTok|AnnotationTok|character|VerbatimChar|||1|0
-CommentVarTok|CommentVarTok|character|VerbatimChar|||1|0
-OtherTok|OtherTok|character|VerbatimChar|||1|0
-FunctionTok|FunctionTok|character|VerbatimChar|||1|0
-VariableTok|VariableTok|character|VerbatimChar|||1|0
-ControlFlowTok|ControlFlowTok|character|VerbatimChar|||1|0
-OperatorTok|OperatorTok|character|VerbatimChar|||1|0
-BuiltInTok|BuiltInTok|character|VerbatimChar|||1|0
-ExtensionTok|ExtensionTok|character|VerbatimChar|||1|0
-PreprocessorTok|PreprocessorTok|character|VerbatimChar|||1|0
-AttributeTok|AttributeTok|character|VerbatimChar|||1|0
-RegionMarkerTok|RegionMarkerTok|character|VerbatimChar|||1|0
-InformationTok|InformationTok|character|VerbatimChar|||1|0
-WarningTok|WarningTok|character|VerbatimChar|||1|0
-AlertTok|AlertTok|character|VerbatimChar|||1|0
-ErrorTok|ErrorTok|character|VerbatimChar|||1|0
-NormalTok|NormalTok|character|VerbatimChar|||1|0
+KeywordTok|KeywordTok|character|DefaultParagraphFont|||1|0
+DataTypeTok|DataTypeTok|character|DefaultParagraphFont|||1|0
+DecValTok|DecValTok|character|DefaultParagraphFont|||1|0
+BaseNTok|BaseNTok|character|DefaultParagraphFont|||1|0
+FloatTok|FloatTok|character|DefaultParagraphFont|||1|0
+ConstantTok|ConstantTok|character|DefaultParagraphFont|||1|0
+CharTok|CharTok|character|DefaultParagraphFont|||1|0
+SpecialCharTok|SpecialCharTok|character|DefaultParagraphFont|||1|0
+StringTok|StringTok|character|DefaultParagraphFont|||1|0
+VerbatimStringTok|VerbatimStringTok|character|DefaultParagraphFont|||1|0
+SpecialStringTok|SpecialStringTok|character|DefaultParagraphFont|||1|0
+ImportTok|ImportTok|character|DefaultParagraphFont|||1|0
+CommentTok|CommentTok|character|DefaultParagraphFont|||1|0
+DocumentationTok|DocumentationTok|character|DefaultParagraphFont|||1|0
+AnnotationTok|AnnotationTok|character|DefaultParagraphFont|||1|0
+CommentVarTok|CommentVarTok|character|DefaultParagraphFont|||1|0
+OtherTok|OtherTok|character|DefaultParagraphFont|||1|0
+FunctionTok|FunctionTok|character|DefaultParagraphFont|||1|0
+VariableTok|VariableTok|character|DefaultParagraphFont|||1|0
+ControlFlowTok|ControlFlowTok|character|DefaultParagraphFont|||1|0
+OperatorTok|OperatorTok|character|DefaultParagraphFont|||1|0
+BuiltInTok|BuiltInTok|character|DefaultParagraphFont|||1|0
+ExtensionTok|ExtensionTok|character|DefaultParagraphFont|||1|0
+PreprocessorTok|PreprocessorTok|character|DefaultParagraphFont|||1|0
+AttributeTok|AttributeTok|character|DefaultParagraphFont|||1|0
+RegionMarkerTok|RegionMarkerTok|character|DefaultParagraphFont|||1|0
+InformationTok|InformationTok|character|DefaultParagraphFont|||1|0
+WarningTok|WarningTok|character|DefaultParagraphFont|||1|0
+AlertTok|AlertTok|character|DefaultParagraphFont|||1|0
+ErrorTok|ErrorTok|character|DefaultParagraphFont|||1|0
+NormalTok|NormalTok|character|DefaultParagraphFont|||1|0
 Callout|Callout|paragraph|BodyText|||1|0
 Callout Note|CalloutNote|paragraph|Callout|||1|0
 Callout Tip|CalloutTip|paragraph|Callout|||1|0
@@ -1719,7 +1740,7 @@ Equation|Equation|paragraph|Normal|||1|0
 Horizontal Rule|HorizontalRule|paragraph|Normal|||1|0
 Cell Prompt|CellPrompt|paragraph|Normal|||1|0
 Cell Output|CellOutput|paragraph|SourceCode|||1|0
-Code Line Number|CodeLineNumber|character|VerbatimChar|||1|0
+Code Line Number|CodeLineNumber|character|DefaultParagraphFont|||1|0
 Heading 1 Unlisted|Heading1Unlisted|paragraph|Heading1|BodyText||1|0
 Heading 2 Unlisted|Heading2Unlisted|paragraph|Heading2|BodyText||1|0
 Heading 3 Unlisted|Heading3Unlisted|paragraph|Heading3|BodyText||1|0

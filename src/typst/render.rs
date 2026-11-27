@@ -10,15 +10,23 @@ use crate::typst::MITEX_VERSION;
 use crate::typst::compile::{Compiled, compile_document, map_diagnostic};
 use crate::typst::world::WriterWorld;
 
-/// The rendition's page and text; its text takes the design's text colour
-/// where the world has the design as an input (T111).
+/// The rendition's page and text; where the world has the design as an
+/// input, its text takes the design's text colour (T111) and size, and its
+/// equations the design's math font (T113), as the PDF's do.
 const PRELUDE: &str = concat!(
     "#set page(width: auto, height: auto, margin: 0pt, fill: none)\n",
     "#set text(top-edge: \"bounds\", bottom-edge: \"bounds\")\n",
-    "#let writer-text = json(bytes(sys.inputs.at(\"writer-design\", ",
-    "default: \"{}\"))).at(\"colors\", default: (:)).at(\"text\", ",
-    "default: none)\n",
+    "#let writer-design = json(bytes(sys.inputs.at(\"writer-design\", ",
+    "default: \"{}\")))\n",
+    "#let writer-text = writer-design.at(\"colors\", default: (:))",
+    ".at(\"text\", default: none)\n",
+    "#let writer-size = writer-design.at(\"text\", default: (:))",
+    ".at(\"size\", default: none)\n",
+    "#let writer-math = writer-design.at(\"fonts\", default: (:))",
+    ".at(\"math\", default: (:)).at(\"family\", default: none)\n",
     "#set text(fill: rgb(writer-text)) if writer-text != none\n",
+    "#set text(size: writer-size * 1pt) if writer-size != none\n",
+    "#show math.equation: set text(font: writer-math) if writer-math != none\n",
 );
 
 /// A self-contained rendition with dimensions and baseline in typographic

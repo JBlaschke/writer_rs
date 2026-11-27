@@ -64,7 +64,8 @@ reviewed adversarially before freezing; the review's findings are folded in.
 - License MIT (`LICENSE` in the repo root; remote `origin` is github.com/JBlaschke/writer_rs).
   Vendored: KaTeX 0.19.1 (MIT; its fonts OFL-1.1, recorded as `MIT AND OFL-1.1`), morphdom
   2.7.8 (MIT), the `mitex` typst package (Apache-2.0), Latin Modern Math 1.959 (GUST Font
-  License; for `[math] mathml_font = "embed"`), the fonts and data the `typst-assets` crate embeds (per-asset licenses enumerated in
+  License; for `[math] mathml_font = "embed"`; replaced by New Computer Modern Math Book's
+  WOFF2 in T113, R13 D28), the fonts and data the `typst-assets` crate embeds (per-asset licenses enumerated in
   `docs/spec/vendored-assets.md`), two-face syntax and theme definitions (per-file licenses
   listed by the crate), a Unicode→LaTeX symbol table derived from tylax (Apache-2.0). Every
   vendored work ships its license.

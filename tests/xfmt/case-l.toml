@@ -1,0 +1,22 @@
+# T113's probe (l): code blocks (plain, numbered, highlighted), inline code,
+# and code in a tight list item and in a block quote. Only what the
+# harness needs.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false

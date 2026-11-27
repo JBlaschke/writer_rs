@@ -168,7 +168,7 @@ only). A required argument missing or of the wrong shape is `E-TYP-ARG-INVALID`;
 | `callout(kind:, title:)[body]` | `Callout { kind (default "note"), title, blocks }` | |
 | `mi(src)` / `mitex(src, numbering:)` | `Inline::Math` / `Block::Math` with `dialect: Latex`; `src` a `Raw` (its text) or `Str`, minus a leading copy of `macros_as_newcommands(&macros_from_config(&config.math.katex_options))` of the effective config (math.md §6); `numbering: none` → class `unnumbered` | |
 | `listing(numbered:, start:, highlight:, plain:)[raw]` | `CodeBlock` with class `numbered`/`plain`, pairs `start`, `highlight` | |
-| `code-cell(index:, count:, lang:, input:)[out]..` | `Cell` with `index`, `language` = lang, `source` = the input raw's text, `execution_count` = count, `show_input` = input is not `none`, `show_output` = any outputs; per trailing block one `CellOutput` of kind `Display` with one candidate (mime `text/x-typst`, the walked blocks) | |
+| `code-cell(index:, count:, lang:, input:, prompts:, kinds:)[out]..` | `Cell` with `index`, `language` = lang, `source` = the input raw's text, `execution_count` = count, `show_input` = input is not `none`, `show_output` = any outputs; per trailing block one `CellOutput` with one candidate (mime `text/x-typst`, the walked blocks), of the kind at its position in `kinds` (`"stdout"`/`"stderr"` → `Stream`, `"error"` → `Error` with empty name and value, `"display"`, `"result"` with `execution_count` = count), else `Display`; `prompts` (a boolean) is the configuration's and only checked (T113) | |
 | `include-notebook(file, cells:, tags:, hide-input:, hide-output:)` (`file` = `path(Str)` or `Str`) | the blocks of `notebook::parse_with(source, json, &effective_config, ParseOptions { includes: &mut *crate::markdown::include::cell_includes_in(source, &chain), nested: true, selection })` (`source` = the notebook, `chain` as §2.7; notebook-mapping.md §7.3, authoritative; T53) | |
 
 > **Contract change (coordinator, 2026-11-01):** `writer-div(style: S, classes: C)[body]` joins the
@@ -417,7 +417,12 @@ citation-locale `title:` of the bibliography the package places.
   (below; "Note", "Tip", "Important", "Warning", "Caution" in English; other kinds: the kind with
   its first character uppercased, as html-output.md §1.4); the edge colour is the applied design's
   `colors.callout.<kind>`, other kinds `colors.callout.other` (T111; distinct literals before); a
-  `block(breakable: true, width: 100%)`.
+  `block(breakable: true, width: 100%)`. Since T113, with `[design.callout]` applied: D26's box,
+  a left border of `border_width` in the kind's colour, the padding, no fill (`fill` 0; a tint
+  over `colors.background` when above 0), `radius` when above 0; the box takes `Callout`'s spaces
+  and text, the title is a sticky block in `Callout Title` (C24: the heading font, bold, the text
+  colour, 0.4em below), and `metadata((writer-above: "Callout"))` and `(writer-below:
+  "Callout")` around it carry its spaces out of a list item (C22; design.md §0.4 M4).
 - **Writer-only words.** typst's translations lack `abstract`, `note`, `tip`, `important`,
   `warning` and `caution`, so `callout.typ` embeds a dictionary of them per language holding the
   words of `assets/l10n/*.toml` (references.md §4.5; T01 ships `en.toml` only), looked up like
@@ -454,8 +459,14 @@ citation-locale `title:` of the bibliography the package places.
   `plain` re-creates the raw without `lang`.
 
 ### 4.4 `cells.typ`
-`code-cell(index: 0, count: none, lang: "", input: none, ..outputs)`: the input raw block, then each
-output; no prompts (config.md: `[notebook] show_prompts` is HTML and DOCX; notebook-mapping.md §9).
+`code-cell(index: 0, count: none, lang: "", input: none, prompts: false, kinds: (), ..outputs)`:
+the input raw block, then each output, the paragraph spacing between them (T113). With `prompts`
+(R13 D29; the emitter passes it under `[notebook] show_prompts`), a `Cell Prompt` line `In [n]:`
+above the input and `Out [n]:` above each output whose kind in `kinds` is `"result"` while
+`count` is not `none`, as HTML and Word print them (notebook-mapping.md §9). An output of kind
+`"stderr"` or `"error"` frames its code blocks as C23 says: a 1.5 pt left rule in `colors.error`
+on a 7% tint of it over `colors.background` (`color.mix`, the label `<writer-error>`). Before
+T113 the PDF printed no prompts.
 `include-notebook(file, cells: auto, tags: none, hide-input: auto, hide-output: auto)` (T53,
 additive): notebook-mapping.md §7.3 is authoritative (`file` a `path`, imports `writer-cells` from
 it, selection semantics, panics).
@@ -561,7 +572,7 @@ warnings (`math-conversion-failed`, `math-tag-ignored`, `unsupported-construct`)
 | string literal `"…"` | `\\`, `\"`, `\n`, `\r`, `\t`, other control characters `\u{XX}` |
 | array / dict literal | `()` empty, `(x,)` one element (`("A")` is a string, *probe*), `(a, b)` otherwise; `(:)` empty dict |
 | label | verbatim `<id>` (the alphabets agree) |
-| raw block | fence of `max(3, longest backtick run + 1)` backticks at the current indentation, language right after it; lines indented like the fence (empty lines stay empty); closing fence on its own line (*probe*: typst dedents by exactly that indentation). A `lang` failing `typst_syntax::is_ident` (`c++`, `c#`, `html.j2`; typst reads only an identifier: ```` ```c++ ```` → lang `c`, first line `++`, *probe*) → `#raw(block: true, lang: "c++", "…")` with the string rules instead, also inside `#listing(..)[..]` and `#figure(..)` |
+| raw block | fence of `max(3, longest backtick run + 1)` backticks at the current indentation, language right after it; lines indented like the fence (empty lines stay empty); closing fence on its own line (*probe*: typst dedents by exactly that indentation). A `lang` failing `typst_syntax::is_ident` (`c++`, `c#`, `html.j2`; typst reads only an identifier: ```` ```c++ ```` → lang `c`, first line `++`, *probe*) → `#raw(block: true, lang: "c++", "…")` with the string rules instead, also inside `#listing(..)[..]` and `#figure(..)`. Since T113 the language first goes through writer's alias map (`crate::syntax::alias`, shared with HTML and Word): `console` and `shell` → `bash`, `jsx` → `js`, `fortran` → `f90`, `ipynb` → `json`; other names, the plain ones (`text`, `output`, …) included, are written as given (design.md §0.4, exception 16) |
 | LaTeX math argument | `` `src` `` when `src` has no backtick (single-backtick raws may span lines, *probe*), else a string literal |
 
 ### 5.3 File skeleton
@@ -603,7 +614,7 @@ spaces, final newline.
 | `Raw` | `typst`: text verbatim; other formats skipped (`check` reports `raw-skipped`) |
 | `ThematicBreak` / `PageBreak` / `Toc` | `#writer-rule()` / `#pagebreak()` / `#outline(depth: N)`, plus `title: "<meta.vars["toc-title"]>"` (§5.2 string) when that is a string. `writer-rule()` (package `0.7.0`, T112; `#line(length: 100%)` until then) draws the design's `Horizontal Rule`: an empty block whose top border is the line, in `colors.border`, with the style's spaces (design.md §0.4, §8.7), followed by `metadata((writer-below: "Horizontal Rule"))`, from which a list carries the space below out of an item (design.md §0.4 M4); `writer-div` ends in the same mark with its style |
 | `Bibliography` | `#bibliography(("p1", "p2"), style: "ieee")` from `EmitOptions`, only when `resolved.bibliography` is `Some` (references.md §4.9, §6); `title: "<meta.vars["reference-section-title"]>"` when that is a string, else `title: [<term Bibliography>]` under a citation locale (references.md §3) |
-| `Cell` | `#code-cell(index: 3, count: 2, lang: "python", input: [` fence `])[` output blocks `]`…; `input: none` when `!show_input`; no outputs when `!show_output`; each output = `CellOutput::pick("typst")` |
+| `Cell` | `#code-cell(index: 3, count: 2, lang: "python", prompts: true, kinds: ("stdout", "result"), input: [` fence `])[` output blocks `]`…; `prompts: true` under `[notebook] show_prompts`; `kinds` one per output (a stream's name, `"error"`, `"display"`, `"result"`) when outputs are shown (T113); `input: none` when `!show_input`; no outputs when `!show_output`; each output = `CellOutput::pick("typst")` |
 
 > **Contract change (coordinator, 2026-11-01):** the `Div` row becomes: no id, classes or
 > `custom-style` → its blocks (unchanged); `#metadata(none) <id>` when labelled; then, with classes

@@ -42,8 +42,12 @@ definition lists, block quotes and rules are the design's too
 `Horizontal Rule`): the theme no longer styles `ul`, `ol`, `dl`, `dd`,
 `blockquote` or `hr`. The root font size is the design's
 `text.size` in print and 12 pt (the browser's usual 16 px) on screen; lengths
-are in `rem` of it. Equation images are sized for 16 px text, so substantial
-font-size changes can affect their fit.
+are in `rem` of it. Code blocks, inline code, cell prompts, equations and
+callouts are the design's too (`Source Code`, `Verbatim Char`, `Cell Prompt`,
+`Equation`, `Callout`, `Callout Title`, `[design.code]` and
+`[design.callout]`): the theme keeps only their layout, such as a wide code
+block's scrolling and the equation's row. Equation images are sized in `em`
+of the text around them.
 
 | token | default | dark | purpose |
 |---|---|---|---|
@@ -70,12 +74,14 @@ font-size changes can affect their fit.
 | `--w-error` | `#cc0000` | `#ff8a80` | Unresolved references, math errors and stderr edge. |
 | `--w-error-bg` | `color-mix(in srgb, var(--w-error) 7%, var(--w-bg))` | `#3f2828` | Stderr and error-output background. |
 
-The code themes are `InspiredGitHub` in light mode and `OneHalfDark` in dark
-mode. Their generated styles load after the entries above when code is present.
-They set their own block text and background colours. `--w-code-bg` controls
-inline code and the fallback for code theme `"none"`; it does not recolour a
-syntax theme. To change syntax colours, set `code_theme` and `code_theme_dark`
-in your theme's `[styles]` table.
+The light code theme is the design's `[design.code] theme`: writer's
+`InspiredGitHub`, the syntax theme the PDF and Word use too. It applies on
+light screens and in print, without its own text and background colours, so
+code blocks keep `--w-text` on `--w-code-bg`. `OneHalfDark` (`code_theme_dark`)
+applies on dark screens only and sets its own colours. Their generated styles
+load after the entries above when code is present. To change the syntax
+colours in every format, set `[design.code] theme`; a theme's `code_theme` in
+its `[styles]` table still replaces the light theme in HTML alone.
 
 Display equations have vertical padding for MathML glyph overhang. In dark
 mode, `.math img` uses `invert(1) hue-rotate(180deg)` to keep the compiler's
@@ -106,10 +112,11 @@ styles without changing the document structure.
 - `.task-list-item` — Task item with no marker; the design puts its checkbox
   where a bullet or a number sits, ending the marker gap before the text
   (`[design.lists]`). Checkbox positioning context.
-- `.hl-code` — Fallback block text and background colours.
-- `.numbered` — Code line counter.
-- `.line` — One code line, preserving horizontal scrolling.
-- `.highlight` — Background highlight for code lines or inline text.
+- `.hl-code` — Highlighted code block, scrolling when too wide.
+- `.numbered` — Code line counter (from the design).
+- `.line` — One code line; the design spans the block with its highlight.
+- `.highlight` — Background highlight for code lines (from the design) or
+  inline text.
 - `.figure` — Figure block; its spacing is the design's `Figure` style.
 - `.kind-image` — Centred image figure.
 - `.kind-table` — Table figure with caption above its body.
@@ -126,13 +133,13 @@ styles without changing the document structure.
 - `.display` — Centred display math, scrolling when too wide.
 - `.math-source` — Code-style source when math cannot be converted.
 - `.math-error` — Visible mathematical error.
-- `.callout` — Inset note with a coloured left edge.
-- `.callout-note` — Note edge colour.
-- `.callout-tip` — Tip edge colour.
-- `.callout-important` — Important edge colour.
-- `.callout-warning` — Warning edge colour.
-- `.callout-caution` — Caution edge colour.
-- `.callout-title` — Bold callout heading.
+- `.callout` — Inset note with a coloured left bar (from the design).
+- `.callout-note` — Note bar colour.
+- `.callout-tip` — Tip bar colour.
+- `.callout-important` — Important bar colour.
+- `.callout-warning` — Warning bar colour.
+- `.callout-caution` — Caution bar colour.
+- `.callout-title` — Bold callout heading (`Callout Title`).
 - `.page-break` — Hidden on screen; forces a page break in print.
 - `.toc` — Table of contents without list markers; shown in print without
   page numbers.
@@ -151,17 +158,19 @@ styles without changing the document structure.
 - `.footnote-ref` — Raised footnote link.
 - `.footnote-back` — Compact backlink to a footnote's source.
 - `.smallcaps` — Small capitals.
-- `.cell` — Notebook cell spacing and positioning context.
+- `.cell` — Notebook cell; positioning context, spaced by the design.
 - `.cell-input` — Notebook input and its prompt.
-- `.cell-prompt` — Muted monospace prompt in the left gutter on wide screens.
+- `.cell-prompt` — Muted monospace prompt (`Cell Prompt`), in the left
+  margin on wide screens.
 - `.cell-outputs` — Notebook output group.
 - `.output` — One notebook output and its optional prompt.
-- `.output-stream` — Compact stream-output spacing.
-- `.stdout` — Standard output text colour.
-- `.stderr` — Error-coloured left edge.
-- `.output-error` — Rounded, tinted error output.
-- `.output-display` — Display-output spacing.
-- `.output-result` — Result-output spacing.
+- `.output-stream` — Stream output.
+- `.stdout` — Standard output.
+- `.stderr` — Standard error.
+- `.output-error` — Error output; the design gives its code block an
+  error-coloured left rule on a tint.
+- `.output-display` — Display output.
+- `.output-result` — Result output.
 
 The theme also supports these directive, typst and notebook classes:
 
@@ -176,7 +185,7 @@ The theme also supports these directive, typst and notebook classes:
 - `.unresolved-reference` — Unresolved-reference placeholder.
 - `.output-text` — Plain notebook output.
 - `.output-stream-stdout` — Standard-output code block.
-- `.output-stream-stderr` — Standard-error code block.
+- `.output-stream-stderr` — Standard-error code block, framed as an error.
 - `.output-json` — JSON output code block.
 - `.subcaption` — Smaller group-panel caption.
 - `.no-print` — Content omitted from print.
@@ -200,11 +209,10 @@ first page unnumbered. Other browsers may omit margin-box page numbers.
 `.no-print` content is hidden. `.page-break` forces a new page, and headings
 stay with the following content where the browser supports it. Long code lines
 wrap; with `[design.links] print_url = true`, external links gain their
-destinations after the link text. Syntax colours
-print in monochrome, keeping line highlights readable in either screen scheme.
-ANSI output retains its palette, and errors keep their light background tint.
-Equation images assume 16 px screen text and may appear slightly larger relative
-to printed text.
+destinations after the link text. Code prints in the design's colours and
+syntax theme, on any screen scheme. ANSI output retains its palette, and
+errors keep their light background tint. Equation images keep their size
+relative to the text.
 
 ## Extending
 

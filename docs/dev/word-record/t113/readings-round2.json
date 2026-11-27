@@ -1,0 +1,2829 @@
+{
+ "date": "2026-11-27",
+ "macos": "26.7 (25G229)",
+ "method": "C: captures at 0.2 pt per pixel (500 % on a 1x display; wordx.py, t113/read.py, t113/read2.py); HTML and the PDF by t113/ends.py from scripts/xfmt/run.py's outputs",
+ "html_c": 2.17,
+ "callout_readings": [
+  {
+   "docx": "case-n",
+   "page": 1,
+   "copy": "t113b-230120-case-n.docx",
+   "word": "16.115.2",
+   "zoom": 500,
+   "scale": 1,
+   "pt_per_px": 0.2,
+   "embedded": "Libertinus Serif,DejaVu Sans Mono",
+   "x_offset": -0.33,
+   "first_baseline": 80.4,
+   "first_baseline_model": 80.68,
+   "lines": [
+    {
+     "text": "NA1 EFH",
+     "style": "FirstParagraph",
+     "q_top": 70.75,
+     "model": 80.68,
+     "baseline": 80.4,
+     "capture": 0,
+     "cap_px": 575.94,
+     "base_px": 612.0,
+     "above": 9.83,
+     "baseline_diff": -0.28,
+     "char": "N",
+     "char_x": 0.0,
+     "char_x_pred": 0.0,
+     "char_x_diff": 0.0
+    },
+    {
+     "text": "NB1 EFH",
+     "style": "CalloutNote",
+     "q_top": 114.2,
+     "model": 124.14,
+     "baseline": 124.0,
+     "capture": 0,
+     "cap_px": 793.68,
+     "base_px": 830.01,
+     "above": 9.83,
+     "baseline_diff": -0.14,
+     "char": "N",
+     "char_x": 15.23,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.17
+    },
+    {
+     "text": "NC1 EFH",
+     "style": "CalloutNote",
+     "q_top": 136.55,
+     "model": 146.15,
+     "baseline": 146.0,
+     "capture": 0,
+     "cap_px": 903.94,
+     "base_px": 940.0,
+     "above": 9.83,
+     "baseline_diff": -0.15,
+     "char": "N",
+     "char_x": 15.4,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.0
+    },
+    {
+     "text": "NC2 EFH",
+     "style": "CalloutNote",
+     "q_top": 166.35,
+     "model": 176.41,
+     "baseline": 176.2,
+     "capture": 1,
+     "cap_px": 574.94,
+     "base_px": 611.0,
+     "above": 9.83,
+     "baseline_diff": -0.21,
+     "char": "N",
+     "char_x": 15.4,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.0
+    },
+    {
+     "text": "ND1 EFH",
+     "style": "FirstParagraph",
+     "q_top": 210.4,
+     "model": 219.87,
+     "baseline": 219.8,
+     "capture": 1,
+     "cap_px": 792.94,
+     "base_px": 829.0,
+     "above": 9.83,
+     "baseline_diff": -0.07,
+     "char": "N",
+     "char_x": 0.0,
+     "char_x_pred": 0.0,
+     "char_x_diff": 0.0
+    },
+    {
+     "text": "NE1 EFH",
+     "style": "CalloutWarning",
+     "q_top": 253.25,
+     "model": 263.33,
+     "baseline": 263.2,
+     "capture": 2,
+     "cap_px": 529.68,
+     "base_px": 566.01,
+     "above": 9.83,
+     "baseline_diff": -0.12,
+     "char": "N",
+     "char_x": 15.23,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.17
+    },
+    {
+     "text": "NF1 EFH",
+     "style": "CalloutWarning",
+     "q_top": 275.6,
+     "model": 285.33,
+     "baseline": 285.2,
+     "capture": 2,
+     "cap_px": 639.94,
+     "base_px": 676.0,
+     "above": 9.83,
+     "baseline_diff": -0.13,
+     "char": "N",
+     "char_x": 15.4,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.0
+    },
+    {
+     "text": "NF2 EFH",
+     "style": "CalloutWarning",
+     "q_top": 306.0,
+     "model": 315.59,
+     "baseline": 315.4,
+     "capture": 2,
+     "cap_px": 790.94,
+     "base_px": 827.0,
+     "above": 9.83,
+     "baseline_diff": -0.19,
+     "char": "N",
+     "char_x": 15.4,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.0
+    },
+    {
+     "text": "NG1 EFH",
+     "style": "FirstParagraph",
+     "q_top": 349.45,
+     "model": 359.05,
+     "baseline": 358.8,
+     "capture": 3,
+     "cap_px": 527.94,
+     "base_px": 564.0,
+     "above": 9.83,
+     "baseline_diff": -0.25,
+     "char": "N",
+     "char_x": 0.0,
+     "char_x_pred": 0.0,
+     "char_x_diff": 0.0
+    },
+    {
+     "text": "Tip",
+     "style": "CalloutTip",
+     "q_top": 420.85,
+     "model": 430.76,
+     "baseline": 430.6,
+     "capture": 3,
+     "cap_px": 886.71,
+     "base_px": 923.01,
+     "above": 9.83,
+     "baseline_diff": -0.16,
+     "char": "T",
+     "char_x": 15.33,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.07
+    },
+    {
+     "text": "NH1 EFH",
+     "style": "CalloutTip",
+     "q_top": 443.15,
+     "model": 452.77,
+     "baseline": 452.6,
+     "capture": 4,
+     "cap_px": 516.94,
+     "base_px": 553.0,
+     "above": 9.83,
+     "baseline_diff": -0.17,
+     "char": "N",
+     "char_x": 15.4,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.0
+    },
+    {
+     "text": "NJ1 EFH",
+     "style": "FirstParagraph",
+     "q_top": 486.6,
+     "model": 496.22,
+     "baseline": 496.0,
+     "capture": 4,
+     "cap_px": 733.94,
+     "base_px": 770.0,
+     "above": 9.83,
+     "baseline_diff": -0.22,
+     "char": "N",
+     "char_x": 0.0,
+     "char_x_pred": 0.0,
+     "char_x_diff": 0.0
+    }
+   ],
+   "gaps": [
+    {
+     "from": "NA1 EFH",
+     "to": "NB1 EFH",
+     "read": 43.6,
+     "model": 43.46,
+     "expected_word": 43.46,
+     "pdf": 43.45,
+     "html": 43.44,
+     "diff": 0.14,
+     "diff_pdf": 0.15
+    },
+    {
+     "from": "NB1 EFH",
+     "to": "NC1 EFH",
+     "read": 22.0,
+     "model": 22.01,
+     "expected_word": 22.01,
+     "pdf": 22.0,
+     "html": 22.0,
+     "diff": -0.01,
+     "diff_pdf": -0.0
+    },
+    {
+     "from": "NC1 EFH",
+     "to": "NC2 EFH",
+     "read": 30.2,
+     "model": 30.26,
+     "expected_word": 30.26,
+     "pdf": 30.25,
+     "html": 30.25,
+     "diff": -0.06,
+     "diff_pdf": -0.05
+    },
+    {
+     "from": "NC2 EFH",
+     "to": "ND1 EFH",
+     "read": 43.6,
+     "model": 43.46,
+     "expected_word": 43.46,
+     "pdf": 43.45,
+     "html": 43.44,
+     "diff": 0.14,
+     "diff_pdf": 0.15
+    },
+    {
+     "from": "ND1 EFH",
+     "to": "NE1 EFH",
+     "read": 43.4,
+     "model": 43.46,
+     "expected_word": 43.46,
+     "pdf": 43.45,
+     "html": 43.44,
+     "diff": -0.06,
+     "diff_pdf": -0.05
+    },
+    {
+     "from": "NE1 EFH",
+     "to": "NF1 EFH",
+     "read": 22.0,
+     "model": 22.01,
+     "expected_word": 22.01,
+     "pdf": 22.0,
+     "html": 22.0,
+     "diff": -0.01,
+     "diff_pdf": -0.0
+    },
+    {
+     "from": "NF1 EFH",
+     "to": "NF2 EFH",
+     "read": 30.2,
+     "model": 30.26,
+     "expected_word": 30.26,
+     "pdf": 30.25,
+     "html": 30.25,
+     "diff": -0.06,
+     "diff_pdf": -0.05
+    },
+    {
+     "from": "NF2 EFH",
+     "to": "NG1 EFH",
+     "read": 43.4,
+     "model": 43.46,
+     "expected_word": 43.46,
+     "pdf": 43.45,
+     "html": 43.44,
+     "diff": -0.06,
+     "diff_pdf": -0.05
+    },
+    {
+     "from": "NG1 EFH",
+     "to": "Tip",
+     "read": 71.8,
+     "model": 71.71,
+     "expected_word": 71.71,
+     "pdf": 71.7,
+     "html": 71.68,
+     "diff": 0.09,
+     "diff_pdf": 0.1
+    },
+    {
+     "from": "Tip",
+     "to": "NH1 EFH",
+     "read": 22.0,
+     "model": 22.01,
+     "expected_word": 22.01,
+     "pdf": 22.0,
+     "html": 22.0,
+     "diff": -0.01,
+     "diff_pdf": -0.0
+    },
+    {
+     "from": "NH1 EFH",
+     "to": "NJ1 EFH",
+     "read": 43.4,
+     "model": 43.46,
+     "expected_word": 43.46,
+     "pdf": 43.45,
+     "html": 43.44,
+     "diff": -0.06,
+     "diff_pdf": -0.05
+    }
+   ],
+   "boxes": [],
+   "numbers": [],
+   "bands": [],
+   "callouts": [
+    {
+     "first": "NB1 EFH",
+     "last": "NC2 EFH",
+     "style": "CalloutNote",
+     "x_pred": [
+      0.25,
+      3.0
+     ],
+     "x_html": [
+      0.0,
+      2.75
+     ],
+     "top_pred": 114.17,
+     "bottom_pred": 183.97,
+     "top_html": 104.82,
+     "bottom_html": 193.32,
+     "top_space": 104.82,
+     "bottom_space": 193.32,
+     "x": [
+      0.48,
+      3.08
+     ],
+     "x_diff": [
+      0.23,
+      0.08
+     ],
+     "top": 104.88,
+     "top_beyond": "paper",
+     "top_diff": -9.29,
+     "top_diff_html": 0.06,
+     "top_diff_space": 0.06,
+     "bottom": 193.32,
+     "bottom_beyond": "paper",
+     "bottom_diff": 9.35,
+     "bottom_diff_html": -0.0,
+     "bottom_diff_space": -0.0
+    },
+    {
+     "first": "NE1 EFH",
+     "last": "NF2 EFH",
+     "style": "CalloutWarning",
+     "x_pred": [
+      0.25,
+      3.0
+     ],
+     "x_html": [
+      0.0,
+      2.75
+     ],
+     "top_pred": 253.37,
+     "bottom_pred": 323.17,
+     "top_html": 244.02,
+     "bottom_html": 332.52,
+     "top_space": 244.02,
+     "bottom_space": 332.52,
+     "x": [
+      0.48,
+      3.08
+     ],
+     "x_diff": [
+      0.23,
+      0.08
+     ],
+     "top": 244.07,
+     "top_beyond": "paper",
+     "top_diff": -9.29,
+     "top_diff_html": 0.06,
+     "top_diff_space": 0.06,
+     "bottom": 332.53,
+     "bottom_beyond": "paper",
+     "bottom_diff": 9.35,
+     "bottom_diff_html": 0.0,
+     "bottom_diff_space": 0.0
+    },
+    {
+     "first": "Tip",
+     "last": "NH1 EFH",
+     "style": "CalloutTip",
+     "x_pred": [
+      0.25,
+      3.0
+     ],
+     "x_html": [
+      0.0,
+      2.75
+     ],
+     "top_pred": 420.77,
+     "bottom_pred": 460.37,
+     "top_html": 411.42,
+     "bottom_html": 469.72,
+     "top_space": 411.42,
+     "bottom_space": 469.72,
+     "x": [
+      0.48,
+      3.08
+     ],
+     "x_diff": [
+      0.23,
+      0.08
+     ],
+     "top": 411.47,
+     "top_beyond": "paper",
+     "top_diff": -9.3,
+     "top_diff_html": 0.05,
+     "top_diff_space": 0.05,
+     "bottom": 469.53,
+     "bottom_beyond": "paper",
+     "bottom_diff": 9.16,
+     "bottom_diff_html": -0.19,
+     "bottom_diff_space": -0.19
+    }
+   ],
+   "flags": []
+  },
+  {
+   "docx": "case-n2",
+   "page": 1,
+   "copy": "t113b-230154-case-n2.docx",
+   "word": "16.115.2",
+   "zoom": 500,
+   "scale": 1,
+   "pt_per_px": 0.2,
+   "embedded": "Libertinus Serif,DejaVu Sans Mono",
+   "x_offset": -0.32,
+   "first_baseline": 80.4,
+   "first_baseline_model": 80.68,
+   "lines": [
+    {
+     "text": "RA1 EFH",
+     "style": "FirstParagraph",
+     "q_top": 70.75,
+     "model": 80.68,
+     "baseline": 80.4,
+     "capture": 0,
+     "cap_px": 575.93,
+     "base_px": 612.01,
+     "above": 9.83,
+     "baseline_diff": -0.28,
+     "char": "R",
+     "char_x": 0.0,
+     "char_x_pred": 0.0,
+     "char_x_diff": 0.0
+    },
+    {
+     "text": "RB1 EFH",
+     "style": "CalloutNote",
+     "q_top": 114.2,
+     "model": 124.14,
+     "baseline": 124.0,
+     "capture": 0,
+     "cap_px": 793.69,
+     "base_px": 830.01,
+     "above": 9.83,
+     "baseline_diff": -0.14,
+     "char": "R",
+     "char_x": 15.21,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.19
+    },
+    {
+     "text": "RC1 EFH",
+     "style": "CalloutNote",
+     "q_top": 136.55,
+     "model": 146.15,
+     "baseline": 146.0,
+     "capture": 0,
+     "cap_px": 903.93,
+     "base_px": 940.01,
+     "above": 9.83,
+     "baseline_diff": -0.15,
+     "char": "R",
+     "char_x": 15.4,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.0
+    },
+    {
+     "text": "RD1 EFH",
+     "style": "CalloutTip",
+     "q_top": 189.3,
+     "model": 198.96,
+     "baseline": 198.8,
+     "capture": 1,
+     "cap_px": 687.69,
+     "base_px": 724.01,
+     "above": 9.83,
+     "baseline_diff": -0.16,
+     "char": "R",
+     "char_x": 15.21,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.19
+    },
+    {
+     "text": "RE1 EFH",
+     "style": "CalloutTip",
+     "q_top": 211.05,
+     "model": 220.97,
+     "baseline": 220.8,
+     "capture": 1,
+     "cap_px": 797.93,
+     "base_px": 834.01,
+     "above": 9.83,
+     "baseline_diff": -0.17,
+     "char": "R",
+     "char_x": 15.4,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.0
+    },
+    {
+     "text": "RF1 EFH",
+     "style": "Heading1",
+     "q_top": 279.3,
+     "model": 297.42,
+     "baseline": 297.2,
+     "capture": 2,
+     "cap_px": 668.19,
+     "base_px": 736.02,
+     "above": 18.33,
+     "baseline_diff": -0.21
+    },
+    {
+     "text": "RG1 EFH",
+     "style": "CalloutNote",
+     "q_top": 330.2,
+     "model": 340.38,
+     "baseline": 340.2,
+     "capture": 3,
+     "cap_px": 434.69,
+     "base_px": 471.01,
+     "above": 9.83,
+     "baseline_diff": -0.18,
+     "char": "R",
+     "char_x": 15.21,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.19
+    },
+    {
+     "text": "RH1 EFH",
+     "style": "CalloutNote",
+     "q_top": 352.55,
+     "model": 362.39,
+     "baseline": 362.2,
+     "capture": 3,
+     "cap_px": 544.93,
+     "base_px": 581.01,
+     "above": 9.83,
+     "baseline_diff": -0.19,
+     "char": "R",
+     "char_x": 15.4,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.0
+    },
+    {
+     "text": "Figure 1: RJ1 EFH",
+     "style": "ImageCaption",
+     "q_top": 479.8,
+     "model": 488.66,
+     "baseline": 488.6,
+     "capture": 4,
+     "cap_px": 699.94,
+     "base_px": 733.01,
+     "above": 8.94,
+     "baseline_diff": -0.06
+    },
+    {
+     "text": "RK1 EFH",
+     "style": "CalloutNote",
+     "q_top": 524.5,
+     "model": 534.16,
+     "baseline": 534.0,
+     "capture": 5,
+     "cap_px": 443.69,
+     "base_px": 480.01,
+     "above": 9.83,
+     "baseline_diff": -0.16,
+     "char": "R",
+     "char_x": 15.21,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.19
+    },
+    {
+     "text": "RL1 EFH",
+     "style": "CalloutNote",
+     "q_top": 546.2,
+     "model": 556.17,
+     "baseline": 556.0,
+     "capture": 5,
+     "cap_px": 553.93,
+     "base_px": 590.01,
+     "above": 9.83,
+     "baseline_diff": -0.17,
+     "char": "R",
+     "char_x": 15.4,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.0
+    },
+    {
+     "text": "RM1 EFH",
+     "style": "SourceCode",
+     "q_top": 599.6,
+     "model": 608.11,
+     "baseline": 608.01,
+     "capture": 5,
+     "cap_px": 814.27,
+     "base_px": 850.04,
+     "above": 8.82,
+     "baseline_diff": -0.1,
+     "char": "R",
+     "char_x": 9.41,
+     "char_x_pred": 9.5,
+     "char_x_diff": -0.09
+    },
+    {
+     "text": "RN1 EFH",
+     "style": "CalloutWarning",
+     "q_top": 648.6,
+     "model": 658.71,
+     "baseline": 658.6,
+     "capture": 6,
+     "cap_px": 586.69,
+     "base_px": 623.01,
+     "above": 9.83,
+     "baseline_diff": -0.11,
+     "char": "R",
+     "char_x": 15.21,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.19
+    },
+    {
+     "text": "RP1 EFH",
+     "style": "CalloutWarning",
+     "q_top": 670.95,
+     "model": 680.72,
+     "baseline": 680.4,
+     "capture": 6,
+     "cap_px": 695.93,
+     "base_px": 732.01,
+     "above": 9.83,
+     "baseline_diff": -0.32,
+     "char": "R",
+     "char_x": 15.4,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.0
+    },
+    {
+     "text": "RQ1 EFH",
+     "style": "FirstParagraph",
+     "q_top": 714.4,
+     "model": 724.18,
+     "baseline": 724.0,
+     "capture": 7,
+     "cap_px": 433.93,
+     "base_px": 470.01,
+     "above": 9.83,
+     "baseline_diff": -0.18,
+     "char": "R",
+     "char_x": 0.0,
+     "char_x_pred": 0.0,
+     "char_x_diff": 0.0
+    }
+   ],
+   "gaps": [
+    {
+     "from": "RA1 EFH",
+     "to": "RB1 EFH",
+     "read": 43.6,
+     "model": 43.46,
+     "expected_word": 43.46,
+     "pdf": 43.45,
+     "html": 43.44,
+     "diff": 0.14,
+     "diff_pdf": 0.15
+    },
+    {
+     "from": "RB1 EFH",
+     "to": "RC1 EFH",
+     "read": 22.0,
+     "model": 22.01,
+     "expected_word": 22.01,
+     "pdf": 22.0,
+     "html": 22.0,
+     "diff": -0.01,
+     "diff_pdf": -0.0
+    },
+    {
+     "from": "RC1 EFH",
+     "to": "RD1 EFH",
+     "read": 52.8,
+     "model": 52.81,
+     "expected_word": 52.81,
+     "pdf": 52.8,
+     "html": 52.78,
+     "diff": -0.01,
+     "diff_pdf": 0.0
+    },
+    {
+     "from": "RD1 EFH",
+     "to": "RE1 EFH",
+     "read": 22.0,
+     "model": 22.01,
+     "expected_word": 22.01,
+     "pdf": 22.0,
+     "html": 22.0,
+     "diff": -0.01,
+     "diff_pdf": -0.0
+    },
+    {
+     "from": "RE1 EFH",
+     "to": "RF1 EFH",
+     "read": 76.4,
+     "model": 76.45,
+     "expected_word": 76.45,
+     "pdf": 76.44,
+     "html": 76.43,
+     "diff": -0.05,
+     "diff_pdf": -0.04
+    },
+    {
+     "from": "RF1 EFH",
+     "to": "RG1 EFH",
+     "read": 43.0,
+     "model": 42.97,
+     "expected_word": 42.97,
+     "pdf": 42.99,
+     "html": 42.96,
+     "diff": 0.03,
+     "diff_pdf": 0.01
+    },
+    {
+     "from": "RG1 EFH",
+     "to": "RH1 EFH",
+     "read": 22.0,
+     "model": 22.01,
+     "expected_word": 22.01,
+     "pdf": 22.0,
+     "html": 22.0,
+     "diff": -0.01,
+     "diff_pdf": -0.0
+    },
+    {
+     "from": "RH1 EFH",
+     "to": "Figure 1: RJ1 EFH",
+     "read": 126.4,
+     "model": 126.26,
+     "expected_word": 126.26,
+     "pdf": 126.24,
+     "html": 126.22,
+     "diff": 0.14,
+     "diff_pdf": 0.16
+    },
+    {
+     "from": "Figure 1: RJ1 EFH",
+     "to": "RK1 EFH",
+     "read": 45.4,
+     "model": 45.5,
+     "expected_word": 45.5,
+     "pdf": 45.5,
+     "html": 45.46,
+     "diff": -0.1,
+     "diff_pdf": -0.1
+    },
+    {
+     "from": "RK1 EFH",
+     "to": "RL1 EFH",
+     "read": 22.0,
+     "model": 22.01,
+     "expected_word": 22.01,
+     "pdf": 22.0,
+     "html": 22.0,
+     "diff": -0.01,
+     "diff_pdf": -0.0
+    },
+    {
+     "from": "RL1 EFH",
+     "to": "RM1 EFH",
+     "read": 52.01,
+     "model": 51.94,
+     "expected_word": 51.94,
+     "pdf": 51.93,
+     "html": 51.92,
+     "diff": 0.06,
+     "diff_pdf": 0.08
+    },
+    {
+     "from": "RM1 EFH",
+     "to": "RN1 EFH",
+     "read": 50.59,
+     "model": 50.6,
+     "expected_word": 50.6,
+     "pdf": 50.62,
+     "html": 50.6,
+     "diff": -0.01,
+     "diff_pdf": -0.03
+    },
+    {
+     "from": "RN1 EFH",
+     "to": "RP1 EFH",
+     "read": 21.8,
+     "model": 22.01,
+     "expected_word": 22.01,
+     "pdf": 22.0,
+     "html": 22.0,
+     "diff": -0.21,
+     "diff_pdf": -0.2
+    },
+    {
+     "from": "RP1 EFH",
+     "to": "RQ1 EFH",
+     "read": 43.6,
+     "model": 43.46,
+     "expected_word": 43.46,
+     "pdf": 43.45,
+     "html": 43.44,
+     "diff": 0.14,
+     "diff_pdf": 0.15
+    }
+   ],
+   "boxes": [
+    {
+     "first": "RM1 EFH",
+     "last": "RM1 EFH",
+     "fill": "F2F1EC",
+     "top_pred": 589.69,
+     "bottom_pred": 622.93,
+     "top_html": 589.69,
+     "bottom_html": 622.94,
+     "left_border_pred": [
+      -0.15,
+      0.1
+     ],
+     "right_border_pred": [
+      453.5,
+      453.75
+     ],
+     "left_html": 0.0,
+     "right_html": 453.6,
+     "fill_level": [
+      34,
+      48
+     ],
+     "top": 589.6,
+     "bottom": 622.8,
+     "column_x": 5.5,
+     "capture": 6,
+     "left": 0.07,
+     "top_diff": -0.09,
+     "top_diff_html": -0.09,
+     "bottom_diff": -0.13,
+     "bottom_diff_html": -0.14,
+     "left_diff_html": 0.07,
+     "left_pred": -0.15,
+     "left_diff": 0.22,
+     "highlight": []
+    }
+   ],
+   "numbers": [],
+   "bands": [],
+   "callouts": [
+    {
+     "first": "RB1 EFH",
+     "last": "RC1 EFH",
+     "style": "CalloutNote",
+     "x_pred": [
+      0.25,
+      3.0
+     ],
+     "x_html": [
+      0.0,
+      2.75
+     ],
+     "top_pred": 114.17,
+     "bottom_pred": 153.78,
+     "top_html": 104.82,
+     "bottom_html": 163.13,
+     "top_space": 104.82,
+     "bottom_space": 179.63,
+     "x": [
+      0.47,
+      3.07
+     ],
+     "x_diff": [
+      0.22,
+      0.07
+     ],
+     "top": 104.88,
+     "top_beyond": "paper",
+     "top_diff": -9.29,
+     "top_diff_html": 0.06,
+     "top_diff_space": 0.06,
+     "bottom": 179.58,
+     "bottom_beyond": "bar",
+     "bottom_diff": 25.8,
+     "bottom_diff_html": 16.45,
+     "bottom_diff_space": -0.05
+    },
+    {
+     "first": "RD1 EFH",
+     "last": "RE1 EFH",
+     "style": "CalloutTip",
+     "x_pred": [
+      0.25,
+      3.0
+     ],
+     "x_html": [
+      0.0,
+      2.75
+     ],
+     "top_pred": 188.97,
+     "bottom_pred": 228.58,
+     "top_html": 179.62,
+     "bottom_html": 237.93,
+     "top_space": 179.62,
+     "bottom_space": 237.93,
+     "x": [
+      0.47,
+      3.07
+     ],
+     "x_diff": [
+      0.22,
+      0.07
+     ],
+     "top": 179.62,
+     "top_beyond": "bar",
+     "top_diff": -9.35,
+     "top_diff_html": 0.0,
+     "top_diff_space": 0.0,
+     "bottom": 237.73,
+     "bottom_beyond": "paper",
+     "bottom_diff": 9.15,
+     "bottom_diff_html": -0.2,
+     "bottom_diff_space": -0.2
+    },
+    {
+     "first": "RG1 EFH",
+     "last": "RH1 EFH",
+     "style": "CalloutNote",
+     "x_pred": [
+      0.25,
+      3.0
+     ],
+     "x_html": [
+      0.0,
+      2.75
+     ],
+     "top_pred": 330.37,
+     "bottom_pred": 369.98,
+     "top_html": 321.02,
+     "bottom_html": 379.33,
+     "top_space": 321.02,
+     "bottom_space": 379.33,
+     "x": [
+      0.47,
+      3.07
+     ],
+     "x_diff": [
+      0.22,
+      0.07
+     ],
+     "top": 321.08,
+     "top_beyond": "paper",
+     "top_diff": -9.29,
+     "top_diff_html": 0.06,
+     "top_diff_space": 0.06,
+     "bottom": 379.32,
+     "bottom_beyond": "paper",
+     "bottom_diff": 9.35,
+     "bottom_diff_html": -0.0,
+     "bottom_diff_space": -0.0
+    },
+    {
+     "first": "RK1 EFH",
+     "last": "RL1 EFH",
+     "style": "CalloutNote",
+     "x_pred": [
+      0.25,
+      3.0
+     ],
+     "x_html": [
+      0.0,
+      2.75
+     ],
+     "top_pred": 524.17,
+     "bottom_pred": 563.78,
+     "top_html": 514.82,
+     "bottom_html": 573.13,
+     "top_space": 514.82,
+     "bottom_space": 573.13,
+     "x": [
+      0.47,
+      3.07
+     ],
+     "x_diff": [
+      0.22,
+      0.07
+     ],
+     "top": 514.88,
+     "top_beyond": "paper",
+     "top_diff": -9.29,
+     "top_diff_html": 0.06,
+     "top_diff_space": 0.06,
+     "bottom": 572.92,
+     "bottom_beyond": "paper",
+     "bottom_diff": 9.15,
+     "bottom_diff_html": -0.2,
+     "bottom_diff_space": -0.2
+    },
+    {
+     "first": "RN1 EFH",
+     "last": "RP1 EFH",
+     "style": "CalloutWarning",
+     "x_pred": [
+      0.25,
+      3.0
+     ],
+     "x_html": [
+      0.0,
+      2.75
+     ],
+     "top_pred": 648.77,
+     "bottom_pred": 688.18,
+     "top_html": 639.42,
+     "bottom_html": 697.53,
+     "top_space": 639.42,
+     "bottom_space": 697.53,
+     "x": [
+      0.47,
+      3.07
+     ],
+     "x_diff": [
+      0.22,
+      0.07
+     ],
+     "top": 639.47,
+     "top_beyond": "paper",
+     "top_diff": -9.3,
+     "top_diff_html": 0.05,
+     "top_diff_space": 0.05,
+     "bottom": 697.53,
+     "bottom_beyond": "paper",
+     "bottom_diff": 9.35,
+     "bottom_diff_html": 0.0,
+     "bottom_diff_space": 0.0
+    }
+   ],
+   "flags": []
+  },
+  {
+   "docx": "case-n2",
+   "page": 2,
+   "copy": "t113b-230154-case-n2.docx",
+   "word": "16.115.2",
+   "zoom": 500,
+   "scale": 1,
+   "pt_per_px": 0.2,
+   "embedded": "Libertinus Serif,DejaVu Sans Mono",
+   "x_offset": -0.32,
+   "first_baseline": 80.4,
+   "first_baseline_model": 80.68,
+   "lines": [
+    {
+     "text": "RR1 EFH",
+     "style": "FirstParagraph",
+     "q_top": 70.75,
+     "model": 80.68,
+     "baseline": 80.4,
+     "capture": 9,
+     "cap_px": 519.93,
+     "base_px": 556.01,
+     "above": 9.83,
+     "baseline_diff": -0.28,
+     "char": "R",
+     "char_x": 0.0,
+     "char_x_pred": 0.0,
+     "char_x_diff": 0.0
+    },
+    {
+     "text": "RS1 EFH",
+     "style": "CalloutNote",
+     "q_top": 114.2,
+     "model": 124.14,
+     "baseline": 124.0,
+     "capture": 9,
+     "cap_px": 737.69,
+     "base_px": 774.01,
+     "above": 9.83,
+     "baseline_diff": -0.14,
+     "char": "R",
+     "char_x": 15.21,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.19
+    },
+    {
+     "text": "RT1 EFH",
+     "style": "CalloutNote",
+     "q_top": 136.55,
+     "model": 146.15,
+     "baseline": 146.0,
+     "capture": 9,
+     "cap_px": 847.93,
+     "base_px": 884.01,
+     "above": 9.83,
+     "baseline_diff": -0.15,
+     "char": "R",
+     "char_x": 15.4,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.0
+    },
+    {
+     "text": "RU1 EFH",
+     "style": "CalloutTip",
+     "q_top": 180.0,
+     "model": 189.61,
+     "baseline": 189.4,
+     "capture": 10,
+     "cap_px": 584.69,
+     "base_px": 621.01,
+     "above": 9.83,
+     "baseline_diff": -0.21,
+     "char": "R",
+     "char_x": 30.61,
+     "char_x_pred": 30.8,
+     "char_x_diff": -0.19
+    },
+    {
+     "text": "RV1 EFH",
+     "style": "CalloutTip",
+     "q_top": 201.7,
+     "model": 211.62,
+     "baseline": 211.4,
+     "capture": 10,
+     "cap_px": 694.93,
+     "base_px": 731.01,
+     "above": 9.83,
+     "baseline_diff": -0.22,
+     "char": "R",
+     "char_x": 30.8,
+     "char_x_pred": 30.8,
+     "char_x_diff": -0.0
+    },
+    {
+     "text": "RW1 EFH",
+     "style": "FirstParagraph",
+     "q_top": 255.1,
+     "model": 264.43,
+     "baseline": 264.2,
+     "capture": 11,
+     "cap_px": 478.93,
+     "base_px": 515.01,
+     "above": 9.83,
+     "baseline_diff": -0.22,
+     "char": "R",
+     "char_x": 0.0,
+     "char_x_pred": 0.0,
+     "char_x_diff": 0.0
+    },
+    {
+     "text": "RX1 EFH",
+     "style": "CalloutNote",
+     "q_top": 297.95,
+     "model": 307.88,
+     "baseline": 307.8,
+     "capture": 11,
+     "cap_px": 696.69,
+     "base_px": 733.01,
+     "above": 9.83,
+     "baseline_diff": -0.08,
+     "char": "R",
+     "char_x": 15.21,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.19
+    },
+    {
+     "text": "RY1 EFH",
+     "style": "CalloutNote",
+     "q_top": 320.3,
+     "model": 329.89,
+     "baseline": 329.6,
+     "capture": 11,
+     "cap_px": 805.93,
+     "base_px": 842.01,
+     "above": 9.83,
+     "baseline_diff": -0.29,
+     "char": "R",
+     "char_x": 15.4,
+     "char_x_pred": 15.4,
+     "char_x_diff": -0.0
+    },
+    {
+     "text": "RZ1 EFH",
+     "style": "CalloutTip",
+     "q_top": 363.7,
+     "model": 373.35,
+     "baseline": 373.2,
+     "capture": 12,
+     "cap_px": 543.69,
+     "base_px": 580.01,
+     "above": 9.83,
+     "baseline_diff": -0.15,
+     "char": "R",
+     "char_x": 30.61,
+     "char_x_pred": 30.8,
+     "char_x_diff": -0.19
+    },
+    {
+     "text": "RZ2 EFH",
+     "style": "CalloutTip",
+     "q_top": 385.45,
+     "model": 395.36,
+     "baseline": 395.2,
+     "capture": 12,
+     "cap_px": 653.93,
+     "base_px": 690.01,
+     "above": 9.83,
+     "baseline_diff": -0.16,
+     "char": "R",
+     "char_x": 30.8,
+     "char_x_pred": 30.8,
+     "char_x_diff": -0.0
+    },
+    {
+     "text": "RZ3 EFH",
+     "style": "Heading1",
+     "q_top": 463.05,
+     "model": 481.16,
+     "baseline": 481.0,
+     "capture": 13,
+     "cap_px": 571.19,
+     "base_px": 639.02,
+     "above": 18.33,
+     "baseline_diff": -0.16
+    },
+    {
+     "text": "RZ4 EFH",
+     "style": "FirstParagraph",
+     "q_top": 501.5,
+     "model": 511.63,
+     "baseline": 511.4,
+     "capture": 13,
+     "cap_px": 754.93,
+     "base_px": 791.01,
+     "above": 9.83,
+     "baseline_diff": -0.23,
+     "char": "R",
+     "char_x": 0.0,
+     "char_x_pred": 0.0,
+     "char_x_diff": 0.0
+    }
+   ],
+   "gaps": [
+    {
+     "from": "RR1 EFH",
+     "to": "RS1 EFH",
+     "read": 43.6,
+     "model": 43.46,
+     "expected_word": 43.46,
+     "pdf": 43.45,
+     "html": 43.44,
+     "diff": 0.14,
+     "diff_pdf": 0.15
+    },
+    {
+     "from": "RS1 EFH",
+     "to": "RT1 EFH",
+     "read": 22.0,
+     "model": 22.01,
+     "expected_word": 22.01,
+     "pdf": 22.0,
+     "html": 22.0,
+     "diff": -0.01,
+     "diff_pdf": -0.0
+    },
+    {
+     "from": "RT1 EFH",
+     "to": "RU1 EFH",
+     "read": 43.4,
+     "model": 43.46,
+     "expected_word": 43.46,
+     "pdf": 43.45,
+     "html": 43.44,
+     "diff": -0.06,
+     "diff_pdf": -0.05
+    },
+    {
+     "from": "RU1 EFH",
+     "to": "RV1 EFH",
+     "read": 22.0,
+     "model": 22.01,
+     "expected_word": 22.01,
+     "pdf": 22.0,
+     "html": 22.0,
+     "diff": -0.01,
+     "diff_pdf": -0.0
+    },
+    {
+     "from": "RV1 EFH",
+     "to": "RW1 EFH",
+     "read": 52.8,
+     "model": 52.81,
+     "expected_word": 52.81,
+     "pdf": 52.8,
+     "html": 52.78,
+     "diff": -0.01,
+     "diff_pdf": 0.0
+    },
+    {
+     "from": "RW1 EFH",
+     "to": "RX1 EFH",
+     "read": 43.6,
+     "model": 43.46,
+     "expected_word": 43.46,
+     "pdf": 43.45,
+     "html": 43.44,
+     "diff": 0.14,
+     "diff_pdf": 0.15
+    },
+    {
+     "from": "RX1 EFH",
+     "to": "RY1 EFH",
+     "read": 21.8,
+     "model": 22.01,
+     "expected_word": 22.01,
+     "pdf": 22.0,
+     "html": 22.0,
+     "diff": -0.21,
+     "diff_pdf": -0.2
+    },
+    {
+     "from": "RY1 EFH",
+     "to": "RZ1 EFH",
+     "read": 43.6,
+     "model": 43.46,
+     "expected_word": 43.46,
+     "pdf": 43.45,
+     "html": 43.44,
+     "diff": 0.14,
+     "diff_pdf": 0.15
+    },
+    {
+     "from": "RZ1 EFH",
+     "to": "RZ2 EFH",
+     "read": 22.0,
+     "model": 22.01,
+     "expected_word": 22.01,
+     "pdf": 22.0,
+     "html": 22.0,
+     "diff": -0.01,
+     "diff_pdf": -0.0
+    },
+    {
+     "from": "RZ2 EFH",
+     "to": "RZ3 EFH",
+     "read": 85.8,
+     "model": 85.8,
+     "expected_word": 85.8,
+     "pdf": 85.79,
+     "html": 85.77,
+     "diff": 0.0,
+     "diff_pdf": 0.01
+    },
+    {
+     "from": "RZ3 EFH",
+     "to": "RZ4 EFH",
+     "read": 30.4,
+     "model": 30.47,
+     "expected_word": 30.47,
+     "pdf": 30.46,
+     "html": 30.45,
+     "diff": -0.07,
+     "diff_pdf": -0.06
+    }
+   ],
+   "boxes": [],
+   "numbers": [],
+   "bands": [],
+   "callouts": [
+    {
+     "first": "RS1 EFH",
+     "last": "RT1 EFH",
+     "style": "CalloutNote",
+     "x_pred": [
+      0.25,
+      3.0
+     ],
+     "x_html": [
+      0.0,
+      2.75
+     ],
+     "top_pred": 114.17,
+     "bottom_pred": 153.78,
+     "top_html": 104.82,
+     "bottom_html": 163.13,
+     "top_space": 104.82,
+     "bottom_space": 170.28,
+     "x": [
+      0.47,
+      3.07
+     ],
+     "x_diff": [
+      0.22,
+      0.07
+     ],
+     "top": 104.88,
+     "top_beyond": "paper",
+     "top_diff": -9.29,
+     "top_diff_html": 0.06,
+     "top_diff_space": 0.06,
+     "bottom": 170.12,
+     "bottom_beyond": "paper",
+     "bottom_diff": 16.35,
+     "bottom_diff_html": 7.0,
+     "bottom_diff_space": -0.15
+    },
+    {
+     "first": "RU1 EFH",
+     "last": "RV1 EFH",
+     "style": "CalloutTip",
+     "x_pred": [
+      15.65,
+      18.4
+     ],
+     "x_html": [
+      15.4,
+      18.15
+     ],
+     "top_pred": 179.57,
+     "bottom_pred": 219.18,
+     "top_html": 170.22,
+     "bottom_html": 228.53,
+     "top_space": 170.22,
+     "bottom_space": 237.88,
+     "x": [
+      15.87,
+      18.47
+     ],
+     "x_diff": [
+      0.22,
+      0.07
+     ],
+     "top": 170.27,
+     "top_beyond": "paper",
+     "top_diff": -9.3,
+     "top_diff_html": 0.05,
+     "top_diff_space": 0.05,
+     "bottom": 237.73,
+     "bottom_beyond": "paper",
+     "bottom_diff": 18.55,
+     "bottom_diff_html": 9.2,
+     "bottom_diff_space": -0.15
+    },
+    {
+     "first": "RX1 EFH",
+     "last": "RY1 EFH",
+     "style": "CalloutNote",
+     "x_pred": [
+      0.25,
+      3.0
+     ],
+     "x_html": [
+      0.0,
+      2.75
+     ],
+     "top_pred": 297.97,
+     "bottom_pred": 337.38,
+     "top_html": 288.62,
+     "bottom_html": 346.73,
+     "top_space": 288.62,
+     "bottom_space": 353.88,
+     "x": [
+      0.47,
+      3.07
+     ],
+     "x_diff": [
+      0.22,
+      0.07
+     ],
+     "top": 288.68,
+     "top_beyond": "paper",
+     "top_diff": -9.29,
+     "top_diff_html": 0.06,
+     "top_diff_space": 0.06,
+     "bottom": 353.92,
+     "bottom_beyond": "paper",
+     "bottom_diff": 16.55,
+     "bottom_diff_html": 7.2,
+     "bottom_diff_space": 0.05
+    },
+    {
+     "first": "RZ1 EFH",
+     "last": "RZ2 EFH",
+     "style": "CalloutTip",
+     "x_pred": [
+      15.65,
+      18.4
+     ],
+     "x_html": [
+      15.4,
+      18.15
+     ],
+     "top_pred": 363.37,
+     "bottom_pred": 402.98,
+     "top_html": 354.02,
+     "bottom_html": 412.33,
+     "top_space": 354.02,
+     "bottom_space": 421.68,
+     "x": [
+      15.87,
+      18.47
+     ],
+     "x_diff": [
+      0.22,
+      0.07
+     ],
+     "top": 354.07,
+     "top_beyond": "paper",
+     "top_diff": -9.3,
+     "top_diff_html": 0.05,
+     "top_diff_space": 0.05,
+     "bottom": 421.53,
+     "bottom_beyond": "paper",
+     "bottom_diff": 18.55,
+     "bottom_diff_html": 9.2,
+     "bottom_diff_space": -0.15
+    }
+   ],
+   "flags": []
+  }
+ ],
+ "bars": [
+  {
+   "docx": "case-n",
+   "page": 1,
+   "first": "NB1 EFH",
+   "last": "NC2 EFH",
+   "style": "CalloutNote",
+   "x": [
+    0.48,
+    3.08
+   ],
+   "word": [
+    -19.12,
+    17.12
+   ],
+   "pdf": [
+    -19.17,
+    17.16
+   ],
+   "pdf_last": "NC2 EFH",
+   "html": [
+    -21.34,
+    14.94
+   ],
+   "html_last": "NC2 EFH",
+   "rule_diff": [
+    0.06,
+    -0.0
+   ],
+   "html_c": [
+    -19.17,
+    17.11
+   ],
+   "diff_pdf": [
+    0.05,
+    -0.04
+   ],
+   "diff_html_c": [
+    0.05,
+    0.01
+   ],
+   "flags": []
+  },
+  {
+   "docx": "case-n",
+   "page": 1,
+   "first": "NE1 EFH",
+   "last": "NF2 EFH",
+   "style": "CalloutWarning",
+   "x": [
+    0.48,
+    3.08
+   ],
+   "word": [
+    -19.13,
+    17.13
+   ],
+   "pdf": [
+    -19.18,
+    17.15
+   ],
+   "pdf_last": "NF2 EFH",
+   "html": [
+    -21.34,
+    14.94
+   ],
+   "html_last": "NF2 EFH",
+   "rule_diff": [
+    0.06,
+    0.0
+   ],
+   "html_c": [
+    -19.17,
+    17.11
+   ],
+   "diff_pdf": [
+    0.05,
+    -0.02
+   ],
+   "diff_html_c": [
+    0.04,
+    0.02
+   ],
+   "flags": []
+  },
+  {
+   "docx": "case-n",
+   "page": 1,
+   "first": "Tip",
+   "last": "NH1 EFH",
+   "style": "CalloutTip",
+   "x": [
+    0.48,
+    3.08
+   ],
+   "word": [
+    -19.13,
+    16.93
+   ],
+   "pdf": [
+    -19.18,
+    17.16
+   ],
+   "pdf_last": "NH1 EFH",
+   "html": [
+    -21.34,
+    14.94
+   ],
+   "html_last": "NH1 EFH",
+   "rule_diff": [
+    0.05,
+    -0.19
+   ],
+   "html_c": [
+    -19.17,
+    17.11
+   ],
+   "diff_pdf": [
+    0.05,
+    -0.23
+   ],
+   "diff_html_c": [
+    0.04,
+    -0.18
+   ],
+   "flags": []
+  },
+  {
+   "docx": "case-n2",
+   "page": 1,
+   "first": "RB1 EFH",
+   "last": "RC1 EFH",
+   "style": "CalloutNote",
+   "x": [
+    0.47,
+    3.07
+   ],
+   "word": [
+    -19.12,
+    33.58
+   ],
+   "pdf": [
+    -19.17,
+    17.15
+   ],
+   "pdf_last": "RC1 EFH",
+   "html": [
+    -21.34,
+    14.94
+   ],
+   "html_last": "RC1 EFH",
+   "rule_diff": [
+    0.06,
+    -0.05
+   ],
+   "html_c": [
+    -19.17,
+    17.11
+   ],
+   "diff_pdf": [
+    0.05,
+    16.43
+   ],
+   "diff_html_c": [
+    0.05,
+    16.47
+   ],
+   "flags": [
+    "bottom against the PDF",
+    "bottom against HTML"
+   ]
+  },
+  {
+   "docx": "case-n2",
+   "page": 1,
+   "first": "RD1 EFH",
+   "last": "RE1 EFH",
+   "style": "CalloutTip",
+   "x": [
+    0.47,
+    3.07
+   ],
+   "word": [
+    -19.18,
+    16.93
+   ],
+   "pdf": [
+    -19.17,
+    17.15
+   ],
+   "pdf_last": "RE1 EFH",
+   "html": [
+    -21.34,
+    14.94
+   ],
+   "html_last": "RE1 EFH",
+   "rule_diff": [
+    0.0,
+    -0.2
+   ],
+   "html_c": [
+    -19.17,
+    17.11
+   ],
+   "diff_pdf": [
+    -0.01,
+    -0.22
+   ],
+   "diff_html_c": [
+    -0.01,
+    -0.18
+   ],
+   "flags": []
+  },
+  {
+   "docx": "case-n2",
+   "page": 1,
+   "first": "RG1 EFH",
+   "last": "RH1 EFH",
+   "style": "CalloutNote",
+   "x": [
+    0.47,
+    3.07
+   ],
+   "word": [
+    -19.12,
+    17.12
+   ],
+   "pdf": [
+    -19.18,
+    17.14
+   ],
+   "pdf_last": "RH1 EFH",
+   "html": [
+    -21.34,
+    14.94
+   ],
+   "html_last": "RH1 EFH",
+   "rule_diff": [
+    0.06,
+    -0.0
+   ],
+   "html_c": [
+    -19.17,
+    17.11
+   ],
+   "diff_pdf": [
+    0.06,
+    -0.02
+   ],
+   "diff_html_c": [
+    0.05,
+    0.01
+   ],
+   "flags": []
+  },
+  {
+   "docx": "case-n2",
+   "page": 1,
+   "first": "RK1 EFH",
+   "last": "RL1 EFH",
+   "style": "CalloutNote",
+   "x": [
+    0.47,
+    3.07
+   ],
+   "word": [
+    -19.12,
+    16.92
+   ],
+   "pdf": [
+    -19.2,
+    17.14
+   ],
+   "pdf_last": "RL1 EFH",
+   "html": [
+    -21.34,
+    14.94
+   ],
+   "html_last": "RL1 EFH",
+   "rule_diff": [
+    0.06,
+    -0.2
+   ],
+   "html_c": [
+    -19.17,
+    17.11
+   ],
+   "diff_pdf": [
+    0.08,
+    -0.22
+   ],
+   "diff_html_c": [
+    0.05,
+    -0.19
+   ],
+   "flags": []
+  },
+  {
+   "docx": "case-n2",
+   "page": 1,
+   "first": "RN1 EFH",
+   "last": "RP1 EFH",
+   "style": "CalloutWarning",
+   "x": [
+    0.47,
+    3.07
+   ],
+   "word": [
+    -19.13,
+    17.13
+   ],
+   "pdf": [
+    -19.19,
+    17.13
+   ],
+   "pdf_last": "RP1 EFH",
+   "html": [
+    -21.34,
+    14.94
+   ],
+   "html_last": "RP1 EFH",
+   "rule_diff": [
+    0.05,
+    0.0
+   ],
+   "html_c": [
+    -19.17,
+    17.11
+   ],
+   "diff_pdf": [
+    0.06,
+    0.0
+   ],
+   "diff_html_c": [
+    0.04,
+    0.02
+   ],
+   "flags": []
+  },
+  {
+   "docx": "case-n2",
+   "page": 2,
+   "first": "RS1 EFH",
+   "last": "RT1 EFH",
+   "style": "CalloutNote",
+   "x": [
+    0.47,
+    3.07
+   ],
+   "word": [
+    -19.12,
+    24.12
+   ],
+   "pdf": [
+    -19.17,
+    91.95
+   ],
+   "pdf_last": "RV1 EFH",
+   "html": [
+    -21.34,
+    89.72
+   ],
+   "html_last": "RV1 EFH",
+   "rule_diff": [
+    0.06,
+    -0.15
+   ],
+   "html_c": [
+    -19.17,
+    91.88
+   ],
+   "diff_pdf": [
+    0.05,
+    -67.83
+   ],
+   "diff_html_c": [
+    0.05,
+    -67.76
+   ],
+   "flags": [
+    "bottom against the PDF",
+    "bottom against HTML"
+   ]
+  },
+  {
+   "docx": "case-n2",
+   "page": 2,
+   "first": "RU1 EFH",
+   "last": "RV1 EFH",
+   "style": "CalloutTip",
+   "x": [
+    15.87,
+    18.47
+   ],
+   "word": [
+    -19.13,
+    26.33
+   ],
+   "pdf": [
+    -19.18,
+    17.16
+   ],
+   "pdf_last": "RV1 EFH",
+   "html": [
+    -21.34,
+    14.94
+   ],
+   "html_last": "RV1 EFH",
+   "rule_diff": [
+    0.05,
+    -0.15
+   ],
+   "html_c": [
+    -19.17,
+    17.11
+   ],
+   "diff_pdf": [
+    0.05,
+    9.17
+   ],
+   "diff_html_c": [
+    0.04,
+    9.22
+   ],
+   "flags": [
+    "bottom against the PDF",
+    "bottom against HTML"
+   ]
+  },
+  {
+   "docx": "case-n2",
+   "page": 2,
+   "first": "RX1 EFH",
+   "last": "RY1 EFH",
+   "style": "CalloutNote",
+   "x": [
+    0.47,
+    3.07
+   ],
+   "word": [
+    -19.12,
+    24.32
+   ],
+   "pdf": [
+    -19.17,
+    91.95
+   ],
+   "pdf_last": "RZ2 EFH",
+   "html": [
+    -21.34,
+    89.72
+   ],
+   "html_last": "RZ2 EFH",
+   "rule_diff": [
+    0.06,
+    0.05
+   ],
+   "html_c": [
+    -19.17,
+    91.88
+   ],
+   "diff_pdf": [
+    0.05,
+    -67.63
+   ],
+   "diff_html_c": [
+    0.05,
+    -67.56
+   ],
+   "flags": [
+    "bottom against the PDF",
+    "bottom against HTML"
+   ]
+  },
+  {
+   "docx": "case-n2",
+   "page": 2,
+   "first": "RZ1 EFH",
+   "last": "RZ2 EFH",
+   "style": "CalloutTip",
+   "x": [
+    15.87,
+    18.47
+   ],
+   "word": [
+    -19.13,
+    26.33
+   ],
+   "pdf": [
+    -19.18,
+    17.16
+   ],
+   "pdf_last": "RZ2 EFH",
+   "html": [
+    -21.34,
+    14.94
+   ],
+   "html_last": "RZ2 EFH",
+   "rule_diff": [
+    0.05,
+    -0.15
+   ],
+   "html_c": [
+    -19.17,
+    17.11
+   ],
+   "diff_pdf": [
+    0.05,
+    9.17
+   ],
+   "diff_html_c": [
+    0.04,
+    9.22
+   ],
+   "flags": [
+    "bottom against the PDF",
+    "bottom against HTML"
+   ]
+  }
+ ],
+ "math": [
+  {
+   "docx": "case-m",
+   "copy": "t113b-230232-case-m.docx",
+   "word": "16.115.2",
+   "zoom": 500,
+   "scale": 1,
+   "pt_per_px": 0.2,
+   "embedded": "Libertinus Serif,DejaVu Sans Mono",
+   "selected": "MB1=EFH",
+   "math_fonts": [
+    "Cambria Math"
+   ],
+   "capture_moves_px": [
+    {
+     "capture": 1,
+     "lines": 1,
+     "move": 0.0
+    },
+    {
+     "capture": 2,
+     "lines": 1,
+     "move": -0.0
+    },
+    {
+     "capture": 3,
+     "lines": 0,
+     "move": null
+    }
+   ],
+   "lines": [
+    {
+     "text": "MA1 EFH",
+     "style": "FirstParagraph",
+     "font": "T113 Libertinus Serif",
+     "word_top": 70.75,
+     "kind": "text",
+     "capture": 0,
+     "baseline": 80.4,
+     "cap_top": 73.18,
+     "x": -0.32,
+     "pdf_baseline": 80.7,
+     "html_baseline": 12.0
+    },
+    {
+     "text": "MB1=EFH",
+     "style": "Equation",
+     "font": "Cambria Math",
+     "word_top": 108.6,
+     "kind": "equation",
+     "capture": 0,
+     "band": [
+      81.9,
+      135.5
+     ],
+     "ink_top": 111.44,
+     "ink_bottom": 119.0,
+     "ink_left": 199.13,
+     "ink_right": 253.72,
+     "baseline": 119.0,
+     "cap_top": 111.56,
+     "pdf_baseline": 112.48,
+     "html_baseline": 41.6,
+     "pdf_ink": [
+      104.98,
+      112.5
+     ],
+     "html_math_box": [
+      34.1,
+      41.6
+     ],
+     "ink_above_baseline": 7.56,
+     "ink_below_baseline": 0.0,
+     "pdf_ink_height": 7.52,
+     "html_box_height": 7.5,
+     "ink_height": 7.56,
+     "space_above_word": 23.27,
+     "space_below_word": 15.17,
+     "space_above_pdf": 16.51,
+     "space_below_pdf": 16.48,
+     "space_above_html": 16.49,
+     "space_below_html": 16.5
+    },
+    {
+     "text": "MC1 EFH",
+     "style": "FirstParagraph",
+     "font": "T113 Libertinus Serif",
+     "word_top": 134.05,
+     "kind": "text",
+     "capture": 1,
+     "baseline": 144.0,
+     "cap_top": 136.78,
+     "x": -0.32,
+     "pdf_baseline": 138.81,
+     "html_baseline": 70.1
+    },
+    {
+     "text": "MD1=EFH",
+     "style": "Equation",
+     "font": "Cambria Math",
+     "word_top": 170.7,
+     "kind": "equation",
+     "capture": 1,
+     "band": [
+      145.5,
+      204.3
+     ],
+     "ink_top": 173.64,
+     "ink_bottom": 181.2,
+     "ink_left": 198.93,
+     "ink_right": 254.12,
+     "baseline": 181.2,
+     "cap_top": 173.76,
+     "pdf_baseline": 172.91,
+     "html_baseline": 104.75,
+     "pdf_ink": [
+      165.38,
+      172.9
+     ],
+     "html_math_box": [
+      97.25,
+      104.75
+     ],
+     "ink_above_baseline": 7.56,
+     "ink_below_baseline": 0.0,
+     "pdf_ink_height": 7.52,
+     "html_box_height": 7.5,
+     "ink_height": 7.56,
+     "space_above_word": 21.87,
+     "space_below_word": 21.77,
+     "space_above_pdf": 18.8,
+     "space_below_pdf": 24.28,
+     "space_above_html": 21.54,
+     "space_below_html": 21.55
+    },
+    {
+     "text": "ME1 EFH EFH EFH EFH EFH 𝑥 EFH",
+     "style": "BodyText",
+     "font": "T113 Libertinus Serif",
+     "word_top": 202.95,
+     "kind": "text",
+     "capture": 1,
+     "baseline": 212.8,
+     "cap_top": 205.58,
+     "x": -0.32,
+     "pdf_baseline": 207.01,
+     "html_baseline": 138.3
+    },
+    {
+     "text": "MG1 EFH",
+     "style": "",
+     "font": "T113 Libertinus Serif",
+     "word_top": 233.4,
+     "kind": "text",
+     "capture": 2,
+     "baseline": 243.2,
+     "cap_top": 235.98,
+     "x": -0.32,
+     "pdf_baseline": 237.26,
+     "html_baseline": 168.55
+    }
+   ],
+   "gaps": [
+    {
+     "from": "MA1 EFH",
+     "to": "MB1=EFH",
+     "word": 38.6,
+     "pdf": 31.78,
+     "html": 29.6,
+     "word_pdf": 6.82,
+     "word_html": 9.0
+    },
+    {
+     "from": "MB1=EFH",
+     "to": "MC1 EFH",
+     "word": 25.0,
+     "pdf": 26.33,
+     "html": 28.5,
+     "word_pdf": -1.33,
+     "word_html": -3.5
+    },
+    {
+     "from": "MC1 EFH",
+     "to": "MD1=EFH",
+     "word": 37.2,
+     "pdf": 34.1,
+     "html": 34.65,
+     "word_pdf": 3.1,
+     "word_html": 2.55
+    },
+    {
+     "from": "MD1=EFH",
+     "to": "ME1 EFH EFH EFH EFH EFH 𝑥 EFH",
+     "word": 31.6,
+     "pdf": 34.1,
+     "html": 33.55,
+     "word_pdf": -2.5,
+     "word_html": -1.95
+    },
+    {
+     "from": "ME1 EFH EFH EFH EFH EFH 𝑥 EFH",
+     "to": "MG1 EFH",
+     "word": 30.4,
+     "pdf": 30.25,
+     "html": 30.25,
+     "word_pdf": 0.15,
+     "word_html": 0.15
+    }
+   ]
+  },
+  {
+   "docx": "case-m-cambria",
+   "copy": "t113b-230316-case-m-cambria.docx",
+   "word": "16.115.2",
+   "zoom": 500,
+   "scale": 1,
+   "pt_per_px": 0.2,
+   "embedded": "Libertinus Serif,DejaVu Sans Mono",
+   "selected": "MB1=EFH",
+   "math_fonts": [
+    "Cambria Math"
+   ],
+   "capture_moves_px": [
+    {
+     "capture": 1,
+     "lines": 1,
+     "move": 0.0
+    },
+    {
+     "capture": 2,
+     "lines": 1,
+     "move": -0.0
+    },
+    {
+     "capture": 3,
+     "lines": 0,
+     "move": null
+    }
+   ],
+   "lines": [
+    {
+     "text": "MA1 EFH",
+     "style": "FirstParagraph",
+     "font": "T113 Libertinus Serif",
+     "word_top": 70.75,
+     "kind": "text",
+     "capture": 0,
+     "baseline": 80.4,
+     "cap_top": 73.18,
+     "x": -0.32,
+     "pdf_baseline": 80.7,
+     "html_baseline": 12.0
+    },
+    {
+     "text": "MB1=EFH",
+     "style": "Equation",
+     "font": "Cambria Math",
+     "word_top": 108.6,
+     "kind": "equation",
+     "capture": 0,
+     "band": [
+      81.9,
+      135.5
+     ],
+     "ink_top": 111.44,
+     "ink_bottom": 119.0,
+     "ink_left": 199.13,
+     "ink_right": 253.72,
+     "baseline": 119.0,
+     "cap_top": 111.56,
+     "pdf_baseline": 112.48,
+     "html_baseline": 41.6,
+     "pdf_ink": [
+      104.98,
+      112.5
+     ],
+     "html_math_box": [
+      34.1,
+      41.6
+     ],
+     "ink_above_baseline": 7.56,
+     "ink_below_baseline": 0.0,
+     "pdf_ink_height": 7.52,
+     "html_box_height": 7.5,
+     "ink_height": 7.56,
+     "space_above_word": 23.27,
+     "space_below_word": 15.17,
+     "space_above_pdf": 16.51,
+     "space_below_pdf": 16.48,
+     "space_above_html": 16.49,
+     "space_below_html": 16.5
+    },
+    {
+     "text": "MC1 EFH",
+     "style": "FirstParagraph",
+     "font": "T113 Libertinus Serif",
+     "word_top": 134.05,
+     "kind": "text",
+     "capture": 1,
+     "baseline": 144.0,
+     "cap_top": 136.78,
+     "x": -0.32,
+     "pdf_baseline": 138.81,
+     "html_baseline": 70.1
+    },
+    {
+     "text": "MD1=EFH",
+     "style": "Equation",
+     "font": "Cambria Math",
+     "word_top": 170.7,
+     "kind": "equation",
+     "capture": 1,
+     "band": [
+      145.5,
+      204.3
+     ],
+     "ink_top": 173.64,
+     "ink_bottom": 181.2,
+     "ink_left": 198.93,
+     "ink_right": 254.12,
+     "baseline": 181.2,
+     "cap_top": 173.76,
+     "pdf_baseline": 172.91,
+     "html_baseline": 104.75,
+     "pdf_ink": [
+      165.38,
+      172.9
+     ],
+     "html_math_box": [
+      97.25,
+      104.75
+     ],
+     "ink_above_baseline": 7.56,
+     "ink_below_baseline": 0.0,
+     "pdf_ink_height": 7.52,
+     "html_box_height": 7.5,
+     "ink_height": 7.56,
+     "space_above_word": 21.87,
+     "space_below_word": 21.77,
+     "space_above_pdf": 18.8,
+     "space_below_pdf": 24.28,
+     "space_above_html": 21.54,
+     "space_below_html": 21.55
+    },
+    {
+     "text": "ME1 EFH EFH EFH EFH EFH 𝑥 EFH",
+     "style": "BodyText",
+     "font": "T113 Libertinus Serif",
+     "word_top": 202.95,
+     "kind": "text",
+     "capture": 1,
+     "baseline": 212.8,
+     "cap_top": 205.58,
+     "x": -0.32,
+     "pdf_baseline": 207.01,
+     "html_baseline": 138.3
+    },
+    {
+     "text": "MG1 EFH",
+     "style": "",
+     "font": "T113 Libertinus Serif",
+     "word_top": 233.4,
+     "kind": "text",
+     "capture": 2,
+     "baseline": 243.2,
+     "cap_top": 235.98,
+     "x": -0.32,
+     "pdf_baseline": 237.26,
+     "html_baseline": 168.55
+    }
+   ],
+   "gaps": [
+    {
+     "from": "MA1 EFH",
+     "to": "MB1=EFH",
+     "word": 38.6,
+     "pdf": 31.78,
+     "html": 29.6,
+     "word_pdf": 6.82,
+     "word_html": 9.0
+    },
+    {
+     "from": "MB1=EFH",
+     "to": "MC1 EFH",
+     "word": 25.0,
+     "pdf": 26.33,
+     "html": 28.5,
+     "word_pdf": -1.33,
+     "word_html": -3.5
+    },
+    {
+     "from": "MC1 EFH",
+     "to": "MD1=EFH",
+     "word": 37.2,
+     "pdf": 34.1,
+     "html": 34.65,
+     "word_pdf": 3.1,
+     "word_html": 2.55
+    },
+    {
+     "from": "MD1=EFH",
+     "to": "ME1 EFH EFH EFH EFH EFH 𝑥 EFH",
+     "word": 31.6,
+     "pdf": 34.1,
+     "html": 33.55,
+     "word_pdf": -2.5,
+     "word_html": -1.95
+    },
+    {
+     "from": "ME1 EFH EFH EFH EFH EFH 𝑥 EFH",
+     "to": "MG1 EFH",
+     "word": 30.4,
+     "pdf": 30.25,
+     "html": 30.25,
+     "word_pdf": 0.15,
+     "word_html": 0.15
+    }
+   ]
+  },
+  {
+   "docx": "t113-math",
+   "copy": "t113b-230332-t113-math.docx",
+   "word": "16.115.2",
+   "zoom": 500,
+   "scale": 1,
+   "pt_per_px": 0.2,
+   "embedded": "Libertinus Serif,DejaVu Sans Mono",
+   "selected": "PD1=\n𝑖=1\n𝑛\n\n\n𝑎\n𝑖\n\n\n𝑏\n𝑖",
+   "math_fonts": [
+    "Cambria Math"
+   ],
+   "capture_moves_px": [
+    {
+     "capture": 1,
+     "lines": 1,
+     "move": 0.0
+    },
+    {
+     "capture": 2,
+     "lines": 1,
+     "move": -0.0
+    },
+    {
+     "capture": 3,
+     "lines": 0,
+     "move": null
+    }
+   ],
+   "lines": [
+    {
+     "text": "PA1 EFH",
+     "style": "FirstParagraph",
+     "font": "T113 Libertinus Serif",
+     "word_top": 70.75,
+     "kind": "text",
+     "capture": 0,
+     "baseline": 80.4,
+     "cap_top": 73.19,
+     "x": -0.32,
+     "pdf_baseline": 80.7,
+     "html_baseline": 12.0
+    },
+    {
+     "text": "PB1 EFH EFH EFH 𝑎 𝑏 EFH",
+     "style": "BodyText",
+     "font": "T113 Libertinus Serif",
+     "word_top": 101.15,
+     "kind": "text",
+     "capture": 0,
+     "baseline": 113.0,
+     "cap_top": 105.79,
+     "x": -0.32,
+     "pdf_baseline": 110.95,
+     "html_baseline": 42.25
+    },
+    {
+     "text": "PC1 EFH",
+     "style": "BodyText",
+     "font": "T113 Libertinus Serif",
+     "word_top": 136.55,
+     "kind": "text",
+     "capture": 1,
+     "baseline": 146.2,
+     "cap_top": 138.99,
+     "x": -0.32,
+     "pdf_baseline": 141.2,
+     "html_baseline": 72.49
+    },
+    {
+     "text": "PD1= 𝑖=1 𝑛 𝑎 𝑖 𝑏 𝑖",
+     "style": "Equation",
+     "font": "Cambria Math",
+     "word_top": 174.4,
+     "kind": "equation",
+     "capture": 1,
+     "band": [
+      147.7,
+      224.5
+     ],
+     "ink_top": 175.89,
+     "ink_bottom": 210.45,
+     "ink_left": 196.95,
+     "ink_right": 256.55,
+     "baseline": 196.4,
+     "cap_top": 188.96,
+     "pdf_baseline": 181.59,
+     "html_baseline": 110.62,
+     "pdf_ink": [
+      165.5,
+      193.58
+     ],
+     "html_math_box": [
+      94.59,
+      122.52
+     ],
+     "ink_above_baseline": 20.51,
+     "ink_below_baseline": 14.05,
+     "pdf_ink_height": 28.08,
+     "html_box_height": 27.93,
+     "ink_height": 34.56,
+     "space_above_word": 21.91,
+     "space_below_word": 12.71,
+     "space_above_pdf": 16.53,
+     "space_below_pdf": 16.48,
+     "space_above_html": 16.49,
+     "space_below_html": 16.5
+    },
+    {
+     "text": "PE1 EFH",
+     "style": "FirstParagraph",
+     "font": "T113 Libertinus Serif",
+     "word_top": 223.45,
+     "kind": "text",
+     "capture": 1,
+     "baseline": 233.0,
+     "cap_top": 225.79,
+     "x": -0.32,
+     "pdf_baseline": 219.9,
+     "html_baseline": 151.02
+    }
+   ],
+   "gaps": [
+    {
+     "from": "PA1 EFH",
+     "to": "PB1 EFH EFH EFH 𝑎 𝑏 EFH",
+     "word": 32.6,
+     "pdf": 30.25,
+     "html": 30.25,
+     "word_pdf": 2.35,
+     "word_html": 2.35
+    },
+    {
+     "from": "PB1 EFH EFH EFH 𝑎 𝑏 EFH",
+     "to": "PC1 EFH",
+     "word": 33.2,
+     "pdf": 30.25,
+     "html": 30.25,
+     "word_pdf": 2.95,
+     "word_html": 2.95
+    },
+    {
+     "from": "PC1 EFH",
+     "to": "PD1= 𝑖=1 𝑛 𝑎 𝑖 𝑏 𝑖",
+     "word": 50.2,
+     "pdf": 40.39,
+     "html": 38.13,
+     "word_pdf": 9.81,
+     "word_html": 12.07
+    },
+    {
+     "from": "PD1= 𝑖=1 𝑛 𝑎 𝑖 𝑏 𝑖",
+     "to": "PE1 EFH",
+     "word": 36.6,
+     "pdf": 38.31,
+     "html": 40.39,
+     "word_pdf": -1.71,
+     "word_html": -3.79
+    }
+   ]
+  },
+  {
+   "docx": "t113-math-cambria",
+   "copy": "t113b-230347-t113-math-cambria.docx",
+   "word": "16.115.2",
+   "zoom": 500,
+   "scale": 1,
+   "pt_per_px": 0.2,
+   "embedded": "Libertinus Serif,DejaVu Sans Mono",
+   "selected": "PD1=\n𝑖=1\n𝑛\n\n\n𝑎\n𝑖\n\n\n𝑏\n𝑖",
+   "math_fonts": [
+    "Cambria Math"
+   ],
+   "capture_moves_px": [
+    {
+     "capture": 1,
+     "lines": 1,
+     "move": 0.0
+    },
+    {
+     "capture": 2,
+     "lines": 1,
+     "move": -0.0
+    },
+    {
+     "capture": 3,
+     "lines": 0,
+     "move": null
+    }
+   ],
+   "lines": [
+    {
+     "text": "PA1 EFH",
+     "style": "FirstParagraph",
+     "font": "T113 Libertinus Serif",
+     "word_top": 70.75,
+     "kind": "text",
+     "capture": 0,
+     "baseline": 80.4,
+     "cap_top": 73.19,
+     "x": -0.32,
+     "pdf_baseline": 80.7,
+     "html_baseline": 12.0
+    },
+    {
+     "text": "PB1 EFH EFH EFH 𝑎 𝑏 EFH",
+     "style": "BodyText",
+     "font": "T113 Libertinus Serif",
+     "word_top": 101.15,
+     "kind": "text",
+     "capture": 0,
+     "baseline": 113.0,
+     "cap_top": 105.79,
+     "x": -0.32,
+     "pdf_baseline": 110.95,
+     "html_baseline": 42.25
+    },
+    {
+     "text": "PC1 EFH",
+     "style": "BodyText",
+     "font": "T113 Libertinus Serif",
+     "word_top": 136.55,
+     "kind": "text",
+     "capture": 1,
+     "baseline": 146.2,
+     "cap_top": 138.99,
+     "x": -0.32,
+     "pdf_baseline": 141.2,
+     "html_baseline": 72.49
+    },
+    {
+     "text": "PD1= 𝑖=1 𝑛 𝑎 𝑖 𝑏 𝑖",
+     "style": "Equation",
+     "font": "Cambria Math",
+     "word_top": 174.4,
+     "kind": "equation",
+     "capture": 1,
+     "band": [
+      147.7,
+      224.5
+     ],
+     "ink_top": 175.89,
+     "ink_bottom": 210.45,
+     "ink_left": 196.95,
+     "ink_right": 256.55,
+     "baseline": 196.4,
+     "cap_top": 188.96,
+     "pdf_baseline": 181.59,
+     "html_baseline": 110.62,
+     "pdf_ink": [
+      165.5,
+      193.58
+     ],
+     "html_math_box": [
+      94.59,
+      122.52
+     ],
+     "ink_above_baseline": 20.51,
+     "ink_below_baseline": 14.05,
+     "pdf_ink_height": 28.08,
+     "html_box_height": 27.93,
+     "ink_height": 34.56,
+     "space_above_word": 21.91,
+     "space_below_word": 12.71,
+     "space_above_pdf": 16.53,
+     "space_below_pdf": 16.48,
+     "space_above_html": 16.49,
+     "space_below_html": 16.5
+    },
+    {
+     "text": "PE1 EFH",
+     "style": "FirstParagraph",
+     "font": "T113 Libertinus Serif",
+     "word_top": 223.45,
+     "kind": "text",
+     "capture": 1,
+     "baseline": 233.0,
+     "cap_top": 225.79,
+     "x": -0.32,
+     "pdf_baseline": 219.9,
+     "html_baseline": 151.02
+    }
+   ],
+   "gaps": [
+    {
+     "from": "PA1 EFH",
+     "to": "PB1 EFH EFH EFH 𝑎 𝑏 EFH",
+     "word": 32.6,
+     "pdf": 30.25,
+     "html": 30.25,
+     "word_pdf": 2.35,
+     "word_html": 2.35
+    },
+    {
+     "from": "PB1 EFH EFH EFH 𝑎 𝑏 EFH",
+     "to": "PC1 EFH",
+     "word": 33.2,
+     "pdf": 30.25,
+     "html": 30.25,
+     "word_pdf": 2.95,
+     "word_html": 2.95
+    },
+    {
+     "from": "PC1 EFH",
+     "to": "PD1= 𝑖=1 𝑛 𝑎 𝑖 𝑏 𝑖",
+     "word": 50.2,
+     "pdf": 40.39,
+     "html": 38.13,
+     "word_pdf": 9.81,
+     "word_html": 12.07
+    },
+    {
+     "from": "PD1= 𝑖=1 𝑛 𝑎 𝑖 𝑏 𝑖",
+     "to": "PE1 EFH",
+     "word": 36.6,
+     "pdf": 38.31,
+     "html": 40.39,
+     "word_pdf": -1.71,
+     "word_html": -3.79
+    }
+   ]
+  }
+ ]
+}

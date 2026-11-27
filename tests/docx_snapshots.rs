@@ -385,20 +385,25 @@ fn code_highlighting_numbers_and_plain_output() {
     let output = render("code");
     let parts = xml_parts(&output);
     let xml = &parts["word/document.xml"];
+    // One paragraph per line (T113): its number in Code Line Number, then
+    // a tab to the code at the hanging indent.
     let highlighted = paragraph(xml, "a comment");
     assert!(has_style(highlighted, "SourceCode"));
-    assert_eq!(highlighted.matches("<w:br/>").count(), 2);
-    assert_eq!(highlighted.matches("w:val=\"CodeLineNumber\"").count(), 3);
-    assert!(highlighted.contains("<w:t xml:space=\"preserve\"> 8 </w:t>"));
+    assert_eq!(highlighted.matches("<w:br/>").count(), 0);
+    assert_eq!(highlighted.matches("w:val=\"CodeLineNumber\"").count(), 1);
+    assert!(highlighted.contains("<w:t xml:space=\"preserve\">  9</w:t>"));
+    assert!(highlighted.contains("<w:r><w:tab/></w:r>"));
     assert!(highlighted.contains("w:val=\"CommentTok\""));
-    // The design's `colors.highlight` (T111; R13 §3.4 M8, §4.2).
+    // The design's `colors.highlight` (T111; R13 §3.4 M8, §4.2) fills the
+    // highlighted line only.
     assert!(highlighted.contains("w:fill=\"FFF0B3\""));
+    assert!(!paragraph(xml, "  8</w:t>").contains("FFF0B3"));
     for text in
         ["plain &lt;&amp;&gt;", "unrecognised", "never highlight output"]
     {
         let plain = paragraph(xml, text);
-        assert!(plain.contains("w:val=\"VerbatimChar\""), "{text}");
-        assert!(!plain.contains("Tok\""), "{text}");
+        assert!(has_style(plain, "SourceCode"), "{text}");
+        assert!(!plain.contains("<w:rStyle"), "{text}");
         assert!(!plain.contains("ansi="), "{text}");
     }
     assert!(xml.contains("w:val=\"DataTypeTok\""));

@@ -137,3 +137,38 @@ config = "case-j.toml"
 [[doc]]
 source = "case-k.md"
 config = "case-k.toml"
+
+# T113's probes: code blocks, plain, numbered and highlighted, inline code,
+# and code in a tight list item and in a block quote (l); display equations,
+# a labelled one and inline math, as MathML in HTML (m: KaTeX sets text as
+# spaced lines, which breaks a line's key; Word's equations are not modelled
+# yet, so its column is empty); two callout kinds with a title and two
+# paragraphs, and a callout after a rule (n); callouts beside a callout, a
+# heading, a figure and a code block (n2); a notebook cell between
+# paragraphs, without prompts, its input, stream and result each a block
+# (o, with case-o/cell.ipynb); two code blocks in a row and a cell with its
+# prompts and a stderr and an error output (o2, with case-o2/cell.ipynb).
+# Print media, as for (a) to (k); the DOCX's text width.
+[[doc]]
+source = "case-l.md"
+config = "case-l.toml"
+
+[[doc]]
+source = "case-m.md"
+config = "case-m.toml"
+
+[[doc]]
+source = "case-n.md"
+config = "case-n.toml"
+
+[[doc]]
+source = "case-n2.md"
+config = "case-n2.toml"
+
+[[doc]]
+source = "case-o.md"
+config = "case-o.toml"
+
+[[doc]]
+source = "case-o2.md"
+config = "case-o2.toml"

@@ -94,8 +94,10 @@ Word's single line s and ascent A per font come from the build's
 folder, `vendor/typst-assets/files/fonts`, the system font folders and
 Word's own fonts), else from a short list in `metrics.py`.
 
-Lines are matched across the formats by their text. The key drops a list
-marker, a task's box (☐, ☑ or ☒, after a marker or in its place: HTML's box
+Lines are matched across the formats by their text. The key drops a code
+line's number before a probe's label (`1 LD1 EFH`: Word and the PDF set the
+number as text, HTML in `::before`, which the screen layout does not read;
+T113), a list marker, a task's box (☐, ☑ or ☒, after a marker or in its place: HTML's box
 is a checkbox, not text), a contents leader with its page number, and
 spaces, and folds the case: a style's `case` changes the PDF's text (`upper(..)`), where Word's
 `w:caps` and CSS's `text-transform` keep the source's. The first 16
@@ -190,8 +192,11 @@ only reads it.
   natural one; otherwise the line gets no Word value.
 - **Notes, headers and footers** are not modelled.
 - **Paragraph borders** add their space and width above the first line
-  (top) or below the last (bottom); Word's joining of adjacent paragraphs
-  with equal borders into one box is not modelled.
+  (top) or below the last (bottom), at a natural page top too, where Word
+  still draws a paragraph's top border (since T113's review); Word's
+  joining of adjacent paragraphs with equal borders into one box is not
+  modelled. writer's adjacent code boxes alternate their borders, so that
+  Word never joins them (docx-output.md §4.6).
 - Word's page top comes from the DOCX's `w:pgMar`. When a design sets no
   margins, writer's DOCX has 1 inch where the PDF has 25 mm. That is a
   difference between the outputs, not a model limit.
@@ -309,6 +314,32 @@ keep their size. Word's are its XML by construction (`tests/docx_lists.rs`).
   documents of their own. (j)'s rule item adds a PDF-only `p1 at: •` row,
   not compared. T112's first criterion reads them and p7's list and quote
   rows.
+- `case-l.md` to `case-o.md`: T113's probes, the built-in design, no
+  `[design]`. (l) has a plain code block, a numbered one and one with a
+  highlighted line, inline code in a line, and code in a tight list item
+  and in a block quote; its numbered lines key without their numbers
+  (above). (m) has two display equations, one labelled, and inline math,
+  with `[math] html = "mathml"` (KaTeX sets text as spaced lines, which
+  breaks a line's key); Word's equations are not modelled (`word.py`), so
+  its rows compare the PDF and HTML only. (n) has a GitHub-style note and a
+  `warning` div, each with a title and two paragraphs, and a `tip` after a
+  rule. (o) includes one notebook cell (`case-o/cell.ipynb`) between
+  paragraphs, with `[notebook] show_prompts = false`; its input lines
+  start with a label, as `MARKER` would strip HTML's tokenised `" OB2"`
+  but not Word's. T113's PDF stage recorded their tables first; its
+  Word and HTML stages record them again.
+- `case-n2.md` and `case-o2.md`: T113's integration probes, the built-in
+  design, no `[design]`. (n2) puts a note after a note, then a note after
+  a heading, before a figure, after a figure, before a code block and a
+  warning after one (C30's callout → callout row, 52.80 pt); after a
+  forced page break, a tip nested at the end of a note, then a paragraph,
+  and again, then a heading (T113's review: the inner box's padding stays
+  inside the outer one, 52.80 pt to the paragraph). (o2) has two
+  code blocks in a row, then one notebook cell (`case-o2/cell.ipynb`) with
+  `[notebook] show_prompts = true` (D29): an input with its `In [1]:`
+  prompt, a stdout and a stderr stream, an `Out [1]:` result and an error,
+  so its rows read the prompts and the stderr and error boxes in every
+  format.
 
 Each document's table is kept in `tests/xfmt/expected/<name>.txt`. The
 tables were recorded with writer at ead21e88 and Chrome 157.0.8103.79 on
@@ -317,14 +348,28 @@ T110's under Chrome 158.0.8127.37 (case-d added; p10 recorded again, as
 only T110 moved it: the gap above its table caption now agrees in every
 format, and printed HTML no longer moves its figure to page 2), and with
 T112's under the same Chrome (case-e to case-k added; p7 recorded again:
-its list and quote rows now agree in every format): 20 tables, 440 lines
-in all. 339 rows are compared, and 16 checks are outside tolerance: 14
-rows and the printed means of p7 and case-d. p10's theme sets
-`text.screen_scale = 1`, so that its screen layout is not 12/11 larger
-than the PDF (D8). These are the differences M9 sets out to remove, such
-as code blocks (p7, case-d), tables (p7, case-d), and HTML's
-space before after a forced page break (p5, p6). p10's figure row keeps a
-screen-only difference: its `width=30%` image is 30% of a column that the
+its list and quote rows now agree in every format), and with T113's PDF
+stage under the same Chrome (case-l to case-o added; p7 and case-d
+recorded again: their code rows in the PDF are C30's), and with its Word
+stage (p7, case-d and case-l to case-o recorded again: their Word rows
+now agree with the PDF), and with its HTML stage (p7, case-d and case-l
+to case-o recorded again: their HTML rows now agree with the PDF, and
+case-m's equations, which are not compared, sit closer to the text), and
+with its integration stage (case-n2 and case-o2 added; no other table
+moved: the stage's Word fix, `Cell Prompt`'s own line, shows only in
+case-o2's prompt rows, and `Source Code` taking `[design.code]`'s equal
+line height changes no output), and with its review fixes (case-n2
+recorded again with its second page; no other table moved, the model's
+top border at a page top included): 26 tables, 553 lines in all. 423
+rows are compared, and 10 checks are outside tolerance, all rows:
+printed HTML's first line after the forced page breaks of p5 and p6, its
+page numbers in p5, p6, p10, case-c and case-n2, and p10's figure
+caption on screen (below).
+p10's theme sets `text.screen_scale = 1`, so that its screen layout is
+not 12/11 larger than the PDF (D8). These are the differences M9 sets out
+to remove, such as tables (p7, case-d) and HTML's space before after a
+forced page break (p5, p6). p10's figure row keeps a screen-only
+difference: its `width=30%` image is 30% of a column that the
 default theme's narrow-viewport padding makes 44 px narrower than the
 print's. Another Chrome version or other fonts may move the screen and
 print columns. Record the tables again (`--update`) and say so in the

@@ -58,7 +58,6 @@ a:focus-visible { outline: 2px solid var(--w-accent); outline-offset: 3px; }
 /* Lists, definition lists, block quotes and rules are the design's
    ([design.lists], Block Text, Definition Term, Definition and Horizontal
    Rule; T112). */
-pre { margin: 0 0 1.15em; }
 
 /* The title block's look, its closing rule and the abstract's are the
    design's (Title to Abstract, [design.title_block]). */
@@ -103,45 +102,20 @@ figure.figure { margin-inline: 0; }
 .kind-image > img { display: block; margin: 0 auto; }
 .kind-table, .kind-listing { text-align: left; }
 
-.hl-code {
-    background-color: var(--w-code-bg);
-    color: var(--w-text);
-}
-pre.hl-code {
-    overflow-x: auto;
-    padding: 1em;
-    border-radius: .25rem;
-    font-family: var(--w-font-mono);
-    font-size: .85em;
-    line-height: 1.5;
-    tab-size: 4;
-}
-pre.hl-code > code { display: block; font: inherit; }
-:not(pre) > code {
-    padding: .1em .3em;
-    border-radius: .2em;
-    background-color: var(--w-code-bg);
-    font-family: var(--w-font-mono);
-    font-size: .9em;
-}
-pre.numbered { counter-reset: line; }
-pre.numbered .line::before {
-    counter-increment: line;
-    content: counter(line);
-    display: inline-block;
-    min-width: 3ch;
-    margin-right: 1.5ch;
-    color: var(--w-muted);
-    text-align: right;
-    user-select: none;
-}
-pre.hl-code .line { display: inline-block; min-width: 100%; }
-.line.highlight, span.highlight { background-color: var(--w-code-highlight); }
+/* The code's look, its line numbers and highlighted lines, inline code,
+   the equations' spaces and the callouts are the design's (Source Code,
+   Verbatim Char, Equation, Callout, Callout Title, [design.code] and
+   [design.callout]; T113). A wide code block scrolls. */
+pre.hl-code { overflow-x: auto; }
+span.highlight { background-color: var(--w-code-highlight); }
 
-.equation { display: flex; align-items: center; gap: 1em; margin: 1.5em 0; }
+.equation { display: flex; align-items: center; gap: 1em; }
+/* A display equation scrolls when it is too wide; its padding keeps the
+   ink of a tall operator from being clipped without adding to its box. */
 .equation > .math.display {
     flex: 1 1 auto;
     min-width: 0;
+    margin-block: -.5em;
     padding-block: .5em;
     overflow-x: auto;
     overflow-y: hidden;
@@ -159,23 +133,6 @@ pre.hl-code .line { display: inline-block; min-width: 100%; }
 @media (prefers-color-scheme: dark) {
     .math img { filter: invert(1) hue-rotate(180deg); }
 }
-
-.callout {
-    margin: 1.5em 0;
-    padding: .85em 1.15em;
-    border-left: .25em solid var(--w-callout-other);
-}
-.callout-note { border-left-color: var(--w-callout-note); }
-.callout-tip { border-left-color: var(--w-callout-tip); }
-.callout-important { border-left-color: var(--w-callout-important); }
-.callout-warning { border-left-color: var(--w-callout-warning); }
-.callout-caution { border-left-color: var(--w-callout-caution); }
-.callout-title {
-    margin-bottom: .4em;
-    font-family: var(--w-font-heading);
-    font-weight: bold;
-}
-.callout > :last-child { margin-bottom: 0; }
 
 .columns {
     display: grid;

@@ -45,5 +45,8 @@ None: an integration test.
   exact pitch `h` puts `0.8 h` above the baseline and `0.2 h` below it.
 - The Calibri fallback is `DEFAULT_SINGLE_LINE` (2500/2048 em) in `src/docx/lines.rs:22`.
 
+## From T113 (2026-11-27)
+- The allowlist needs T113's literals: `assets/typst/writer-doc/writer.tmTheme` (the syntax theme's colours), `callout.typ`'s `white` under a callout tint when `colors.background` is unset and its earlier box's `lighten(94%)` for a design without `[design.callout]`, the LaTeX template's callout `!5!white` and white title (C28), and `DIGIT_ADVANCE` (1233/2048 em, DejaVu Sans Mono's digit) in `src/docx/code.rs`; a non-default `[design.code] theme` reaches HTML and Word only (`code.theme_source` is not written, design.md exception 16).
+
 ## Before hand-off
 - The coordinator lists the literals left after T119 and T120, and the files to scan.

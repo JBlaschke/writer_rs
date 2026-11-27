@@ -281,6 +281,8 @@ pub(crate) fn collect_features(document: &Document) -> Features {
     });
     ir::walk_inlines(document, &mut |inline| match inline {
         Inline::Math { .. } => features.math = true,
+        // Inline code is set in the mono font too (R13 D27).
+        Inline::Code { .. } => features.code = true,
         Inline::Footnote { .. } | Inline::FootnoteRef { .. } => {
             features.footnotes = true;
         }

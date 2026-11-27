@@ -564,11 +564,13 @@
     })
 
     // The space below the block an item's body ends with, where it is more
-    // than the flow's own: a figure's (`Figure`'s space after), a rule's or
-    // a design div's (its style's, after its `below-mark`), a quote's
-    // (`Block Text`'s, P when unset), and that of the block a nested list's
-    // last item ends with, at least P when that list is loose (a list keeps
-    // its paragraphs' space below, M4); otherwise none.
+    // than the flow's own: a figure's (`Figure`'s space after), a rule's, a
+    // design div's or a callout's (its style's, after its `below-mark`), a
+    // quote's (`Block Text`'s, P when unset), a code block's or a notebook
+    // cell's (P, C22: a cell's mark is `auto`), a display equation's
+    // (`Equation`'s), and that of the block a nested list's last item ends
+    // with, at least P when that list is loose (a list keeps its paragraphs'
+    // space below, M4); otherwise none.
     let style-space(spec, key) = {
         let value = style-value(spec, key)
         if value == none { none } else { value * 1pt }
@@ -621,10 +623,14 @@
         if func == metadata {
             let value = last.value
             if type(value) == dictionary and "writer-below" in value {
-                style-below(value.writer-below)
+                if value.writer-below == auto { gap }
+                else { style-below(value.writer-below) }
             }
         } else if func == figure { style-below("Figure") }
-        else if func == quote and last.block {
+        else if func == raw and last.block { gap }
+        else if func == math.equation and last.block {
+            style-below("Equation")
+        } else if func == quote and last.block {
             let value = style-below("Block Text")
             if value == none { gap } else { value }
         } else if func in (list, enum) and last.children.len() > 0 {
@@ -642,9 +648,10 @@
     // The space above the block an item's body starts with, where the
     // flow's own may be less: a heading's (its style's, `Heading N
     // Unlisted`'s over `Heading N` when it is not outlined), a figure's, a
-    // rule's or a design div's (its style's, after its `above-mark`), a
-    // quote's (`Block Text`'s), and that of the block a nested list's first
-    // item starts with; otherwise none.
+    // rule's, a design div's, a callout's or a notebook cell's prompt (its
+    // style's, after its `above-mark`), a quote's (`Block Text`'s), a
+    // display equation's (`Equation`'s), and that of the block a nested
+    // list's first item starts with; otherwise none. A code block has none.
     let heading-above(it) = {
         let level = it.at("level", default: auto)
         if level == auto {
@@ -676,7 +683,9 @@
             }
         } else if func == heading { heading-above(first) }
         else if func == figure { style-above("Figure") }
-        else if func == quote and first.block { style-above("Block Text") }
+        else if func == math.equation and first.block {
+            style-above("Equation")
+        } else if func == quote and first.block { style-above("Block Text") }
         else if func in (list, enum) and first.children.len() > 0 {
             above(first.children.first().body)
         } else if func in (list.item, enum.item) { above(first.body) }
@@ -860,6 +869,144 @@
     body
 }
 
+// A code block's frame (R13 §4.3; T113): `[design.code]`'s background,
+// padding and corner radius as `block` arguments, or `none` for a design
+// without `[design.code]`. A notebook's error output or standard error
+// (`error: true`, labelled `<writer-error>` by `code-cell`) has a 7% tint of
+// `colors.error` over `colors.background` instead and a rule in
+// `colors.error` on its left, 1.5pt (2px) wide, the text the code's padding
+// beyond it, and square left corners (C23). Needs context.
+#let code-frame(error: false) = {
+    let code = applied-design("code")
+    if code == none { return none }
+    let length(value) = if value == none { 0pt } else { value * 1pt }
+    let padding = code.at("padding", default: none)
+    let side(key) = length(
+        if padding == none { none } else { padding.at(key, default: none) }
+    )
+    let background = code.at("background", default: none)
+    let frame = (
+        fill: if background == none { none } else { rgb(background) },
+        inset: (
+            top: side("top"), right: side("right"),
+            bottom: side("bottom"), left: side("left"),
+        ),
+        radius: length(code.at("radius", default: none)),
+    )
+    let ink = design-colour("colors.error")
+    if not error or ink == none { return frame }
+    let page = design-colour("colors.background")
+    let rule = 1.5pt
+    frame.fill = color.mix(
+        (ink, 7%), (if page == none { white } else { page }, 93%), space: rgb
+    )
+    frame.insert("stroke", (left: rule + ink))
+    frame.insert("outset", (left: -rule / 2))
+    frame.inset.left += rule
+    frame.radius = (right: frame.radius)
+    frame
+}
+
+// Code (R13 §4.3, design.md §0.4; T113). A code block takes `Source Code`'s
+// font, size, colour (else `colors.text`, not that of a quote around it, as
+// Word's style and HTML's `pre` have it) and line box (its `line_height`,
+// else `[design.code]`'s) inside `code-frame`'s box, with a paragraph's
+// spaces: none above, under which the block before keeps its own (S under a
+// tight item's text, C4), and P below; its lines are one paragraph without
+// leading, one pitch apart. The box breaks between lines without its top or
+// bottom padding at the break, as CSS's `box-decoration-break: slice`; the
+// fill and the corners stay on each part. Inline code takes `Verbatim
+// Char`'s face on the code background, padded 0.1em above and below and
+// 0.3em at the sides with corners of 0.2em: the side padding takes room in
+// the line, the top and bottom padding is painted outside the code's line
+// box and leaves the line's pitch alone, as CSS's inline padding does. The
+// syntax colours are `[design.code] theme`'s: writer's `writer.tmTheme`
+// (InspiredGitHub, which HTML and Word read too; exception 16 keeps each
+// engine's grammars) for "InspiredGitHub", none for "none", and for
+// another name the theme a `code.theme_source` in the design holds (the
+// tmTheme's XML; writer does not write one yet, so such a name keeps
+// Typst's own theme in the PDF, while HTML and Word take it); Typst
+// leaves a token in the theme's own foreground uncoloured, so plain code is
+// `colors.text` (C17). A tab is 4 columns (C25). A design without `Source
+// Code` and `[design.code]` keeps Typst's raw look. `mono` is the mono
+// family in force (`writer-doc`'s `mono-font:`, else `fonts.mono`), which
+// a style in the mono role takes, line box included.
+#let code-layout(design, gap, pitch, mono, body) = {
+    let spec = design-style(design, "Source Code")
+    let code = design-get(design, "code", none)
+    if spec == none and code == none { return body }
+    let own = style-value(spec, "line_height")
+    if own == none and code != none {
+        own = code.at("line_height", default: none)
+    }
+    let spec = if own == none { spec }
+        else { (..if spec != none { spec }, line_height: own) }
+    let in-mono(spec) = if (
+        mono != none and spec != none and style-value(spec, "font") == "mono"
+    ) { (..spec, font: mono) } else { spec }
+    let rules = style-rules(design, in-mono(spec), pitch)
+    let ink = design-get(design, "colors.text", none)
+    if "fill" not in rules.text and ink != none {
+        rules.text.insert("fill", rgb(ink))
+    }
+    let theme = if code == none { none } else { code.at("theme", default: none) }
+    let source = if code == none { none }
+        else { code.at("theme_source", default: none) }
+    let chosen = if theme == "none" { none }
+        else if theme == "InspiredGitHub" { "writer.tmTheme" }
+        else if source != none { bytes(source) }
+        else { auto }
+    let verbatim = style-text(
+        design, in-mono(design-style(design, "Verbatim Char"))
+    )
+    set raw(tab-size: 4)
+    set raw(theme: chosen) if chosen != auto
+    show raw.where(block: true): set text(..rules.text)
+    show raw.where(block: true): set par(spacing: 0pt)
+    show raw.where(block: true): set block(above: 0pt, below: 0pt)
+    show raw.where(block: true): it => context {
+        let error = it.at("label", default: none) == <writer-error>
+        let frame = code-frame(error: error)
+        if frame == none { return it }
+        let inset = frame.remove("inset")
+        block(
+            width: 100%, breakable: true, above: 0pt, below: gap, ..frame,
+            inset: (left: inset.left, right: inset.right),
+            {
+                v(inset.top, weak: false)
+                it
+                v(inset.bottom, weak: false)
+            }
+        )
+    }
+    show raw.where(block: false): set text(..verbatim)
+    show raw.where(block: false): it => context {
+        let background = applied-design("code.background")
+        if background == none { return it }
+        let size = text.size
+        // The code's own ascent and descent plus its 0.1em of padding, as
+        // CSS paints an inline box's content area and padding; the box's
+        // frame is the line box of the text around it at the code's size.
+        let mono = font-lines(design, (font: text.font))
+        let top = text.top-edge
+        let bottom = text.bottom-edge
+        let resolve(edge) = edge.abs + edge.em * size
+        let (above, below) = if (
+            type(top) == length and type(bottom) == length
+        ) { (resolve(top), -resolve(bottom)) }
+            else { (0.8 * size, 0.2 * size) }
+        box(
+            fill: rgb(background), radius: 0.2 * size, inset: (x: 0.3 * size),
+            outset: (
+                top: (mono.ascent + 0.1) * size - above,
+                bottom: (mono.single - mono.ascent + 0.1) * size - below,
+            ),
+            it
+        )
+    }
+    body
+}
+
 // Lines and paragraphs (design.md §6.2). Every line is a line box as Word
 // and HTML lay it out, with no leading between two of them, and every space
 // is a block's, so that the larger of two adjacent spaces holds; explicit
@@ -892,6 +1039,17 @@
     show footnote.entry: set par(leading: 0pt)
     set footnote.entry(gap: model.note-gap)
     show math.equation.where(block: true): set par(leading: model.leading)
+    // A display equation has `Equation`'s spaces above and below (R13 §4.3,
+    // 1.5em; C27), around the box of its ink, and never breaks (Typst's
+    // own).
+    let equation = style-rules(
+        settings.design, design-style(settings.design, "Equation"), model.pitch
+    ).block
+    show math.equation.where(block: true): set block(
+        ..equation.pairs()
+            .filter(((key, _)) => key in ("above", "below"))
+            .to-dict()
+    )
     // Headings in their own font take that font's line box.
     show heading: set text(..if settings.heading-font == none { (:) } else {
         line-edges(
@@ -900,6 +1058,9 @@
     })
     show: vocabulary-layout.with(settings.design, model.pitch)
     show: block-layout.with(settings.design, model.gap, model.pitch)
+    show: code-layout.with(
+        settings.design, model.gap, model.pitch, settings.mono-font
+    )
     // Typst drops the space above the first block of a page. Word and
     // HTML keep it on the first page, so a block without height opens
     // the document there (`numbered-layout` places it).
@@ -985,7 +1146,7 @@
         ..if settings.text-fill != none { (fill: settings.text-fill) }
     )
     set par(justify: settings.justify)
-    show std.math.equation: set text(font: "New Computer Modern Math")
+    show std.math.equation: set text(font: settings.math-font)
     show raw: set text(font: settings.mono-font)
     design-state.update(settings.design)
     if settings.heading-font != none {
@@ -1065,6 +1226,12 @@
         mono-font: if mono-font == auto {
             from-design("fonts.mono.family")
         } else { mono-font },
+        // `fonts.math` (R13 §3.4 M7; T113), Typst's own math font where a
+        // design names none.
+        math-font: {
+            let family = from-design("fonts.math.family")
+            if family == none { "New Computer Modern Math" } else { family }
+        },
         size: body-size,
         // `auto` leaves the leading and spacing to `paragraph-layout`, which
         // derives them from `line-height` and `paragraph-spacing` (§6.2).
@@ -1145,41 +1312,44 @@
     } else { box(height: 0.9em) }
 }
 
-#let listing-grid(code, numbered, start, ranges) = context {
-    let muted = design-colour("colors.muted")
-    let marked = design-colour("colors.highlight")
-    let rows = ()
-    // These lines are highlighted together by Typst, preserving lexer state
-    // across multiline strings and comments. Never re-highlight line by line.
-    for line in code.lines {
-        let number = start + line.number - 1
-        if numbered {
-            rows.push([
-                #text(fill: muted, str(number))#listing-strut
-            ])
-        }
-        let display = str(number)
-        let highlighted = ranges.any(range => (
-            decimal-lte(range.first(), display)
-            and decimal-lte(display, range.last())
-        ))
-        rows.push(grid.cell(
-            fill: if highlighted { marked } else { none },
+// One line of a listing (T113): a row as wide as the code and one line box
+// high, in the code's own size, so that numbers do not shrink it. Its number
+// is right-aligned in a column max(3, digits) "0"s wide and 1.5 "0"s before
+// the code, as HTML's `pre.numbered .line::before` and Word's tab stop, in
+// `colors.muted`, an artifact of the tagged PDF; a wrapped line continues
+// under the code. A highlighted line is filled in `colors.highlight` across
+// the whole box, the code's padding included, as HTML's `.line` and Word's
+// paragraph shading. The lines stay one raw element, highlighted together
+// (so that lexer state carries across multiline strings and comments), and
+// the PDF tags the block and its lines as code.
+#let listing-line(line, numbered, start, ranges) = context {
+    let display = str(start + line.number - 1)
+    let lit = ranges.any(range => (
+        decimal-lte(range.first(), display)
+        and decimal-lte(display, range.last())
+    ))
+    let frame = code-frame()
+    let reach(side) = if frame == none { 0pt } else { frame.inset.at(side) }
+    let ch = measure([0]).width
+    let last = str(start + line.count - 1)
+    let indent = if numbered { (calc.max(3, last.len()) + 1.5) * ch }
+        else { 0pt }
+    box(
+        width: 100%, inset: (left: indent),
+        outset: (left: reach("left"), right: reach("right")),
+        fill: if lit { design-colour("colors.highlight") },
+        {
+            if numbered {
+                place(top + left, dx: -indent, box(
+                    width: indent, inset: (right: 1.5 * ch),
+                    align(right, pdf.artifact(
+                        text(fill: design-colour("colors.muted"), display)
+                    ))
+                ))
+            }
             [#line.body#listing-strut]
-        ))
-    }
-    block(width: 100%, inset: 0.6em, fill: design-colour("colors.code_bg"))[
-        #set text(
-            font: text.font,
-            size: 0.9em,
-        )
-        // Put leading inside cells so adjacent highlights remain continuous.
-        #context grid(
-            columns: if numbered { (auto, 1fr) } else { (1fr,) },
-            inset: (y: par.leading / 2),
-            column-gutter: 0.8em, align: left, ..rows
-        )
-    ]
+        }
+    )
 }
 
 #let listing(numbered: false, start: 1, highlight: "", plain: false, body) = {
@@ -1189,7 +1359,7 @@
         else { code }
     if not numbered and highlight == "" { content } else {
         let ranges = highlight-ranges(highlight)
-        show raw: it => listing-grid(it, numbered, start, ranges)
+        show raw.line: it => listing-line(it, numbered, start, ranges)
         content
     }
 }

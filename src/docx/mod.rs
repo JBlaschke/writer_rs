@@ -2,6 +2,7 @@
 //! Owner: T04. Stub created by T00.
 
 pub mod body;
+mod code;
 mod columns;
 pub mod custom_style;
 pub mod design;
@@ -403,6 +404,7 @@ fn finish_parts(
     let settings = reference::settings_xml(
         reference.and_then(|r| r.settings_xml.as_deref()),
         emitter.config.docx.update_fields,
+        &design::math_font(emitter.design),
     )?;
     emitter.package.insert(
         "word/settings.xml",
@@ -1242,6 +1244,10 @@ pub mod xml {
         pub bold: bool,
         /// Italic in both ordinary and complex scripts.
         pub italic: bool,
+        /// Not bold, over a bold style (`w:b w:val="0"`).
+        pub bold_off: bool,
+        /// Not italic, over an italic style (`w:i w:val="0"`).
+        pub italic_off: bool,
         /// Small capitals.
         pub small_caps: bool,
         /// Single strikethrough.
@@ -1270,6 +1276,16 @@ pub mod xml {
             flag(&mut props, "w:bCs", self.bold);
             flag(&mut props, "w:i", self.italic);
             flag(&mut props, "w:iCs", self.italic);
+            for (off, tags) in [
+                (self.bold_off, ["w:b", "w:bCs"]),
+                (self.italic_off, ["w:i", "w:iCs"]),
+            ] {
+                if off {
+                    for tag in tags {
+                        val(&mut props, tag, Some("0"));
+                    }
+                }
+            }
             flag(&mut props, "w:smallCaps", self.small_caps);
             flag(&mut props, "w:strike", self.strike);
             val(&mut props, "w:color", self.color.as_deref());
@@ -1551,6 +1567,7 @@ mod tests {
             shading: Some("<w:shd/>".into()),
             vert_align: Some("subscript"),
             size: Some(20),
+            ..Default::default()
         };
         assert_eq!(
             children(&run.to_xml()),

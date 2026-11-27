@@ -4,16 +4,23 @@ use std::collections::BTreeMap;
 
 use crate::assets::registry::AssetRegistry;
 use crate::config::{Config, HtmlMath};
+use crate::design::Design;
 use crate::error::{Diagnostic, Diagnostics, Error};
 use crate::html::emit::{MathHook, MathRequest, MathUsage, escape};
 use crate::ir::MathDialect;
 use crate::math::{latex_mathml, latex_source};
 use crate::typst::world::WriterWorld;
 
+/// Typst's text size, in points: an equation's where the world has no
+/// design.
+const TYPST_TEXT_SIZE: f64 = 11.0;
+
 /// Renders a document's equations, borrowing its long-lived compiler world.
 pub struct MathRenderer<'a> {
     config: &'a Config,
     world: &'a mut WriterWorld,
+    /// The size, in points, at which the world sets an equation's text.
+    text_size: f64,
     macros: BTreeMap<String, String>,
     usage: MathUsage,
     images: usize,
@@ -26,6 +33,7 @@ impl<'a> MathRenderer<'a> {
         Self {
             config,
             world,
+            text_size: TYPST_TEXT_SIZE,
             macros: latex_source::macros_from_config(
                 &config.math.katex_options,
             ),
@@ -33,6 +41,19 @@ impl<'a> MathRenderer<'a> {
             images: 0,
             macro_diags_done: false,
         }
+    }
+
+    /// The renderer for a world built with `design`, which sets equations
+    /// at the design's `text.size` (`typst::render`'s prelude): an image's
+    /// height and depth are written in em of that size, so that it scales
+    /// with the text around it on screen and in print (T113).
+    pub fn with_design(mut self, design: &Design) -> Self {
+        if design.declared
+            && let Some(size) = design.text.size.filter(|size| size.0 > 0.0)
+        {
+            self.text_size = size.0;
+        }
+        self
     }
 
     fn latex(
@@ -138,14 +159,12 @@ impl<'a> MathRenderer<'a> {
                 self.images += 1;
                 self.usage.image = true;
                 let name = format!("eq-{}.svg", self.images);
+                let height = em(rendition.height_pt / self.text_size);
+                let descent = em(rendition.descent_pt() / self.text_size);
                 let id = assets
                     .register_bytes(rendition.svg, "image/svg+xml", &name);
-                let height = decimal(rendition.height_pt * 12.0 / 11.0);
-                let descent = decimal(
-                    (rendition.height_pt - rendition.baseline_pt) * 12.0 / 11.0,
-                );
                 format!(
-                    "<img src=\"asset:{id}\" alt=\"{}\" style=\"height:{height}pt;vertical-align:-{descent}pt\">",
+                    "<img src=\"asset:{id}\" alt=\"{}\" style=\"height:{height}em;vertical-align:-{descent}em\">",
                     escape(eq.source)
                 )
             }
@@ -237,7 +256,8 @@ fn reason(error: Error) -> String {
     }
 }
 
-fn decimal(value: f64) -> String {
-    let value = format!("{value:.2}");
+/// A length in em to four places, as the design's CSS writes rem.
+fn em(value: f64) -> String {
+    let value = format!("{value:.4}");
     value.trim_end_matches('0').trim_end_matches('.').to_owned()
 }

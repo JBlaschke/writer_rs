@@ -214,11 +214,12 @@ expression: snapshot
     </w:style>
     <w:style w:type="character" w:customStyle="1" w:styleId="VerbatimChar">
         <w:name w:val="Verbatim Char"/>
-        <w:basedOn w:val="BodyTextChar"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
         <w:rPr>
             <w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/>
             <w:sz w:val="20"/>
             <w:szCs w:val="20"/>
+            <w:shd w:val="clear" w:color="auto" w:fill="F2F1EC"/>
         </w:rPr>
     </w:style>
     <w:style w:type="character" w:customStyle="1" w:styleId="AccentText">

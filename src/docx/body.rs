@@ -1,15 +1,9 @@
 //! Document body and block rendering (docx-output.md §4.1–§4.7).
 //! Owner: T40.
 
-use std::sync::LazyLock;
-
-use syntect::easy::ScopeRegionIterator;
-use syntect::parsing::{ParseState, Scope, ScopeStack, SyntaxReference};
-use syntect::util::LinesWithEndings;
-
 use crate::design::{Design, FrameAnchor, Pt, defaults};
 use crate::docx::design::{half_points, hex, palette, twips};
-use crate::html::highlight::{SYNTAXES, SyntaxChoice, resolve_syntax};
+use crate::html::highlight::{SyntaxChoice, resolve_syntax};
 use crate::ir::{
     Attrs, Block, Cell, DefinitionItem, Document, Inline, ListItem, ListKind,
     OutputKind,
@@ -17,62 +11,12 @@ use crate::ir::{
 use crate::markdown::code::CodeAttrs;
 use crate::resolve::{Term, term};
 
+use super::code::{self, CodeBox};
 use super::styles::StyleTable;
 use super::xml::{self, ParaProps, RunProps};
 use super::{Container, Emitter, StyleKind};
 
-/// Ordered scope prefixes mapped to pandoc's character-style vocabulary.
-/// Innermost matching scopes take priority, then rows in this order.
-pub const SCOPE_TOKENS: &[(&str, &str)] = &[
-    ("comment.block.documentation", "DocumentationTok"),
-    ("comment.line.documentation", "DocumentationTok"),
-    ("comment", "CommentTok"),
-    ("string.regexp", "SpecialStringTok"),
-    ("constant.character.escape", "SpecialCharTok"),
-    ("constant.character", "CharTok"),
-    ("string", "StringTok"),
-    ("constant.numeric.float", "FloatTok"),
-    ("constant.numeric.integer.hexadecimal", "BaseNTok"),
-    ("constant.numeric.integer.octal", "BaseNTok"),
-    ("constant.numeric.integer.binary", "BaseNTok"),
-    ("constant.numeric", "DecValTok"),
-    ("constant", "ConstantTok"),
-    ("keyword.control.import", "ImportTok"),
-    ("keyword.control.include", "ImportTok"),
-    ("meta.import", "ImportTok"),
-    ("meta.preprocessor", "PreprocessorTok"),
-    ("keyword.control.directive", "PreprocessorTok"),
-    ("keyword.control", "ControlFlowTok"),
-    ("keyword.operator", "OperatorTok"),
-    ("keyword", "KeywordTok"),
-    ("storage.modifier", "KeywordTok"),
-    ("entity.name.tag", "KeywordTok"),
-    ("meta.annotation", "AnnotationTok"),
-    ("meta.decorator", "AnnotationTok"),
-    ("storage.type.annotation", "AnnotationTok"),
-    ("storage.type", "DataTypeTok"),
-    ("entity.name.type", "DataTypeTok"),
-    ("entity.name.class", "DataTypeTok"),
-    ("support.type", "DataTypeTok"),
-    ("support.class", "DataTypeTok"),
-    ("support.function.builtin", "BuiltInTok"),
-    ("support.function", "FunctionTok"),
-    ("entity.name.function", "FunctionTok"),
-    ("entity.other.attribute-name", "AttributeTok"),
-    ("variable", "VariableTok"),
-    ("invalid", "ErrorTok"),
-];
-
-static TOKEN_SCOPES: LazyLock<Vec<(Scope, &'static str)>> =
-    LazyLock::new(|| {
-        SCOPE_TOKENS
-            .iter()
-            .map(|&(prefix, style)| {
-                // The literal scope prefixes above are valid syntect scopes.
-                (Scope::new(prefix).expect("valid built-in scope"), style)
-            })
-            .collect()
-    });
+pub use super::code::SCOPE_TOKENS;
 
 /// Context that is temporarily replaced when emitting a footnote part.
 #[derive(Default)]
@@ -111,6 +55,16 @@ pub(crate) struct BodyState {
     /// The last paragraph is the text of a tight list's item, with List
     /// Item's spaces (its style's, or direct ones in a container's style).
     last_tight: bool,
+    /// The styles of the open callouts, innermost last, whose bar a
+    /// paragraph of another style inside them carries (C20).
+    callouts: Vec<String>,
+    /// The bottom padding and the space after (twips) of the callout just
+    /// written: the next paragraph's space before, where larger than the
+    /// space after, holds the padding too (C21).
+    callout_below: Option<(u32, u32)>,
+    /// The next code box takes the alternate borders, so that two adjacent
+    /// boxes never form one Word border group ([`CodeBox::borders`]).
+    code_parity: bool,
 }
 
 /// An open div of a design style with a space key (design.md §8.5).
@@ -686,7 +640,7 @@ impl Emitter<'_> {
     pub(crate) fn end_figure_group(
         &mut self, since: usize, captioned: bool, figure_after: Option<u32>,
     ) {
-        if last_element_is_table(&self.buffer()[since..]) {
+        if last_element_is_table(self.written_since(since)) {
             self.content.body.table_after = if captioned {
                 None
             } else {
@@ -701,13 +655,16 @@ impl Emitter<'_> {
 
     /// Sets the space after of the last paragraph, if it started at or
     /// after `since` in the buffer, to `after` of its own (its direct or
-    /// its style's), as direct formatting over its other spacing.
-    fn set_last_after(&mut self, since: usize, after: impl FnOnce(u32) -> u32) {
+    /// its style's), as direct formatting over its other spacing. Returns
+    /// whether it did.
+    fn set_last_after(
+        &mut self, since: usize, after: impl FnOnce(u32) -> u32,
+    ) -> bool {
         let Some((at, props)) = self.content.body.last_paragraph.clone() else {
-            return;
+            return false;
         };
         if at < since {
-            return;
+            return false;
         }
         let own = spacing_value(props.spacing.as_deref(), "w:after")
             .unwrap_or_else(|| {
@@ -725,7 +682,7 @@ impl Emitter<'_> {
         // A section break may have joined the paragraph's properties since;
         // it then keeps its spacing.
         if self.buffer().get(range.clone()) != Some(old.as_str()) {
-            return;
+            return false;
         }
         self.buffer().replace_range(range, &new);
         if new.len() >= old.len() {
@@ -743,6 +700,59 @@ impl Emitter<'_> {
             }
         }
         self.content.body.last_paragraph = Some((at, new_props));
+        true
+    }
+
+    /// The buffer from `since`, a length it had, moved back to a
+    /// character's start: a callout's neighbour before `since` may have had
+    /// its spacing rewritten since (C21; `callout`, `callout_gap`), which
+    /// shifts what follows. Read for its end only.
+    fn written_since(&mut self, since: usize) -> &str {
+        let buffer = self.buffer();
+        let mut start = since.min(buffer.len());
+        while !buffer.is_char_boundary(start) {
+            start -= 1;
+        }
+        &buffer[start..]
+    }
+
+    /// Where the last paragraph starts in the buffer, when it is the last
+    /// block written: no other paragraph, table or content control since,
+    /// so that the block about to start follows it in the same flow.
+    fn last_in_flow(&mut self) -> Option<usize> {
+        let at = self.content.body.last_paragraph.as_ref()?.0;
+        let rest = self.buffer().get(at..)?;
+        let alone = rest.matches("</w:p>").count() == 1
+            && ["<w:tbl", "</w:tbl>", "<w:tc", "</w:tc>", "<w:sdt"]
+                .iter()
+                .all(|tag| !rest.contains(tag));
+        alone.then_some(at)
+    }
+
+    /// The paragraph after a callout, `props`, takes the space below the
+    /// callout from its last paragraph, which keeps the bottom padding
+    /// only (C21): Word draws the callout's bar through that paragraph's
+    /// whole space after, and it ends with the padding in HTML and the PDF
+    /// (docs/dev/docx-validation.md, "T113 Word record"). Word keeps the
+    /// larger of the two spaces, so the gap stays. A table or another
+    /// block written in between leaves the space where it is.
+    fn callout_gap(&mut self, props: &mut ParaProps, padding: u32) {
+        let Some(at) = self.last_in_flow() else {
+            return;
+        };
+        let gap = self.previous_after();
+        if gap <= padding || !self.set_last_after(at, |_| padding) {
+            return;
+        }
+        let own = spacing_value(props.spacing.as_deref(), "w:before")
+            .unwrap_or_else(|| {
+                props
+                    .style
+                    .as_deref()
+                    .map_or(0, |style| self.styles.spacing_of(style).0)
+            });
+        props.spacing =
+            Some(respaced(props.spacing.as_deref(), "w:before", gap.max(own)));
     }
 
     fn definitions(&mut self, items: &[DefinitionItem]) {
@@ -766,7 +776,7 @@ impl Emitter<'_> {
         // A table cannot hold a space after, so the paragraph after a
         // table figure holds the figure's, at least, as its space before.
         if let Some(space) = self.content.body.table_after.take()
-            && props.spacing.is_none()
+            && spacing_value(props.spacing.as_deref(), "w:before").is_none()
         {
             let own = top.unwrap_or_else(|| {
                 props
@@ -775,7 +785,8 @@ impl Emitter<'_> {
                     .map_or(0, |style| self.styles.spacing_of(style).0)
             });
             let before = space.max(own);
-            props.spacing = Some(format!("<w:spacing w:before=\"{before}\"/>"));
+            props.spacing =
+                Some(respaced(props.spacing.as_deref(), "w:before", before));
         } else if let Some(before) = top {
             props.spacing =
                 Some(respaced(props.spacing.as_deref(), "w:before", before));
@@ -795,6 +806,25 @@ impl Emitter<'_> {
                     Some(respaced(props.spacing.as_deref(), "w:before", space));
             }
         }
+        // After a callout, a space before larger than the callout's space
+        // after holds the callout's bottom padding too (C21).
+        let below = self.content.body.callout_below.take();
+        if let Some((padding, after)) = below {
+            let own = spacing_value(props.spacing.as_deref(), "w:before")
+                .unwrap_or_else(|| {
+                    props
+                        .style
+                        .as_deref()
+                        .map_or(0, |style| self.styles.spacing_of(style).0)
+                });
+            if own > after {
+                props.spacing = Some(respaced(
+                    props.spacing.as_deref(),
+                    "w:before",
+                    own + padding,
+                ));
+            }
+        }
         let spaced = props.spacing.is_some();
         if let Some(rule) = self.content.body.rule_before.take() {
             self.rule_line_space(&rule, &mut props);
@@ -808,6 +838,9 @@ impl Emitter<'_> {
         }
         self.quote_bar(&mut props);
         let marker = self.place_paragraph(&mut props);
+        if let Some((padding, _)) = below {
+            self.callout_gap(&mut props, padding);
+        }
         self.mark_paragraph_start();
         self.record_div_paragraph(&props, ruled);
         let at = self.buffer().len() + "<w:p>".len();
@@ -967,31 +1000,14 @@ impl Emitter<'_> {
         if props.border.is_some() {
             return;
         }
-        let quotes = ["Block Text", "Footnote Block Text"]
-            .map(|name| self.styles.id_for(name, StyleKind::Paragraph));
-        let quote = self
-            .containers
-            .iter()
-            .rev()
-            .take_while(|container| {
-                !matches!(
-                    container,
-                    Container::TableCell | Container::CellOutput
-                )
-            })
-            .find_map(|container| match container {
-                Container::Style(id) if quotes.contains(&Some(id.as_str())) => {
-                    Some(id.as_str())
-                }
-                _ => None,
-            });
-        let Some(quote) = quote.filter(|quote| *quote != style) else {
+        // A callout's bar is drawn as a quote's is (C20).
+        let Some(quote) = self.bar_container(Some(style)) else {
             return;
         };
         if self.styles.bordered(style) {
             return;
         }
-        if let Some(left) = self.styles.border_side(quote, "w:left") {
+        if let Some(left) = self.styles.border_side(&quote, "w:left") {
             props.border = Some(format!("<w:pBdr>{left}</w:pBdr>"));
         }
     }
@@ -1148,7 +1164,7 @@ impl Emitter<'_> {
             self.styles.ensure("Body Text", StyleKind::Paragraph)
         });
         let after = self.styles.spacing_of(&style).1;
-        if last_element_is_table(&self.buffer()[since..]) {
+        if last_element_is_table(self.written_since(since)) {
             self.content.body.table_after =
                 self.content.body.table_after.max(Some(after));
         } else if self.content.body.last_tight {
@@ -1207,10 +1223,44 @@ impl Emitter<'_> {
                 Some("Callout"),
             )
         };
+        let spaces = callout_spaces(self.design);
+        // C21: the padding is direct spacing. Above the title, the padding
+        // and the larger of the callout's space before and the previous
+        // paragraph's after, which this before then holds; a rule's line
+        // comes out of it (`rule_line_space`, C8).
+        self.content.body.callout_below = None;
+        // A rule's space after is short of its line (C8), which the rule's
+        // space below in the other formats includes.
+        let line = self
+            .content
+            .body
+            .rule_before
+            .as_deref()
+            .and_then(|rule| self.styles.exact_line_of(rule))
+            .unwrap_or(0);
+        let previous = self.previous_after() + line;
+        let before = spaces.top + spaces.before.max(previous);
+        // Word draws the bar through the part of the title's space before
+        // that exceeds the previous paragraph's space after (T113's Word
+        // record), so that paragraph holds the space between them, at
+        // least, and the bar starts at the top padding, as the box does in
+        // HTML and the PDF. After a rule `rule_line_space` shares them out.
+        if self.content.body.rule_before.is_none()
+            && previous < spaces.before
+            && let Some(at) = self.last_in_flow()
+        {
+            self.set_last_after(at, |_| spaces.before);
+        }
+        let since = self.buffer().len();
         self.containers.push(Container::Style(style.clone()));
+        self.content.body.callouts.push(style.clone());
         self.start_paragraph(ParaProps {
             style: Some(style),
             keep_next: true,
+            spacing: Some(format!(
+                "<w:spacing w:before=\"{before}\" w:after=\"{}\"/>",
+                spaces.title
+            )),
             ..Default::default()
         });
         let title_style =
@@ -1224,10 +1274,38 @@ impl Emitter<'_> {
         }
         self.end_paragraph();
         self.blocks(blocks);
+        // Below the last paragraph, the padding and the callout's space
+        // after; the next paragraph's space before, where larger, adds the
+        // padding to its own (`start_paragraph`). A callout that ends this
+        // one (its `callout_below` still set: no paragraph has started
+        // since) keeps its own bottom padding inside this one's, as the
+        // boxes nest in HTML and the PDF.
+        let inner = self.content.body.callout_below.take();
+        let padding = spaces.bottom + inner.map_or(0, |(inner, _)| inner);
+        self.set_last_after(since, |_| padding + spaces.after);
+        self.content.body.callouts.pop();
         self.containers.pop();
+        self.content.body.callout_below = Some((padding, spaces.after));
         self.end_bookmark(bookmark);
     }
 
+    /// The space after (twips) of the paragraph written last: its direct
+    /// one, else its style's; 0 before the first.
+    pub(crate) fn previous_after(&self) -> u32 {
+        self.content.body.last_paragraph.as_ref().map_or(0, |(_, props)| {
+            spacing_value(props.spacing.as_deref(), "w:after").unwrap_or_else(
+                || {
+                    props
+                        .style
+                        .as_deref()
+                        .map_or(0, |style| self.styles.spacing_of(style).1)
+                },
+            )
+        })
+    }
+
+    /// A notebook cell (C22, D29): the prompt, the input and the outputs,
+    /// each part a block P from the next, as code blocks are.
     fn cell(&mut self, cell: &Cell) {
         let bookmark =
             cell.attrs.id.as_deref().and_then(|id| self.start_bookmark(id));
@@ -1273,45 +1351,80 @@ impl Emitter<'_> {
                     || class == "output-error"
                     || class == "output-json"
             });
-        let syntax = resolve_syntax(lang, code.plain || unhighlighted);
-        let normalized = text.replace("\r\n", "\n");
-        let text = normalized.strip_suffix('\n').unwrap_or(&normalized);
-        let highlighted = match syntax {
-            SyntaxChoice::Syntax(syntax) => highlight(syntax, text),
-            _ => None,
-        };
-        let lines = highlighted.unwrap_or_else(|| {
-            text.split('\n')
-                .map(|line| vec![("Verbatim Char", line.to_owned())])
-                .collect()
+        // A standard error or error output takes the error box (C23).
+        let error = attrs.classes.iter().any(|class| {
+            class == "output-stream-stderr" || class == "output-error"
         });
-        let name = if output { "Cell Output" } else { "Source Code" };
-        let style = self.styles.ensure(name, StyleKind::Paragraph);
-        // The code of a listing figure follows its caption, whose space
-        // after is the gap, or opens an uncaptioned figure, whose space
-        // before it holds, at least; it ends the figure, whose space after
-        // it holds, at least.
-        let (own_before, own_after) = self.styles.spacing_of(&style);
-        let before = self.content.body.listing_before.take();
-        let spacing = self.content.body.listing_after.take().map(|space| {
-            let before = before.map_or(0, |space| space.max(own_before));
-            let after = space.max(own_after);
-            format!("<w:spacing w:before=\"{before}\" w:after=\"{after}\"/>")
-        });
-        self.start_paragraph(ParaProps {
-            style: Some(style),
-            spacing,
-            ..Default::default()
-        });
-        if let Some(pair) = attrs.pairs.get("ansi") {
-            self.ansi_code_lines(pair, &code);
+        let lines = if let Some(pair) = attrs.pairs.get("ansi") {
+            self.ansi_lines(pair)
         } else {
-            self.code_lines(&lines, &code);
-        }
-        self.end_paragraph();
+            let syntax = resolve_syntax(lang, code.plain || unhighlighted);
+            self.token_lines(syntax, text)
+        };
+        let frame = if error {
+            CodeBox::error(self.design)
+        } else {
+            CodeBox::of(self.design)
+        };
+        let name = if output { "Cell Output" } else { "Source Code" };
+        self.code_lines(name, &lines, &code, &frame);
     }
 
-    fn ansi_code_lines(&mut self, pair: &str, code: &CodeAttrs) {
+    /// The runs of each line of `text`: the token runs of its grammar in
+    /// the design's theme, else one plain run (C17, C18).
+    fn token_lines(&mut self, syntax: SyntaxChoice, text: &str) -> CodeLines {
+        let normalized = text.replace("\r\n", "\n");
+        let text = normalized.strip_suffix('\n').unwrap_or(&normalized);
+        let theme = code::theme(self.design);
+        let highlighted = match (syntax, theme) {
+            (SyntaxChoice::Syntax(syntax), Some(theme)) => {
+                code::highlight(syntax, text, theme).map(|lines| (lines, theme))
+            }
+            _ => None,
+        };
+        let Some((lines, theme)) = highlighted else {
+            return text
+                .split('\n')
+                .map(|line| vec![(line.to_owned(), RunProps::default())])
+                .collect();
+        };
+        // C18: a run takes its token style, and as direct formatting what
+        // its own scopes give it that the style does not.
+        let text_color = palette(self.design, "text");
+        let mut looks = std::collections::BTreeMap::new();
+        let mut result = Vec::with_capacity(lines.len());
+        for tokens in lines {
+            let mut runs = Vec::with_capacity(tokens.len());
+            for token in tokens {
+                let own = *looks
+                    .entry(token.style)
+                    .or_insert_with(|| code::token_look(theme, token.style));
+                let look = token.look;
+                let style =
+                    self.styles.ensure(token.style, StyleKind::Character);
+                let color = (look.color != own.color).then(|| {
+                    look.color.map_or_else(|| text_color.clone(), hex)
+                });
+                let props = RunProps {
+                    style: Some(style),
+                    color,
+                    bold: look.bold && !own.bold,
+                    bold_off: !look.bold && own.bold,
+                    italic: look.italic && !own.italic,
+                    italic_off: !look.italic && own.italic,
+                    underline: look.underline && !own.underline,
+                    ..Default::default()
+                };
+                runs.push((token.text, props));
+            }
+            result.push(runs);
+        }
+        result
+    }
+
+    /// The runs of each line of an ANSI-coloured output, in the code's own
+    /// font: no character style, the terminal's colours and effects.
+    fn ansi_lines(&mut self, pair: &str) -> CodeLines {
         use crate::notebook::ansi;
 
         let spans = ansi::parse(pair);
@@ -1334,103 +1447,240 @@ impl Emitter<'_> {
         if spans.last().is_some_and(|span| span.text.ends_with('\n')) {
             lines.pop();
         }
-        let last =
-            code.start.saturating_add(lines.len().saturating_sub(1) as u64);
-        let width = last.to_string().len();
-        let style = self.styles.ensure("Verbatim Char", StyleKind::Character);
         // ANSI inverse without colours swaps the text and the background.
         let inverse =
             [palette(self.design, "text"), palette(self.design, "background")];
-        for (index, segments) in lines.iter().enumerate() {
-            if index > 0 {
-                self.buffer().push_str("<w:r><w:br/></w:r>");
-            }
+        lines
+            .iter()
+            .map(|segments| {
+                segments
+                    .iter()
+                    .map(|(style, text)| {
+                        ((*text).to_owned(), ansi_run_props(style, &inverse))
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+
+    /// Forgets the callout just written, for a block that starts no
+    /// paragraph through [`Emitter::start_paragraph`] (a numbered
+    /// equation's frame).
+    pub(crate) fn clear_callout_below(&mut self) {
+        self.content.body.callout_below = None;
+    }
+
+    /// Whether the next code box takes the alternate borders; every box
+    /// flips it ([`CodeBox::borders`]).
+    pub(crate) fn alternate_code_box(&mut self) -> bool {
+        let alternate = self.content.body.code_parity;
+        self.content.body.code_parity = !alternate;
+        alternate
+    }
+
+    /// Writes a code block's lines, one paragraph each, in style `name`
+    /// (Source Code, or Cell Output), with `frame`'s box (T113).
+    ///
+    /// Every line draws the box's sides and the first and last its top and
+    /// bottom, as direct borders, and every other box splits its top and
+    /// bottom the other way: Word then groups no two blocks. Line one
+    /// and line n-1 keep with the next (C26), as the one paragraph's
+    /// widow and orphan control kept a block's ends together. A numbered
+    /// line hangs its number, right-aligned in its column, before a tab to
+    /// the code; a highlighted line is shaded across the box.
+    fn code_lines(
+        &mut self, name: &str, lines: &CodeLines, code: &CodeAttrs,
+        frame: &CodeBox,
+    ) {
+        let style = self.styles.ensure(name, StyleKind::Paragraph);
+        // The code of a listing figure follows its caption, whose space
+        // after is the gap, or opens an uncaptioned figure, whose space
+        // before it holds, at least; it ends the figure, whose space after
+        // it holds, at least.
+        let (own_before, own_after) = self.styles.spacing_of(&style);
+        let listing_before = self.content.body.listing_before.take();
+        let listing = self.content.body.listing_after.take().map(|space| {
+            let before =
+                listing_before.map_or(0, |space| space.max(own_before));
+            (before, space.max(own_after))
+        });
+        let (left, right, bar) = self.code_columns(frame);
+        let count = lines.len().max(1);
+        let numbers = code.numbered.then(|| {
+            let last = code.start.saturating_add(count as u64 - 1);
+            let digits = last.to_string().len();
+            let size = code::code_size(self.design);
+            (digits.max(3), code::number_column(digits, size))
+        });
+        // A highlighted line is filled across the box (C12), its sides
+        // drawn in its fill.
+        let lit = CodeBox {
+            fill: palette(self.design, "highlight"),
+            ..frame.clone()
+        };
+        let alternate = self.alternate_code_box();
+        let empty = Vec::new();
+        for index in 0..count {
+            let runs = lines.get(index).unwrap_or(&empty);
+            let (first, last) = (index == 0, index + 1 == count);
             let number = code.start.saturating_add(index as u64);
-            let highlight = code
-                .is_highlighted(number)
-                .then(|| highlight_shading(self.design));
-            if code.numbered {
+            let mut spacing = Vec::new();
+            if first && let Some((before, _)) = listing {
+                spacing.push(format!("w:before=\"{before}\""));
+            }
+            if !last {
+                spacing.push("w:after=\"0\"".to_owned());
+            } else if let Some((_, after)) = listing {
+                spacing.push(format!("w:after=\"{after}\""));
+            }
+            let spacing = (!spacing.is_empty())
+                .then(|| format!("<w:spacing {}/>", spacing.join(" ")));
+            let (ind, tabs) = match numbers {
+                Some((_, hanging)) => {
+                    let text = left + hanging;
+                    (
+                        format!(
+                            "<w:ind w:left=\"{text}\" w:right=\"{right}\" w:hanging=\"{hanging}\"/>"
+                        ),
+                        vec![format!(
+                            "<w:tab w:val=\"left\" w:pos=\"{text}\"/>"
+                        )],
+                    )
+                }
+                None => (
+                    format!("<w:ind w:left=\"{left}\" w:right=\"{right}\"/>"),
+                    Vec::new(),
+                ),
+            };
+            let (line, shading) = if code.is_highlighted(number) {
+                (&lit, Some(lit.shading()))
+            } else {
+                (frame, frame.rule.is_some().then(|| frame.shading()))
+            };
+            self.start_paragraph(ParaProps {
+                style: Some(style.clone()),
+                keep_next: count > 1 && (first || index + 2 == count),
+                border: Some(line.borders(
+                    first,
+                    last,
+                    bar.as_deref(),
+                    alternate,
+                )),
+                shading,
+                tabs,
+                spacing,
+                ind: Some(ind),
+                ..Default::default()
+            });
+            if let Some((width, _)) = numbers {
                 let style = self
                     .styles
                     .ensure("Code Line Number", StyleKind::Character);
                 self.code_run(
-                    &format!("{number:>width$} "),
-                    RunProps {
-                        style: Some(style),
-                        shading: highlight.clone(),
-                        ..Default::default()
-                    },
+                    &format!("{number:>width$}"),
+                    &RunProps { style: Some(style), ..Default::default() },
                 );
+                self.buffer().push_str("<w:r><w:tab/></w:r>");
             }
-            for (ansi_style, text) in segments {
-                self.code_run(
-                    text,
-                    ansi_run_props(
-                        ansi_style,
-                        &style,
-                        highlight.clone(),
-                        &inverse,
-                    ),
-                );
+            let mut column = 0;
+            for (text, props) in runs {
+                let text = code::expand_tabs(text, &mut column);
+                self.code_run(&text, props);
             }
+            self.end_paragraph();
         }
     }
 
-    fn code_lines(&mut self, lines: &[Vec<(&str, String)>], code: &CodeAttrs) {
-        let last =
-            code.start.saturating_add(lines.len().saturating_sub(1) as u64);
-        let width = last.to_string().len();
-        for (index, tokens) in lines.iter().enumerate() {
-            if index > 0 {
-                self.buffer().push_str("<w:r><w:br/></w:r>");
+    /// The left and right indents (twips) of a code line among the open
+    /// containers, and the left border of a quote or callout around it.
+    ///
+    /// The code's text sits its padding inside the container's text (C12).
+    /// Inside a quote or a callout the container's bar is the line's left
+    /// border (C20): it stays where the container draws it, so its space
+    /// grows by the padding, which Word holds in whole points; the indent
+    /// takes the same whole points.
+    fn code_columns(&self, frame: &CodeBox) -> (i64, i64, Option<String>) {
+        let text = self.text_left();
+        let right = self.container_right() + frame.inset_right();
+        let Some(bar) = self.container_bar() else {
+            return (text + frame.inset_left(), right, None);
+        };
+        let space = attribute(&bar, "w:space")
+            .and_then(|space| space.parse::<u32>().ok())
+            .unwrap_or(0);
+        let pad =
+            (frame.left.0.round() as u32).min(31u32.saturating_sub(space));
+        let bar = with_attribute(&bar, "w:space", &(space + pad).to_string());
+        (text + i64::from(pad) * 20, right, Some(bar))
+    }
+
+    /// The left of the text of a paragraph among the open containers: the
+    /// containers' insets and, in a list, the item's text.
+    fn text_left(&self) -> i64 {
+        let base = self.container_left();
+        match self.content.body.lists.last() {
+            Some(frame) => {
+                base + i64::from(self.numbering.geometry().left(frame.level))
             }
-            let number = code.start.saturating_add(index as u64);
-            let shading = code
-                .is_highlighted(number)
-                .then(|| highlight_shading(self.design));
-            if code.numbered {
-                let style = self
-                    .styles
-                    .ensure("Code Line Number", StyleKind::Character);
-                self.code_run(
-                    &format!("{number:>width$} "),
-                    RunProps {
-                        style: Some(style),
-                        shading: shading.clone(),
-                        ..Default::default()
-                    },
-                );
-            }
-            for (name, text) in tokens {
-                let style = self.styles.ensure(name, StyleKind::Character);
-                self.code_run(
-                    text,
-                    RunProps {
-                        style: Some(style),
-                        shading: shading.clone(),
-                        ..Default::default()
-                    },
-                );
-            }
+            None => base,
         }
     }
 
-    fn code_run(&mut self, text: &str, props: RunProps) {
-        // Code keeps tabs and line boundaries; inline text normalizes newlines.
-        let mut body = String::new();
-        for (index, part) in text.split('\t').enumerate() {
-            if index > 0 {
-                body.push_str("<w:tab/>");
-            }
-            if !part.is_empty() {
-                body.push_str(&format!(
-                    "<w:t xml:space=\"preserve\">{}</w:t>",
-                    xml::escape(part),
-                ));
-            }
+    /// The sum of the right indents of the open styles.
+    fn container_right(&self) -> i64 {
+        self.containers
+            .iter()
+            .filter_map(|container| match container {
+                Container::Style(style) => {
+                    Some(self.styles.right_indent_of(style))
+                }
+                _ => None,
+            })
+            .sum()
+    }
+
+    /// The left border of the innermost quote or callout the next
+    /// paragraph is in, outside a table cell or a cell output.
+    fn container_bar(&self) -> Option<String> {
+        let bar = self.bar_container(None)?;
+        self.styles.border_side(&bar, "w:left")
+    }
+
+    /// The innermost open quote or callout, other than style `own`, inside
+    /// any table cell or notebook output (exception 7, C20).
+    fn bar_container(&self, own: Option<&str>) -> Option<String> {
+        let quotes = ["Block Text", "Footnote Block Text"]
+            .map(|name| self.styles.id_for(name, StyleKind::Paragraph));
+        self.containers
+            .iter()
+            .rev()
+            .take_while(|container| {
+                !matches!(
+                    container,
+                    Container::TableCell | Container::CellOutput
+                )
+            })
+            .find_map(|container| match container {
+                Container::Style(id)
+                    if quotes.contains(&Some(id.as_str()))
+                        || self.content.body.callouts.contains(id) =>
+                {
+                    Some(id.clone())
+                }
+                _ => None,
+            })
+            .filter(|bar| Some(bar.as_str()) != own)
+    }
+
+    fn code_run(&mut self, text: &str, props: &RunProps) {
+        if text.is_empty() {
+            return;
         }
-        self.buffer()
-            .push_str(&format!("<w:r>{}{body}</w:r>", props.to_xml(),));
+        self.buffer().push_str(&format!(
+            "<w:r>{}<w:t xml:space=\"preserve\">{}</w:t></w:r>",
+            props.to_xml(),
+            xml::escape(text),
+        ));
     }
 
     /// Inserts a well-formed raw fragment, validating against the output root.
@@ -1479,9 +1729,22 @@ impl Emitter<'_> {
         }
     }
 
+    /// A callout that ends the body or a footnote keeps its bottom padding
+    /// alone as its last paragraph's space after, so that Word's bar ends
+    /// with the padding there too (C21; [`Self::callout_gap`]).
+    fn end_callout_space(&mut self) {
+        let Some((padding, _)) = self.content.body.callout_below.take() else {
+            return;
+        };
+        if let Some(at) = self.last_in_flow() {
+            self.set_last_after(at, |_| padding);
+        }
+    }
+
     /// OOXML bodies, footnotes and cells must not end with a table.
     pub(crate) fn finish_block_sequence(&mut self) {
         debug_assert!(!self.content.body.pending_page_break);
+        self.end_callout_space();
         self.content.body.table_after = None;
         self.content.body.rule_before = None;
         if last_element_is_table(self.buffer()) {
@@ -1617,18 +1880,78 @@ fn empty_tag_is(text: &str, name: &str) -> bool {
     )
 }
 
-/// The shading of a highlighted code line: `colors.highlight` (T111).
-fn highlight_shading(design: &Design) -> String {
-    let fill = palette(design, "highlight");
-    format!("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{fill}\"/>")
+/// The lines of a code block, each its runs: the text and its properties.
+type CodeLines = Vec<Vec<(String, RunProps)>>;
+
+/// The spaces (twips) around a callout's paragraphs (C21, C24): the box's
+/// top and bottom padding, the Callout style's space before and after, and
+/// the space below the title, Callout Title's space after.
+struct CalloutSpaces {
+    top: u32,
+    bottom: u32,
+    before: u32,
+    after: u32,
+    title: u32,
 }
 
-/// `swap` is the text and background colours an ANSI inverse without its
-/// own colours takes for its background and its text.
-fn ansi_run_props(
-    style: &anstyle::Style, character_style: &str, highlight: Option<String>,
-    swap: &[String; 2],
-) -> RunProps {
+/// The design's callout spaces, layer 0's for each key it leaves unset.
+fn callout_spaces(design: &Design) -> CalloutSpaces {
+    let builtin = defaults::builtin();
+    let padding = |design: &Design| design.callout.padding.unwrap_or_default();
+    let (own, layer) = (padding(design), padding(builtin));
+    let style = |design: &'_ Design, name: &str| {
+        let name = crate::design::normalise_style_key(name);
+        design
+            .styles
+            .iter()
+            .find(|(key, _)| crate::design::normalise_style_key(key) == name)
+            .map(|(_, style)| (style.space_before, style.space_after))
+    };
+    // A style's space before, or with `after` its space after.
+    let space = |name: &str, after: bool| {
+        let pick = |(before, below): (Option<Pt>, Option<Pt>)| {
+            if after { below } else { before }
+        };
+        style(design, name)
+            .and_then(pick)
+            .or_else(|| style(builtin, name).and_then(pick))
+            .map_or(0, twips)
+    };
+    let pad =
+        |own: Option<Pt>, layer: Option<Pt>| own.or(layer).map_or(0, twips);
+    CalloutSpaces {
+        top: pad(own.top, layer.top),
+        bottom: pad(own.bottom, layer.bottom),
+        before: space("callout", false),
+        after: space("callout", true),
+        title: space("callout title", true),
+    }
+}
+
+/// The value of attribute `name` in the start tag of `element`.
+fn attribute<'a>(element: &'a str, name: &str) -> Option<&'a str> {
+    let key = format!(" {name}=\"");
+    let start = element.find(&key)? + key.len();
+    let end = element[start..].find('"')? + start;
+    Some(&element[start..end])
+}
+
+/// `element` with attribute `name` set to `value`, appended if absent.
+fn with_attribute(element: &str, name: &str, value: &str) -> String {
+    let key = format!(" {name}=\"");
+    if let Some(start) = element.find(&key).map(|at| at + key.len())
+        && let Some(end) = element[start..].find('"').map(|at| at + start)
+    {
+        return format!("{}{value}{}", &element[..start], &element[end..]);
+    }
+    let end = element.rfind("/>").unwrap_or(element.len());
+    format!("{} {name}=\"{value}\"{}", &element[..end], &element[end..])
+}
+
+/// The run properties of ANSI-styled output text; `swap` is the text and
+/// background colours an ANSI inverse without its own colours takes for its
+/// background and its text.
+fn ansi_run_props(style: &anstyle::Style, swap: &[String; 2]) -> RunProps {
     use crate::notebook::ansi;
     use anstyle::Effects;
 
@@ -1643,69 +1966,15 @@ fn ansi_run_props(
             .or_else(|| inverse.then(|| default.to_owned()))
     };
     let (foreground, background) = ansi::colors(style);
-    let shading = color(background, &swap[0]).map(|color| {
-        format!("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{color}\"/>")
-    });
     RunProps {
-        style: Some(character_style.into()),
         bold: effects.contains(Effects::BOLD),
         italic: effects.contains(Effects::ITALIC),
         strike: effects.contains(Effects::STRIKETHROUGH),
         color: color(foreground, &swap[1]),
         underline: effects.contains(Effects::UNDERLINE),
-        shading: shading.or(highlight),
+        shading: color(background, &swap[0]).map(|fill| code::shading(&fill)),
         ..Default::default()
     }
-}
-
-fn highlight(
-    syntax: &SyntaxReference, text: &str,
-) -> Option<Vec<Vec<(&'static str, String)>>> {
-    if text.is_empty() {
-        return Some(vec![Vec::new()]);
-    }
-    let mut parser = ParseState::new(syntax);
-    let mut stack = ScopeStack::new();
-    let mut lines = Vec::new();
-    // Keep newline-aware lexing active while excluding terminators from runs.
-    for line in LinesWithEndings::from(&format!("{text}\n")) {
-        let operations = parser.parse_line(line, &SYNTAXES).ok()?;
-        let body = line.strip_suffix('\n').unwrap_or(line);
-        let mut tokens: Vec<(&'static str, String)> = Vec::new();
-        for (region, operation) in ScopeRegionIterator::new(&operations, line) {
-            stack.apply(operation).ok()?;
-            let region = region.strip_suffix('\n').unwrap_or(region);
-            if region.is_empty() {
-                continue;
-            }
-            let style = token_style(&stack);
-            if let Some((previous, text)) = tokens.last_mut()
-                && *previous == style
-            {
-                text.push_str(region);
-            } else {
-                tokens.push((style, region.to_owned()));
-            }
-        }
-        if body.is_empty() {
-            tokens.clear();
-        }
-        lines.push(tokens);
-    }
-    Some(lines)
-}
-
-fn token_style(stack: &ScopeStack) -> &'static str {
-    stack
-        .as_slice()
-        .iter()
-        .rev()
-        .find_map(|scope| {
-            TOKEN_SCOPES.iter().find_map(|(prefix, style)| {
-                prefix.is_prefix_of(*scope).then_some(*style)
-            })
-        })
-        .unwrap_or("NormalTok")
 }
 
 #[cfg(test)]
@@ -1717,67 +1986,35 @@ mod tests {
         let inverse = ["23262B".to_owned(), "FAFAF7".to_owned()];
         let span = &crate::notebook::ansi::parse("\x1b[1;2;3;4;7;8;9;31mX")[0];
         assert_eq!(
-            ansi_run_props(&span.style, "VerbatimChar", None, &inverse)
-                .to_xml(),
+            ansi_run_props(&span.style, &inverse).to_xml(),
             concat!(
-                "<w:rPr><w:rStyle w:val=\"VerbatimChar\"/><w:b/><w:bCs/>",
+                "<w:rPr><w:b/><w:bCs/>",
                 "<w:i/><w:iCs/><w:strike/><w:color w:val=\"FAFAF7\"/>",
                 "<w:u w:val=\"single\"/><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"B22B31\"/></w:rPr>",
             )
         );
         let span = &crate::notebook::ansi::parse("\x1b[7mX")[0];
-        let props = ansi_run_props(&span.style, "V", None, &inverse);
+        let props = ansi_run_props(&span.style, &inverse);
         assert_eq!(props.color.as_deref(), Some("FAFAF7"));
         assert!(props.shading.unwrap().contains("w:fill=\"23262B\""));
         let span = &crate::notebook::ansi::parse("\x1b[38;2;10;20;30mX")[0];
-        let shading = Some("<w:shd/>".into());
-        let props = ansi_run_props(&span.style, "V", shading, &inverse);
+        let props = ansi_run_props(&span.style, &inverse);
         assert_eq!(props.color.as_deref(), Some("0A141E"));
-        assert_eq!(props.shading.as_deref(), Some("<w:shd/>"));
+        assert_eq!(props.shading, None);
     }
 
     #[test]
-    fn highlighting_carries_multiline_scopes_and_keeps_exact_source() {
-        let SyntaxChoice::Syntax(syntax) =
-            resolve_syntax(Some("python"), false)
-        else {
-            panic!("embedded Python grammar is present");
-        };
-        let source =
-            "def f():\n    \"\"\"Docs\n\n    continued\"\"\"\n    return 1";
-        let lines = highlight(syntax, source).unwrap();
-        assert_eq!(lines.len(), 5);
-        assert!(lines[2].is_empty());
-        assert!(lines[3].iter().any(|(style, text)| {
-            *style == "DocumentationTok" && text.contains("continued")
-        }));
-        assert!(lines[4].iter().any(|(style, text)| {
-            *style == "ControlFlowTok" && text == "return"
-        }));
+    fn attributes_are_read_and_replaced_in_a_start_tag() {
+        let bar = "<w:left w:val=\"single\" w:sz=\"12\" w:space=\"12\"/>";
+        assert_eq!(attribute(bar, "w:space"), Some("12"));
         assert_eq!(
-            lines
-                .iter()
-                .map(|line| {
-                    line.iter()
-                        .map(|(_, text)| text.as_str())
-                        .collect::<String>()
-                })
-                .collect::<Vec<_>>()
-                .join("\n"),
-            source
+            with_attribute(bar, "w:space", "22"),
+            "<w:left w:val=\"single\" w:sz=\"12\" w:space=\"22\"/>"
         );
-    }
-
-    #[test]
-    fn scope_mapping_prefers_inner_scope_then_specific_prefix() {
-        let mut stack = ScopeStack::from_vec(vec![
-            Scope::new("source.python").unwrap(),
-            Scope::new("comment.block.documentation.python").unwrap(),
-        ]);
-        assert_eq!(token_style(&stack), "DocumentationTok");
-        stack.push(Scope::new("constant.character.escape.python").unwrap());
-        assert_eq!(token_style(&stack), "SpecialCharTok");
-        assert_eq!(token_style(&ScopeStack::new()), "NormalTok");
+        assert_eq!(
+            with_attribute("<w:left w:val=\"single\"/>", "w:space", "3"),
+            "<w:left w:val=\"single\" w:space=\"3\"/>"
+        );
     }
 
     #[test]

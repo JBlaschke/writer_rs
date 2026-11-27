@@ -1,29 +1,13 @@
-.cell { position: relative; margin: 1.75em 0; }
-.cell-input, .output { position: relative; }
-.cell-input > pre { margin-bottom: .5em; }
-.cell-outputs { margin-top: .5em; }
-.output { min-width: 0; margin: .5em 0; }
-.output-display, .output-result { margin: 1em 0; }
-.output-stream { margin: .25em 0; }
-.stdout { color: var(--w-text); }
-.stderr { border-left: 2px solid var(--w-error); }
-.output-text, .output-stream-stdout, .output-stream-stderr, .output-json {
-    font-size: .85em;
-}
-.output-error { border-radius: .25rem; }
-.output.stderr > pre, pre.output-error {
-    background-color: var(--w-error-bg);
-    color: var(--w-text);
-}
-.output > :last-child { margin-bottom: 0; }
+/* A cell's spaces, its prompts' look (Cell Prompt, D29) and its outputs'
+   code and error frames (C23) are the design's (T113). On a wide screen a
+   prompt sits in the margin, left of its input or output. */
+.cell, .cell-input, .output { position: relative; }
+.output { min-width: 0; }
 .cell-prompt {
     position: absolute;
     right: calc(100% + .75rem);
     top: .75rem;
     width: 6rem;
-    font-family: var(--w-font-mono);
-    font-size: .75em;
-    color: var(--w-muted);
     text-align: right;
     white-space: nowrap;
 }
@@ -75,7 +59,6 @@
     .cell-prompt {
         position: static;
         width: auto;
-        margin-bottom: .25rem;
         text-align: left;
     }
 }

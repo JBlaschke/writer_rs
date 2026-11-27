@@ -535,6 +535,29 @@ fn raw_fences_and_invalid_language_tags_preserve_the_code() {
 }
 
 #[test]
+fn code_languages_take_the_shared_aliases_and_keep_plain_names() {
+    let code = |lang: &str| Block::CodeBlock {
+        lang: Some(lang.into()),
+        text: "x".into(),
+        attrs: Attrs::default(),
+        span: None,
+    };
+    let doc = document(vec![
+        code("console"),
+        code("jsx"),
+        code("fortran"),
+        code("ipynb"),
+        code("text"),
+    ]);
+    let emitted = render(&doc);
+    for fence in ["```bash\n", "```js\n", "```f90\n", "```json\n", "```text\n"]
+    {
+        assert!(emitted.text.contains(fence), "{fence}: {}", emitted.text);
+    }
+    assert!(!emitted.text.contains("```console"), "{}", emitted.text);
+}
+
+#[test]
 fn string_literals_escape_quotes_backslashes_and_controls() {
     let code = "quote\" slash\\ newline\nreturn\rtab\tcontrol\u{1}";
     let doc = document(vec![Block::paragraph(vec![Inline::Code {
@@ -1350,7 +1373,13 @@ fn notebook_outputs_choose_typst_candidates_and_respect_visibility() {
     assert!(text.contains("visible_input"), "{text}");
     assert!(text.contains("second_input"), "{text}");
     assert_eq!(text.matches("Chosenoutput").count(), 2);
-    assert!(!text.contains("In["));
+    // D29 (T113): under the default `show_prompts` the PDF prints an input
+    // prompt over each shown input, and an output prompt over results
+    // only.
+    assert!(emitted.text.contains("prompts: true"), "{}", emitted.text);
+    assert!(emitted.text.contains("kinds: (\"display\",)"), "{}", emitted.text);
+    assert!(text.contains("In[42]:"), "{text}");
+    assert_eq!(text.matches("In[").count(), 2, "{text}");
     assert!(!text.contains("Out["));
 }
 

@@ -1066,6 +1066,25 @@ impl Design {
     }
 }
 
+/// The family names an installed copy of `family` answers to, where they
+/// differ from the design's name (design.md §0.4, the exception for
+/// installed math fonts): Word and a browser look a font up by its name
+/// table, and Typst by its own aliases.
+///
+/// Layer 0's `fonts.math`, "New Computer Modern Math", is the name Typst
+/// gives the font (typst-library's font exceptions). Its files call it
+/// "NewComputerModernMath" (name ID 1, the typst-assets and CTAN copies
+/// alike, which Word on Windows and CoreText match) and "NewComputerModern
+/// Math" (name ID 16, the typst-assets copy); no copy carries the design's
+/// name. Any other family is its own name: the slice is empty.
+pub fn installed_families(family: &str) -> &'static [&'static str] {
+    if family.trim().eq_ignore_ascii_case("New Computer Modern Math") {
+        &["NewComputerModernMath", "NewComputerModern Math"]
+    } else {
+        &[]
+    }
+}
+
 /// Lowercase ASCII letters and digits only, for portable style matching.
 pub fn normalise_style_key(name: &str) -> String {
     name.chars()

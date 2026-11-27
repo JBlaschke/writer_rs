@@ -1,0 +1,25 @@
+# T113's probe (o2): two code blocks in a row, then a notebook cell with
+# its prompts (D29) and stdout, stderr, result and error outputs (C23)
+# between paragraphs. Only what the harness needs.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[notebook]
+show_prompts = true

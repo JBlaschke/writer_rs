@@ -1286,8 +1286,8 @@ D1 and D2):
   Word's tighter 18 pt.
 
 The others are D13–D15 (§4.6), D16 (§4.1), D17 (§3.4, M4), D18
-(§3.2), D19 (§3.4, M9), D20–D23 (§2.7, T111) and D24–D26 (§2.4, §3.4
-M11, T112).
+(§3.2), D19 (§3.4, M9), D20–D23 (§2.7, T111), D24–D26 (§2.4, §3.4
+M11, T112) and D27–D29 (§3.4 M7, rows 0.2 and 3.38, T113).
 
 **Signed 2026-11-23** (the owner; D13 and D14 on 2026-11-22):
 - As proposed: D3 1.6, D4 1.15em, D5 25 mm on every side in every
@@ -1343,6 +1343,28 @@ M11, T112).
   1.4 pt border offset (`WORD_BORDER_OFFSET`, read in Word), so layer
   0's quote is `w:space="12"`, not 14; top and bottom keep the gap
   (design.md §0.4 D26 and exception 18).
+
+**Signed 2026-11-27** (the owner; T113):
+- D27: HTML serves layer 0's mono font, DejaVu Sans Mono, Regular and
+  Bold as WOFF under `writer/fonts/` (encoded from typst-assets' TTFs,
+  as Libertinus Serif is), only to documents that have code; under
+  `[html] fonts = "system"` the family is named without being served.
+- D28: MathML's font is `fonts.math` (M7). Layer 0's New Computer Modern
+  Math is vendored as a WOFF2 of its Book face
+  (`assets/vendor/new-computer-modern-math/`, built from typst-assets'
+  OTF by `scripts/vendor.sh`) and replaces Latin Modern Math under
+  `[math] mathml_font = "embed"` (about 1.01 MB of base64 per page,
+  against 0.52 MB). A declared `fonts.math` with files embeds those
+  files; one without files is named only. The family name "New Computer
+  Modern Math" is Typst's alias: an installed copy answers to
+  "NewComputerModernMath" (and "NewComputerModern Math"), which Word's
+  `m:mathFont` and the MathML stack under `mathml_font = "system"` name
+  (T113 review; design.md §0.4 exception 25). As read (T113's Word
+  record, second reading, 2026-11-27): a Word without the font sets the
+  equations in Cambria Math, exactly as when Cambria Math is named, so
+  `m:mathFont` keeps `fonts.math` (C19, design.md §0.4).
+- D29: the PDF shows notebook prompts, as HTML and Word do
+  (`[notebook] show_prompts`, row 3.38).
 
 ### 4.4 design.md §0.2 rewritten (proposed wording)
 

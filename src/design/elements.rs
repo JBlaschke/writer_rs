@@ -1,5 +1,6 @@
 //! Element tables: geometry that no Word paragraph style holds (R13 §4.2).
-//! Every key is optional; em lengths are of `text.size`.
+//! Every key is optional; em lengths are of `text.size`, except the code
+//! padding's, which are of the `Source Code` style's size (C12).
 
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -65,7 +66,8 @@ pub enum TableWidth {
 pub struct Code {
     /// Block background.
     pub background: Option<Color>,
-    /// Space between the background's edge and the code.
+    /// Space between the background's edge and the code; em is of the
+    /// `Source Code` style's size.
     pub padding: Option<Margin>,
     /// Corner radius.
     pub radius: Option<Pt>,
@@ -167,7 +169,9 @@ pub(super) fn resolve(
         design.table = tables(value, em, &colors)?;
     }
     if let Some(value) = table.get("code") {
-        design.code = code(value, em, &colors)?;
+        // The padding is in em of the code's own size (C12).
+        let code_em = code_size(design).unwrap_or(em);
+        design.code = code(value, em, code_em, &colors)?;
     }
     if let Some(value) = table.get("callout") {
         design.callout = callouts(value, em)?;
@@ -311,7 +315,17 @@ fn tables(value: &Value, em: Pt, colors: &Colors) -> Result<Tables> {
     })
 }
 
-fn code(value: &Value, em: Pt, colors: &Colors) -> Result<Code> {
+/// The resolved size of the `Source Code` style, matched by normalised key.
+fn code_size(design: &super::Design) -> Option<Pt> {
+    let key = super::normalise_style_key("Source Code");
+    design
+        .styles
+        .iter()
+        .find(|(name, _)| super::normalise_style_key(name) == key)
+        .and_then(|(_, style)| style.size)
+}
+
+fn code(value: &Value, em: Pt, code_em: Pt, colors: &Colors) -> Result<Code> {
     let path = "design.code";
     let map = object(value, path)?;
     keys(
@@ -321,12 +335,18 @@ fn code(value: &Value, em: Pt, colors: &Colors) -> Result<Code> {
     )?;
     Ok(Code {
         background: color(map, "background", path, colors)?,
-        padding: padding(map, path, em)?,
+        padding: padding(map, path, code_em)?,
         radius: length(map, "radius", path, em)?,
         line_height: optional(map, "line_height", path, |value| {
             parse::line_height(value, em)
         })?,
-        theme: string(map, "theme", path)?,
+        theme: optional(map, "theme", path, |value| {
+            let name = value.as_str().ok_or_else(|| {
+                Error::Config(format!("expected a string, got {value}"))
+            })?;
+            crate::syntax::check_design_theme(name).map_err(Error::Config)?;
+            Ok(name.to_owned())
+        })?,
     })
 }
 

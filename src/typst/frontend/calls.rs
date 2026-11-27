@@ -1102,7 +1102,13 @@ fn listing<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> Nodes {
 }
 
 fn code_cell<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> Nodes {
-    args.check_named(ctx, &["index", "count", "lang", "input"], &[]);
+    args.check_named(
+        ctx,
+        &["index", "count", "lang", "input", "prompts", "kinds"],
+        &[],
+    );
+    // The prompts are the configuration's and only checked here.
+    boolean(ctx, args.named("prompts"), false);
     let index = unsigned(ctx, args.named("index"), 0, false);
     let index = match usize::try_from(index) {
         Ok(index) => index,
@@ -1147,18 +1153,28 @@ fn code_cell<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> Nodes {
             _ => wrong(ctx, expr.to_untyped(), "a raw input or none"),
         }
     }
+    let kinds = output_kinds(ctx, args);
     let outputs = args
         .positional
         .iter()
         .filter_map(|expr| blocks(ctx, *expr))
-        .map(|blocks| CellOutput {
-            kind: OutputKind::Display,
-            execution_count: None,
-            candidates: vec![OutputCandidate {
-                mime: "text/x-typst".into(),
-                blocks,
-            }],
-            mimes: vec!["text/x-typst".into()],
+        .enumerate()
+        .map(|(at, mut blocks)| {
+            let kind = kinds.get(at).cloned().unwrap_or(OutputKind::Display);
+            output_class(&kind, &mut blocks);
+            let execution_count = match kind {
+                OutputKind::Result => execution_count,
+                _ => None,
+            };
+            CellOutput {
+                kind,
+                execution_count,
+                candidates: vec![OutputCandidate {
+                    mime: "text/x-typst".into(),
+                    blocks,
+                }],
+                mimes: vec!["text/x-typst".into()],
+            }
         })
         .collect::<Vec<_>>();
     Nodes::Blocks(vec![Block::Cell(Cell {
@@ -1172,6 +1188,63 @@ fn code_cell<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> Nodes {
         span: Some(ctx.span(args.node)),
         ..Cell::default()
     })])
+}
+
+/// Reads `kinds:`, one output kind per positional output, as the emitter
+/// writes it: a stream's name, `"error"`, `"display"` or `"result"`. An
+/// error's name and value are not in the Typst source and come back empty.
+fn output_kinds<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> Vec<OutputKind> {
+    let Some(expr) = args.named("kinds") else {
+        return Vec::new();
+    };
+    let items = match literal(ctx, expr) {
+        Some(Literal::Array(items)) => items,
+        Some(_) => {
+            wrong(ctx, expr.to_untyped(), "an array of output kinds");
+            return Vec::new();
+        }
+        None => return Vec::new(),
+    };
+    let mut kinds = Vec::with_capacity(items.len());
+    for item in items {
+        let kind = match item {
+            Literal::Str(name) if name == "stdout" || name == "stderr" => {
+                OutputKind::Stream { name }
+            }
+            Literal::Str(name) if name == "error" => OutputKind::Error {
+                ename: String::new(),
+                evalue: String::new(),
+            },
+            Literal::Str(name) if name == "display" => OutputKind::Display,
+            Literal::Str(name) if name == "result" => OutputKind::Result,
+            _ => {
+                wrong(ctx, expr.to_untyped(), "an array of output kinds");
+                OutputKind::Display
+            }
+        };
+        kinds.push(kind);
+    }
+    kinds
+}
+
+/// Gives an output's one plain code block the class the notebook reader
+/// sets for its kind (`notebook::outputs`), so that Word, HTML and LaTeX
+/// pick the box the package picks from `kinds:` (C23's error frame). A
+/// block with a language or a class of its own, or an output of other
+/// blocks, is left as written.
+fn output_class(kind: &OutputKind, blocks: &mut [Block]) {
+    let [Block::CodeBlock { lang: None, attrs, .. }] = blocks else {
+        return;
+    };
+    if !attrs.classes.is_empty() {
+        return;
+    }
+    let class = match kind {
+        OutputKind::Stream { name } => format!("output-stream-{name}"),
+        OutputKind::Error { .. } => "output-error".into(),
+        OutputKind::Display | OutputKind::Result => "output-text".into(),
+    };
+    attrs.classes.push(class);
 }
 
 fn include_notebook<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> Nodes {

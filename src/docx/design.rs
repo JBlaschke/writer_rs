@@ -416,7 +416,7 @@ pub fn apply_tokens(
 const PALETTE: &[(&str, &[&str], &str, &str)] = &[
     ("block text", &["w:pPr", "w:pBdr", "w:left"], "w:color", "border"),
     ("block text", &["w:rPr", "w:color"], "w:val", "muted"),
-    ("source code", &["w:pPr", "w:shd"], "w:fill", "code_bg"),
+    ("verbatim char", &["w:rPr", "w:shd"], "w:fill", "code_bg"),
     ("footer", &["w:rPr", "w:color"], "w:val", "muted"),
     ("hyperlink", &["w:rPr", "w:color"], "w:val", "link"),
     ("table", &["w:tblPr", "w:tblBorders", "w:top"], "w:color", "text"),
@@ -427,31 +427,8 @@ const PALETTE: &[(&str, &[&str], &str, &str)] = &[
         "w:color",
         "text",
     ),
-    ("callout", &["w:pPr", "w:pBdr", "w:left"], "w:color", "callout.other"),
-    ("callout note", &["w:pPr", "w:pBdr", "w:left"], "w:color", "callout.note"),
-    ("callout tip", &["w:pPr", "w:pBdr", "w:left"], "w:color", "callout.tip"),
-    (
-        "callout important",
-        &["w:pPr", "w:pBdr", "w:left"],
-        "w:color",
-        "callout.important",
-    ),
-    (
-        "callout warning",
-        &["w:pPr", "w:pBdr", "w:left"],
-        "w:color",
-        "callout.warning",
-    ),
-    (
-        "callout caution",
-        &["w:pPr", "w:pBdr", "w:left"],
-        "w:color",
-        "callout.caution",
-    ),
     ("horizontal rule", &["w:pPr", "w:pBdr", "w:top"], "w:color", "border"),
     ("cell prompt", &["w:rPr", "w:color"], "w:val", "muted"),
-    ("cell output", &["w:pPr", "w:pBdr", "w:left"], "w:color", "border"),
-    ("cell output", &["w:pPr", "w:shd"], "w:fill", "background"),
     ("code line number", &["w:rPr", "w:color"], "w:val", "muted"),
 ];
 
@@ -485,6 +462,23 @@ pub(crate) fn palette(design: &Design, key: &str) -> String {
         .or_else(|| token(&defaults::builtin().colors, key))
         .expect("layer 0 sets every palette token");
     hex(color)
+}
+
+/// The family of `fonts.math`, else layer 0's: the font Word sets
+/// equations in (`m:mathFont`, C19), under the name an installed copy
+/// answers to ([`crate::design::installed_families`]): layer 0's New
+/// Computer Modern Math is "NewComputerModernMath" to Word.
+pub(crate) fn math_font(design: &Design) -> String {
+    let family = design
+        .fonts
+        .math
+        .as_ref()
+        .or(defaults::builtin().fonts.math.as_ref())
+        .map(|font| font.family.as_str())
+        .expect("layer 0 sets fonts.math");
+    crate::design::installed_families(family)
+        .first()
+        .map_or_else(|| family.to_owned(), |name| (*name).to_owned())
 }
 
 /// Whether links and resolved references are underlined (R13 D20).
@@ -527,6 +521,182 @@ fn paint_style(style: &mut XmlNode, design: &Design) {
             let u = descend(rpr, &["w:u"]);
             u.attrs.insert("w:val".to_owned(), "single".to_owned());
         }
+    }
+    paint_code(style, &name, design);
+}
+
+/// The callout styles by lower-case name, each with its colour token.
+const CALLOUTS: [(&str, &str); 6] = [
+    ("callout", "callout.other"),
+    ("callout note", "callout.note"),
+    ("callout tip", "callout.tip"),
+    ("callout important", "callout.important"),
+    ("callout warning", "callout.warning"),
+    ("callout caution", "callout.caution"),
+];
+
+/// Writes `[design.code]`'s box, `[design.callout]`'s bar and the syntax
+/// theme's token looks into writer's built-in styles (T113): the asset
+/// holds none of their sizes or colours.
+///
+/// Source Code draws the box's left and right padding as hair lines in the
+/// box's fill and has the fill; a code block's lines draw its top and
+/// bottom (`Emitter::code_lines`). Between blocks Source Code keeps a
+/// paragraph's space. A callout style draws the kind's bar, its width the
+/// border's, its text the bar and the padding inside the column, with a
+/// tint of the kind's colour only where `fill` asks for one (C24). A token
+/// style takes its scope's look (C18).
+fn paint_code(style: &mut XmlNode, name: &str, design: &Design) {
+    let after = design
+        .text
+        .paragraph_spacing
+        .or(defaults::builtin().text.paragraph_spacing)
+        .map_or(0, twips)
+        .to_string();
+    // A prompt has no space above and a paragraph's below (D29).
+    if name == "cell prompt" {
+        let spacing = descend(style, &["w:pPr", "w:spacing"]);
+        set_attrs(spacing, &[("w:before", "0"), ("w:after", &after)]);
+    }
+    if name == "source code" {
+        let code = super::code::CodeBox::of(design);
+        let ppr = descend(style, &["w:pPr"]);
+        ppr.children.retain(|node| node.name != "w:pBdr");
+        for (side, pad) in [("w:left", code.left), ("w:right", code.right)] {
+            let border = descend(ppr, &["w:pBdr", side]);
+            let space = super::code::side_space(pad).to_string();
+            set_attrs(
+                border,
+                &[
+                    ("w:val", "single"),
+                    ("w:sz", &super::code::SIDE_SIZE.to_string()),
+                    ("w:space", &space),
+                    ("w:color", &code.fill),
+                ],
+            );
+        }
+        let shading = descend(ppr, &["w:shd"]);
+        set_attrs(
+            shading,
+            &[("w:val", "clear"), ("w:color", "auto"), ("w:fill", &code.fill)],
+        );
+        let spacing = descend(ppr, &["w:spacing"]);
+        set_attrs(spacing, &[("w:before", "0"), ("w:after", &after)]);
+        let ind = descend(ppr, &["w:ind"]);
+        set_attrs(
+            ind,
+            &[
+                ("w:left", &code.inset_left().to_string()),
+                ("w:right", &code.inset_right().to_string()),
+            ],
+        );
+    }
+    if let Some((_, key)) =
+        CALLOUTS.iter().find(|(callout, _)| *callout == name)
+    {
+        paint_callout(style, name == "callout", key, design);
+    }
+    if super::code::is_token_style(name) {
+        let look = super::code::theme(design)
+            .map(|theme| super::code::token_look(theme, name))
+            .unwrap_or_default();
+        let rpr = descend(style, &["w:rPr"]);
+        rpr.children.retain(|node| {
+            !["w:b", "w:bCs", "w:i", "w:iCs", "w:color", "w:u"]
+                .contains(&node.name.as_str())
+        });
+        for (on, tags) in
+            [(look.bold, ["w:b", "w:bCs"]), (look.italic, ["w:i", "w:iCs"])]
+        {
+            if on {
+                for tag in tags {
+                    descend(rpr, &[tag]);
+                }
+            }
+        }
+        if let Some(color) = look.color {
+            set_attrs(descend(rpr, &["w:color"]), &[("w:val", &hex(color))]);
+        }
+        if look.underline {
+            set_attrs(descend(rpr, &["w:u"]), &[("w:val", "single")]);
+        }
+        // A token in the theme's text colour has no look of its own.
+        if rpr.children.is_empty() {
+            style.children.retain(|node| node.name != "w:rPr");
+        }
+    }
+}
+
+/// A callout style's bar (the left border in its kind's colour `key`) and,
+/// on the base style, the inset of its text; `fill`'s tint where set.
+fn paint_callout(style: &mut XmlNode, base: bool, key: &str, design: &Design) {
+    let builtin = &defaults::builtin().callout;
+    let callout = &design.callout;
+    let width =
+        callout.border_width.or(builtin.border_width).unwrap_or(Pt(0.0));
+    let padding = callout.padding.or(builtin.padding).unwrap_or_default();
+    let left = padding.left.unwrap_or(Pt(0.0));
+    let ppr = descend(style, &["w:pPr"]);
+    ppr.children.retain(|node| node.name != "w:shd");
+    if eighths(width) == 0 {
+        ppr.children.retain(|node| node.name != "w:pBdr");
+    } else {
+        let border = descend(ppr, &["w:pBdr", "w:left"]);
+        let space = super::code::side_space(left).to_string();
+        set_attrs(
+            border,
+            &[
+                ("w:val", "single"),
+                ("w:sz", &eighths(width).clamp(2, 96).to_string()),
+                ("w:space", &space),
+                ("w:color", &palette(design, key)),
+            ],
+        );
+    }
+    let fill = callout.fill.or(builtin.fill).unwrap_or(0.0);
+    if fill > 0.0 {
+        let tint =
+            mix(&palette(design, key), &palette(design, "background"), fill);
+        let shading = descend(ppr, &["w:shd"]);
+        set_attrs(
+            shading,
+            &[("w:val", "clear"), ("w:color", "auto"), ("w:fill", &tint)],
+        );
+    }
+    if base {
+        let inset = Pt(width.0 + left.0);
+        let ind = descend(ppr, &["w:ind"]);
+        set_attrs(
+            ind,
+            &[
+                ("w:left", &twips(inset).to_string()),
+                (
+                    "w:right",
+                    &twips(padding.right.unwrap_or(Pt(0.0))).to_string(),
+                ),
+            ],
+        );
+    }
+}
+
+/// `amount` (0 to 1) of the colour `over` laid on `under`, both Word's hex,
+/// as CSS `color-mix(in srgb, ...)` and Typst's `color.mix` mix them.
+pub(crate) fn mix(over: &str, under: &str, amount: f64) -> String {
+    let channel = |hex: &str, at: usize| {
+        f64::from(u8::from_str_radix(&hex[at..at + 2], 16).unwrap_or(0))
+    };
+    let mixed = std::array::from_fn(|index| {
+        let (over, under) =
+            (channel(over, index * 2), channel(under, index * 2));
+        (under + (over - under) * amount).round() as u8
+    });
+    hex(Color(mixed))
+}
+
+/// Sets attributes of `node`, keeping its others.
+fn set_attrs(node: &mut XmlNode, attrs: &[(&str, &str)]) {
+    for (name, value) in attrs {
+        node.attrs.insert((*name).to_owned(), (*value).to_owned());
     }
 }
 
@@ -796,8 +966,14 @@ pub fn style_xml(
     use super::styles::StyleKind;
     use super::xml::{NS_W, STYLE};
     use crate::design::{Align, FontRef};
+    // A §2.3 character name (Verbatim Char, Callout Title) has only run
+    // properties.
+    let kind = match super::styles::vocabulary_character(name) {
+        Some(_) => StyleKind::Character,
+        None => StyleKind::Paragraph,
+    };
     let id = ids
-        .id_for(name, StyleKind::Paragraph)
+        .id_for(name, kind)
         .expect("design style registered before formatting");
     let fragment =
         ids.definition_xml(id).expect("registered design definition");
@@ -840,10 +1016,14 @@ pub fn style_xml(
         .and_then(|node| node.children.iter().find(|n| n.name == "w:spacing"))
         .map(|node| node.attrs.clone())
         .unwrap_or_default();
-    if let Some(space) = style.space_before {
+    // A callout's space keys are its outer margins, which its first and
+    // last paragraphs carry (`Emitter::callout`); between its paragraphs
+    // the base's space stays.
+    let outer = super::styles::vocabulary_paragraph(name) == Some("Callout");
+    if let Some(space) = style.space_before.filter(|_| !outer) {
         spacing.insert("w:before".into(), twips(space).to_string());
     }
-    if let Some(space) = style.space_after {
+    if let Some(space) = style.space_after.filter(|_| !outer) {
         spacing.insert("w:after".into(), twips(space).to_string());
     }
     figure_spacing(&name.to_ascii_lowercase(), design, &mut spacing);
@@ -855,7 +1035,27 @@ pub fn style_xml(
         Some(role) => design.font_for(role).map(|font| font.family.as_str()),
         None => None,
     };
-    if let Some(height) = style.line_height {
+    // Source Code's lines are `[design.code] line_height` apart where the
+    // style names no height of its own.
+    let height = style.line_height.or_else(|| {
+        (super::styles::vocabulary_paragraph(name) == Some("Source Code"))
+            .then_some(design.code.line_height)
+            .flatten()
+    });
+    // A style in another family than the body's keeps the body's multiple
+    // of its own size, as HTML and the PDF do. Word's `auto` rule
+    // multiplies the font's single line, so the multiple is divided by the
+    // style's font rather than inherited from the defaults' (Cell Prompt,
+    // T113).
+    let body = design.fonts.body.as_ref().map(|font| font.family.as_str());
+    let height = height.or_else(|| {
+        design.text.line_height.filter(|height| {
+            matches!(height, LineHeight::Multiple(_))
+                && family.is_some()
+                && family != body
+        })
+    });
+    if let Some(height) = height {
         // The style's own font, else the one its definition names, else
         // the body's.
         let family = family
@@ -935,7 +1135,9 @@ pub fn style_xml(
         };
         paragraph.set("w:jc", property("w:jc", &[("w:val", align.into())]));
     }
-    definition.set("w:pPr", paragraph.to_xml());
+    if kind == StyleKind::Paragraph {
+        definition.set("w:pPr", paragraph.to_xml());
+    }
     let mut run = seeded("w:rPr", RPR, child("w:rPr"));
     if style.font.is_some()
         && let Some(family) = family

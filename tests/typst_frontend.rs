@@ -6,7 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
-use writer::config::Config;
+use writer::config::{Config, Target};
 use writer::error::{Diagnostics, Level};
 use writer::ir::{
     self, Block, Document, LabelKind, Parsed, SourceInfo, SourceKind,
@@ -830,6 +830,136 @@ fn listing_and_code_cells_preserve_input_options_and_each_output_candidate() {
     assert_eq!(cell["outputs"].as_array().unwrap().len(), 2);
     assert_eq!(cell["outputs"][0]["candidates"][0]["mime"], "text/x-typst");
     assert!(parsed.document.features.code && parsed.document.features.notebook);
+}
+
+#[test]
+fn code_cells_read_back_the_prompts_and_output_kinds() {
+    // T113: the emitter's `prompts:` is checked and its `kinds:` give each
+    // output its kind back; an error's name and value are not in the
+    // source, and only a result keeps the count.
+    let parsed = clean(concat!(
+        "#import \"@writer/doc:0.7.0\": *\n",
+        "#code-cell(index: 1, count: 4, lang: \"python\", prompts: true, ",
+        "kinds: (\"stderr\", \"result\", \"error\", \"display\"), ",
+        "input: none)[A][B][C][D]\n",
+    ));
+    let value = json_doc(&parsed);
+    let outputs = &nodes(&value, "cell")[0]["outputs"];
+    let kinds = outputs
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|output| {
+            (output["kind"].clone(), output["execution_count"].clone())
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        kinds,
+        [
+            (json!({"kind": "stream", "name": "stderr"}), Value::Null),
+            (json!({"kind": "result"}), json!(4)),
+            (json!({"kind": "error", "ename": "", "evalue": ""}), Value::Null),
+            (json!({"kind": "display"}), Value::Null),
+        ]
+    );
+    // An output written as one plain raw block gets back the class the
+    // notebook reader gives its kind, which picks Word's and HTML's box
+    // (C23); an output of other blocks (a paragraph here) is left alone.
+    let parsed = clean(concat!(
+        "#import \"@writer/doc:0.7.0\": *\n",
+        "#code-cell(index: 1, count: 4, lang: \"python\", prompts: true, ",
+        "kinds: (\"stderr\", \"result\", \"error\", \"display\", \"stdout\"), ",
+        "input: none)[\n```\nA\n```\n][\n```\nB\n```\n][\n```\nC\n```\n]",
+        "[\n```\nD\n```\n][E]\n",
+    ));
+    let value = json_doc(&parsed);
+    let outputs = &nodes(&value, "cell")[0]["outputs"];
+    let classes = outputs
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|output| {
+            output["candidates"][0]["blocks"][0]["attrs"]["classes"].clone()
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        classes,
+        [
+            json!(["output-stream-stderr"]),
+            json!(["output-text"]),
+            json!(["output-error"]),
+            json!(["output-text"]),
+            Value::Null,
+        ]
+    );
+    // An unknown kind is an argument error.
+    let parsed =
+        parse("#code-cell(index: 1, kinds: (\"stdout\", \"other\"))[A][B]\n");
+    assert!(
+        codes(&parsed.diagnostics).contains(&"E-TYP-ARG-INVALID"),
+        "{:?}",
+        parsed.diagnostics
+    );
+}
+
+#[test]
+fn a_notebooks_error_outputs_keep_their_frame_through_typst() {
+    // C23 after a round trip: the .typ writer emits for a notebook builds
+    // the same error box in Word and HTML as the notebook does.
+    let notebook = concat!(
+        r#"{"cells":[{"cell_type":"code","execution_count":1,"id":"c","#,
+        r#""metadata":{},"outputs":["#,
+        r#"{"name":"stderr","output_type":"stream","text":["WARNED\n"]},"#,
+        r#"{"ename":"ValueError","evalue":"bad","output_type":"error","#,
+        r#""traceback":["FAILED"]}],"source":["x = 1"]}],"#,
+        r#""metadata":{"language_info":{"name":"python"}},"#,
+        r#""nbformat":4,"nbformat_minor":5}"#,
+    );
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("writer.toml"), "[build]\nout_dir = 'out'\n")
+        .unwrap();
+    fs::write(dir.path().join("n.ipynb"), notebook).unwrap();
+    let mut worlds = WorldSlot::new();
+    let build = |input: &str, targets: &[Target], worlds: &mut WorldSlot| {
+        let opts = BuildOptions::new(dir.path().join(input));
+        let report = pipeline::build_targets(&opts, targets, worlds);
+        assert!(!report.diagnostics.has_errors(), "{:?}", report.diagnostics);
+        targets
+            .iter()
+            .map(|target| {
+                let result =
+                    report.targets.iter().find(|t| t.target == *target);
+                result.unwrap().written.as_ref().unwrap()[0].clone()
+            })
+            .collect::<Vec<_>>()
+    };
+    let typ = build("n.ipynb", &[Target::Typst], &mut worlds);
+    fs::copy(&typ[0], dir.path().join("rt.typ")).unwrap();
+    let written = build("rt.typ", &[Target::Docx, Target::Html], &mut worlds);
+    let docx = fs::read(&written[0]).unwrap();
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(docx)).unwrap();
+    let mut document = String::new();
+    std::io::Read::read_to_string(
+        &mut archive.by_name("word/document.xml").unwrap(),
+        &mut document,
+    )
+    .unwrap();
+    for text in ["WARNED", "FAILED"] {
+        let at = document.find(&format!(">{text}<")).unwrap();
+        let start = document[..at].rfind("<w:p>").unwrap();
+        let paragraph = &document[start..at];
+        assert!(paragraph.contains("w:fill=\"FBEDED\""), "{paragraph}");
+        assert!(
+            paragraph.contains(
+                "<w:left w:val=\"single\" w:sz=\"12\" w:space=\"8\" \
+                 w:color=\"CC0000\"/>"
+            ),
+            "{paragraph}"
+        );
+    }
+    let html = fs::read_to_string(&written[1]).unwrap();
+    assert!(html.contains("<pre class=\"hl-code output-stream-stderr\">"));
+    assert!(html.contains("<pre class=\"hl-code output-error\">"));
 }
 
 #[test]

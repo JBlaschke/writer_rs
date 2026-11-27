@@ -20,27 +20,12 @@
     .cell-prompt {
         position: static;
         width: auto;
-        margin-bottom: .25rem;
         text-align: left;
     }
 
-    pre.hl-code {
-        color: var(--w-text);
-        background-color: var(--w-code-bg);
-    }
-
+    /* Code prints in the design's colours and syntax theme (C16). */
     pre.hl-code .line {
         width: 100%;
         overflow-wrap: anywhere;
-    }
-
-    /* Syntax themes load last and may use deeply nested selectors. */
-    pre.hl-code [class*="hl-"] {
-        color: inherit !important;
-        background-color: transparent !important;
-    }
-
-    .output.stderr > pre, pre.output-error {
-        background-color: var(--w-error-bg);
     }
 }

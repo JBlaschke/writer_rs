@@ -6,6 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
+use writer::design::Design;
 use writer::error::{Error, Level};
 use writer::theme::{
     REQUIRED_TEMPLATES, Theme, ThemeFile, ThemeSource, builtin_names,
@@ -142,9 +143,21 @@ fn builtin_default_resolves_without_search_roots() {
         assert_eq!(from, "default");
         assert!(!source.is_empty());
     }
-    let (light, dark) = theme.code_themes().unwrap();
-    assert_eq!(light.unwrap().label, "InspiredGitHub");
+    // The default theme names no light code theme since T113: an unset
+    // design's is writer's theme, normalised, and the design's own name
+    // otherwise (`"none"` turns it off).
+    let (light, dark) = theme.code_themes(&Design::default()).unwrap();
+    let light = light.unwrap();
+    assert_eq!(light.label, "InspiredGitHub");
+    assert!(light.theme.settings.foreground.is_none());
+    assert!(light.theme.settings.background.is_none());
     assert_eq!(dark.unwrap().label, "OneHalfDark");
+    let mut design = Design::default();
+    design.code.theme = Some("Nord".into());
+    let (light, _) = theme.code_themes(&design).unwrap();
+    assert_eq!(light.unwrap().label, "Nord");
+    design.code.theme = Some("none".into());
+    assert!(theme.code_themes(&design).unwrap().0.is_none());
     assert_eq!(
         origins(&theme.style_entries().unwrap()),
         [
@@ -182,7 +195,7 @@ fn child_theme_chain_and_lookup() {
         [("child-theme", "scripts/child.js")]
     );
     assert_eq!(theme.vars()["accent"], "#aa3300");
-    let (light, dark) = theme.code_themes().unwrap();
+    let (light, dark) = theme.code_themes(&Design::default()).unwrap();
     assert_eq!(light.unwrap().label, "Nord");
     assert_eq!(dark.unwrap().label, "OneHalfDark");
     assert_eq!(
@@ -247,7 +260,7 @@ fn disk_chain_merges_and_concatenates_parent_first() {
         origins(&theme.script_entries().unwrap()),
         [("root", "scripts/r.js"), ("child", "scripts/c.js")]
     );
-    let (light, dark) = theme.code_themes().unwrap();
+    let (light, dark) = theme.code_themes(&Design::default()).unwrap();
     assert_eq!(light.unwrap().label, "Nord");
     assert!(dark.is_none());
 }
@@ -297,12 +310,12 @@ fn code_theme_values_follow_the_rules() {
         let path = format!("styles/code.{extension}");
         let theme = code_theme(tmp.path(), &path);
         write_files(&tmp.path().join("t"), &[(&path, TM_THEME)]);
-        let (light, dark) = theme.code_themes().unwrap();
+        let (light, dark) = theme.code_themes(&Design::default()).unwrap();
         assert_eq!(light.unwrap().label, format!("@t/{path}"));
         assert_eq!(dark.unwrap().label, "OneHalfDark");
     }
     let theme = code_theme(tmp.path(), "none");
-    assert!(theme.code_themes().unwrap().0.is_none());
+    assert!(theme.code_themes(&Design::default()).unwrap().0.is_none());
     for (value, expected) in [
         ("Nrod", "did you mean 'Nord'?"),
         ("ansi", "terminal-only theme"),
@@ -311,7 +324,9 @@ fn code_theme_values_follow_the_rules() {
         ("missing.tmTheme", "not found"),
         ("../styles/code.tmTheme", "must stay inside"),
     ] {
-        let error = code_theme(tmp.path(), value).code_themes().unwrap_err();
+        let error = code_theme(tmp.path(), value)
+            .code_themes(&Design::default())
+            .unwrap_err();
         let Error::Theme { message, .. } = error else {
             panic!("{error:?}")
         };
@@ -319,7 +334,8 @@ fn code_theme_values_follow_the_rules() {
     }
     write_files(&tmp.path().join("t"), &[("broken.tmTheme", "garbage")]);
     assert!(matches!(
-        code_theme(tmp.path(), "broken.tmTheme").code_themes(),
+        code_theme(tmp.path(), "broken.tmTheme")
+            .code_themes(&Design::default()),
         Err(Error::Theme { .. })
     ));
 }

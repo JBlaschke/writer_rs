@@ -886,7 +886,8 @@ pub struct Features {
     /// Any math inline/block or `text/latex` output → KaTeX/MathML CSS, `mitex`
     /// package.
     pub math: bool,
-    /// Any code block or cell → highlighting stylesheet.
+    /// Any code block, inline code or cell → highlighting stylesheet and,
+    /// in HTML, the mono font's faces (R13 D27).
     pub code: bool,
     /// Source was a notebook or any `Block::Cell` exists → cell styles.
     pub notebook: bool,

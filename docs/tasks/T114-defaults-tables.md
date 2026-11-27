@@ -75,6 +75,10 @@ Set at hand-off: `[design.table]` `rule`, `header_rule`, `inset_x`, `header_bold
 - `Compact` now serves table cells only: tight list items take Word's `List Item` (`src/docx/design.rs`, from `[design.lists] tight_spacing`). A table inside a list item gets S above it (C4), but Word writes no `w:tblInd`, so its table starts at the margin where HTML and the PDF put it at the item's text.
 - A table in a quote keeps `tblInd` 0 in Word, where HTML and the PDF put it at the quote's text (design.md §0.4 exception 7, T112's review). A table that ends a list item: the PDF does not carry its space below out of the item, as it does a rule's, a figure's, a div's or a quote's (`below` in `lib.typ`'s `block-layout`, design.md §0.4 M4).
 
+## From T113 (2026-11-27)
+- Tables in list items, `Compact`'s cell role and a table in a quote stay here (design.md §0.4's T113 paragraph, "Out of scope"). In Word a code block that is a list item's first block carries the item's `w:numPr` on its first line, so the marker belongs to a paragraph of the code box (`w:ind` left 795, the box's borders and shading; probe: a tight list whose first item is a fenced code block); check where Word draws it in the Word reading before a table as an item's first block copies the pattern.
+- A table beside a callout: Word draws the callout's bar through a paragraph's spacing, and writer moves the space around a callout onto the neighbouring paragraphs (`callout_gap`, `last_in_flow` in `src/docx/body.rs`), which a table is not, so the bar runs through the whole space next to a table (design.md exception 23); settle it with the space around tables.
+
 ## Before hand-off
 - D9 decided (full text width or content width).
 - T103's table readings in.

@@ -150,11 +150,15 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:top w:val="single" w:sz="4" w:space="9" w:color="F2F1EC"/>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:bottom w:val="single" w:sz="4" w:space="9" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:ind w:left="190" w:right="190"/>
             </w:pPr>
             <w:r>
-                <w:rPr>
-                    <w:rStyle w:val="VerbatimChar"/>
-                </w:rPr>
                 <w:t xml:space="preserve">a nonparagraph first</w:t>
             </w:r>
         </w:p>
