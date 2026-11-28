@@ -835,7 +835,12 @@ impl<'a> Emitter<'a> {
             (
                 FigureKind::Table,
                 [Block::Table { columns, head, body, foot, .. }],
-            ) => self.table(columns, head, body, foot, indent + 2, false)?,
+            ) => {
+                self.table(columns, head, body, foot, indent + 2, false)?;
+                // Typst infers a figure's kind from its body, which
+                // `writer-table` lays out in a context of its own.
+                self.write(", kind: table");
+            }
             (
                 FigureKind::Listing,
                 [Block::CodeBlock { lang, text, attrs, .. }],
@@ -877,11 +882,23 @@ impl<'a> Emitter<'a> {
         Ok(())
     }
 
+    /// A table as a call of the package's `writer-table` (C35), which lays
+    /// it out in the design's look: `table`'s arguments after the number of
+    /// head, body and foot rows, the given widths and alignments kept.
     fn table(
         &mut self, columns: &[ir::ColumnSpec], head: &[Row], body: &[Row],
         foot: &[Row], indent: usize, markup: bool,
     ) -> Result<()> {
-        self.write(if markup { "#table(\n" } else { "table(\n" });
+        if markup {
+            self.write("#");
+        }
+        self.write("writer-table(\n");
+        self.indent(indent + 2);
+        self.write(&format!("head: {}, body: {}", head.len(), body.len()));
+        if !foot.is_empty() {
+            self.write(&format!(", foot: {}", foot.len()));
+        }
+        self.write(",\n");
         self.indent(indent + 2);
         let widths: Vec<_> = columns
             .iter()
@@ -924,10 +941,19 @@ impl<'a> Emitter<'a> {
             self.write(wrapper);
             self.write("(\n");
         }
+        // A header cell outside the head rows is bold as theirs are (D31).
+        let marked = wrapper != "table.header";
         for row in rows {
             for cell in &row.cells {
                 self.indent(indent + usize::from(!wrapper.is_empty()) * 2);
+                let th = marked && cell.header;
+                if th {
+                    self.write("writer-th(");
+                }
                 self.table_cell(cell, indent + 2)?;
+                if th {
+                    self.write(")");
+                }
                 self.write(",\n");
             }
         }

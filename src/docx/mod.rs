@@ -1312,6 +1312,8 @@ pub mod xml {
         pub style: Option<String>,
         /// Complete `w:tblW` element.
         pub width: Option<String>,
+        /// Complete `w:tblInd` element.
+        pub indent: Option<String>,
         /// Complete `w:tblBorders` element.
         pub borders: Option<String>,
         /// Use fixed column widths.
@@ -1328,6 +1330,7 @@ pub mod xml {
             let mut props = Props::new("w:tblPr", TBLPR);
             val(&mut props, "w:tblStyle", self.style.as_deref());
             raw(&mut props, "w:tblW", &self.width);
+            raw(&mut props, "w:tblInd", &self.indent);
             raw(&mut props, "w:tblBorders", &self.borders);
             if self.layout_fixed {
                 props.set("w:tblLayout", "<w:tblLayout w:type=\"fixed\"/>");
@@ -1366,6 +1369,8 @@ pub mod xml {
         pub grid_span: Option<u32>,
         /// Vertical merge state: `restart` or `continue`.
         pub v_merge: Option<&'static str>,
+        /// Complete `w:tcBorders` element.
+        pub borders: Option<String>,
         /// Complete `w:shd` element.
         pub shading: Option<String>,
         /// Vertical alignment value.
@@ -1385,6 +1390,7 @@ pub mod xml {
             } else {
                 val(&mut props, "w:vMerge", self.v_merge);
             }
+            raw(&mut props, "w:tcBorders", &self.borders);
             raw(&mut props, "w:shd", &self.shading);
             val(&mut props, "w:vAlign", self.v_align);
             props.to_xml()
@@ -1580,6 +1586,7 @@ mod tests {
         let table = TableProps {
             style: Some("Table".into()),
             width: Some("<w:tblW/>".into()),
+            indent: Some("<w:tblInd/>".into()),
             borders: Some("<w:tblBorders/>".into()),
             layout_fixed: true,
             look: Some("<w:tblLook/>".into()),
@@ -1588,8 +1595,8 @@ mod tests {
         assert_eq!(
             children(&table.to_xml()),
             [
-                "w:tblStyle", "w:tblW", "w:tblBorders", "w:tblLayout",
-                "w:tblLook", "w:tblCaption",
+                "w:tblStyle", "w:tblW", "w:tblInd", "w:tblBorders",
+                "w:tblLayout", "w:tblLook", "w:tblCaption",
             ]
         );
         assert_eq!(
@@ -1600,12 +1607,16 @@ mod tests {
             width: Some("<w:tcW/>".into()),
             grid_span: Some(2),
             v_merge: Some("restart"),
+            borders: Some("<w:tcBorders/>".into()),
             shading: Some("<w:shd/>".into()),
             v_align: Some("bottom"),
         };
         assert_eq!(
             children(&cell.to_xml()),
-            ["w:tcW", "w:gridSpan", "w:vMerge", "w:shd", "w:vAlign",]
+            [
+                "w:tcW", "w:gridSpan", "w:vMerge", "w:tcBorders", "w:shd",
+                "w:vAlign",
+            ]
         );
         let continued =
             CellProps { v_merge: Some("continue"), ..CellProps::default() }

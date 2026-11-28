@@ -826,3 +826,116 @@ python3 $R/t113/read2.py $R/t113/readings-round2.json \
   naming the font (ascii and hAnsi) after its `m:rPr`, as Word writes
   the runs of an equation typed in it (9 runs in case-m, 13 in
   t113-math).
+
+## T114 Word record
+
+T114 (tables in writer's built-in design: rows, rules, cell margins,
+the automatic column split, tables in items, quotes, callouts, divs and
+notebook outputs) was read in Word on 2026-11-28 (Word 16.115.2, macOS
+26.7 (25G229)): docs/dev/docx-validation.md's "T114 Word record" lists
+the readings and flags; t114/readings.json holds every one next to its
+prediction. t114/t114-probe.md is the task's scratch probe (built with
+tests/xfmt/case-p.toml). These inputs are built, not committed:
+
+| File | Source | Design | What it probes | Task |
+|---|---|---|---|---|
+| case-p.docx | tests/xfmt/case-p.md, case-p.toml | built-in | rows after a paragraph and a heading, two tables through the separator, a captioned table, a table ending the body | T114 |
+| case-q.docx | tests/xfmt/case-q.md, case-q.toml | built-in | a table as a list item's block, in a quote, ending a callout and in a div; on page 2 a table between two callouts | T114 |
+| case-r.docx | tests/xfmt/case-r.md, case-r.toml | built-in | notebook outputs: an HTML table with a line break in a cell, a DataFrame with row headers, Markdown tables round a paragraph | T114 |
+| p10.docx | tests/xfmt/r12-vocab/p10.md, r12-vocab/writer.toml | p10's | two tables, one captioned, in a declared design (Source Sans 3, 481.9 pt text width) | T114 |
+| t114-probe.docx | t114/t114-probe.md, tests/xfmt/case-p.toml | built-in | D30's split, C40's marker paragraph, a head-only table, a table first on page 2, a table ending the body | T114 |
+
+```sh
+cargo build --release
+S=$TMPDIR/t114w
+R=docs/dev/word-record
+for c in case-p case-q case-r; do
+    target/release/writer --quiet build --config tests/xfmt/$c.toml \
+        tests/xfmt/$c.md --to docx -o $S/$c/$c.docx
+done
+target/release/writer --quiet build \
+    --config tests/xfmt/r12-vocab/writer.toml \
+    tests/xfmt/r12-vocab/p10.md --to docx -o $S/p10/p10.docx
+target/release/writer --quiet build --config tests/xfmt/case-p.toml \
+    $R/t114/t114-probe.md --to docx -o $S/t114-probe/t114-probe.docx
+F="Libertinus Serif,DejaVu Sans Mono"
+python3 $R/tools/wordx.py read $S/case-p/case-p.docx $S/read-p \
+    --families "$F" --tag t114 --zoom 500 --captures 9 --step 8 \
+    --right --fonts
+# the same for case-q (read-q, 14 captures), case-r (read-r, 7) and
+# t114-probe (read-t, 12), with --right and without --fonts; p10
+# (read-p10, 8 captures, --right --fonts) with --families
+# "DejaVu Sans Mono", its body being Source Sans 3, which is installed;
+# then
+python3 scripts/xfmt/run.py --out $S/xfmt case-p case-q case-r p10
+python3 scripts/xfmt/run.py --out $S/xfmt-probe \
+    --doc $R/t114/t114-probe.md --config tests/xfmt/case-p.toml
+for d in xfmt/case-p xfmt/case-q xfmt/case-r xfmt/p10 \
+        xfmt-probe/t114-probe; do
+    python3 $R/t114/ends.py $S/$d $S/ends-$(basename $d).json
+done
+python3 $R/t114/read.py $R/t114/readings.json --date 2026-11-28 \
+    case-p $S/read-p $S/case-p/case-p.docx $S/ends-case-p.json \
+    case-q $S/read-q $S/case-q/case-q.docx $S/ends-case-q.json \
+    case-q@2 $S/read-q $S/case-q/case-q.docx $S/ends-case-q.json \
+    case-r $S/read-r $S/case-r/case-r.docx $S/ends-case-r.json \
+    p10 $S/read-p10 $S/p10/p10.docx $S/ends-p10.json \
+    t114-probe $S/read-t $S/t114-probe/t114-probe.docx \
+    $S/ends-t114-probe.json \
+    t114-probe@2 $S/read-t $S/t114-probe/t114-probe.docx \
+    $S/ends-t114-probe.json
+```
+
+- **The display** was 2× (wordx.py's `scale`): 500 % gives 0.1 pt per
+  pixel, and Word draws text and lines on whole screen points of
+  0.2 pt. Word showed its dark page (paper 38, canvas 26), the rules
+  drawn light.
+- **The fonts.** `--families` embeds Libertinus Serif and DejaVu Sans
+  Mono under families of their own, as in T113; no math font was
+  embedded. Word draws the embedded family's bold (the Table style's
+  `firstRow` bold, a DataFrame's `th`) synthesised from the embedded
+  Regular: the Bold face is in the font table but unused. The glyphs
+  are Regular's, each widened by about 0.1 pt on both sides with about
+  0.2 pt more advance (QC1 EFH's ink 43.0 pt wide, the Regular model
+  41.57, the Bold 45.25). p10's Source Sans 3 is installed and Word uses
+  its real bold. A reading that needs a bold's widths in Word wants the
+  family installed, or the embedding checked for why Word passes over
+  its Bold. Checked afterwards without Word: the copy's Bold keeps the
+  original's family and style bits under the new name (name IDs 1 and
+  2 "T113 Libertinus Serif" and "Bold", no 16 or 17; OS/2
+  `fsSelection` 0x00A0, `usWeightClass` 700, `head.macStyle` 1) and
+  stands as `w:embedBold` after `w:embedRegular` in the font table, so
+  the cause is not in the names; the next reading could embed the Bold
+  as a second family's Regular to tell Word's loading from its matching.
+- **t114/ends.py** (new) reads HTML's and the PDF's tables from
+  run.py's outputs: the PDF at 720 dpi, a rule as a band of rows whose
+  mean ink stands out, its ends along its middle row, text from
+  txtwrite; HTML's table and cell boxes, borders and text starts from
+  one headless Chrome (cdp-eval.mjs) with print media at 605 px, as
+  run.py lays out its screen column, and the list markers' baselines
+  from run.py's print.pdf. t113/ends.py's callout bars come along.
+- **t114/read.py** (new) pairs Word's lines with the model's
+  (t113/read.py's `read_lines`), a table's row standing for its cells,
+  and reads each rule's top, bottom, thickness and ends, each cell's
+  text start, the list markers, a row at a page top, the body's end
+  after a table and the callout bars beside tables; its docstring lists
+  each reading and its prediction. A cell beyond the c captures (the
+  probe's second column at 394 pt) is read in the r captures, placed
+  by the page's right outline. A cell after bold text is read from its
+  first glyph's ink (`ink_start`) rather than its stem, since the model
+  does not know the synthetic bold's advances (the stems read the head
+  rows 0.39–0.96 pt left). The PDF's rules are matched at the model's
+  places less the model's lead over the PDF at the table's first row
+  (26.4 pt below the probe's C40 marker paragraph, where the nearest
+  rule was the wrong one).
+- **p10** (t114/read.py's `Reader`). Word scrolled p10's first capture
+  to the centred title and the others to the left edge, so the frame
+  comes from c1 and c0 is shifted by the first text line's offset
+  between the two (828 px). A TOC entry is not matched to the PDF's
+  lines (its text repeats a heading's).
+- **Copies and cleanup.** Each copy was opened alone under a name
+  starting t114- (t114-152813-case-p.docx, t114-152915-case-q.docx,
+  t114-153005-case-r.docx, t114-153035-p10.docx,
+  t114-153111-t114-probe.docx), read, closed by its name without saving
+  and deleted, under T113's stop rule (wordx.py). No call stopped; Word
+  stayed running throughout.

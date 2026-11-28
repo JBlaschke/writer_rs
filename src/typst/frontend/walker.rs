@@ -386,9 +386,9 @@ impl<'a> Context<'a> {
                     Some("box") => flow.image_target(),
                     Some(
                         "heading" | "figure" | "image" | "std.layout" | "table"
-                        | "raw" | "listing" | "math.equation" | "mitex"
-                        | "callout" | "code-cell" | "link" | "footnote"
-                        | "metadata",
+                        | "writer-table" | "raw" | "listing" | "math.equation"
+                        | "mitex" | "callout" | "code-cell" | "link"
+                        | "footnote" | "metadata",
                     ) => true,
                     _ => false,
                 }

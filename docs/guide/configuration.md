@@ -526,6 +526,30 @@ breaks across pages. Its font is `fonts.math`. Word lays out its equations
 itself: it leaves more room above a display equation and less below it than
 HTML and the PDF, and a line holding an inline fraction grows taller.
 
+### Tables
+
+| Key | Type / unit | Default and effect |
+|---|---|---|
+| `table.rules.outer` | Length; em of `text.size` | `1.5pt`: the rules above and below a table |
+| `table.rules.header` | Length; em of `text.size` | `0.75pt`: the rule under the header rows |
+| `table.rule_color` | Color | `text`: the color of the three rules |
+| `table.inset_x` | Length; em of `text.size` | `0.65em`: between a column's edges and its text |
+| `table.header_weight` | Weight | `bold`: the header rows, and header cells in the body such as a data frame's index |
+| `table.header_fill` | Color | Unset: no fill; a color fills the header rows |
+| `table.width` | `"full"` or `"content"` | `"full"`: a table whose source gives no column widths spans the text width, each column as wide as its content asks; `"content"` makes the table only as wide as its content |
+| `table.space_before` | Length; em of `text.size` | `1.5em`: above a table without a caption |
+| `table.space_after` | Length; em of `text.size` | `1.5em`: below a table without a caption |
+
+A table has three rules and no others: above it, under its header rows and
+below it. Its cells take the `Compact` style, whose `space_before` and
+`space_after`, 0.5em each, are the space above and below a cell's text, so
+a row is one line of text plus 1em, plus a rule's width where one runs
+between two rows. `Compact` aligns cells left and never justifies them; a
+column the source aligns centre or right keeps that. Column widths the
+source gives are kept, and a table whose given widths add up to less than
+the text width is that wide. A table with a caption is a figure and takes
+`Figure`'s spaces instead of `space_before` and `space_after`.
+
 ### Page geometry and furniture slots
 
 | Key | Type / unit | Default and effect |

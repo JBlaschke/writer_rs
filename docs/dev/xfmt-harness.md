@@ -68,7 +68,13 @@ For each document of `tests/xfmt/xfmt.toml`:
    width (`cdp-print.mjs`). `lines.js` reads each line box's baseline. Each
    baseline is the fragment top plus the font's ascent, which is measured
    with a zero-size inline-block marker. It also reads the offset of each
-   block's first baseline below its content top.
+   block's first baseline below its content top. A block's first baseline
+   is that of its first line, also where that line joins other blocks', as
+   a table row's cells do. A table cell's content top is the top of a
+   zero-size block put at the start of its content: with collapsed borders
+   half of each rule lies inside the cell's box but not in its
+   `borderTopWidth`, and `vertical-align` moves the content within the box
+   (T114; before, a cell's c came out 0.37 to 0.75 pt too large).
 4. **HTML printed.** The same Chrome then clears the emulation and prints
    the page with `Page.printToPDF`, so the print always has print media,
    whatever the screen layout used. Ghostscript reads the baselines as for
@@ -88,6 +94,34 @@ For each document of `tests/xfmt/xfmt.toml`:
    counts in that line's height. `contextualSpacing` applies. The first
    block on a page keeps its space before only at the start of the
    document. Forced and natural page breaks apply. Word is not run.
+
+   Tables (T114) are laid out row by row, and nothing collapses at a
+   table's edges: the paragraph above keeps its whole space after and the
+   paragraph below its whole space before. A rule adds its whole width
+   (`w:sz` / 8; `w:space` does not apply to table borders): a cell's own
+   `w:tcBorders`, else its style's `firstRow` or `lastRow` where
+   `w:tblLook` turns that row on, else the table's `w:tblBorders` (`top`,
+   `insideH`, `bottom`), the widest of those given at an edge; so the
+   header rule of a table of one row replaces its bottom rule. A cell adds
+   its top and bottom margins (`w:tblCellMar`, `w:tcMar`) and its
+   paragraphs as in the body; a row is as high as its highest cell, and
+   `w:vAlign` moves a lower cell's lines down. The lines of a row's cells
+   whose boxes overlap by at least half form one line, their texts joined
+   in cell order as the PDF and HTML read a row, at the baseline of the
+   first that has text; a cell's further lines are lines of their own,
+   and an empty cell is its paragraph mark's line. The separator between
+   two tables is a paragraph like any other: its space before and its
+   exact line; so is the one before a table that opens the document,
+   after which the table's first row is still the page's first line (an
+   empty paragraph has no line the harness compares). This gives T103's
+   table readings (T1 to T10, C6, D26 to D29; `docs/dev/word-record`) as
+   predicted there, within 0.18 pt of Word's. T114's Word record
+   (docs/dev/docx-validation.md) read 22 tables of case-p, case-q, case-r,
+   p10 and a probe: every row gap within −0.46..+0.34 pt of the model.
+   Word's screen draws a row's text about 0.2 pt lower against the body
+   than the model on its 0.2 pt grid (into a table +0.17 on average, out
+   of one −0.16), and the differences cancel across each table, so the
+   model keeps its rows.
 
 Word's single line s and ascent A per font come from the build's
 `writer-design.json` (`lines`), else from the font files (the document's
@@ -126,9 +160,9 @@ layout. Values are in pt.
 
 Columns:
 
-- **Word**: the model's gap. It is empty when a table, a drawing, an
-  equation or a frame lies between the two lines, because the model does
-  not lay those out.
+- **Word**: the model's gap. It is empty when a drawing, an equation, a
+  frame or a table the model does not lay out lies between the two lines
+  (below).
 - **PDF**: Typst's gap, read from the PDF.
 - **screen**: Chrome's gap on screen.
 - **scr+c**: the screen gap corrected for c. c is how far Chrome puts a
@@ -182,15 +216,35 @@ only reads it.
 - **Wrapping.** The model does not break lines. A paragraph whose text is
   the exact join of several PDF lines takes the PDF's line breaks;
   otherwise it is one line.
-- **Tables, drawings, equations and frames** are opaque, except a
-  paragraph that holds one inline picture alone (above). Lines on either
-  side keep their positions relative to their own segment, but no gap is
-  computed across them.
+- **Drawings, equations and frames** are opaque, except a paragraph that
+  holds one inline picture alone (above). So is a table that holds one of
+  them or a nested table, or that has a row of set height
+  (`w:trHeight`). Lines on either side keep their positions relative to
+  their own segment, but no gap is computed across them.
+- **Tables** are modelled as above, but not their cells' wrapping: a
+  cell's paragraph is one line per `w:br`, and the PDF's line breaks
+  apply to body paragraphs only. Merged cells count in their own row
+  (`w:vMerge`'s content is not spread over the rows it spans). A row that
+  would cross the bottom margin moves whole to the next page, where it
+  has no rule above it and keeps its cells' spaces before; Word has not
+  been read there, a row that Word splits (no `w:cantSplit`) is not
+  split, and head rows (`w:tblHeader`) are not repeated. Without
+  `w:tblLook` no conditional row applies.
 - **Widow control and keep rules** are not modelled, so Word's page breaks
   can come earlier than the model's.
 - **`atLeast` line heights** are used only when the height is at most the
   natural one; otherwise the line gets no Word value.
-- **Notes, headers and footers** are not modelled.
+- **Notes, headers and footers** are not modelled. Word ends the body
+  above a footer that reaches over the bottom margin, which the model's
+  page bottom (`w:pgMar`'s) does not know: p10's 9 pt footer at 720
+  twips from the page's edge, under a 1 cm margin, has its top near
+  793.7 pt against the margin's 813.54. That explains T114's Word
+  record, where Word moved p10's Figure 1 to page 2 and the model keeps
+  it on page 1: the caption's line (baseline 806.25 in the model) no
+  longer fits above the footer, and the picture follows it by Captioned
+  Figure's `keepNext`; with the figure first on page 2 the model's lines
+  after it move 94.72 pt, and Word read 94.64. T116 owns the footer's
+  offset.
 - **Paragraph borders** add their space and width above the first line
   (top) or below the last (bottom), at a natural page top too, where Word
   still draws a paragraph's top border (since T113's review); Word's
@@ -291,8 +345,8 @@ keep their size. Word's are its XML by construction (`tests/docx_lists.rs`).
   PNG, 150 pt wide; a 300 × 150 px PNG tagged at 300 dpi, 72 pt; a
   2000 × 100 px one, clamped to the text width), a table figure and a code
   listing, between body paragraphs. It fits one page in every format.
-  Word's picture lines and its table are not compared; the rows across
-  the table and the listing's code carry T113's and T114's differences.
+  Word's picture lines are not compared; since T114's harness its table
+  rows are.
 - `case-e.md` to `case-k.md`: T112's probes, the built-in design, no
   `[design]` but in (k). (e) has tight bullet and numbered lists with a nested level,
   a loose list with a second paragraph in an item, and a task list; (f) has
@@ -340,6 +394,35 @@ keep their size. Word's are its XML by construction (`tests/docx_lists.rs`).
   prompt, a stdout and a stderr stream, an `Out [1]:` result and an error,
   so its rows read the prompts and the stderr and error boxes in every
   format.
+- `case-p.md` to `case-r.md`: T114's probes, the built-in design, no
+  `[design]`, from its survey. (p) has tables in the body flow: a
+  paragraph before and after a table of three rows, two tables in a row,
+  a heading before a table, a captioned table and a table that ends the
+  document. (q) has tables in containers: after a loose list item's text,
+  a block quote that is only a table, a table that ends a note, one in a
+  div (`::: box`), and, after a forced page break, a table between two
+  notes; its second page's number adds a `Pr+7.88` fault, as case-n2's
+  does. (r) includes a notebook (`case-r/cell.ipynb`) with
+  `[notebook] show_prompts = false`: two code cells whose outputs are HTML
+  tables, a Markdown cell between them. The first table has no head row,
+  and its middle row's last cell holds two lines (so that the second line
+  keys alike in every format); the second has row headers and an empty
+  first head cell. A third code cell, after a second Markdown cell, has a
+  Markdown output of two tables with a paragraph between them (T114's
+  integration: only the tables at an output's edges take the cell's
+  spaces, the inner ones keep the table's). A row's line is its cells'
+  text in order (`RB1 EFH RB2 EFH`).
+- `case-s.md`: T114's review probe, the built-in design and one declared
+  div style (`[design.styles.box]`, 30 pt spaces and a 2em indent): a
+  table that opens the document (Word holds its space before on a
+  separator paragraph, design.md §0.3 "Page tops"; `word.py` keeps the
+  row after an empty paragraph the page's first line, so that its top is
+  compared), a paragraph, and a table that is all of that div, then a
+  paragraph. Its top row in print is `Pr-0.62`: printed HTML's row
+  stands 1.55 pt below the PDF's, as its paragraph does 1.60 pt below,
+  but the row's c (Chrome's whole-pixel offset less the Word model's
+  part of a `Compact` line above its baseline) is 0.37 pt larger than a
+  paragraph's; the gaps below it agree.
 
 Each document's table is kept in `tests/xfmt/expected/<name>.txt`. The
 tables were recorded with writer at ead21e88 and Chrome 157.0.8103.79 on
@@ -360,24 +443,49 @@ moved: the stage's Word fix, `Cell Prompt`'s own line, shows only in
 case-o2's prompt rows, and `Source Code` taking `[design.code]`'s equal
 line height changes no output), and with its review fixes (case-n2
 recorded again with its second page; no other table moved, the model's
-top border at a page top included): 26 tables, 553 lines in all. 423
-rows are compared, and 10 checks are outside tolerance, all rows:
-printed HTML's first line after the forced page breaks of p5 and p6, its
-page numbers in p5, p6, p10, case-c and case-n2, and p10's figure
-caption on screen (below).
+top border at a page top included), and with T114's integration stage
+under the same Chrome (case-p to case-r added; p7, p10 and case-d
+recorded again: only their table rows changed, which Word's model now
+places and which agree in every format, and with them p10's page-2 top
+row, which the model now reaches; no page break moved), and with
+T114's review fixes (case-s added; no other table moved): 30 tables, 636
+lines in all. 504 rows are compared, and 12 checks are outside
+tolerance, all rows: printed HTML's first line after the forced page
+breaks of p5 and p6, its page numbers in p5, p6, p10, case-c, case-n2
+and case-q, case-s's top row in print (above), and p10's figure caption
+on screen (below).
 p10's theme sets `text.screen_scale = 1`, so that its screen layout is
 not 12/11 larger than the PDF (D8). These are the differences M9 sets out
-to remove, such as tables (p7, case-d) and HTML's space before after a
-forced page break (p5, p6). p10's figure row keeps a screen-only
+to remove, such as HTML's space before after a forced page break (p5,
+p6). p10's figure row keeps a screen-only
 difference: its `width=30%` image is 30% of a column that the
 default theme's narrow-viewport padding makes 44 px narrower than the
 print's. Another Chrome version or other fonts may move the screen and
 print columns. Record the tables again (`--update`) and say so in the
 commit.
 
+T114's harness stage gave p7's, p10's and case-d's table rows a Word
+value (`word.py`) and their HTML rows a cell's true c (`lines.js`); its
+integration stage recorded them with T114's tables, so every table row
+of the six documents is compared in all four columns and is `ok`; so is
+every row of case-s but its top row in print (above).
+
 To add a document, put it and its `writer.toml` under `tests/xfmt/`, add a
 `[[doc]]` entry, run `--update` and check the new table by hand before
 committing it.
+
+## Unit tests
+
+`scripts/xfmt/test_word.py` checks Word's table model on DOCX it builds
+(rules, header rows, two tables, cells of two lines, empty cells,
+`w:vAlign`, `w:tblLook`, tables the model leaves opaque, a row moved to
+the next page) and on T103's documents in `docs/dev/word-record`, against
+the gaps predicted there and Word's readings. It needs Python only, and
+neither CI nor `cargo test` runs it. From the repository root:
+
+```sh
+python3 -B -I -m unittest discover -s scripts/xfmt -p 'test_*.py'
+```
 
 ## Files
 
@@ -385,6 +493,7 @@ committing it.
 |---|---|
 | `scripts/xfmt/run.py` | The runner: builds, measures, matches, prints the tables |
 | `scripts/xfmt/word.py` | Word's model from the DOCX's XML |
+| `scripts/xfmt/test_word.py` | Unit tests of Word's table model |
 | `scripts/xfmt/baselines.py` | PDF baselines through Ghostscript; usable on its own |
 | `scripts/xfmt/metrics.py` | s and A of font files; usable on its own |
 | `scripts/xfmt/cdp.mjs` | The DevTools client and Chrome's lifetime |

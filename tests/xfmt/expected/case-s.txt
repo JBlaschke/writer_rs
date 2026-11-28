@@ -1,0 +1,10 @@
+== case-s
+   Word     PDF  screen   scr+c   print  verdict            line
+ 104.18  104.20       -       -  105.75  Pr-0.62            p1 top: SA1 EFH SA2 EFH (Compact)
+  29.36   29.35   29.34   29.34   29.25  ok                 SA1 EFH SA2 EFH → SB1 EFH SB2 EFH (Compact)
+  41.11   41.10   41.10   41.10   41.25  ok                 SB1 EFH SB2 EFH → SC1 EFH (FirstParagraph)
+  54.61   54.60   54.60   54.60   54.75  ok                 SC1 EFH → SD1 EFH SD2 EFH (Compact)
+  29.36   29.35   29.34   29.34   29.25  ok                 SD1 EFH SD2 EFH → SE1 EFH SE2 EFH (Compact)
+  54.61   54.60   54.60   54.60   54.75  ok                 SE1 EFH SE2 EFH → SF1 EFH (FirstParagraph)
+      -  802.12       -       -       -  -                  p1 at: 1
+xfmt result: case-s: 6 gaps checked, 1 outside tolerance; print: 6 baselines, 0 off the 0.75 pt grid, mean gap after c +0.05 pt against the PDF over 5 gaps

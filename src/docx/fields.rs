@@ -51,6 +51,15 @@ impl Emitter<'_> {
                 self.containers.pop();
             }
             FigureKind::Table => {
+                // C38: under its caption a table keeps the caption's space;
+                // an uncaptioned figure's first table takes Figure's space
+                // above, any other table its own.
+                let own = super::tables::TableLook::of(self.design).before;
+                let mut before = if captioned {
+                    None
+                } else {
+                    Some(self.figure_before().unwrap_or(own))
+                };
                 for child in body {
                     if let Block::Table { attrs, .. } = child {
                         let previous_span = self.content.span.clone();
@@ -61,7 +70,8 @@ impl Emitter<'_> {
                             .id
                             .as_deref()
                             .and_then(|id| self.start_bookmark(id));
-                        self.separate_table();
+                        self.separate_table(before);
+                        before = Some(own);
                         self.table(child, Some(block));
                         self.end_bookmark(table_bookmark);
                         self.content.span = previous_span;
@@ -93,7 +103,8 @@ impl Emitter<'_> {
             }
         }
         if *kind == FigureKind::Table {
-            self.content.body.table_after = self.figure_after();
+            self.content.body.table_after =
+                self.figure_after().or(self.content.body.table_after);
         }
         if matches!(kind, FigureKind::Image | FigureKind::Other) {
             self.caption(*kind, caption, attrs, number.as_deref());

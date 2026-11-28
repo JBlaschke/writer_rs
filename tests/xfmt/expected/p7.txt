@@ -12,9 +12,9 @@
   32.70   32.69   34.54   32.65   34.50  ok                 HM1 EFH → HN1 EFH (SourceCode)
   14.24   14.25   14.25   14.25   14.25  ok                 HN1 EFH → HN2 EFH (SourceCode)
   35.82   35.82   33.94   35.82   33.75  ok                 HN2 EFH → HT1 EFH (FirstParagraph)
-      -   26.64   38.34       -   39.00  -                  HT1 EFH → HX1 EFH (th)
-      -   17.26   26.59       -   26.25  -                  HX1 EFH → HX2 EFH (td)
-      -   17.26   25.84       -   26.25  -                  HX2 EFH → HX4 EFH (td)
-      -   25.88   38.34       -   38.25  -                  HX4 EFH → HZ1 EFH (FirstParagraph)
+  38.38   38.35   38.34   38.34   39.00  ok                 HT1 EFH → HX1 EFH (Compact)
+  26.63   26.60   26.59   26.59   26.25  ok                 HX1 EFH → HX2 EFH (Compact)
+  25.88   25.85   25.84   25.84   26.25  ok                 HX2 EFH → HX4 EFH (Compact)
+  38.38   38.35   38.34   38.34   38.25  ok                 HX4 EFH → HZ1 EFH (FirstParagraph)
       -  832.73       -       -       -  -                  p1 at: 1
-xfmt result: p7: 12 gaps checked, 0 outside tolerance; print: 16 baselines, 0 off the 0.75 pt grid, mean gap after c -0.05 pt against the PDF over 11 gaps ok
+xfmt result: p7: 16 gaps checked, 0 outside tolerance; print: 16 baselines, 0 off the 0.75 pt grid, mean gap after c +0.01 pt against the PDF over 15 gaps ok

@@ -172,3 +172,36 @@ config = "case-o.toml"
 [[doc]]
 source = "case-o2.md"
 config = "case-o2.toml"
+
+# T114's probes: tables in the body flow (p): a paragraph before and after
+# a table of three rows, two tables in a row, a heading before a table, a
+# captioned table and a table that ends the document; tables in containers
+# (q): a loose list item's text then a table, a block quote that is only a
+# table, a callout whose text a table follows and ends, a div, and, after a
+# forced page break, a table between two callouts; tables that are
+# notebook outputs (r, with case-r/cell.ipynb, no prompts): one without a
+# head row whose middle row has a cell of two lines (the row's last cell,
+# so that its second line keys alike in every format), and one with row
+# headers and an empty first head cell, between paragraphs, and a Markdown
+# output of two tables with a paragraph between them (only the outer edges
+# take the cell's spaces). Print media, as for (a) to (o2); the DOCX's text
+# width.
+[[doc]]
+source = "case-p.md"
+config = "case-p.toml"
+
+[[doc]]
+source = "case-q.md"
+config = "case-q.toml"
+
+[[doc]]
+source = "case-r.md"
+config = "case-r.toml"
+
+# T114's review (s): a table that opens the document, whose space before a
+# separator paragraph holds in Word (design.md §0.3, "Page tops"), and a
+# table that is all of a design div with spaces and an indent (Word's
+# w:tblInd); its config declares the div's style.
+[[doc]]
+source = "case-s.md"
+config = "case-s.toml"

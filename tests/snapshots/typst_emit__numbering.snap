@@ -19,13 +19,14 @@ expression: stable_source
 
 #figure(std.layout(region => image("/__assets/000000000001.png", width: calc.min(0.75pt, region.width, region.height * 0.75 / 0.75), alt: "a")), caption: [a]) <fig-a>
 
-#figure(table(
+#figure(writer-table(
+    head: 1, body: 1,
     columns: (auto,),
     table.header(
       [x],
     ),
     [1],
-  ), caption: [t]) <tbl-a>
+  ), kind: table, caption: [t]) <tbl-a>
 
 #figure([
   ```rust

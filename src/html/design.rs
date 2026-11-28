@@ -13,7 +13,7 @@ use crate::assets::registry::AssetRegistry;
 use crate::config::HtmlFonts;
 use crate::design::{
     Align, BorderSide, Callouts, Case, Code, Color, Design, FontRef,
-    LineHeight, Pt, Style, metrics, normalise_style_key,
+    LineHeight, Pt, Style, TableWidth, Tables, metrics, normalise_style_key,
 };
 use crate::error::{Error, Result};
 
@@ -1091,6 +1091,7 @@ fn vocabulary_part(design: &Design, part: Part) -> String {
         ));
         push_rule(&mut css, &["th", "td"], &declarations);
     }
+    table_rules(&mut css, design, part);
     // An empty cell holds one line, as every cell does in Word.
     if part == Part::Builtin {
         push_rule(
@@ -1488,6 +1489,118 @@ fn callout_rules(
     push_rule(css, &[".callout"], &declarations);
     if let Some(title) = style("Callout Title") {
         push_rule(css, &[".callout-title"], &block_declarations(&title, units));
+    }
+}
+
+/// Tables in `[design.table]` (R13 §3.4 M10; T114, D30, D31, C31-C39), each
+/// declaration in the part of its keys; `Compact`'s rule gives the cells
+/// their spaces above and below and their alignment (C33). The rules
+/// collapse: the outer rule above and below the table and the header rule
+/// under the head rows, in `rule_color` (the text's where unset), lie
+/// between the table's margin and the cells' padding, so that a row's pitch
+/// counts them as Word's borders do, and none is drawn below a foot (C36).
+/// A table of head rows only has no header rule, the outer rule ending it,
+/// as the PDF's and Word's (a body or a foot row after the head keeps it);
+/// `:where` keeps the selector as weak as `thead` for a theme's own rules.
+/// A full-width table shares the text width by its content (CSS's automatic
+/// layout, D30), one as wide as its content is `auto`, and one whose columns
+/// all have widths the emitter makes their sum wide (C37). The x inset is
+/// beside every cell's text; the head rows and the header cells in the body
+/// take `header_weight` (D31), the head rows `header_fill`; cells are
+/// top-aligned (C32). The space around a table is its margin (C31), also
+/// after a loose item's text, whose list rule would make it S (C39); at a
+/// notebook output's edge the cell's own spaces hold (C39).
+fn table_rules(css: &mut String, design: &Design, part: Part) {
+    let table = &design.table;
+    if *table == Tables::default() {
+        return;
+    }
+    let units = Units::of(design);
+    let ours = |paths: &[&[&str]]| Part::of(design, paths) == part;
+    let colour = table
+        .rule_color
+        .map_or_else(|| "currentColor".into(), |colour| units.color(colour));
+    let line = |width: Pt| {
+        if width.0 > 0.0 {
+            format!("{} solid {colour}", css_pt(width))
+        } else {
+            "none".into()
+        }
+    };
+    let mut whole = Vec::new();
+    if part == Part::Builtin {
+        whole.push("border-collapse:collapse".to_string());
+    }
+    if let Some(width) = table.width.filter(|_| ours(&[&["table", "width"]])) {
+        let width = match width {
+            TableWidth::Full => "100%",
+            TableWidth::Content => "auto",
+        };
+        whole.push(format!("width:{width}"));
+    }
+    let before = table
+        .space_before
+        .filter(|_| ours(&[&["table", "space_before"]]))
+        .map(|space| format!("margin-top:{}", units.len(space)));
+    whole.extend(before.clone());
+    if let Some(space) =
+        table.space_after.filter(|_| ours(&[&["table", "space_after"]]))
+    {
+        whole.push(format!("margin-bottom:{}", units.len(space)));
+    }
+    let rule =
+        |key: &str| ours(&[&["table", "rules", key], &["table", "rule_color"]]);
+    if let Some(outer) = table.rules.outer.filter(|_| rule("outer")) {
+        whole.push(format!("border-top:{}", line(outer)));
+        whole.push(format!("border-bottom:{}", line(outer)));
+    }
+    push_rule(css, &["table"], &whole);
+    if let Some(header) = table.rules.header.filter(|_| rule("header")) {
+        push_rule(
+            css,
+            &["thead:where(:not(:last-child))"],
+            &[format!("border-bottom:{}", line(header))],
+        );
+    }
+    let mut cells = Vec::new();
+    if part == Part::Builtin {
+        cells.push("vertical-align:top".to_string());
+    }
+    if let Some(inset) =
+        table.inset_x.filter(|_| ours(&[&["table", "inset_x"]]))
+    {
+        cells.push(format!("padding-inline:{}", units.len(inset)));
+    }
+    push_rule(css, &["th", "td"], &cells);
+    let head = ["th", "thead td"];
+    if let Some(weight) =
+        table.header_weight.filter(|_| ours(&[&["table", "header_weight"]]))
+    {
+        push_rule(css, &head, &[format!("font-weight:{}", weight.0)]);
+    }
+    if let Some(fill) =
+        table.header_fill.filter(|_| ours(&[&["table", "header_fill"]]))
+    {
+        push_rule(
+            css,
+            &["thead th", "thead td"],
+            &[format!("background-color:{}", units.color(fill))],
+        );
+    }
+    // A loose item's text is a paragraph: the table under it keeps its own
+    // space, larger than P, where a tight item's text has S below it (C4).
+    if let Some(before) = before {
+        push_rule(css, &["li:has(>p)>table"], &[before]);
+    }
+    // An output scrolls on narrow screens, which keeps its first table's
+    // space from collapsing through it: the output's edge is the cell's
+    // (C39). Its last block's space is the notebook rules' already.
+    if part == Part::Builtin && table.space_before.is_some() {
+        push_rule(
+            css,
+            &[".output>table:first-child"],
+            &["margin-top:0".into()],
+        );
     }
 }
 

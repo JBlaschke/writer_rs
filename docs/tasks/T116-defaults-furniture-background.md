@@ -69,6 +69,19 @@ None beyond the built-in slot: the page number uses the slot keys of design.md Â
 - In printed HTML the footer's page number is 9 pt at 831.00 pt; the PDF's is 11 pt at
   832.73 pt (T102, p5 and p6).
 
+## From T114 (2026-11-28)
+- Word ends a page's body above a footer that reaches over the bottom margin. p10
+  (`tests/xfmt/r12-vocab`) has a 1 cm bottom margin and the default 720-twip footer offset, so
+  its 9 pt page-number line (12.18 pt high) has its top at 793.72 pt, 19.8 pt above the
+  margin's 813.54; the PDF's page number sits inside the margin (832.73). T114's Word reading
+  (docs/dev/docx-validation.md, "T114 Word record") found Word moving p10's Figure 1 to page 2
+  where the PDF and the harness's Word model keep it on page 1: its caption no longer fits above
+  the footer and the picture follows it by `Captioned Figure`'s `keepNext` (checked from the
+  DOCX: the lines after it move 94.72 pt in the model's terms, Word's 94.64). One offset rule
+  that keeps the footer inside the bottom margin, as the PDF's is, puts the figure back;
+  `scripts/xfmt/word.py` models no footer (docs/dev/xfmt-harness.md), so a footer that still
+  reaches over the margin needs the model's page bottom moved up with it.
+
 ## Before hand-off
 - D6 decided (is page 1 numbered).
 - The coordinator prototypes the background picture and recomputes rows 5.20â€“5.22, 5.28 and

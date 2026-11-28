@@ -13,6 +13,10 @@ expression: "writer::html::design::styles_css(&prepared.design)"
 [data-style="Caption"]{font-size:0.9091rem;color:var(--w-muted);font-style:normal;text-align:left;margin-bottom:0.54rem}
 [data-style="Caption"] p{text-align:inherit}
 [data-style="Caption"]>:last-child{margin-bottom:0}
+[data-style="Compact"]{text-align:left;margin-top:0.5rem;margin-bottom:0.5rem}
+[data-style="Compact"] p{text-align:inherit}
+[data-style="Compact"]>:first-child{margin-top:0}
+[data-style="Compact"]>:last-child{margin-bottom:0}
 [data-style="Date"]{color:var(--w-muted);text-align:center;margin-top:0.9091rem}
 [data-style="Date"] p{text-align:inherit}
 [data-style="Date"]>:first-child{margin-top:0}

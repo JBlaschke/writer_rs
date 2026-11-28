@@ -450,7 +450,8 @@ fn table_images_use_the_cell_content_width() {
     })]);
     let output = emit(&doc, &assets, &mut FakeRenderer::default());
     let parts = parts(&output);
-    let width = (4_513 - 216) * 635;
+    // Less the Table style's cell margins, inset_x (143 twips) a side.
+    let width = (4_513 - 286) * 635;
     assert_eq!(
         extents(&xml(&parts, "word/document.xml")),
         [(width, width / 2 + 1)]

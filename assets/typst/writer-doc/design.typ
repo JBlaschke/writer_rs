@@ -535,6 +535,229 @@
     else { pad(rest: inset, sym.zws) }
 }
 
+// `[design.table]` as Typst values (R13 §3.4 M10): the outer and header
+// rules' widths, their colour (the text's where unset), the cells' x inset
+// (Typst's `5pt` where unset), the head rows' weight and fill, and the
+// width, "full" or "content". A rule the design leaves unset is not drawn.
+// Needs context.
+#let table-spec(design) = {
+    let get(key) = design-get(design, "table." + key, none)
+    let rules = get("rules")
+    let rule(key) = {
+        let width = if type(rules) == dictionary {
+            rules.at(key, default: none)
+        }
+        if width == none { 0pt } else { width * 1pt }
+    }
+    let colour = get("rule_color")
+    let inset = get("inset_x")
+    let fill = get("header_fill")
+    (
+        outer: rule("outer"), header: rule("header"),
+        colour: if colour == none { text.fill } else { rgb(colour) },
+        x: if inset == none { 5pt } else { inset * 1pt },
+        weight: get("header_weight"),
+        fill: if fill == none { none } else { rgb(fill) },
+        width: get("width"),
+    )
+}
+
+// The grid slots a table child takes: a cell's columns times its rows, none
+// for a line.
+#let table-slots(child) = {
+    let func = child.func()
+    if func in (table.hline, table.vline) { 0 }
+    else if func == table.cell {
+        child.at("colspan", default: 1) * child.at("rowspan", default: 1)
+    } else { 1 }
+}
+
+// The cells of a table's `children` in grid order, each with whether it is
+// one of the header's.
+#let table-cells(children) = {
+    let cells = ()
+    for child in children {
+        let func = child.func()
+        if func in (table.header, table.footer) {
+            for cell in child.children {
+                cells.push((cell: cell, head: func == table.header))
+            }
+        } else { cells.push((cell: child, head: false)) }
+    }
+    cells.filter(entry => table-slots(entry.cell) > 0)
+}
+
+// The widest line of each of `count` columns (D30): each cell's body
+// measured unbroken, bold in the header, plus `inset` (the cell's left and
+// right insets together). A cell spanning columns is measured after the
+// single cells, narrowest span first: where the columns it covers hold less
+// than its line, each of them grows by an even share of the rest, as CSS's
+// automatic table layout widens them, so that no column only spans cover is
+// left without a share. Needs context.
+#let column-widths(cells, count, inset, weight) = {
+    let widths = (0pt,) * count
+    let spanning = ()
+    let taken = (:)
+    let (row, column) = (0, 0)
+    for entry in cells {
+        let cell = entry.cell
+        let spans = cell.func() == table.cell
+        let colspan = if spans { cell.at("colspan", default: 1) } else { 1 }
+        let rowspan = if spans { cell.at("rowspan", default: 1) } else { 1 }
+        while taken.at(str(row) + "," + str(column), default: false) {
+            column += 1
+            if column >= count {
+                column = 0
+                row += 1
+            }
+        }
+        for down in range(rowspan) {
+            for across in range(colspan) {
+                taken.insert(str(row + down) + "," + str(column + across), true)
+            }
+        }
+        if column < count {
+            let body = if spans { cell.body } else { cell }
+            if entry.head and weight != none {
+                body = text(weight: weight, body)
+            }
+            let width = measure(body).width + inset
+            let end = calc.min(column + colspan, count)
+            if end - column == 1 {
+                widths.at(column) = calc.max(widths.at(column), width)
+            } else { spanning.push((column, end, width)) }
+        }
+        column += colspan
+        if column >= count {
+            column = 0
+            row += 1
+        }
+    }
+    let narrow-first = spanning.sorted(key: span => span.at(1) - span.at(0))
+    for (start, end, width) in narrow-first {
+        let held = widths.slice(start, end).sum()
+        if width > held {
+            let share = (width - held) / (end - start)
+            for column in range(start, end) {
+                widths.at(column) += share
+            }
+        }
+    }
+    widths
+}
+
+// A full-width table's columns (D30): the source's widths kept, and the
+// columns without one sharing the rest of `width` in proportion to their
+// widest lines, as CSS's automatic table layout shares it when the content
+// fits; Typst's own `auto` columns where it does not, or where a track is
+// neither `auto` nor a relative length. Needs context.
+#let full-columns(tracks, widths, width) = {
+    if tracks.any(track => type(track) not in (
+        type(auto), length, ratio, relative
+    )) { return tracks }
+    let given = tracks.filter(track => track != auto).map(track => {
+        if type(track) == length { track.to-absolute() }
+        else if type(track) == ratio { track * width }
+        else { track.length.to-absolute() + track.ratio * width }
+    }).sum(default: 0pt)
+    let content = tracks.zip(widths)
+        .filter(((track, _)) => track == auto)
+        .map(((_, measured)) => measured)
+        .sum(default: 0pt)
+    if content == 0pt or content > width - given { return tracks }
+    tracks.zip(widths).map(((track, measured)) => {
+        if track == auto { measured / content * 1fr } else { track }
+    })
+}
+
+// A table in the design's look (R13 §3.4 M10; C35): no grid, three rules
+// in the rules' colour (the outer width above the first row and under the
+// last, the header width under the head rows), every head row in the
+// header's weight and fill, cells with `Compact`'s spaces above and below
+// their line box (`cell-inset`) and the x inset beside it. A rule counts in
+// the row pitch, as Word's borders do: each rule's halves join the insets of
+// the rows on either side, and the outer rules' outer halves the inset of
+// the block around the table (`writer-table`), so that a space around the
+// table reaches the rule's ink. A body row keeps the header rule's lower
+// half above its line box and gives it up below it, so that a row under a
+// header repeated on a new page has it too. A full-width table's columns
+// without a width share the width by their content (D30). `counts` holds the
+// head, body and foot rows; `named` and `children` are `table`'s arguments.
+// Needs context.
+#let table-look(design, pitch, counts, named, children) = {
+    let spec = table-spec(design)
+    let pad = cell-inset(design, pitch).inset
+    let columns = named.remove("columns", default: auto)
+    let tracks = if type(columns) == int { (auto,) * columns }
+        else if type(columns) == array { columns }
+        else { (columns,) }
+    let count = calc.max(1, tracks.len())
+    let cells = table-cells(children)
+    let rows-of(head) = calc.ceil(
+        cells.filter(entry => entry.head == head)
+            .map(entry => table-slots(entry.cell)).sum(default: 0) / count
+    )
+    let head = counts.at(0)
+    if head == auto { head = rows-of(true) }
+    let rest = counts.slice(1)
+    let rows = head + if rest.contains(auto) { rows-of(false) }
+        else { rest.sum() }
+    let ruled = head > 0 and rows > head
+    let outer = spec.outer / 2
+    let header = if ruled { spec.header / 2 } else { 0pt }
+    let inset(x, y) = (
+        left: spec.x, right: spec.x,
+        top: pad.top + (if y == 0 { outer } else { 0pt })
+            + (if ruled and y >= head { header } else { 0pt }),
+        bottom: pad.bottom + (if y == rows - 1 { outer } else { 0pt })
+            + (
+                if not ruled { 0pt }
+                else if y == head - 1 { header }
+                else if y >= head and y < rows - 1 { -header }
+                else { 0pt }
+            ),
+    )
+    let line(width) = if width > 0pt { width + spec.colour } else { none }
+    let lines = if rows == 0 { () } else {
+        (
+            table.hline(y: 0, stroke: line(spec.outer)),
+            ..if ruled {
+                (table.hline(y: head, stroke: line(spec.header)),)
+            },
+            table.hline(y: rows, stroke: line(spec.outer)),
+        )
+    }
+    let heads = children.filter(child => child.func() == table.header)
+    let others = children.filter(child => child.func() != table.header)
+    let weight = spec.weight
+    let shown(tracks) = {
+        show table.cell: it => {
+            set text(weight: weight) if weight != none and it.y < head
+            it
+        }
+        // A template's own arguments win over the design's.
+        table(
+            stroke: none, inset: inset,
+            ..if spec.fill != none {
+                (fill: (_, y) => if y < head { spec.fill })
+            },
+            ..named, columns: tracks, ..heads, ..lines, ..others
+        )
+    }
+    let body = if spec.width == "full" and tracks.contains(auto) {
+        let widths = column-widths(cells, count, 2 * spec.x, weight)
+        std.layout(region => shown(full-columns(tracks, widths, region.width)))
+    } else { shown(tracks) }
+    // The spaces around the table are its label's (`block-layout`); the
+    // blocks inside it keep the spaces around it.
+    let above = block.above
+    let below = block.below
+    [#block(width: 100%, inset: (top: outer, bottom: outer), {
+        set block(above: above, below: below)
+        body
+    })<writer-table>]
+}
+
 // A caption's label, "Figure 1:", in `weight` (`[design.caption]`), the
 // separator's trailing space after it, then the caption's text. An empty
 // caption is the label alone, as writer writes a numbered figure without a

@@ -152,6 +152,25 @@
         });
     }
 
+    // A block's content top. A table cell's comes from a block of no
+    // size put at the start of its content: with collapsed borders half
+    // of each rule lies in the cell's box but not in its borderTopWidth
+    // (T114), and vertical-align moves its content within the box.
+    const contentTop = block => {
+        const style = getComputedStyle(block);
+        if (style.display === "table-cell") {
+            const probe = document.createElement("div");
+            probe.style.cssText =
+                "display:block;height:0;margin:0;padding:0;border:0";
+            block.prepend(probe);
+            const top = probe.getBoundingClientRect().top + scrollY;
+            probe.remove();
+            return top;
+        }
+        return block.getBoundingClientRect().top + scrollY
+            + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop);
+    };
+
     // Each block's first baseline below its content top.
     const firsts = new Map();
     const rows = lines.map(line => {
@@ -163,12 +182,16 @@
             text += text && !/\s$/.test(text) && !/^\s/.test(piece)
                 ? " " + piece : piece;
         }
-        if (!firsts.has(main.block)) {
-            const box = main.block.getBoundingClientRect();
-            const style = getComputedStyle(main.block);
-            const content = box.top + scrollY + parseFloat(style.borderTopWidth)
-                + parseFloat(style.paddingTop);
-            firsts.set(main.block, main.baseline - content);
+        // A block's first line sets its first baseline, also where that
+        // line is another block's: a row of table cells is one line, and
+        // a cell's second line is a line of its own (T114).
+        for (const part of [main, ...line.parts]) {
+            if (part !== main && part.offBaseline) {
+                continue;
+            }
+            if (!firsts.has(part.block)) {
+                firsts.set(part.block, part.baseline - contentTop(part.block));
+            }
         }
         const block = main.block;
         return {

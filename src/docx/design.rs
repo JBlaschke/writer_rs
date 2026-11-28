@@ -419,14 +419,6 @@ const PALETTE: &[(&str, &[&str], &str, &str)] = &[
     ("verbatim char", &["w:rPr", "w:shd"], "w:fill", "code_bg"),
     ("footer", &["w:rPr", "w:color"], "w:val", "muted"),
     ("hyperlink", &["w:rPr", "w:color"], "w:val", "link"),
-    ("table", &["w:tblPr", "w:tblBorders", "w:top"], "w:color", "text"),
-    ("table", &["w:tblPr", "w:tblBorders", "w:bottom"], "w:color", "text"),
-    (
-        "table",
-        &["w:tblStylePr", "w:tcPr", "w:tcBorders", "w:bottom"],
-        "w:color",
-        "text",
-    ),
     ("horizontal rule", &["w:pPr", "w:pBdr", "w:top"], "w:color", "border"),
     ("cell prompt", &["w:rPr", "w:color"], "w:val", "muted"),
     ("code line number", &["w:rPr", "w:color"], "w:val", "muted"),
@@ -522,7 +514,70 @@ fn paint_style(style: &mut XmlNode, design: &Design) {
             u.attrs.insert("w:val".to_owned(), "single".to_owned());
         }
     }
+    if name == "table" {
+        paint_table(style, design);
+    }
     paint_code(style, &name, design);
+}
+
+/// Writes `[design.table]` into writer's Table style (T114): the outer
+/// rules on the table's top and bottom, the cells' x inset with no y inset
+/// (the cells' Compact paragraphs hold it, R12), and the head row's weight,
+/// fill and rule. The asset holds none of these.
+fn paint_table(style: &mut XmlNode, design: &Design) {
+    let look = super::tables::TableLook::of(design);
+    style
+        .children
+        .retain(|node| node.name != "w:tblPr" && node.name != "w:tblStylePr");
+    let rule = |sz: u32| {
+        [
+            ("w:val", "single".to_owned()),
+            ("w:sz", sz.to_string()),
+            ("w:space", "0".to_owned()),
+            ("w:color", look.colour.clone()),
+        ]
+    };
+    let set = |node: &mut XmlNode, attrs: &[(&str, String)]| {
+        for (name, value) in attrs {
+            node.attrs.insert((*name).to_owned(), value.clone());
+        }
+    };
+    let table = descend(style, &["w:tblPr"]);
+    if look.outer > 0 {
+        for side in ["w:top", "w:bottom"] {
+            set(descend(table, &["w:tblBorders", side]), &rule(look.outer));
+        }
+    }
+    let inset = look.inset.to_string();
+    for (side, width) in [
+        ("w:top", "0"),
+        ("w:left", inset.as_str()),
+        ("w:bottom", "0"),
+        ("w:right", inset.as_str()),
+    ] {
+        let margin = descend(table, &["w:tblCellMar", side]);
+        set_attrs(margin, &[("w:w", width), ("w:type", "dxa")]);
+    }
+    if !look.bold && look.header == 0 && look.fill.is_none() {
+        return;
+    }
+    let head = descend(style, &["w:tblStylePr"]);
+    set_attrs(head, &[("w:type", "firstRow")]);
+    if look.bold {
+        descend(head, &["w:rPr", "w:b"]);
+        descend(head, &["w:rPr", "w:bCs"]);
+    }
+    if look.header > 0 {
+        let border = descend(head, &["w:tcPr", "w:tcBorders", "w:bottom"]);
+        set(border, &rule(look.header));
+    }
+    if let Some(fill) = &look.fill {
+        let shading = descend(head, &["w:tcPr", "w:shd"]);
+        set_attrs(
+            shading,
+            &[("w:val", "clear"), ("w:color", "auto"), ("w:fill", fill)],
+        );
+    }
 }
 
 /// The callout styles by lower-case name, each with its colour token.

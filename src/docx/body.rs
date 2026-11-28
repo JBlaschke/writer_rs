@@ -13,6 +13,7 @@ use crate::resolve::{Term, term};
 
 use super::code::{self, CodeBox};
 use super::styles::StyleTable;
+use super::tables::TableLook;
 use super::xml::{self, ParaProps, RunProps};
 use super::{Container, Emitter, StyleKind};
 
@@ -65,6 +66,29 @@ pub(crate) struct BodyState {
     /// The next code box takes the alternate borders, so that two adjacent
     /// boxes never form one Word border group ([`CodeBox::borders`]).
     code_parity: bool,
+    /// The callout just written ends with a table, which cannot hold the
+    /// space below the callout: the next paragraph holds the bottom padding
+    /// and the larger of the callout's space after and its own (C39).
+    callout_table: bool,
+    /// The paragraphs started so far, to tell a table at a container's top
+    /// edge: none started since the container's content began.
+    paragraphs: usize,
+    /// The open containers whose own spaces hold at their edges, innermost
+    /// last (C39).
+    edges: Vec<Edge>,
+}
+
+/// The content of an open container whose own spaces hold at its edges
+/// (C39): a block quote, a design div, a notebook cell's output.
+#[derive(Clone, Copy)]
+struct Edge {
+    /// [`BodyState::paragraphs`] when the content began.
+    paragraphs: usize,
+    /// The container's space before (twips), which the paragraph above
+    /// holds, at least, when a table starts the content; `None` keeps that
+    /// paragraph's own (a notebook output, a block P from the cell's other
+    /// parts).
+    before: Option<u32>,
 }
 
 /// An open div of a design style with a space key (design.md §8.5).
@@ -259,6 +283,8 @@ impl Emitter<'_> {
                 && next_starts_own_paragraph(rest)
             {
                 self.content.body.pending_page_break = true;
+                // A table's space below ends with its page (C38).
+                self.content.body.table_after = None;
             } else {
                 self.block(block, preceding_paragraph);
             }
@@ -320,6 +346,8 @@ impl Emitter<'_> {
             // Only before a block without a paragraph of its own; `blocks`
             // defers the other breaks onto the next paragraph's properties.
             Block::PageBreak { .. } => {
+                // A table's space below ends with its page (C38).
+                self.content.body.table_after = None;
                 self.start_paragraph(ParaProps::default());
                 self.buffer().push_str("<w:r><w:br w:type=\"page\"/></w:r>");
                 self.end_paragraph();
@@ -328,7 +356,8 @@ impl Emitter<'_> {
             Block::Table { attrs, .. } => {
                 let bookmark =
                     attrs.id.as_deref().and_then(|id| self.start_bookmark(id));
-                self.separate_table();
+                let before = TableLook::of(self.design).before;
+                self.separate_table(Some(before));
                 self.table(block, None);
                 self.end_bookmark(bookmark);
             }
@@ -495,10 +524,26 @@ impl Emitter<'_> {
             self.content.body.quote_top = Some(before);
         }
         let since = self.buffer().len();
+        // C39: a quote's or a design div's own spaces hold at its edges, a
+        // table's there too.
+        let edge = (quote.is_some() || inner.is_some())
+            .then(|| self.styles.spacing_of(&style));
+        if let Some((before, _)) = edge {
+            self.content.body.edges.push(Edge {
+                paragraphs: self.content.body.paragraphs,
+                before: Some(before),
+            });
+        }
         self.containers.push(Container::Style(style));
         self.blocks(blocks);
         self.containers.pop();
         self.content.body.quote_top = None;
+        if let Some((_, after)) = edge {
+            self.content.body.edges.pop();
+            if last_element_is_table(self.written_since(since)) {
+                self.content.body.table_after = Some(after);
+            }
+        }
         if let Some((_, after)) = quote
             && let Some(last) = blocks.last().filter(|block| quote_edge(block))
         {
@@ -773,16 +818,20 @@ impl Emitter<'_> {
         // A heading or a rule that starts a block quote has the quote's
         // space before in place of its own (C9; `styled_blocks`).
         let top = self.content.body.quote_top.take();
-        // A table cannot hold a space after, so the paragraph after a
-        // table figure holds the figure's, at least, as its space before.
-        if let Some(space) = self.content.body.table_after.take()
-            && spacing_value(props.spacing.as_deref(), "w:before").is_none()
-        {
-            let own = top.unwrap_or_else(|| {
-                props
-                    .style
-                    .as_deref()
-                    .map_or(0, |style| self.styles.spacing_of(style).0)
+        // A table cannot hold a space after, so the paragraph after a table
+        // holds the table's, or a table figure's, at least, as its space
+        // before (C38). Its own is the one inside a design div, which
+        // `space_div` would give it.
+        if let Some(space) = self.content.body.table_after.take() {
+            let direct = spacing_value(props.spacing.as_deref(), "w:before");
+            let own = direct.or(top).unwrap_or_else(|| {
+                match self.div_inner(props.style.as_deref()) {
+                    Some((before, _)) => before,
+                    None => props
+                        .style
+                        .as_deref()
+                        .map_or(0, |style| self.styles.spacing_of(style).0),
+                }
             });
             let before = space.max(own);
             props.spacing =
@@ -807,8 +856,10 @@ impl Emitter<'_> {
             }
         }
         // After a callout, a space before larger than the callout's space
-        // after holds the callout's bottom padding too (C21).
+        // after holds the callout's bottom padding too (C21); after one that
+        // ends with a table, the padding and the larger space (C39).
         let below = self.content.body.callout_below.take();
+        let tabled = std::mem::take(&mut self.content.body.callout_table);
         if let Some((padding, after)) = below {
             let own = spacing_value(props.spacing.as_deref(), "w:before")
                 .unwrap_or_else(|| {
@@ -817,7 +868,13 @@ impl Emitter<'_> {
                         .as_deref()
                         .map_or(0, |style| self.styles.spacing_of(style).0)
                 });
-            if own > after {
+            if tabled {
+                props.spacing = Some(respaced(
+                    props.spacing.as_deref(),
+                    "w:before",
+                    padding + after.max(own),
+                ));
+            } else if own > after {
                 props.spacing = Some(respaced(
                     props.spacing.as_deref(),
                     "w:before",
@@ -838,9 +895,10 @@ impl Emitter<'_> {
         }
         self.quote_bar(&mut props);
         let marker = self.place_paragraph(&mut props);
-        if let Some((padding, _)) = below {
+        if let Some((padding, _)) = below.filter(|_| !tabled) {
             self.callout_gap(&mut props, padding);
         }
+        self.content.body.paragraphs += 1;
         self.mark_paragraph_start();
         self.record_div_paragraph(&props, ruled);
         let at = self.buffer().len() + "<w:p>".len();
@@ -1174,15 +1232,20 @@ impl Emitter<'_> {
         }
     }
 
-    fn ensure_list_marker(&mut self) {
-        if self.content.body.lists.last().is_some_and(|frame| frame.first) {
-            let style = self.paragraph_style(false);
-            self.start_paragraph(ParaProps {
-                style: Some(style),
-                ..Default::default()
-            });
-            self.end_paragraph();
+    /// Writes the marker of a list item whose first block has no paragraph
+    /// to carry it (a table, raw OpenXML) on an empty paragraph of the
+    /// item's style; returns whether it did.
+    fn ensure_list_marker(&mut self) -> bool {
+        if !self.content.body.lists.last().is_some_and(|frame| frame.first) {
+            return false;
         }
+        let style = self.paragraph_style(false);
+        self.start_paragraph(ParaProps {
+            style: Some(style),
+            ..Default::default()
+        });
+        self.end_paragraph();
+        true
     }
 
     fn div(&mut self, blocks: &[Block], attrs: &Attrs) {
@@ -1228,7 +1291,8 @@ impl Emitter<'_> {
         // and the larger of the callout's space before and the previous
         // paragraph's after, which this before then holds; a rule's line
         // comes out of it (`rule_line_space`, C8).
-        self.content.body.callout_below = None;
+        let below = self.content.body.callout_below.take();
+        let tabled = std::mem::take(&mut self.content.body.callout_table);
         // A rule's space after is short of its line (C8), which the rule's
         // space below in the other formats includes.
         let line = self
@@ -1238,8 +1302,15 @@ impl Emitter<'_> {
             .as_deref()
             .and_then(|rule| self.styles.exact_line_of(rule))
             .unwrap_or(0);
-        let previous = self.previous_after() + line;
-        let before = spaces.top + spaces.before.max(previous);
+        // After a table, the table's space below, and after a callout that
+        // ends with one, that callout's padding and space after (C38, C39).
+        let (padding, previous) =
+            match (self.content.body.table_after.take(), below) {
+                (Some(space), _) => (0, space),
+                (None, Some((padding, after))) if tabled => (padding, after),
+                _ => (0, self.previous_after() + line),
+            };
+        let before = spaces.top + padding + spaces.before.max(previous);
         // Word draws the bar through the part of the title's space before
         // that exceeds the previous paragraph's space after (T113's Word
         // record), so that paragraph holds the space between them, at
@@ -1282,10 +1353,19 @@ impl Emitter<'_> {
         // boxes nest in HTML and the PDF.
         let inner = self.content.body.callout_below.take();
         let padding = spaces.bottom + inner.map_or(0, |(inner, _)| inner);
-        self.set_last_after(since, |_| padding + spaces.after);
+        // A callout that ends with a table: the paragraph above the table
+        // keeps its space, and the next paragraph holds the callout's, not
+        // the table's (C39; `start_paragraph`).
+        let tabled = last_element_is_table(self.written_since(since));
+        if tabled {
+            self.content.body.table_after = None;
+        } else {
+            self.set_last_after(since, |_| padding + spaces.after);
+        }
         self.content.body.callouts.pop();
         self.containers.pop();
         self.content.body.callout_below = Some((padding, spaces.after));
+        self.content.body.callout_table = tabled;
         self.end_bookmark(bookmark);
     }
 
@@ -1329,11 +1409,31 @@ impl Emitter<'_> {
                 {
                     self.cell_prompt("Out", output.execution_count);
                 }
+                // C39: the cell's own spaces hold at an output's edges, P
+                // from the cell's other parts, not a table's.
+                let since = self.buffer().len();
+                self.content.body.edges.push(Edge {
+                    paragraphs: self.content.body.paragraphs,
+                    before: None,
+                });
                 self.blocks(output.pick("docx"));
+                self.content.body.edges.pop();
+                if last_element_is_table(self.written_since(since)) {
+                    self.content.body.table_after = Some(self.cell_space());
+                }
             }
             self.containers.pop();
         }
         self.end_bookmark(bookmark);
+    }
+
+    /// P, the space between a notebook cell's parts (D29).
+    fn cell_space(&self) -> u32 {
+        self.design
+            .text
+            .paragraph_spacing
+            .or(defaults::builtin().text.paragraph_spacing)
+            .map_or(0, twips)
     }
 
     fn cell_prompt(&mut self, name: &str, count: Option<i64>) {
@@ -1616,7 +1716,7 @@ impl Emitter<'_> {
 
     /// The left of the text of a paragraph among the open containers: the
     /// containers' insets and, in a list, the item's text.
-    fn text_left(&self) -> i64 {
+    pub(crate) fn text_left(&self) -> i64 {
         let base = self.container_left();
         match self.content.body.lists.last() {
             Some(frame) => {
@@ -1627,7 +1727,7 @@ impl Emitter<'_> {
     }
 
     /// The sum of the right indents of the open styles.
-    fn container_right(&self) -> i64 {
+    pub(crate) fn container_right(&self) -> i64 {
         self.containers
             .iter()
             .filter_map(|container| match container {
@@ -1704,7 +1804,7 @@ impl Emitter<'_> {
                         })
                         .is_some_and(|node| node.name == "w:tbl")
                     {
-                        self.separate_table();
+                        self.separate_table(None);
                     }
                 }
                 self.buffer().push_str(text);
@@ -1716,17 +1816,134 @@ impl Emitter<'_> {
         }
     }
 
-    pub(crate) fn separate_table(&mut self) {
-        self.content.body.table_after = None;
-        // A table holds no space before: the rule's space after stands.
-        self.content.body.rule_before = None;
+    /// Readies the flow for a table about to start (C38 to C40). A table
+    /// holds no space of its own, so its neighbours do, by Word's
+    /// larger-of rule: the paragraph above takes the larger of its own
+    /// space after and `before` twips, and the next paragraph the table's
+    /// space below (`table_after`). `None` keeps the paragraph's own: under
+    /// a table's caption, above an equation's frame or raw OpenXML. Right
+    /// after another table a separator paragraph's space before and exact
+    /// line make up the larger of the two tables' spaces, as they make up
+    /// the table's own space before a table that opens the document.
+    ///
+    /// At a quote's or a design div's top edge the paragraph above takes
+    /// the container's space before instead, and at a notebook output's
+    /// keeps its own; so does a tight list's item (C4) and the marker
+    /// paragraph of a list item that the table starts (C40).
+    pub(crate) fn separate_table(&mut self, before: Option<u32>) {
+        if self.ensure_list_marker() {
+            return;
+        }
+        let body = &mut self.content.body;
+        let previous = body.table_after.take();
+        // A table holds no space before: the rule's space after stands,
+        // short of the rule's line (C8).
+        let rule = body.rule_before.take();
         // A group that starts with a table has no first paragraph to hold
         // its space before.
-        self.content.body.figure_before = None;
-        self.ensure_list_marker();
+        body.figure_before = None;
+        let below = body.callout_below.take();
+        body.callout_table = false;
+        let edge = body
+            .edges
+            .last()
+            .filter(|edge| edge.paragraphs == body.paragraphs)
+            .map(|edge| edge.before);
+        let before = match edge {
+            Some(edge) if before.is_some() => edge,
+            _ => before,
+        };
+        let padding = below.map_or(0, |(padding, _)| padding);
         if last_element_is_table(self.buffer()) {
-            self.buffer().push_str("<w:p/>");
+            let above = previous.or(below.map(|(_, after)| after));
+            let space = padding + above.unwrap_or(0).max(before.unwrap_or(0));
+            self.separator(space);
+            return;
         }
+        let Some(space) = before else {
+            return;
+        };
+        if self.in_tight_list() {
+            return;
+        }
+        let Some(at) = self.last_in_flow() else {
+            // A table that opens the document keeps its space before on
+            // page 1 (design.md §0.3, "Page tops"), as in the PDF and HTML:
+            // a separator paragraph holds it (C38).
+            if space > 0 && self.opens_body() {
+                self.separator(padding + space);
+            }
+            return;
+        };
+        // A page break's paragraph ends on the next page, where the table
+        // starts at the top, as it does in the PDF.
+        if self.buffer()[at..].contains("<w:br w:type=\"page\"/>") {
+            return;
+        }
+        let line = rule
+            .as_deref()
+            .and_then(|rule| self.styles.exact_line_of(rule))
+            .unwrap_or(0);
+        let space = (padding + space).saturating_sub(line);
+        // Its own: the direct one, else the one a design div gives it
+        // (`space_div`), else its style's.
+        let inner =
+            self.content.body.last_paragraph.as_ref().and_then(|(_, props)| {
+                let direct = spacing_value(props.spacing.as_deref(), "w:after");
+                let inner = self.div_inner(props.style.as_deref());
+                inner.filter(|_| direct.is_none()).map(|(_, after)| after)
+            });
+        if space > inner.unwrap_or_else(|| self.previous_after()) {
+            self.set_last_after(at, |_| space);
+        }
+    }
+
+    /// Whether nothing precedes the next block in the document's body: no
+    /// paragraph, table or content control (a footnote starts with its
+    /// paragraph, a table's cell inside its table).
+    fn opens_body(&mut self) -> bool {
+        if self.part != super::Part::Document
+            || self.content.body.last_paragraph.is_some()
+        {
+            return false;
+        }
+        let buffer = self.buffer();
+        ["<w:p>", "<w:p ", "<w:tbl", "<w:sdt"]
+            .iter()
+            .all(|tag| !buffer.contains(tag))
+    }
+
+    /// Whether the last block written is a table, which a block that
+    /// starts with a table follows with a separator paragraph.
+    pub(crate) fn follows_table(&mut self) -> bool {
+        last_element_is_table(self.buffer())
+    }
+
+    /// A paragraph between two tables, before a table that opens the body,
+    /// or after a table that ends the body, a footnote or a cell: its space
+    /// before and its exact line, Word's least (0.7 pt), make `space` twips,
+    /// or the line alone (C38).
+    fn separator(&mut self, space: u32) {
+        let before = space.saturating_sub(SEPARATOR_LINE);
+        self.buffer().push_str(&format!(
+            concat!(
+                "<w:p><w:pPr><w:spacing w:before=\"{}\" w:after=\"0\" ",
+                "w:line=\"{}\" w:lineRule=\"exact\"/><w:rPr><w:sz w:val=\"2\"/>",
+                "<w:szCs w:val=\"2\"/></w:rPr></w:pPr></w:p>"
+            ),
+            before, SEPARATOR_LINE,
+        ));
+    }
+
+    /// The space before and after (twips) that a paragraph of style `style`
+    /// keeps inside the innermost open design div, when it is that div's
+    /// style ([`Self::space_div`]).
+    fn div_inner(&self, style: Option<&str>) -> Option<(u32, u32)> {
+        let block = self.content.body.divs.last()?;
+        let innermost = self.innermost_style();
+        (style == Some(block.style.as_str())
+            && innermost.as_deref() == Some(block.style.as_str()))
+        .then_some(block.inner)
     }
 
     /// A callout that ends the body or a footnote keeps its bottom padding
@@ -1747,11 +1964,17 @@ impl Emitter<'_> {
         self.end_callout_space();
         self.content.body.table_after = None;
         self.content.body.rule_before = None;
+        self.content.body.callout_table = false;
+        // No space past the container's edge, and no blank page (C38).
         if last_element_is_table(self.buffer()) {
-            self.buffer().push_str("<w:p/>");
+            self.separator(0);
         }
     }
 }
+
+/// Word's least exact line (twips), 0.7 pt: a separator paragraph's
+/// (`docx/furniture.rs`).
+const SEPARATOR_LINE: u32 = 14;
 
 /// Whether a block at a quote's edge writes one paragraph of a style of its
 /// own, which takes the quote's space there (C9): a heading or a rule.

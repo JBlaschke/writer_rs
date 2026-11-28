@@ -404,8 +404,9 @@
 }
 
 // The marks before and after a block in the named style `style`
-// (`writer-div`, `writer-rule`): a list item that the block starts or ends
-// carries the style's space above or below out of the item
+// (`writer-div`, `writer-rule`), or with the space a design key gives
+// (`(key: "table.space_before")`, `writer-table`): a list item that the
+// block starts or ends carries the space above or below out of the item
 // (`block-layout`), which the block's own context hides from a show rule.
 // They lay out as nothing.
 #let above-mark(style) = metadata((writer-above: style))
@@ -472,6 +473,43 @@
         writer-styled(design, "Horizontal Rule", [])
     }
     [#above-mark("Horizontal Rule")#rule#below-mark("Horizontal Rule")]
+}
+
+// A table in the design's look (`table-look`; R13 §3.4 M10, T114), the call
+// writer writes for every table: `table`'s arguments, and the number of
+// head, body and foot rows (counted from the cells' spans when not given).
+// The spaces around it are `[design.table]`'s (`block-layout`), and its
+// marks carry them out of a list item. The design is `writer-doc`'s, as for
+// `writer-div`.
+#let writer-table(head: auto, body: auto, foot: auto, ..args) = {
+    let shown = context {
+        let design = design-state.get()
+        if design == none { design = writer-design }
+        table-look(
+            design, inherited-pitch(), (head, body, foot), args.named(),
+            args.pos()
+        )
+    }
+    [#above-mark((key: "table.space_before"))#shown#below-mark((
+        key: "table.space_after"
+    ))]
+}
+
+// A header cell outside the head rows (D31): a DataFrame's index, a row's
+// header in a Typst source. It takes the head rows' `header_weight`.
+// `cell` is a cell's content or a `table.cell`.
+#let writer-th(cell) = {
+    let bold(body) = if body == [] { body } else {
+        context {
+            let weight = applied-design("table.header_weight")
+            if weight == none { body } else { text(weight: weight, body) }
+        }
+    }
+    if type(cell) == content and cell.func() == table.cell {
+        let fields = cell.fields()
+        let body = fields.remove("body")
+        table.cell(..fields, bold(body))
+    } else { table.cell(bold(cell)) }
 }
 
 // The task box a task item's text starts with, "☐" or "☒" (writer writes
@@ -566,11 +604,12 @@
     // The space below the block an item's body ends with, where it is more
     // than the flow's own: a figure's (`Figure`'s space after), a rule's, a
     // design div's or a callout's (its style's, after its `below-mark`), a
-    // quote's (`Block Text`'s, P when unset), a code block's or a notebook
-    // cell's (P, C22: a cell's mark is `auto`), a display equation's
-    // (`Equation`'s), and that of the block a nested list's last item ends
-    // with, at least P when that list is loose (a list keeps its paragraphs'
-    // space below, M4); otherwise none.
+    // quote's (`Block Text`'s, P when unset), a table's (`[design.table]
+    // space_after`, after its mark), a code block's or a notebook cell's (P,
+    // C22: a cell's mark is `auto`), a display equation's (`Equation`'s),
+    // and that of the block a nested list's last item ends with, at least P
+    // when that list is loose (a list keeps its paragraphs' space below,
+    // M4); otherwise none.
     let style-space(spec, key) = {
         let value = style-value(spec, key)
         if value == none { none } else { value * 1pt }
@@ -583,6 +622,17 @@
         design-get(design, "styles", (:)).at(name, default: none),
         "space_before"
     )
+    // The space a mark gives: its style's (`writer-div`, `writer-rule`, a
+    // callout), a design key's (`(key: ..)`, `writer-table`), P for `auto`
+    // and none for `none` (`code-cell`'s around a table output).
+    let mark-space(mark, style-space) = {
+        if mark == none { none }
+        else if mark == auto { gap }
+        else if type(mark) == dictionary {
+            let value = design-get(design, mark.key, none)
+            if value == none { none } else { value * 1pt }
+        } else { style-space(mark) }
+    }
     // Whether the bare items `children` ends with are parted by a paragraph
     // break, which makes the list realization groups them into loose.
     let parted(children) = {
@@ -623,8 +673,7 @@
         if func == metadata {
             let value = last.value
             if type(value) == dictionary and "writer-below" in value {
-                if value.writer-below == auto { gap }
-                else { style-below(value.writer-below) }
+                mark-space(value.writer-below, style-below)
             }
         } else if func == figure { style-below("Figure") }
         else if func == raw and last.block { gap }
@@ -649,9 +698,11 @@
     // flow's own may be less: a heading's (its style's, `Heading N
     // Unlisted`'s over `Heading N` when it is not outlined), a figure's, a
     // rule's, a design div's, a callout's or a notebook cell's prompt (its
-    // style's, after its `above-mark`), a quote's (`Block Text`'s), a
-    // display equation's (`Equation`'s), and that of the block a nested
-    // list's first item starts with; otherwise none. A code block has none.
+    // style's, after its `above-mark`), a table's (`[design.table]
+    // space_before`), a quote's (`Block Text`'s), a display equation's
+    // (`Equation`'s), and that of the block a nested list's first item
+    // starts with; otherwise none. A code block has none, and so has a
+    // notebook cell's table output.
     let heading-above(it) = {
         let level = it.at("level", default: auto)
         if level == auto {
@@ -679,7 +730,7 @@
         if func == metadata {
             let value = first.value
             if type(value) == dictionary and "writer-above" in value {
-                style-above(value.writer-above)
+                mark-space(value.writer-above, style-above)
             }
         } else if func == heading { heading-above(first) }
         else if func == figure { style-above("Figure") }
@@ -791,12 +842,32 @@
         set list(marker: next(list.marker))
         it
     }
+    // A table (`writer-table`) has `[design.table]`'s spaces around it, the
+    // larger of which and a neighbour's holds (C31). A quote, a div, a
+    // callout or a notebook cell keeps its own at its edges (C39): a flow
+    // drops its first block's space above and its last's below, and
+    // `code-cell` gives a table output a code block's.
+    let table-space(key) = {
+        let value = design-get(design, "table." + key, none)
+        if value == none { none } else { value * 1pt }
+    }
+    let before = table-space("space_before")
+    let after = table-space("space_after")
+    show <writer-table>: set block(
+        ..if before != none { (above: before) },
+        ..if after != none { (below: after) },
+    )
+
     // A tight list's item text keeps S as its paragraph spacing, which a
-    // block under it meets (C4); a quote sets its own space above, S in a
-    // tight list too. The list's own block keeps the body's spaces.
+    // block under it meets (C4); a quote and a table set their own space
+    // above, S in a tight list too. The list's own block keeps the body's
+    // spaces.
     let tight = if spacing != none { (spacing: spacing) }
     let tight-blocks(it) = {
         show quote.where(block: true): set block(
+            ..if spacing != none { (above: spacing) }
+        )
+        show <writer-table>: set block(
             ..if spacing != none { (above: spacing) }
         )
         it

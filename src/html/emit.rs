@@ -855,6 +855,12 @@ fn value(name: &str, text: impl Into<String>) -> (&str, Option<String>) {
     (name, Some(text.into()))
 }
 
+/// A fraction as a CSS percentage, to two decimals without trailing zeros.
+fn percent(fraction: f64) -> String {
+    let value = format!("{:.2}", fraction * 100.0);
+    format!("{}%", value.trim_end_matches('0').trim_end_matches('.'))
+}
+
 fn start_tag(
     name: &str, attrs: &Attrs, classes: &[&str],
     own: &[(&str, Option<String>)], consumed: &[&str],
@@ -1215,18 +1221,28 @@ impl<'d> Emitter<'d, '_, '_> {
         &mut self, columns: &[ColumnSpec], head: &'d [Row], body: &'d [Row],
         foot: &'d [Row], attrs: &Attrs, span: Option<&SourceSpan>,
     ) -> String {
-        let mut out = self.tag("table", attrs, &[], &[], &[], span, false);
+        // Columns that all have a width, summing under the text width, make
+        // the table their sum wide, as in Word and the PDF, and are shares
+        // of it (C37); with a column without one it keeps the design's.
+        let sum = columns
+            .iter()
+            .map(|column| column.width.map(f64::from))
+            .sum::<Option<f64>>()
+            .filter(|sum| *sum > 0.0 && *sum < 0.999);
+        let own =
+            sum.map(|sum| ("style", Some(format!("width:{}", percent(sum)))));
+        let own: Vec<_> = own.into_iter().collect();
+        let mut out = self.tag("table", attrs, &[], &own, &[], span, false);
         out.push('\n');
         if columns.iter().any(|column| column.width.is_some()) {
             out.push_str("<colgroup>\n");
             for column in columns {
                 match column.width {
                     Some(width) => {
-                        let width = format!("{:.2}", f64::from(width) * 100.0);
                         let width =
-                            width.trim_end_matches('0').trim_end_matches('.');
+                            percent(f64::from(width) / sum.unwrap_or(1.0));
                         out.push_str(&format!(
-                            "<col style=\"width:{width}%\">\n"
+                            "<col style=\"width:{width}\">\n"
                         ));
                     }
                     None => out.push_str("<col>\n"),

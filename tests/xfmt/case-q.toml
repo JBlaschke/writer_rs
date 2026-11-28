@@ -1,0 +1,22 @@
+# T114's probe (q): tables in a list item, a block quote, a callout and a
+# div, and beside callouts; the built-in design, no [design]. Only what
+# the harness needs.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false

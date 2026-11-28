@@ -782,3 +782,33 @@ fn layer_zeros_lists_cycle_the_body_fonts_bullets() {
     assert_eq!(css.matches("ul{list-style-type:\"–\"}").count(), 9);
     assert!(!css.contains("@counter-style") && !css.contains("task-list"));
 }
+
+#[test]
+fn a_table_after_a_loose_items_text_keeps_its_own_space() {
+    let builtin = writer::html::design::defaults_css(
+        &merge(&[writer::design::defaults::layer(writer::design::APPLIED)])
+            .unwrap(),
+    );
+    let find = |needle: &str| {
+        builtin
+            .lines()
+            .find(|line| line.contains(needle))
+            .unwrap_or_else(|| panic!("no rule: {needle}"))
+    };
+    // A tight item's text is no element: a table under it is S below it
+    // (C22). A loose item's text is a paragraph, and the table under it
+    // keeps its own space (C39).
+    let list = find("li>:is(blockquote,dl,table,figure,div)");
+    let table = find("li:has(>p)>table{");
+    assert!(list.ends_with("{margin-top:0.25rem}"), "{list}");
+    assert!(table.ends_with("{margin-top:1.5rem}"), "{table}");
+    assert!(builtin.find(list).unwrap() < builtin.find(table).unwrap());
+    // The helper counts `:is()` and `:has()` as a class where CSS counts
+    // their arguments, an element each here, so the order holds in both:
+    // (0,0,3) above (0,0,2).
+    let tight = selectors(list)
+        .into_iter()
+        .find(|selector| selector.contains(":is("))
+        .unwrap();
+    assert!(specificity(selectors(table)[0]) > specificity(tight));
+}

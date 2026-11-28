@@ -719,6 +719,239 @@ explicit `m:preSp` and `m:postSp` would give Word `Equation`'s 1.5em
 round a display equation (a t113-math-style copy read with wordx.py
 first).
 
+## T114 Word record
+
+Taken on 2026-11-28 in Word for Mac 16.115.2 on macOS 26.7 (25G229), in
+Print Layout with Word's dark page at 500 % on a 2× display (0.1 pt per
+pixel; Word draws text and lines on whole screen points of 0.2 pt).
+Inputs: tests/xfmt case-p, case-q (both pages), case-r and p10
+(r12-vocab), and the task's probe, docs/dev/word-record/t114/
+t114-probe.md (page 1: D30's split, a table that starts a list item, a
+head-only table; page 2: a table first on the page after a forced break
+and one that ends the body), all built by this branch's release binary
+(writer 0.3.1, v0.3.1-45-g71ea3899-dirty) and opened as scratch copies
+with Libertinus Serif and DejaVu Sans Mono embedded under families of
+their own (p10: DejaVu Sans Mono only, its Source Sans 3 being
+installed); no math font was embedded. docs/dev/word-record's README
+("T114 Word record") gives the commands and tools; t114/readings.json
+holds every reading next to its prediction: scripts/xfmt/word.py's
+model for the rows and rules (y), the DOCX's `w:tblInd`, `w:tblW` and
+cell margins for x, and HTML's table edges and the PDF's rule ends and
+text starts (t114/ends.py, from run.py's outputs) for the rules' ends
+and the automatic columns.
+
+- C: baselines and text starts from the left stem of each line's first
+  flat-footed capital; a rule's top and bottom from a 5 px column
+  150 pt into the table at half its peak (Word's dark page draws the
+  rules light), its ends in captures scrolled fully left and fully
+  right. x is set so that the first body paragraph's text is at its
+  DOCX x (a correction of −0.17 to −0.25 pt). The first baseline reads
+  0.18 pt above the model (80.50 against 80.68); gaps, baseline to
+  baseline, do not carry it.
+- **Synthetic bold.** Word draws the embedded family's bold (the Table
+  style's `firstRow`, a DataFrame's `th`) synthesised from the embedded
+  Regular, with the embedded Bold unused: Regular's glyphs, each widened
+  about 0.1 pt on both sides, with about 0.2 pt more advance (QC1 EFH's
+  ink 43.0 pt wide; Regular's 41.57, Bold's 45.25). A head cell whose
+  first character is not the read capital is therefore read from its
+  first glyph's ink, not its stem (the stems read 0.39–0.96 pt left).
+  p10's Source Sans 3 is installed and Word sets its real bold.
+
+Readings, in pt from the left margin and the page's top, the prediction
+in brackets (Word's model; HTML's and the PDF's where named); a
+difference is reading minus prediction. HTML and the PDF give every gap
+below within 0.07 of the model, but C40's.
+
+- **Rows** (C31, C36, C38), body tables:
+
+  | Gap | Word | Model | − model |
+  |---|---|---|---|
+  | paragraph → head row (PA1 → PB1, TA1 → TB1) | 41.40 | 41.11 | +0.29 |
+  | paragraph → head row (PE1 → PF1, PT1 → PU1, TL1 → TM1, TR1 → TS1) | 41.20 | 41.11 | +0.09 |
+  | head row → row (18 tables) | 29.40 | 29.36 | +0.04 |
+  | row → row (PC → PD, TC → TD) | 28.40 | 28.61 | −0.21 |
+  | last row → paragraph (PD1 → PE1) | 41.20 | 41.11 | +0.09 |
+  | last row → paragraph (PN1 → PP1, TD1 → TE1, TQ1 → TR1) | 41.00 | 41.11 | −0.11 |
+  | head-only table → paragraph (TM1 → TN1) | 41.00 | 41.11 | −0.11 |
+  | table → table through the separator (PG1 → PH1) | 48.00 | 48.11 | −0.11 |
+  | table → heading (PK1 → PL1) | 61.00 | 61.08 | −0.08 |
+  | heading → table (PL1 → PM1) | 39.00 | 39.02 | −0.02 |
+  | paragraph → caption (PP1 → PQ1) | 36.00 | 35.96 | +0.04 |
+  | caption → first row (PQ1 → PR1) | 30.00 | 29.85 | +0.15 |
+  | captioned last row → paragraph (PS1 → PT1) | 43.60 | 43.86 | −0.26 |
+
+  In containers and notebook cells (into the table, within it, out of
+  it; Word with the model in brackets):
+
+  | Table | Into | Within | Out of |
+  |---|---|---|---|
+  | list item (QB1 → QC1 … QE1) | 41.20 (41.11) | 29.40 (29.36) | 41.00 (41.11) |
+  | quote (QF1 → QG1 … QK1) | 37.40 (37.26) | 29.40 (29.36) | 37.00 (37.26) |
+  | ending a callout (QL1 → QM1 … QP1) | 41.40 (41.11) | 29.40 (29.36) | 50.20 (50.46) |
+  | design div (QP1 → QS1 … QU1) | 41.40 (41.11) | 29.40 (29.36) | 40.80 (41.11) |
+  | between callouts, p. 2 (QW1 → QX1 … title) | 50.60 (50.46) | 29.40 (29.36) | 50.20 (50.46) |
+  | output table (RA1 → RB1 … RF1) | 37.60 (37.26) | 28.60, 17.60, 28.60 (28.61, 17.61, 28.61) | 37.00 (37.26) |
+  | DataFrame (RF1 → RG2 … RM1) | 37.40 (37.26) | 29.40, 28.40 (29.36, 28.61) | 37.20 (37.26) |
+  | Markdown output, first (RM1 → RN1 … RQ1) | 37.60 (37.26) | 29.40 (29.36) | 41.00 (41.11) |
+  | Markdown output, second (RQ1 → RS1 … RL1) | 41.20 (41.11) | 29.40 (29.36) | 36.80 (37.26) |
+  | p10 (HG1 → HH1 … HP1) | 34.60 (34.52) | 19.60, 38.00 (19.74, 37.99) | 35.40 (35.35) |
+  | p10 captioned (caption → HS1 … HU1) | 23.22 (23.08) | 19.60 (19.74) | 38.00 (38.10) |
+
+  RC2 → RD1 is a line break in a cell. Around the callouts: the title
+  43.60 below the paragraph before (43.46), the body 21.80 and 22.00
+  below the title (22.01), QZ1 → QZ2 43.60 (43.46); p10's HP1 to its
+  caption 31.78 (31.84).
+
+  Into a table (20 gaps): −0.02..+0.34, mean +0.17; out of one (19):
+  −0.46..+0.09, mean −0.16; within one (28): −0.21..+0.04. Across a
+  table, from the paragraph before to the one after: −0.09..+0.21, but
+  case-r's RM1 → RQ1 (+0.27) and RQ1 → RL1 (−0.33), which together
+  read −0.06. A row's baselines read +0.09 against the model on
+  average, a body line's −0.10 (case-p, case-q, case-r, the probe):
+  Word puts a row's text about 0.2 pt lower against the body than the
+  model, on its 0.2 pt grid, while the tables' heights hold.
+- **Rules** (C35, C36): 64 in 22 tables. Tops within −0.17..+0.13 of
+  the model, middles −0.22..+0.05 (mean −0.08). Thickness: the 1.5 pt
+  outer rules read 1.4 (40 rules) or 1.2 (four bottom rules: case-q's
+  div table, case-r's last table and both of p10's, each with its top
+  +0.12..+0.13 and its bottom −0.17..−0.18), the 0.75 pt header rules
+  0.6 (all 20): Word draws them on its 0.2 pt grid; the DOCX writes
+  `w:sz` 12 and 6, and the PDF's same rules read 1.52–1.54 and
+  0.77–0.78. Ends: the left at `w:tblInd` within −0.03..+0.10 (at the
+  margin 0.02–0.10; in an item 30.22–30.27 (30.25), in a quote 15.27
+  (15.25), in a callout 15.47 (15.40)); the right at 453.75 against
+  `w:tblInd` + `w:tblW`'s 453.60 (+0.15) and HTML's 453.75 (0.00), in
+  the callout 441.15 (440.95; HTML 441.11), in p10 482.10 (481.90).
+  The PDF's rules overhang by half their thickness (exception 26):
+  −0.77..454.31 for the outer rules, −0.39..453.93 for the header rule.
+  The head-only table (probe TM, C36) has its top rule
+  (443.50..444.90; 443.64..445.14) and the 1.5 pt bottom rule
+  (473.70..475.10; 473.75..475.25) and no header rule, as the PDF has
+  (1.52).
+- **Cell text x** (C33, C39; the cell margin 7.15). Column 1: body rows
+  7.19–7.25 (7.15; HTML and the PDF 7.15) in every table at the margin;
+  head rows 6.97 from the stem where the cell starts with the read
+  capital (case-p, case-r: the synthetic bold's 0.1 pt widening and its
+  lsb), 7.07 in the probe, 7.11 and 7.14 from the ink (case-q's div and
+  page-2 tables). In a list item 37.40–37.41 (37.40; HTML 37.39, the PDF
+  37.40), its head row 37.31 (ink) and the probe's 37.27; in a quote
+  22.41 (22.40), its head 22.31; in a callout 22.51–22.62 (22.55).
+  Column 2 of the fixed-width tables in containers: item 248.87–249.01
+  (249.05; HTML 249.14, the PDF 249.04), quote 241.51–241.61 (241.55;
+  241.64, 241.54), callout 235.11–235.22 (235.30; 235.39, 235.29).
+  Every cell with a prediction within −0.19..+0.10; a cell read in both
+  the left and the right captures within 0.13 of itself.
+- **Column split** (D30; Word's autofit at `w:tblW` 5000 pct, no
+  `tblLayout`). Column 2's text start:
+
+  | Table | Word | HTML | PDF |
+  |---|---|---|---|
+  | two short columns (case-p, case-q's div and p. 2, case-r's Markdown tables, probe TM, TP, TS) | 233.77–234.05 | 234.02 | 233.92 |
+  | case-r's output table (RB…RE) | 232.80 | 232.79 | 232.68 |
+  | case-r's DataFrame (RG…RK) | 234.77–235.00 | 235.77 | 235.66 |
+  | p10 (both) | 247.99–248.00 | not compared | 248.10 |
+  | probe TB–TD (a long text column, a short numeric one) | 394.59–394.73 | 394.62 | 394.45 |
+
+  The probe's split follows the columns' widest unbroken lines with
+  their margins (302.94 and 51.79 pt), which put column 2's text at
+  394.53; an even split would put it at 233.95. Word's own split agrees
+  with HTML's and the PDF's within 0.28 wherever no cell wraps and the
+  fonts are the same (the DataFrame below). The harness lays HTML out
+  at 453.75 pt, so p10's (481.9 pt text) is not compared.
+- **Markers** (C40). The bullets of QB1 and QE1 at 18.83..21.38
+  (18.82..21.33), their baselines −0.05 and −0.03; the probe's TF1 and
+  TK1 18.79..21.34, −0.23 and −0.02. C40's empty marker paragraph: its
+  bullet at 18.79..21.34 on a baseline at 281.29 (281.38), TG1's row
+  37.41 below it (37.26), and TF1 → TG1 67.80 (67.52) where HTML and
+  the PDF give 41.10, so Word's table and everything after it sit 26.44
+  lower than the PDF's (TK1 389.10 against 362.65). The PDF's bullet
+  stands 7.00 above the first row's baseline (x 18.14), printed HTML's
+  5.25 below it.
+- **Page top** (the probe's page 2, after `:::pagebreak`). TP1's row at
+  87.70 (87.68 keeping the cells' space before, 82.18 dropping it):
+  Word keeps a cell's space before at the top of a page.
+- **A table that ends the body** (C38). The probe's separator paragraph
+  after its last table at 243.30 (243.39), page 2 of 2; case-p's at
+  763.45 (763.64), page 1 of 1: no blank page. case-q's last paragraph
+  332.05 (332.06), case-r's 567.95 (568.12).
+- **Callouts beside tables** (exception 23, case-q). The bar at
+  0.47–0.50..3.07–3.10 (0.25..3.00; HTML 0..2.75). A table ending a
+  callout (QL1, then QM–QN): the top at 380.94 (HTML 380.92, the
+  spacing rule 380.92); the bar ends at 446.26, the end of QL1's whole
+  space after (446.17), where the table's top rule starts (446.30): no
+  bar beside the table, where the PDF's runs on to 24.16 below QN1's
+  baseline, 70.59 beyond Word's. A callout before a table (QW1, p. 2):
+  top 104.94 (104.92), bottom 179.69 (the rule 179.72), meeting the
+  table's top rule (179.70), 16.44 longer than the PDF's (33.59 below
+  QW1's baseline against 17.15). A callout after a table (QZ1): top
+  240.71 (the rule 240.62), at the table's bottom rule (240.70), 16.40
+  above HTML's and the PDF's (257.12); its bottom 315.46, the PDF's
+  within 0.01 and HTML's 315.42.
+
+Flags (over 0.3 pt in y, 0.5 in x, against Word's prediction; read.py):
+
+- case-q QT1 → QU1, out of the div's table: 40.80 (41.11), −0.31.
+- case-r RA1 → RB1 and RM1 → RN1, into output tables: 37.60 (37.26),
+  +0.34; RT1 → RL1, out of one: 36.80 (37.26), −0.46. These and
+  QT1 → QU1 are the ends of the into/out pattern above: each table's
+  gaps sum to −0.09..+0.21 across it (−0.06 over RM1 → RL1), the PDF
+  and HTML give the model's values within 0.02, and the difference is
+  where Word's screen puts a row's text on its 0.2 pt grid against the
+  body's (rows +0.09, body −0.10 on average). No model change.
+- case-r's DataFrame column split (RG2, RH2, RK2): 234.77–235.00 against
+  HTML's 235.77 and the PDF's 235.66 (−0.66..−1.00). Column 1's widest
+  lines are its bold row headers (`th`), which Word measures in its
+  synthetic bold, narrower than Libertinus Serif Bold: the split from
+  the synthetic bold's advances puts column 2 at 234.93, from the real
+  Bold's at 235.69. An artefact of the reading's embedded fonts, not of
+  writer.
+- case-r's last bottom rule 1.2 (1.5), −0.30: the screen grid (above);
+  case-q's div table and p10's two read the same 1.2 at the threshold
+  (unflagged); every other 1.5 pt rule reads 1.4.
+
+Against HTML and the PDF, beyond Word's model: the probe's split
+within 0.28 of both; the callout bars beside tables (above, exception
+23); C40's marker paragraph (+26.70 against both, exception 28); the
+PDF's rule ends beyond Word's (exception 26): the outer rules' by
+0.75–0.81 on the left and 0.56 on the right, the header rule's by 0.41
+and 0.18.
+
+Out of T114's scope: Word moves p10's Figure 1 (HV1's 57.83 pt image
+and its caption) to page 2, where the model keeps it on page 1 (its
+caption's baseline at 806.25 against the 813.54 limit), so p10's last
+paragraph, HR1, sits at 175.05 on page 2 against the model's 80.41.
+Not a table. Checked from the DOCX afterwards (not read): p10's 9 pt
+page-number footer stands 720 twips (36 pt) above the page's edge under
+a 1 cm bottom margin, so its 12.18 pt line's top is at 793.72 pt, and
+Word ends the body there, above the margin's 813.54, which word.py does
+not model. The caption's line (8.41 pt above its baseline, 3.28 below)
+no longer fits, and the picture paragraph, Captioned Figure with
+`keepNext`, follows it; the picture's own line (57.83 pt, L = 1) is
+modelled right: with the figure first on page 2 the model's lines after
+it move 94.72 pt, Word's 94.64. T116 (one footer offset rule in the
+three formats) owns the fix; xfmt-harness.md records the model limit.
+
+Not read: cells that wrap (where D30's formats part), a `width =
+"content"` table, a table that crosses a page and a quote's bar beside
+a table. Nothing was acted on in this reading: no code, snapshot,
+harness row or expected file changed.
+
+Acted on (2026-11-28, T114's integration): design.md's §0.4 T114
+paragraph, D30 and exceptions 7, 12, 23, 26 and 28 and docx-output.md
+§4.12 carry the readings; R13's D30 and the T114 brief note them;
+xfmt-harness.md notes the rows' screen offset and the footer above,
+word.py's docstring the footer, and T116's brief the footer's offset.
+No code, snapshot, harness row or expected file changed. The synthetic bold was checked in wordembed.py's copy without
+Word: the renamed Libertinus Serif Bold has name IDs 1 "T113 Libertinus
+Serif", 2 "Bold", 4 "T113 Libertinus Serif Bold" and 6
+"T113LibertinusS-Bold" (no 16 or 17, as in the original), OS/2
+`fsSelection` 0x00A0 (bold, typo metrics), `usWeightClass` 700 and
+`head.macStyle` 1, the same family and bits as the original's, and the
+font table lists it as `w:embedBold` in CT_Font's order after
+`w:embedRegular`; the cause is not in the copy's names or style bits
+and wants a Word reading (for example a copy that embeds the Bold as a
+family's Regular).
+
 ## Manual release checklist
 
 These checks are **not performed by the automated tests**. Before each release,

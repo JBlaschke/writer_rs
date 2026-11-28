@@ -241,6 +241,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="Caption"/>
+                <w:spacing w:before="330"/>
             </w:pPr>
             <w:bookmarkStart w:id="5" w:name="_43bc69b472dadec5df17f4518085c22d55f1650"/>
             <w:r>

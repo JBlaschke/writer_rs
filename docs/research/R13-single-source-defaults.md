@@ -1204,7 +1204,11 @@ exceptions.
   - `[design.lists]`: `tight_spacing`, `indent`, `marker_gap`, `bullets`
     (and the list-item style, if D17 says so);
   - `[design.table]`: `rules`, `rule_color`, `inset_x`, `header_weight`,
-    `header_fill`, `width` (the y inset is `Compact`'s, M10);
+    `header_fill`, `width` (the y inset is `Compact`'s, M10); T114 adds
+    `space_before` and `space_after`, 1.5em each (§4.3's "Figure, table
+    blocks" row for a table without a caption), since a
+    `[design.styles.Table]` entry would collide with Word's table style
+    "Table" (coordinator's C31, 2026-11-28);
   - `[design.code]`: `background`, `padding`, `radius`, `line_height`,
     `theme`;
   - `[design.callout]`: `border_width`, `fill` (a tint), `padding`,
@@ -1287,7 +1291,8 @@ D1 and D2):
 
 The others are D13–D15 (§4.6), D16 (§4.1), D17 (§3.4, M4), D18
 (§3.2), D19 (§3.4, M9), D20–D23 (§2.7, T111), D24–D26 (§2.4, §3.4
-M11, T112) and D27–D29 (§3.4 M7, rows 0.2 and 3.38, T113).
+M11, T112), D27–D29 (§3.4 M7, rows 0.2 and 3.38, T113) and D30–D31
+(§3.4 M10, T114).
 
 **Signed 2026-11-23** (the owner; D13 and D14 on 2026-11-22):
 - As proposed: D3 1.6, D4 1.15em, D5 25 mm on every side in every
@@ -1365,6 +1370,25 @@ M11, T112) and D27–D29 (§3.4 M7, rows 0.2 and 3.38, T113).
   `m:mathFont` keeps `fonts.math` (C19, design.md §0.4).
 - D29: the PDF shows notebook prompts, as HTML and Word do
   (`[notebook] show_prompts`, row 3.38).
+
+**Signed 2026-11-28** (the owner; T114):
+- D30, columns by content: where the source gives no column widths, a
+  full-width table (D9) shares the text width by its content in every
+  format: HTML's automatic table layout at width 100%; the PDF's columns
+  as `fr` shares in proportion to each column's measured widest line,
+  falling back to Typst's `auto` columns when the content overflows the
+  width; Word's `w:tblW` 5000 pct with autofit (Word's own split). Given
+  widths are kept in all three. Exception 12 narrows to tables whose
+  cells wrap and to Word's split (design.md §0.4). Word's split was read
+  on 2026-11-28 (docs/dev/docx-validation.md, "T114 Word record"): within
+  0.28 pt of HTML's and the PDF's wherever no cell wraps, so exception
+  12 keeps the tables whose cells wrap.
+- D31, row headers are bold: header cells in the body (a notebook
+  DataFrame's index, a Typst source's header cells) take `[design.table]
+  header_weight` in all three, as the head rows do; with several head
+  rows all are bold and the header rule lies under the last.
+- The owner allowed scripting Word to read T114's tables (a later stage
+  of the task).
 
 ### 4.4 design.md §0.2 rewritten (proposed wording)
 

@@ -712,6 +712,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="Caption"/>
+                <w:spacing w:before="330"/>
             </w:pPr>
             <w:bookmarkStart w:id="5" w:name="_4c42af6f94689bdcfc07e7aae087a11b923a91c"/>
             <w:r>
@@ -1139,7 +1140,15 @@ expression: snapshot
                 </w:tc>
             </w:tr>
         </w:tbl>
-        <w:p/>
+        <w:p>
+            <w:pPr>
+                <w:spacing w:before="0" w:after="0" w:line="14" w:lineRule="exact"/>
+                <w:rPr>
+                    <w:sz w:val="2"/>
+                    <w:szCs w:val="2"/>
+                </w:rPr>
+            </w:pPr>
+        </w:p>
         <w:tbl>
             <w:tblPr>
                 <w:tblStyle w:val="TableNormal"/>

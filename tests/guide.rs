@@ -554,7 +554,7 @@ fn design_reference_covers_the_serialized_schema_shapes() {
         FontDetailsSpec, FontSpec, FontsSpec, FrameSpec, FurnitureSpec,
         ImageDetailsSpec, ImagesSpec, IndentSpec, LineDetailsSpec, LinksSpec,
         ListsSpec, MarginSidesSpec, MarginSpec, RuleDetailsSpec, StyleSpec,
-        TitleBlockSpec,
+        TableRulesSpec, TablesSpec, TitleBlockSpec,
     };
     fn keys(
         value: &serde_json::Value, prefix: &str, into: &mut BTreeSet<String>,
@@ -626,9 +626,10 @@ fn design_reference_covers_the_serialized_schema_shapes() {
     // (src/design/mod.rs, `spec!`). The guide documents the style keys,
     // `[design.title_block]`, `[design.caption]`, `[design.image]`, the
     // palette's colours, `[design.links]`, `[design.lists]`, `fonts.math`,
-    // `[design.code]` and `[design.callout]` so far; T122 documents the
-    // rest. A style key is one row whatever its value's shape, and so are
-    // a padding and the six callout colours.
+    // `[design.code]`, `[design.callout]` and `[design.table]` so far; T122
+    // documents the rest. A style key is one row whatever its value's
+    // shape, and so are a padding and the six callout colours; a table's
+    // two rule widths are a row each.
     let style = StyleSpec {
         case: Some(String::new()),
         letter_spacing: Some(String::new()),
@@ -670,6 +671,11 @@ fn design_reference_covers_the_serialized_schema_shapes() {
     keys(&code, "code", &mut expected);
     let callout = serde_json::to_value(CalloutsSpec::default()).unwrap();
     keys(&callout, "callout", &mut expected);
+    let table = TablesSpec {
+        rules: Some(TableRulesSpec::default()),
+        ..TablesSpec::default()
+    };
+    keys(&serde_json::to_value(table).unwrap(), "table", &mut expected);
     let text = read(&guide("configuration.md"));
     let heading = text.split_once("## `[design]`").unwrap().1;
     let section = heading.split_once("## Strictness").unwrap().0;

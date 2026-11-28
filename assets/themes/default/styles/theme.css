@@ -78,18 +78,9 @@ a:focus-visible { outline: 2px solid var(--w-accent); outline-offset: 3px; }
     accent-color: var(--w-accent);
 }
 
-table {
-    width: 100%;
-    margin: 1.5em 0;
-    border-collapse: collapse;
-    border-top: 2px solid var(--w-text);
-    border-bottom: 2px solid var(--w-text);
-    font-variant-numeric: tabular-nums;
-}
-thead { border-bottom: 1px solid var(--w-text); }
-tfoot, tbody + tbody { border-top: 1px solid var(--w-border); }
-th, td { padding: .5em .65em; text-align: left; vertical-align: top; }
-th { font-weight: bold; }
+/* A table's width, spaces, rules, insets, alignment and header are the
+   design's ([design.table] and Compact; T114). A cell's last block ends at
+   its padding, and a column keeps the alignment its source gives it. */
 th > :last-child, td > :last-child { margin-bottom: 0; }
 .align-left { text-align: left; }
 .align-center { text-align: center; }

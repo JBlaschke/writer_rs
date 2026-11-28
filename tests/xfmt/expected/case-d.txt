@@ -8,11 +8,11 @@
   64.59   64.57   64.71   64.57   64.50  ok                 DE1 EFH → Figure 3: DF1 EFH (ImageCaption)
   36.15   36.15   35.98   36.12   36.00  ok                 Figure 3: DF1 EFH → DG1 EFH (FirstParagraph)
   35.96   35.95   36.09   35.95   36.00  ok                 DG1 EFH → Table 1: DH1 EFH (TableCaption)
-      -   25.24   29.66       -   30.00  -                  Table 1: DH1 EFH → DK1 EFH DK2 EFH (th)
-      -   20.01   29.34       -   29.25  -                  DK1 EFH DK2 EFH → DM1 EFH DM2 EFH (td)
-      -   36.85   43.84       -   44.25  -                  DM1 EFH DM2 EFH → DN1 EFH (FirstParagraph)
+  29.85   29.84   29.66   29.80   30.00  ok                 Table 1: DH1 EFH → DK1 EFH DK2 EFH (Compact)
+  29.36   29.35   29.34   29.34   29.25  ok                 DK1 EFH DK2 EFH → DM1 EFH DM2 EFH (Compact)
+  43.86   43.85   43.84   43.84   44.25  ok                 DM1 EFH DM2 EFH → DN1 EFH (FirstParagraph)
   35.96   35.95   36.09   35.95   36.00  ok                 DN1 EFH → Listing 1: DP1 EFH (Caption)
   31.34   31.32   30.66   31.28   30.75  ok                 Listing 1: DP1 EFH → DQ1 EFH (SourceCode)
   44.00   44.02   44.48   44.00   44.25  ok                 DQ1 EFH → DR1 EFH (FirstParagraph)
       -  802.12       -       -       -  -                  p1 at: 1
-xfmt result: case-d: 11 gaps checked, 0 outside tolerance; print: 14 baselines, 0 off the 0.75 pt grid, mean gap after c -0.07 pt against the PDF over 10 gaps ok
+xfmt result: case-d: 14 gaps checked, 0 outside tolerance; print: 14 baselines, 0 off the 0.75 pt grid, mean gap after c -0.01 pt against the PDF over 13 gaps ok

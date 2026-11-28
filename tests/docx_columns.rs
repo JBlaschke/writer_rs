@@ -303,8 +303,13 @@ fn a_trailing_table_keeps_its_closing_paragraph() {
     let sections = sections(&xml);
     let layouts = sections.iter().map(|s| layout(s)).collect::<Vec<_>>();
     assert_eq!(layouts, [(1, false), (2, true), (1, true)]);
+    // The separator after a table that ends the body has no space (C38).
     assert!(xml.ends_with(&format!(
-        "</w:tbl><w:p/>{}</w:body></w:document>",
+        concat!(
+            "</w:tbl><w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" ",
+            "w:line=\"14\" w:lineRule=\"exact\"/><w:rPr><w:sz w:val=\"2\"/>",
+            "<w:szCs w:val=\"2\"/></w:rPr></w:pPr></w:p>{}</w:body></w:document>"
+        ),
         sections[2]
     )));
 }

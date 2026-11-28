@@ -5,8 +5,9 @@ use std::path::{Path, PathBuf};
 use assert_cmd::Command;
 use serde_json::{Value, json};
 use writer::design::{
-    APPLIED, Border, BorderSide, Case, Design, Domains, FontRef, Indent, Layer,
-    LineHeight, Origin, PathMode, Pt, Weight, defaults, merge,
+    APPLIED, Align, Border, BorderSide, Case, Design, Domains, FontRef, Indent,
+    Layer, LineHeight, Origin, PathMode, Pt, TableWidth, Weight, defaults,
+    merge,
 };
 use writer::pipeline::{self, BuildOptions};
 
@@ -283,6 +284,23 @@ fn layer_0_resolves_to_r13s_proposed_values() {
     close(callout.top, 9.35);
     close(callout.left, 12.65);
     close(design.callout.border_width, 2.75);
+    // A table (T114): three rules of 1.5 and 0.75 pt in the text colour,
+    // cells 0.65em in at the sides and Compact's 0.5em above and below,
+    // left-aligned, a bold header, the text width, 1.5em around it (C31).
+    let table = &design.table;
+    close(table.rules.outer, 1.5);
+    close(table.rules.header, 0.75);
+    assert_eq!(table.rule_color, design.colors.text);
+    close(table.inset_x, 7.15);
+    assert_eq!(table.header_weight, Some(Weight(700)));
+    assert_eq!(table.header_fill, None);
+    assert_eq!(table.width, Some(TableWidth::Full));
+    close(table.space_before, 16.5);
+    close(table.space_after, 16.5);
+    let compact = &design.styles["Compact"];
+    close(compact.space_before, 5.5);
+    close(compact.space_after, 5.5);
+    assert_eq!(compact.align, Some(Align::Left));
     // Image and table captions are 0.6em of Caption's 0.9em from the body:
     // 0.54em of the body, 5.94 pt, though D19 rounds Caption to 10 pt.
     close(design.styles["Caption"].size, 10.0);
@@ -321,6 +339,8 @@ fn layer_0_resolves_to_r13s_proposed_values() {
     );
     assert_eq!(json["styles"]["Abstract Title"]["case"], "upper");
     assert_eq!(json["table"]["width"], "full");
+    assert_eq!(json["table"]["space_after"], 16.5);
+    assert_eq!(json["table"]["header_fill"], Value::Null);
 }
 
 /// A layer above that sets one side of a margin, padding or indent keeps
@@ -369,6 +389,8 @@ fn em_lengths_at_the_top_level_are_of_the_text_size() {
                 "rule": {"width": "0.1em"}}},
         "lists": {"indent": "2em"},
         "callout": {"padding": "1em"},
+        "table": {"inset_x": "0.5em", "space_before": "1.5em",
+            "space_after": "1em", "rules": {"outer": "0.125em"}},
     }))])
     .unwrap();
     close(design.text.paragraph_spacing, 18.0);
@@ -382,6 +404,11 @@ fn em_lengths_at_the_top_level_are_of_the_text_size() {
     close(Some(footer.rule.unwrap().width), 1.2);
     close(design.lists.indent, 24.0);
     close(design.callout.padding.unwrap().right, 12.0);
+    close(design.table.inset_x, 6.0);
+    close(design.table.space_before, 18.0);
+    close(design.table.space_after, 12.0);
+    close(design.table.rules.outer, 1.5);
+    assert_eq!(design.table.rules.header, None);
     let no_size = front(json!({"text": {"paragraph_spacing": "1em"}}));
     let no_size = merge(&[no_size]).unwrap();
     close(no_size.text.paragraph_spacing, 11.0);
@@ -448,6 +475,11 @@ fn em_errors_name_the_key() {
             json!({"colors": {"text": "border"}}),
             "design.colors.text: colour token \"border\" is unset",
         ),
+        (
+            json!({"table": {"space_before": "-1em"}}),
+            "design.table.space_before: expected a length with a unit such as \"11pt\" or \"22mm\", got \"-1em\"",
+        ),
+        (json!({"table": {"space": "1em"}}), "design.table.space: unknown key"),
         (
             json!({"footnotes": {"separator": {"length": "120%"}}}),
             "design.footnotes.separator.length: expected a percentage from 0% to 100%, got \"120%\"",

@@ -311,6 +311,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="TableCaption"/>
+                <w:spacing w:before="330"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">Inherited style</w:t>
@@ -319,7 +320,7 @@ expression: snapshot
         <w:tbl>
             <w:tblPr>
                 <w:tblStyle w:val="FigureGrid"/>
-                <w:tblW w:w="0" w:type="auto"/>
+                <w:tblW w:w="5000" w:type="pct"/>
                 <w:tblLook w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="0" w:noVBand="0" w:val="0000"/>
                 <w:tblCaption w:val="Inherited style"/>
             </w:tblPr>
@@ -329,7 +330,7 @@ expression: snapshot
             <w:tr>
                 <w:tc>
                     <w:tcPr>
-                        <w:tcW w:w="9026" w:type="dxa"/>
+                        <w:tcW w:w="0" w:type="auto"/>
                     </w:tcPr>
                     <w:p>
                         <w:pPr>
@@ -342,22 +343,30 @@ expression: snapshot
                 </w:tc>
             </w:tr>
         </w:tbl>
-        <w:p/>
+        <w:p>
+            <w:pPr>
+                <w:spacing w:before="316" w:after="0" w:line="14" w:lineRule="exact"/>
+                <w:rPr>
+                    <w:sz w:val="2"/>
+                    <w:szCs w:val="2"/>
+                </w:rPr>
+            </w:pPr>
+        </w:p>
         <w:tbl>
             <w:tblPr>
                 <w:tblStyle w:val="Table"/>
-                <w:tblW w:w="0" w:type="auto"/>
+                <w:tblW w:w="5000" w:type="pct"/>
                 <w:tblLook w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="0" w:noVBand="0" w:val="0000"/>
             </w:tblPr>
             <w:tblGrid>
-                <w:gridCol w:w="3008"/>
-                <w:gridCol w:w="3008"/>
-                <w:gridCol w:w="3010"/>
+                <w:gridCol w:w="1805"/>
+                <w:gridCol w:w="3610"/>
+                <w:gridCol w:w="3611"/>
             </w:tblGrid>
             <w:tr>
                 <w:tc>
                     <w:tcPr>
-                        <w:tcW w:w="3008" w:type="dxa"/>
+                        <w:tcW w:w="1805" w:type="dxa"/>
                     </w:tcPr>
                     <w:p>
                         <w:pPr>
@@ -370,7 +379,7 @@ expression: snapshot
                 </w:tc>
                 <w:tc>
                     <w:tcPr>
-                        <w:tcW w:w="3008" w:type="dxa"/>
+                        <w:tcW w:w="0" w:type="auto"/>
                     </w:tcPr>
                     <w:p>
                         <w:pPr>
@@ -383,7 +392,7 @@ expression: snapshot
                 </w:tc>
                 <w:tc>
                     <w:tcPr>
-                        <w:tcW w:w="3010" w:type="dxa"/>
+                        <w:tcW w:w="0" w:type="auto"/>
                     </w:tcPr>
                     <w:p>
                         <w:pPr>
@@ -396,7 +405,15 @@ expression: snapshot
                 </w:tc>
             </w:tr>
         </w:tbl>
-        <w:p/>
+        <w:p>
+            <w:pPr>
+                <w:spacing w:before="316" w:after="0" w:line="14" w:lineRule="exact"/>
+                <w:rPr>
+                    <w:sz w:val="2"/>
+                    <w:szCs w:val="2"/>
+                </w:rPr>
+            </w:pPr>
+        </w:p>
         <w:tbl>
             <w:tblPr>
                 <w:tblStyle w:val="Table"/>
@@ -437,7 +454,15 @@ expression: snapshot
                 </w:tc>
             </w:tr>
         </w:tbl>
-        <w:p/>
+        <w:p>
+            <w:pPr>
+                <w:spacing w:before="316" w:after="0" w:line="14" w:lineRule="exact"/>
+                <w:rPr>
+                    <w:sz w:val="2"/>
+                    <w:szCs w:val="2"/>
+                </w:rPr>
+            </w:pPr>
+        </w:p>
         <w:tbl>
             <w:tblPr>
                 <w:tblStyle w:val="Table"/>
@@ -478,7 +503,15 @@ expression: snapshot
                 </w:tc>
             </w:tr>
         </w:tbl>
-        <w:p/>
+        <w:p>
+            <w:pPr>
+                <w:spacing w:before="0" w:after="0" w:line="14" w:lineRule="exact"/>
+                <w:rPr>
+                    <w:sz w:val="2"/>
+                    <w:szCs w:val="2"/>
+                </w:rPr>
+            </w:pPr>
+        </w:p>
         <w:sectPr>
             <w:footerReference w:type="default" r:id="rId5"/>
             <w:footnotePr>

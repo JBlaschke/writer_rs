@@ -90,7 +90,15 @@ expression: snapshot
                 </w:tc>
             </w:tr>
         </w:tbl>
-        <w:p/>
+        <w:p>
+            <w:pPr>
+                <w:spacing w:before="0" w:after="0" w:line="14" w:lineRule="exact"/>
+                <w:rPr>
+                    <w:sz w:val="2"/>
+                    <w:szCs w:val="2"/>
+                </w:rPr>
+            </w:pPr>
+        </w:p>
         <w:tbl>
             <w:tblPr/>
             <w:tblGrid>
@@ -103,7 +111,15 @@ expression: snapshot
                 </w:tc>
             </w:tr>
         </w:tbl>
-        <w:p/>
+        <w:p>
+            <w:pPr>
+                <w:spacing w:before="0" w:after="0" w:line="14" w:lineRule="exact"/>
+                <w:rPr>
+                    <w:sz w:val="2"/>
+                    <w:szCs w:val="2"/>
+                </w:rPr>
+            </w:pPr>
+        </w:p>
     </w:footnote>
     <w:footnote w:id="2">
         <w:p>

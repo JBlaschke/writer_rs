@@ -105,20 +105,27 @@ fn layout_rules() {
 
 #[test]
 fn tables_are_booktabs_like() {
+    // A table's width, rules, insets, cells' spaces and alignment and header
+    // are the built-in design's ([design.table] and Compact; T114, C33).
     let rules = rules(&css());
-    base(&rules, "table", "border-collapse", "collapse");
+    builtin(&rules, "table", "border-collapse", "collapse");
+    builtin(&rules, "table", "width", "100%");
     for property in ["border-top", "border-bottom"] {
-        assert!(
-            decl(&rules, "", "table", property).is_some(),
-            "table needs {property}"
-        );
+        builtin(&rules, "table", property, "1.5pt solid var(--w-text)");
     }
-    assert!(decl(&rules, "", "thead", "border-bottom").is_some());
+    // The header rule only above rows after the head (C36).
+    let head = "thead:where(:not(:last-child))";
+    builtin(&rules, head, "border-bottom", "0.75pt solid var(--w-text)");
+    for cell in ["th", "td"] {
+        builtin(&rules, cell, "vertical-align", "top");
+        builtin(&rules, cell, "padding-inline", "0.65rem");
+        builtin(&rules, cell, "text-align", "left");
+    }
+    builtin(&rules, "th", "font-weight", "700");
     for rule in &rules {
-        if !complex_selectors(&rule.selector)
-            .iter()
-            .any(|selector| ["td", "th"].contains(selector))
-        {
+        if !complex_selectors(&rule.selector).iter().any(|selector| {
+            ["td", "th"].iter().any(|cell| selector.ends_with(cell))
+        }) {
             continue;
         }
         for name in rule.declarations.keys() {
@@ -128,6 +135,29 @@ fn tables_are_booktabs_like() {
                     .any(|prefix| name.starts_with(prefix)),
                 "vertical table rule: {rule:?}"
             );
+        }
+    }
+    // The theme sets none of it, no rule above a foot (C36) and no digits
+    // of its own (C34): it keeps a cell's last margin and the breaks.
+    let comments = regex::Regex::new(r"(?s)/\*.*?\*/").unwrap();
+    let elements = ["table", "thead", "tbody", "tfoot", "tr", "th", "td"];
+    for entry in ENTRIES {
+        let source = comments.replace_all(&read(entry), "").into_owned();
+        for rule in theme_css::rules(&source) {
+            let words: Vec<&str> = rule
+                .selector
+                .split(|c: char| !(c.is_alphanumeric() || c == '-'))
+                .collect();
+            if !words.iter().any(|word| elements.contains(word)) {
+                continue;
+            }
+            for name in rule.declarations.keys() {
+                assert!(
+                    ["margin-bottom", "break-inside"].contains(&name.as_str()),
+                    "{entry}: {} sets {name}",
+                    rule.selector
+                );
+            }
         }
     }
     for (class, value) in

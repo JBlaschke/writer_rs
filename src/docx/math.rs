@@ -271,17 +271,27 @@ impl Emitter<'_> {
         &mut self, body: &Body, source: &str, dialect: MathDialect,
         label: Option<&str>, number: &str,
     ) {
-        self.separate_table();
+        // C27: Word keeps a paragraph's space after outside a table, so
+        // the frame's paragraphs hold the rest of the equation's space
+        // above, and the paragraph after the frame its space below. After
+        // a table the separator holds the larger space (C38).
+        let equation = self.styles.ensure("Equation", StyleKind::Paragraph);
+        let (above, below) = self.styles.spacing_of(&equation);
+        let tabled = self.follows_table();
+        if tabled {
+            let space = self.content.body.table_after.unwrap_or(0).max(above);
+            self.content.body.table_after = Some(space);
+        }
+        self.separate_table(None);
         // The frame's paragraphs bypass `start_paragraph`: a callout just
         // ended keeps its padding in its own space after, not in the
         // frame's, nor in an outer callout's (C21).
         self.clear_callout_below();
-        // C27: Word keeps a paragraph's space after outside a table, so
-        // the frame's paragraphs hold the rest of the equation's space
-        // above, and the paragraph after the frame its space below.
-        let equation = self.styles.ensure("Equation", StyleKind::Paragraph);
-        let (above, below) = self.styles.spacing_of(&equation);
-        let before = above.saturating_sub(self.previous_after());
+        let before = if tabled {
+            0
+        } else {
+            above.saturating_sub(self.previous_after())
+        };
         let spacing =
             format!("<w:spacing w:before=\"{before}\" w:after=\"0\"/>");
         let style = self.styles.ensure("Normal Table", StyleKind::Table);

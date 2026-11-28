@@ -27,6 +27,66 @@
     )
 }
 
+// `output` with a code block's spaces at an edge where a table
+// (`writer-table`, after its mark) starts or ends it: none above and the
+// block space in effect (P) below, as marks too (`block-layout`); `output`
+// itself when neither edge is a table's. Only the table at the edge takes
+// them: one further in keeps `[design.table]`'s.
+#let table-edge(output) = {
+    // `body` with `wrap` applied to the table at its edge `at` (0 for the
+    // first block, -1 for the last), whose mark `key` stands at that edge
+    // beside it, or `none` when the edge is not a table's.
+    let edge(body, at, key, wrap) = {
+        if type(body) != content { return none }
+        let kind = body.func()
+        if kind == styled-content {
+            let child = edge(body.child, at, key, wrap)
+            return if child == none { none } else {
+                styled-content(child, body.styles)
+            }
+        }
+        if kind != content-sequence { return none }
+        let children = body.children
+        let blocks = range(children.len()).filter(
+            i => children.at(i).func() not in blank-content
+        )
+        if blocks.len() == 0 { return none }
+        let i = blocks.at(at)
+        let child = children.at(i)
+        if child.func() == metadata {
+            let value = child.value
+            if type(value) != dictionary { return none }
+            if type(value.at(key, default: none)) != dictionary { return none }
+            // `writer-table`'s marks stand right beside its table.
+            let table = if at == 0 { i + 1 } else { i - 1 }
+            if table < 0 or table >= children.len() { return none }
+            children.at(table) = wrap(children.at(table))
+            return children.join()
+        }
+        let inner = edge(child, at, key, wrap)
+        if inner == none { return none }
+        children.at(i) = inner
+        children.join()
+    }
+    let above(table) = {
+        show <writer-table>: set block(above: 0pt)
+        table
+    }
+    let below(table) = context {
+        let below = block.below
+        show <writer-table>: set block(below: below)
+        table
+    }
+    let started = edge(output, 0, "writer-above", above)
+    let spaced = if started == none { output } else { started }
+    let ended = edge(spaced, -1, "writer-below", below)
+    if started == none and ended == none { return output }
+    if ended != none { spaced = ended }
+    [#if started != none { metadata((writer-above: none)) }#spaced#if (
+        ended != none
+    ) { metadata((writer-below: auto)) }]
+}
+
 // A notebook cell (T113): the input, then each output, P apart, as code
 // blocks are (C22; `[notebook] show_prompts`' prompts above the input and
 // above a result output with a count, D29, when `prompts` is true). `kinds`
@@ -34,7 +94,10 @@
 // stream, "error", "display" or "result"; a standard error or error output
 // takes the error frame of `code-frame` (C23). A list item that starts with
 // a prompted cell carries the prompt's space above out of the item (its
-// mark), and one that ends with a cell the space below its last part.
+// mark), and one that ends with a cell the space below its last part. An
+// output that starts or ends with a table (`writer-table`) has a code
+// block's spaces there instead of `[design.table]`'s (C39): none above and
+// the body's block space (P) below, also out of a list item (`table-edge`).
 #let code-cell(
             index: 0, count: none, lang: "", input: none, prompts: false,
             kinds: (), ..outputs
@@ -56,7 +119,7 @@
                 else { [#it<writer-error>] }
             }
             output
-        } else { output })
+        } else { table-edge(output) })
     }
     if parts.len() == 0 { return }
     if prompts and input != none {

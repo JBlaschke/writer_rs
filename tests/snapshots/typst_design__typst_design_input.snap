@@ -372,6 +372,20 @@ expression: snapshot
       "keep_with_next": true,
       "frame": null
     },
+    "Compact": {
+      "font": null,
+      "size": null,
+      "line_height": null,
+      "color": null,
+      "weight": null,
+      "italic": null,
+      "align": "left",
+      "space_before": 5.5,
+      "space_after": 5.5,
+      "keep_together": false,
+      "keep_with_next": false,
+      "frame": null
+    },
     "Date": {
       "font": null,
       "size": 10.0,
@@ -842,6 +856,19 @@ expression: snapshot
       "◦",
       "‣"
     ]
+  },
+  "table": {
+    "rules": {
+      "outer": 1.5,
+      "header": 0.75
+    },
+    "rule_color": "#242424",
+    "inset_x": 7.15,
+    "header_weight": 700,
+    "header_fill": null,
+    "width": "full",
+    "space_before": 16.5,
+    "space_after": 16.5
   },
   "code": {
     "background": "#f2f1ec",

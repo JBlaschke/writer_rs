@@ -162,7 +162,9 @@ fn tight_list_items_in_a_div_keep_list_item_spacing() {
         "<w:pStyle w:val=\"Closing\"/><w:spacing w:before=\"0\"/>"
     );
     assert!(styles.contains("w:styleId=\"ListItem\""));
-    assert!(!styles.contains("w:styleId=\"Compact\""));
+    // Compact is layer 0's table-cell style since T114: written with the
+    // other built-in styles, taken by no list item.
+    assert!(!document.contains("<w:pStyle w:val=\"Compact\"/>"));
 }
 
 #[test]

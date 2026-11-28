@@ -1,0 +1,27 @@
+# T114's probe (s): a table that opens the document, and a table that is
+# all of a design div with spaces and an indent; the built-in design and
+# that div's style. Only what the harness needs.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[design.styles.box]
+space_before = "30pt"
+space_after  = "30pt"
+indent       = { left = "2em" }

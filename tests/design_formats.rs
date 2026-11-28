@@ -2,15 +2,16 @@
 //! callouts take one palette, `colors.callout`, with no fill and the title
 //! of C24 in HTML, Word and the PDF, and the math font follows `fonts.math`
 //! in the PDF, Word's `m:mathFont`, HTML's MathML and its equation images
-//! (R13 §3.4 M7, D26, D28; the coordinator's C19, C24). The PDF is read
-//! from Typst's frames, Word from its XML and HTML from its page.
+//! (R13 §3.4 M7, D26, D28; the coordinator's C19, C24). T114's acceptance
+//! 1 likewise: a table's three rules (R13 §3.4 M10). The PDF is read from
+//! Typst's frames, Word from its XML and HTML from its page.
 
 use std::fs;
 use std::io::{Cursor, Read};
 use std::path::PathBuf;
 
 use typst::layout::{Frame, FrameItem, Point, Transform};
-use typst::visualize::Paint;
+use typst::visualize::{Geometry, Paint};
 use writer::config::Target;
 use writer::pipeline::{self, BuildOptions, WorldSlot};
 use writer::typst::compile::compile_document;
@@ -58,6 +59,16 @@ struct Shape {
     fill: Option<String>,
 }
 
+/// A stroked line of the PDF's first page: Typst draws a table's rules as
+/// lines.
+#[derive(Debug)]
+struct Line {
+    top: f64,
+    bottom: f64,
+    thickness: f64,
+    paint: Option<String>,
+}
+
 /// What one build of the three formats wrote.
 struct Outputs {
     html: String,
@@ -67,6 +78,7 @@ struct Outputs {
     fonts: Vec<String>,
     runs: Vec<Run>,
     shapes: Vec<Shape>,
+    lines: Vec<Line>,
 }
 
 impl Outputs {
@@ -128,6 +140,19 @@ fn walk(frame: &Frame, transform: Transform, out: &mut Outputs) {
                 });
             }
             FrameItem::Shape(shape, _) => {
+                if let (Geometry::Line(to), Some(stroke)) =
+                    (&shape.geometry, &shape.stroke)
+                {
+                    let start = Point::zero().transform(transform).y.to_pt();
+                    let end = to.transform(transform).y.to_pt();
+                    out.lines.push(Line {
+                        top: start.min(end),
+                        bottom: start.max(end),
+                        thickness: stroke.thickness.to_pt(),
+                        paint: hex(&stroke.paint),
+                    });
+                    continue;
+                }
                 let bounds = shape.bbox(false);
                 let min = bounds.min.transform(transform);
                 let max = bounds.max.transform(transform);
@@ -191,6 +216,7 @@ fn build(config: &str, body: &str) -> Outputs {
         fonts: embedded_fonts(&fs::read(written(Target::Pdf)).unwrap()),
         runs: Vec::new(),
         shapes: Vec::new(),
+        lines: Vec::new(),
     };
     let prepared = report.prepared.as_ref().unwrap();
     let world = worlds.get(Some(prepared), &opts).unwrap();
@@ -574,4 +600,111 @@ fn a_token_in_the_themes_own_colour_is_the_text_colour_in_every_format() {
     assert_eq!(keyword.unwrap().fill, "#a71d5d");
     assert_eq!(word_token_colour(&out, "def").as_deref(), Some("A71D5D"));
     assert_eq!(html_token_colour(&out.html, "def").as_deref(), Some("#a71d5d"));
+}
+
+const TABLE: &str = concat!(
+    "BEFORE\n\n| HEADA | HEADB |\n|-------|-------|\n",
+    "| BODYA | BODYB |\n| BODYC | BODYD |\n\nAFTER\n",
+);
+
+/// T114's acceptance 1: a table has three rules, 1.5 pt above it and below
+/// it and 0.75 pt under its head row, in `colors.text`, a declared one
+/// included, in the three formats: the PDF's strokes, Word's `Table` style
+/// and HTML's rules, whose `--w-text` is the colour (C35, C36).
+#[test]
+fn a_tables_three_rules_are_in_the_text_colour_in_every_format() {
+    let declared = "[design.colors]\ntext = '#123456'\n";
+    for (config, colour) in [("", "#23262b"), (declared, "#123456")] {
+        let out = build(config, TABLE);
+        assert_eq!(out.run("BEFORE").fill, colour);
+        // The PDF: three horizontal rules between the paragraphs, top to
+        // bottom, and no other line.
+        let mut rules: Vec<_> = out.lines.iter().collect();
+        rules.sort_by(|a, b| a.top.total_cmp(&b.top));
+        let widths: Vec<_> = rules.iter().map(|rule| rule.thickness).collect();
+        assert_eq!(widths, [1.5, 0.75, 1.5], "{rules:#?}");
+        for rule in &rules {
+            assert!(rule.bottom - rule.top < 0.01, "{rule:?}");
+            assert_eq!(rule.paint.as_deref(), Some(colour), "{rule:?}");
+        }
+        let head = out.run("HEADA").baseline;
+        let body = out.run("BODYA").baseline;
+        assert!(out.run("BEFORE").baseline < rules[0].top);
+        assert!(rules[0].top < head && head < rules[1].top);
+        assert!(rules[1].top < body);
+        assert!(out.run("BODYC").baseline < rules[2].top);
+        assert!(rules[2].top < out.run("AFTER").baseline);
+        // Word: the style's borders above and below the table and under
+        // its first row, in eighths of a point.
+        let word = colour[1..].to_uppercase();
+        let style = out.style("Table");
+        for side in ["top", "bottom"] {
+            let rule = format!(
+                "<w:{side} w:color=\"{word}\" w:space=\"0\" w:sz=\"12\" \
+                 w:val=\"single\"/>"
+            );
+            assert!(style.contains(&rule), "{side}: {style}");
+        }
+        let header = format!(
+            "<w:tcBorders><w:bottom w:color=\"{word}\" w:space=\"0\" \
+             w:sz=\"6\" w:val=\"single\"/></w:tcBorders>"
+        );
+        assert!(style.contains(&header), "{style}");
+        assert!(!out.document.contains("w:tblBorders"), "no direct rule");
+        // HTML: the table's and the head's rules in the text's token.
+        assert_eq!(token(&out.html, "--w-text"), colour);
+        let table = out.rules("table").join(";");
+        for side in ["top", "bottom"] {
+            let rule = format!("border-{side}:1.5pt solid var(--w-text)");
+            assert!(table.contains(&rule), "{side}: {table}");
+        }
+        assert_eq!(
+            out.rules("thead:where(:not(:last-child))"),
+            ["border-bottom:0.75pt solid var(--w-text)"]
+        );
+        assert_eq!(out.rules("thead"), Vec::<&str>::new());
+    }
+}
+
+/// A table of head rows only has no header rule in any format, the outer
+/// rule ending it, also where the outer rule is narrower than the header
+/// rule or none (C36): the PDF's strokes, Word's head row and HTML's rule,
+/// which only a head with rows after it takes.
+#[test]
+fn a_table_of_head_rows_only_ends_with_its_outer_rule_in_every_format() {
+    let body = "BEFORE\n\n| HEADA | HEADB |\n|-------|-------|\n\nAFTER\n";
+    for (outer, sz) in [("0pt", None), ("0.5pt", Some(4))] {
+        let config = format!("[design.table]\nrules.outer = '{outer}'\n");
+        let out = build(&config, body);
+        // The PDF: the outer rules alone, above and below the row.
+        let mut rules: Vec<_> = out.lines.iter().collect();
+        rules.sort_by(|a, b| a.top.total_cmp(&b.top));
+        let widths: Vec<_> = rules.iter().map(|rule| rule.thickness).collect();
+        let expected: &[f64] = if sz.is_some() { &[0.5, 0.5] } else { &[] };
+        assert_eq!(widths, expected, "{outer}: {rules:#?}");
+        // Word: the head row's own bottom border is the outer rule, which
+        // the Table style's firstRow header rule would otherwise replace.
+        let bottom = match sz {
+            Some(sz) => format!(
+                "<w:bottom w:val=\"single\" w:sz=\"{sz}\" w:space=\"0\" \
+                 w:color=\"23262B\"/>"
+            ),
+            None => "<w:bottom w:val=\"nil\"/>".to_string(),
+        };
+        assert!(out.document.contains(&bottom), "{outer}: {}", out.document);
+        // HTML: the head is the table's last child, which the header rule
+        // does not reach.
+        assert!(out.html.contains("</thead>\n</table>"), "{}", out.html);
+        assert_eq!(
+            out.rules("thead:where(:not(:last-child))"),
+            ["border-bottom:0.75pt solid var(--w-text)"]
+        );
+        assert_eq!(out.rules("thead"), Vec::<&str>::new(), "{outer}");
+        let line = sz.map_or("none".to_string(), |_| {
+            format!("{outer} solid var(--w-text)")
+        });
+        let table = out.rules("table").join(";");
+        let rule = format!("border-top:{line};border-bottom:{line}");
+        assert!(table.contains(&rule), "{outer}: {table}");
+    }
 }

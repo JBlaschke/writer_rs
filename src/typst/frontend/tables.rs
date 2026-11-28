@@ -16,17 +16,20 @@ const INVALID: &str = "E-TYP-ARG-INVALID";
 /// separate.
 const GRID_SLOTS: usize = 65_536;
 
+/// A `table(..)` call, or writer's `writer-table(..)` (`writer`), whose row
+/// counts (`head:`, `body:`, `foot:`) only lay it out: the sections give
+/// them.
 pub(super) fn table<'a>(
-    ctx: &mut Context<'a>, args: &Args<'a>,
+    ctx: &mut Context<'a>, args: &Args<'a>, writer: bool,
 ) -> Option<Block> {
-    args.check_named(
-        ctx,
-        &["columns", "align"],
-        &[
-            "rows", "stroke", "inset", "fill", "gutter", "column-gutter",
-            "row-gutter",
-        ],
-    );
+    let mut silent = vec![
+        "rows", "stroke", "inset", "fill", "gutter", "column-gutter",
+        "row-gutter",
+    ];
+    if writer {
+        silent.extend(["head", "body", "foot"]);
+    }
+    args.check_named(ctx, &["columns", "align"], &silent);
     let mut columns = columns(ctx, args.named("columns"), args.node)?;
     if let Some(expr) = args.named("align") {
         apply_alignment(ctx, expr, &mut columns);
@@ -269,6 +272,28 @@ fn apply_alignment<'a>(
 }
 
 fn cell<'a>(
+    ctx: &mut Context<'a>, expr: ast::Expr<'a>, header: bool,
+) -> Option<TableCell> {
+    // writer's header cell outside the head rows (D31): `writer-th[..]` or
+    // `writer-th(table.cell(..)[..])`.
+    if let ast::Expr::FuncCall(call) = expr
+        && ctx.callee(call.callee()).as_deref() == Some("writer-th")
+    {
+        let args = Args::new(ctx, call);
+        args.check_named(ctx, &[], &[]);
+        if args.positional.len() > 1 {
+            invalid(ctx, args.node, "writer-th accepts one positional cell");
+        }
+        let Some(inner) = args.pos(0) else {
+            invalid(ctx, args.node, "writer-th requires a cell");
+            return Some(TableCell { header: true, ..TableCell::default() });
+        };
+        return cell_of(ctx, inner, true);
+    }
+    cell_of(ctx, expr, header)
+}
+
+fn cell_of<'a>(
     ctx: &mut Context<'a>, expr: ast::Expr<'a>, header: bool,
 ) -> Option<TableCell> {
     let mut cell = TableCell { header, ..TableCell::default() };

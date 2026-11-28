@@ -154,7 +154,9 @@ fn tight_items_take_list_item_and_the_last_one_keeps_p() {
         "{}",
         props(&parts.document, "Epsilon")
     );
-    assert!(!parts.styles.contains("w:styleId=\"Compact\""));
+    // Compact is layer 0's table-cell style since T114: written with the
+    // other built-in styles, taken by no list item.
+    assert!(!parts.document.contains("<w:pStyle w:val=\"Compact\"/>"));
 }
 
 #[test]

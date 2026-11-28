@@ -149,6 +149,7 @@ spec!(TablesSpec {
     rules: Option<TableRulesSpec>, rule_color: Option<String>,
     inset_x: Option<String>, header_weight: Option<WeightSpec>,
     header_fill: Option<String>, width: Option<String>,
+    space_before: Option<String>, space_after: Option<String>,
 });
 spec!(CodeSpec {
     background: Option<String>, padding: Option<MarginSpec>,

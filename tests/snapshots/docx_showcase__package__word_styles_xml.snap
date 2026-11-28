@@ -170,6 +170,15 @@ expression: snapshot
             <w:szCs w:val="17"/>
         </w:rPr>
     </w:style>
+    <w:style w:customStyle="1" w:styleId="Compact" w:type="paragraph">
+        <w:name w:val="Compact"/>
+        <w:basedOn w:val="BodyText"/>
+        <w:qFormat/>
+        <w:pPr>
+            <w:spacing w:before="110" w:after="110"/>
+            <w:jc w:val="left"/>
+        </w:pPr>
+    </w:style>
     <w:style w:styleId="Date" w:type="paragraph">
         <w:name w:val="Date"/>
         <w:basedOn w:val="Normal"/>
@@ -947,9 +956,15 @@ expression: snapshot
         <w:qFormat/>
         <w:tblPr>
             <w:tblBorders>
-                <w:top w:color="23262B" w:sz="8" w:val="single"/>
-                <w:bottom w:color="23262B" w:sz="8" w:val="single"/>
+                <w:top w:color="23262B" w:space="0" w:sz="12" w:val="single"/>
+                <w:bottom w:color="23262B" w:space="0" w:sz="12" w:val="single"/>
             </w:tblBorders>
+            <w:tblCellMar>
+                <w:top w:type="dxa" w:w="0"/>
+                <w:left w:type="dxa" w:w="143"/>
+                <w:bottom w:type="dxa" w:w="0"/>
+                <w:right w:type="dxa" w:w="143"/>
+            </w:tblCellMar>
         </w:tblPr>
         <w:tblStylePr w:type="firstRow">
             <w:rPr>
@@ -958,18 +973,10 @@ expression: snapshot
             </w:rPr>
             <w:tcPr>
                 <w:tcBorders>
-                    <w:bottom w:color="23262B" w:sz="4" w:val="single"/>
+                    <w:bottom w:color="23262B" w:space="0" w:sz="6" w:val="single"/>
                 </w:tcBorders>
-                <w:vAlign w:val="bottom"/>
             </w:tcPr>
         </w:tblStylePr>
-    </w:style>
-    <w:style w:customStyle="1" w:styleId="Compact" w:type="paragraph">
-        <w:name w:val="Compact"/>
-        <w:basedOn w:val="BodyText"/>
-        <w:pPr>
-            <w:spacing w:after="36" w:before="36"/>
-        </w:pPr>
     </w:style>
     <w:style w:customStyle="1" w:styleId="CalloutNote" w:type="paragraph">
         <w:name w:val="Callout Note"/>

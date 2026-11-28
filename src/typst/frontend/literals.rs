@@ -242,6 +242,8 @@ fn native(name: &str) -> bool {
             | "writer-div"
             | "writer-unresolved"
             | "writer-rule"
+            | "writer-table"
+            | "writer-th"
             | "writer-doc"
             | "writer-doc.with"
     )
@@ -255,6 +257,8 @@ fn exported(module: Module, name: &str) -> bool {
                 | "writer-div"
                 | "writer-unresolved"
                 | "writer-rule"
+                | "writer-table"
+                | "writer-th"
                 | "callout"
                 | "listing"
                 | "code-cell"
@@ -734,8 +738,8 @@ pub(super) fn record_import<'a>(
                 let names: &[&str] = match module {
                     Module::Writer => &[
                         "writer-doc", "writer-div", "writer-unresolved",
-                        "writer-rule", "callout", "listing", "code-cell",
-                        "include-notebook",
+                        "writer-rule", "writer-table", "writer-th", "callout",
+                        "listing", "code-cell", "include-notebook",
                     ],
                     _ => &["mi", "mitex"],
                 };

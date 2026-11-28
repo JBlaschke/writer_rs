@@ -77,6 +77,9 @@ Set at hand-off: the `[design.footnotes]` keys of R13 §4.2.
 ## From T113 (2026-11-27)
 - Code blocks, inline code, callouts and quotes in footnotes are not measured: T113 sizes `Source Code`, `Verbatim Char` and the code box in points from `text.size` (9.5 pt, 10 pt, 9.5 pt padding), not from `Footnote Text`, in all three formats.
 
+## From T114 (2026-11-28)
+- A footnote (or a table cell, through raw OpenXML) that ends in a table gets a separator paragraph after the table in Word: `w:before` 0 and an exact 14-twip line (0.7 pt, Word's least) with a 1 pt paragraph mark (`separator(0)` from `finish_block_sequence`, `src/docx/body.rs`; C38), so no space runs past the note's end. A table in a note takes `[design.table]`'s spaces (1.5em of `text.size`, not of `Footnote Text`), `Compact`'s 0.5em inset and the body's x inset in all three; none of it was measured in a note. The PDF's and HTML's tables in notes are the design's `writer-table` and `table_rules` like any other.
+
 ## Before hand-off
 - The coordinator prototypes the PDF bibliography as content, with links, checks `#cite` and the
   Typst export, and measures the footnote pitch.

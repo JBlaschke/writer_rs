@@ -53,6 +53,21 @@ fn word_styles_name_no_colours() {
     assert_eq!(found, Vec::<&str>::new());
 }
 
+/// Word's `Table` style names no rule, colour or inset (T114, R13 M10):
+/// `[design.table]` writes its borders, margins and head row
+/// (`paint_table`), so `styles.xml` keeps no table colour literal.
+#[test]
+fn the_word_table_style_names_no_rules() {
+    let styles = read("assets/docx/styles.xml");
+    let table = styles
+        .lines()
+        .find(|line| line.contains("w:styleId=\"Table\""))
+        .unwrap();
+    for property in ["w:tblBorders", "w:tblCellMar", "w:tblStylePr"] {
+        assert!(!table.contains(property), "{property}: {table}");
+    }
+}
+
 /// The theme's light colours are the design's tokens: only the dark
 /// scheme's tokens and the 16 ANSI colours stay literal.
 #[test]

@@ -41,6 +41,10 @@ body{background-color:var(--w-bg);color:var(--w-text);font-family:var(--w-font-b
 [data-style="Caption"]{font-size:0.9091rem;color:var(--w-muted);font-style:normal;text-align:left;margin-bottom:0.54rem}
 [data-style="Caption"] p{text-align:inherit}
 [data-style="Caption"]>:last-child{margin-bottom:0}
+[data-style="Compact"]{text-align:left;margin-top:0.5rem;margin-bottom:0.5rem}
+[data-style="Compact"] p{text-align:inherit}
+[data-style="Compact"]>:first-child{margin-top:0}
+[data-style="Compact"]>:last-child{margin-bottom:0}
 [data-style="Date"]{color:var(--w-muted);text-align:center;margin-top:0.9091rem}
 [data-style="Date"] p{text-align:inherit}
 [data-style="Date"]>:first-child{margin-top:0}
@@ -158,6 +162,13 @@ body{background-color:var(--w-bg);color:var(--w-text);font-family:var(--w-font-b
 :where([data-writer-document]) .callout>:last-child{margin-bottom:0}
 :where([data-writer-document]) .callout{margin-top:1.5rem;margin-bottom:1.5rem;padding-top:0.85rem;padding-right:1.15rem;padding-bottom:0.85rem;padding-left:1.4rem;background-image:linear-gradient(var(--_callout),var(--_callout));background-size:0.25rem 100%;background-repeat:no-repeat;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 :where([data-writer-document]) .callout-title{font-family:var(--w-font-heading);font-weight:700;margin-bottom:0.4rem}
+:where([data-writer-document]) th,:where([data-writer-document]) td{text-align:left;padding-top:0.5rem;padding-bottom:0.5rem}
+:where([data-writer-document]) table{border-collapse:collapse;width:100%;margin-top:1.5rem;margin-bottom:1.5rem;border-top:1.5pt solid var(--w-text);border-bottom:1.5pt solid var(--w-text)}
+:where([data-writer-document]) thead:where(:not(:last-child)){border-bottom:0.75pt solid var(--w-text)}
+:where([data-writer-document]) th,:where([data-writer-document]) td{vertical-align:top;padding-inline:0.65rem}
+:where([data-writer-document]) th,:where([data-writer-document]) thead td{font-weight:700}
+:where([data-writer-document]) li:has(>p)>table{margin-top:1.5rem}
+:where([data-writer-document]) .output>table:first-child{margin-top:0}
 :where([data-writer-document]) td:empty::before,:where([data-writer-document]) th:empty::before{content:"\200b"}
 :where([data-writer-document]) .title{font-family:var(--w-font-heading);font-size:2.4091rem;line-height:1.25;font-weight:700;text-align:center;margin-top:0;margin-bottom:0.9636rem}
 :where([data-writer-document]) p.subtitle{font-family:var(--w-font-heading);font-size:1.1818rem;color:var(--w-muted);text-align:center;margin-top:0;margin-bottom:1.4773rem}
@@ -252,18 +263,9 @@ a:focus-visible { outline: 2px solid var(--w-accent); outline-offset: 3px; }
     accent-color: var(--w-accent);
 }
 
-table {
-    width: 100%;
-    margin: 1.5em 0;
-    border-collapse: collapse;
-    border-top: 2px solid var(--w-text);
-    border-bottom: 2px solid var(--w-text);
-    font-variant-numeric: tabular-nums;
-}
-thead { border-bottom: 1px solid var(--w-text); }
-tfoot, tbody + tbody { border-top: 1px solid var(--w-border); }
-th, td { padding: .5em .65em; text-align: left; vertical-align: top; }
-th { font-weight: bold; }
+/* A table's width, spaces, rules, insets, alignment and header are the
+   design's ([design.table] and Compact; T114). A cell's last block ends at
+   its padding, and a column keeps the alignment its source gives it. */
 th > :last-child, td > :last-child { margin-bottom: 0; }
 .align-left { text-align: left; }
 .align-center { text-align: center; }

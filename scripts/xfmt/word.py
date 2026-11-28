@@ -16,7 +16,9 @@ not run.
   the top margin. A forced page break (`w:br w:type="page"`,
   `w:pageBreakBefore`) or a line whose box would cross the bottom margin
   starts a new page, where the first block loses its space before (R12
-  §2.4). Widow control and keep rules are not modelled.
+  §2.4). Widow control and keep rules are not modelled, nor a footer that
+  reaches above the bottom margin, where Word ends the body (p10's Figure
+  1 moves to page 2 in Word, T114's Word record; docs/dev/xfmt-harness.md).
 - A line's runs are its text runs, the run of a line break that ends it,
   and, on the last line, the paragraph mark. A numbered paragraph's first
   line also holds its number's run: the paragraph mark's properties under
@@ -34,9 +36,32 @@ not run.
   73.35 pt for 72 pt images at L = 0.95 and 1.1 (docs/dev/word-record,
   readings C2 and D31); this gives 71.22 and 73.34. The line has no text
   to match.
-- A table, any other drawing, an equation or a frame has no modelled
-  height: the lines after it get positions relative to each other again
-  only, until the next page starts.
+- A table (T114) is laid out row by row, and nothing collapses at its
+  edges (T103's T1 to T10, D26 to D29): the paragraph above keeps its
+  whole space after, then the rule above the first row, each cell's top
+  margin (`w:tblCellMar`, `w:tcMar`), its paragraphs' spaces before, line
+  boxes and spaces after as in the body, its bottom margin; between two
+  rows the rule between them; after the last row the bottom rule, then
+  the next paragraph's whole space before. A rule adds its whole width
+  (`w:sz` / 8; `w:space` does not apply to table borders): the cells'
+  own borders (`w:tcBorders`, direct, else the style's `firstRow` or
+  `lastRow` where `w:tblLook` turns it on) where any is given, else the
+  table's (`w:tblBorders`: `top`, `insideH`, `bottom`), of its style
+  chain (the default table style without `w:tblStyle`) and its own; the
+  widest of those given at an edge. A row is as high as its highest cell;
+  `w:vAlign` moves a lower cell's lines down. Lines of the row's cells
+  whose boxes overlap by half form one line, their texts joined in cell
+  order (as the PDF and HTML read a row), at the first cell's baseline
+  that has text; an empty cell is its paragraph mark's line, and a row
+  of empty cells only takes its height. A row whose lines would cross
+  the bottom margin moves whole to the next page, where it keeps its
+  cells' spaces before and has no rule above it (not read in Word); head
+  rows are not repeated there (`w:tblHeader`). A table that holds a
+  nested table, a drawing, an equation or a frame, or a row of set height
+  (`w:trHeight`), is opaque, as below. A cell's text is not wrapped.
+- Any other drawing, an equation or a frame has no modelled height: the
+  lines after it get positions relative to each other again only, until
+  the next page starts.
 
 Fonts: s and A of each family come from `metrics`, a dict family (lower
 case) -> (s, A)."""
@@ -51,6 +76,9 @@ TWIP = 1 / 20
 OPAQUE = (
     W + "drawing", W + "pict", W + "object", M + "oMath", M + "oMathPara"
 )
+# What `model` keeps as the style of a block that is a table: no
+# paragraph's style, so no contextual spacing across a table's edge.
+TABLE = object()
 
 
 def attr(element, name):
@@ -201,6 +229,7 @@ class Styles:
         self.base = Props()
         self.styles = {}
         self.default = None
+        self.default_table = None
         if root is None:
             return
         defaults = root.find(W + "docDefaults")
@@ -210,11 +239,12 @@ class Styles:
         for style in root.findall(W + "style"):
             sid = attr(style, "styleId")
             self.styles[sid] = style
-            if (
-                attr(style, "type") == "paragraph"
-                and attr(style, "default") in ("1", "true")
-            ):
+            if attr(style, "default") not in ("1", "true"):
+                continue
+            if attr(style, "type") == "paragraph":
                 self.default = sid
+            elif attr(style, "type") == "table":
+                self.default_table = sid
 
     def chain(self, sid):
         seen = []
@@ -259,16 +289,17 @@ def geometry(path):
         return section(ET.fromstring(archive.read("word/document.xml")))
 
 
-def blocks(body):
-    """The body's paragraphs in order, with None for a table."""
+def blocks(body, tags=(W + "p", W + "tbl")):
+    """The body's paragraphs and tables in order (or, with `tags`, its
+    rows or cells), through content controls and custom XML."""
     for child in body:
-        if child.tag == W + "p":
+        if child.tag in tags:
             yield child
-        elif child.tag == W + "tbl":
-            yield None
         elif child.tag in (W + "sdt", W + "customXml"):
             content = child.find(W + "sdtContent")
-            yield from blocks(content if content is not None else child)
+            yield from blocks(
+                content if content is not None else child, tags
+            )
 
 
 def picture(paragraph):
@@ -382,6 +413,255 @@ def picture_box(props, fonts, metrics, height):
     return height + min(extra, 0.0), max(extra, 0.0)
 
 
+def rule(side):
+    """A table border's width in pt: Word adds the whole of it to the
+    row (T103, T7 to T9); `w:space` does not apply to table borders."""
+    if attr(side, "val") in ("nil", "none"):
+        return 0.0
+    return int(attr(side, "sz") or 0) / 8
+
+
+def sides(borders, names, found):
+    """`found` updated with the width of each side of `names` that the
+    borders `borders` (`w:tblBorders`, `w:tcBorders`) give."""
+    for name in names:
+        side = borders.find(W + name) if borders is not None else None
+        if side is not None:
+            found[name] = rule(side)
+    return found
+
+
+def margins(cell_margins, found):
+    """`found` updated with the top and bottom cell margins in pt that
+    `cell_margins` (`w:tblCellMar`, `w:tcMar`) gives."""
+    for name in ("top", "bottom"):
+        side = None
+        if cell_margins is not None:
+            side = cell_margins.find(W + name)
+        if side is None:
+            continue
+        width = 0 if attr(side, "type") == "nil" else attr(side, "w")
+        found[name] = int(width or 0) * TWIP
+    return found
+
+
+def look(properties):
+    """Whether a table's first and last rows take their conditional
+    formatting: `w:tblLook`'s attributes, else the bits of its `w:val`."""
+    element = properties.find(W + "tblLook")
+    try:
+        bits = int(attr(element, "val") or "0", 16)
+    except ValueError:
+        bits = 0
+    flags = {}
+    for name, bit in (("firstRow", 0x20), ("lastRow", 0x40)):
+        value = attr(element, name)
+        flags[name] = (
+            bool(bits & bit) if value is None
+            else value in ("1", "true", "on")
+        )
+    return flags
+
+
+class TableFormat:
+    """A table's borders (`top`, `insideH`, `bottom`), cell margins and
+    conditional cell formatting (`firstRow`, `lastRow`), from its style
+    chain (the default table style without `w:tblStyle`), then its own
+    `w:tblPr`."""
+
+    def __init__(self, tbl, styles):
+        own = tbl.find(W + "tblPr")
+        if own is None:
+            own = ET.Element(W + "tblPr")
+        sid = attr(own.find(W + "tblStyle"), "val") or styles.default_table
+        self.borders = {}
+        self.margins = {"top": 0.0, "bottom": 0.0}
+        self.conditions = {}
+        for name in styles.chain(sid):
+            style = styles.styles[name]
+            self.read(style.find(W + "tblPr"))
+            for conditional in style.findall(W + "tblStylePr"):
+                cell = conditional.find(W + "tcPr")
+                if cell is None:
+                    continue
+                kind = self.conditions.setdefault(
+                    attr(conditional, "type"), {"borders": {}, "align": None}
+                )
+                sides(
+                    cell.find(W + "tcBorders"), ("top", "bottom"),
+                    kind["borders"]
+                )
+                align = attr(cell.find(W + "vAlign"), "val")
+                kind["align"] = align or kind["align"]
+        self.read(own)
+        self.look = look(own)
+
+    def read(self, properties):
+        if properties is None:
+            return
+        sides(
+            properties.find(W + "tblBorders"), ("top", "insideH", "bottom"),
+            self.borders
+        )
+        margins(properties.find(W + "tblCellMar"), self.margins)
+
+    def cell(self, tc, index, count):
+        """The borders above and below that cell `tc` of row `index` of
+        `count` gives itself (direct, else conditional; pt), its top and
+        bottom margins and its vertical alignment."""
+        borders = {}
+        align = None
+        kinds = []
+        if self.look["firstRow"] and index == 0:
+            kinds.append("firstRow")
+        if self.look["lastRow"] and index == count - 1:
+            kinds.append("lastRow")
+        for kind in kinds:
+            found = self.conditions.get(kind)
+            if found is not None:
+                borders.update(found["borders"])
+                align = found["align"] or align
+        cell_margins = dict(self.margins)
+        properties = tc.find(W + "tcPr")
+        if properties is not None:
+            sides(properties.find(W + "tcBorders"), ("top", "bottom"), borders)
+            margins(properties.find(W + "tcMar"), cell_margins)
+            align = attr(properties.find(W + "vAlign"), "val") or align
+        return borders, cell_margins, align
+
+
+def cell_lines(tc, styles, numbering, metrics, cell_margins):
+    """A cell's lines, each a dict with `y` (its baseline below the top of
+    the cell), `above`, `below`, `text` and `style`, and the cell's height:
+    its margins, its paragraphs' spaces and line boxes, the larger of two
+    spaces between paragraphs, as in the body; None where the model has no
+    layout for it."""
+    lines = []
+    y = cell_margins["top"]
+    last = None
+    for paragraph in blocks(tc):
+        if paragraph.tag != W + "p":
+            return None
+        props, found, opaque = paragraph_lines(paragraph, styles, numbering)
+        if opaque or props.frame:
+            return None
+        ppr = paragraph.find(W + "pPr")
+        sid = attr(ppr.find(W + "pStyle"), "val") if ppr is not None else None
+        sid = sid or styles.default
+        space = props.before * TWIP
+        if last is not None:
+            after = last[0].after * TWIP
+            if props.contextual and last[1] == sid:
+                space = 0.0
+            if last[0].contextual and last[1] == sid:
+                after = 0.0
+            space = max(after, space)
+        space += props.border_top
+        for line in found:
+            edges = box(props, line["fonts"], metrics)
+            if edges is None:
+                return None
+            y += space + edges[0]
+            lines.append({
+                "y": y, "above": edges[0], "below": edges[1],
+                "text": " ".join(line["text"].split()), "style": sid
+            })
+            y += edges[1]
+            space = 0.0
+        y += props.border_bottom
+        last = (props, sid)
+    if last is None:
+        return None
+    return lines, y + last[0].after * TWIP + cell_margins["bottom"]
+
+
+def join_cells(cells):
+    """A row from its cells, each its `cell_lines` and its `w:vAlign`: the
+    row's height (its highest cell's), `fit` (the bottom of its lowest line
+    box) and its lines. Lines of different cells whose boxes overlap by at
+    least half form one line, their texts joined in cell order, at the
+    baseline of the first of them that has text; a line without text is
+    left out."""
+    height = max(cell[0][1] for cell in cells)
+    groups = []
+    fit = 0.0
+    for column, ((lines, tall), align) in enumerate(cells):
+        share = {"bottom": 1.0, "center": 0.5}.get(align, 0.0)
+        shift = share * (height - tall)
+        for line in lines:
+            top = line["y"] + shift - line["above"]
+            end = line["y"] + shift + line["below"]
+            fit = max(fit, end)
+            for group in groups:
+                overlap = min(group["end"], end) - max(group["top"], top)
+                least = min(group["end"] - group["top"], end - top)
+                if column not in group["columns"] and overlap >= least / 2:
+                    break
+            else:
+                group = {"top": top, "end": end, "columns": set(), "parts": []}
+                groups.append(group)
+            group["columns"].add(column)
+            group["parts"].append(dict(line, y=line["y"] + shift))
+    joined = []
+    for group in groups:
+        parts = [part for part in group["parts"] if part["text"]]
+        if parts:
+            joined.append({
+                "y": parts[0]["y"], "above": parts[0]["above"],
+                "style": parts[0]["style"],
+                "text": " ".join(part["text"] for part in parts),
+            })
+    joined.sort(key=lambda line: line["y"])
+    return {"lines": joined, "fit": fit, "height": height}
+
+
+def table_rows(tbl, styles, numbering, metrics):
+    """A table's rows and the rule below it (pt), or None where the model
+    has no layout for it (a nested table, a drawing, an equation or a
+    frame in a cell, a row of set height, a font without metrics). Each row
+    is `join_cells`'s with `edge`, the rule above it: the widest of the
+    borders its cells and the cells above give at that edge, else the
+    table's `top` or `insideH`; below the last row, the widest its cells
+    give, else the table's `bottom`."""
+    table = TableFormat(tbl, styles)
+    rows = list(blocks(tbl, (W + "tr",)))
+    laid = []
+    given = []
+    for index, row in enumerate(rows):
+        if row.find(f"{W}trPr/{W}trHeight") is not None:
+            return None
+        cells = []
+        tops = []
+        bottoms = []
+        for tc in blocks(row, (W + "tc",)):
+            borders, cell_margins, align = table.cell(tc, index, len(rows))
+            found = cell_lines(tc, styles, numbering, metrics, cell_margins)
+            if found is None:
+                return None
+            cells.append((found, align))
+            if "top" in borders:
+                tops.append(borders["top"])
+            if "bottom" in borders:
+                bottoms.append(borders["bottom"])
+        if not cells:
+            return None
+        laid.append(join_cells(cells))
+        given.append((tops, bottoms))
+    if not laid:
+        return None
+    for index, row in enumerate(laid):
+        if index == 0:
+            edge = given[0][0]
+            row["edge"] = max(edge) if edge else table.borders.get("top", 0.0)
+        else:
+            edge = given[index - 1][1] + given[index][0]
+            row["edge"] = (
+                max(edge) if edge else table.borders.get("insideH", 0.0)
+            )
+    edge = given[-1][1]
+    return laid, max(edge) if edge else table.borders.get("bottom", 0.0)
+
+
 def model(path, metrics, wrap=None):
     """Word's lines for the DOCX at `path`: (page geometry, lines), each line
     a dict with `text`, `style`, `page`, `segment`, `y` (pt, from the page
@@ -390,7 +670,11 @@ def model(path, metrics, wrap=None):
 
     The model does not break text into lines. `wrap(text)`, when given,
     returns the texts of the lines a line of `text` takes (from another
-    format's layout), else None for one line; each gets the same box."""
+    format's layout), else None for one line; each gets the same box.
+
+    A line is `first` when no line with text, picture or table row stands
+    above it on its page: an empty paragraph (a separator before a table
+    that opens the document, C38) leaves the next line first."""
     with zipfile.ZipFile(path) as archive:
         names = archive.namelist()
         document = ET.fromstring(archive.read("word/document.xml"))
@@ -407,48 +691,91 @@ def model(path, metrics, wrap=None):
     result = []
     state = {
         "page": 1, "segment": 0, "y": page["top"], "anchored": True,
-        "fresh": True, "start": True
+        "fresh": True, "start": True, "blank": True
     }
 
     def new_page():
         state.update(
             page=state["page"] + 1, segment=state["segment"] + 1,
-            y=page["top"], anchored=True, fresh=True
+            y=page["top"], anchored=True, fresh=True, blank=True
         )
 
     def lose():
         state.update(
-            segment=state["segment"] + 1, y=0.0, anchored=False, fresh=False
+            segment=state["segment"] + 1, y=0.0, anchored=False, fresh=False,
+            blank=False
         )
 
-    def place(text, edges, sid, below, space, record=True, top=0.0):
+    def crosses(y):
+        """Whether a box ending at `y` starts a new page."""
+        return (
+            state["anchored"] and not state["fresh"]
+            and y > bottom + 0.01
+        )
+
+    def record(text, sid, y, above):
+        result.append({
+            "text": text, "style": sid, "page": state["page"],
+            "segment": state["segment"], "y": y, "above": above,
+            "anchored": state["anchored"],
+            "first": state["fresh"] or state["blank"],
+        })
+
+    def place(text, edges, sid, below, space, keep=True, top=0.0):
         """Places one line; returns the part of its box below the
-        baseline. A line not recorded (a picture's) only takes its
-        space. `top` is the part of `below` that is the paragraph's own
-        top border, which a line moved to a new page keeps, as at a
-        forced break."""
+        baseline. A line not kept (a picture's) only takes its space.
+        `top` is the part of `below` that is the paragraph's own top
+        border, which a line moved to a new page keeps, as at a forced
+        break."""
         above, down = edges
         y = state["y"] + below + space + above
-        if (
-            state["anchored"] and not state["fresh"]
-            and y + down > bottom + 0.01
-        ):
+        if crosses(y + down):
             new_page()
             y = state["y"] + top + above
-        if record:
-            result.append({
-                "text": text, "style": sid, "page": state["page"],
-                "segment": state["segment"], "y": y, "above": above,
-                "anchored": state["anchored"], "first": state["fresh"],
-            })
-        state.update(y=y, fresh=False, start=False)
+        if keep:
+            record(text, sid, y, above)
+        blank = state["blank"] and keep and not text.strip()
+        state.update(y=y, fresh=False, start=False, blank=blank)
         return down
 
+    def place_table(rows, rule, last):
+        """Places a table's rows (`table_rows`) below the block `last`
+        and returns what follows it as a block: no space after, its
+        bottom `rule` below."""
+        below = space = 0.0
+        if last is not None:
+            below = last[2]
+            space = last[0].after * TWIP
+        if state["fresh"] and not state["start"]:
+            below = space = 0.0
+        edge = state["y"] + below + space
+        for index, row in enumerate(rows):
+            top = edge + row["edge"]
+            if crosses(top + row["fit"]):
+                new_page()
+                top = state["y"] + (row["edge"] if index == 0 else 0.0)
+            for line in row["lines"]:
+                record(
+                    line["text"], line["style"], top + line["y"],
+                    line["above"]
+                )
+            state.update(fresh=False, start=False, blank=False)
+            edge = top + row["height"]
+        state.update(y=edge + rule)
+        after = Props()
+        after.after = 0
+        return after, TABLE, 0.0
+
     last = None
-    for paragraph in blocks(document.find(W + "body")):
-        if paragraph is None:
-            lose()
-            last = None
+    body = document.find(W + "body")
+    for paragraph in blocks(body):
+        if paragraph.tag == W + "tbl":
+            layout = table_rows(paragraph, styles, numbering, metrics)
+            if layout is None:
+                lose()
+                last = None
+            else:
+                last = place_table(*layout, last)
             continue
         props, lines, opaque = paragraph_lines(paragraph, styles, numbering)
         if props.frame:

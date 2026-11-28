@@ -185,6 +185,13 @@ column's align at the cell's starting column (the first column not covered by an
 from above); `Default` writes none. `colspan`/`rowspan` only when > 1. `Table.attrs` give `id`/classes/pairs; a
 captioned table sits in its `Figure`.
 
+> **Contract change (T114, 2026-11-28; D30, C37).** When every column has a width and their sum `S` is under 1,
+> the table gets `style="width:S%"` (`S × 100`, the same two-decimal form), so that it is their sum wide as in Word
+> and the PDF, and each `<col>` is its share of it, `width × 100 / S` %; a sum of 1 or more writes no table width
+> and the shares of 1 (`P` as above). With a column without a width the table keeps the design's width
+> (`[design.table] width`, §7) and the `<col>`s their plain `P`. An empty cell holds one line through the design's
+> `td:empty::before, th:empty::before { content: "\200b" }`, as in Word.
+
 ### 1.8 Math (hook implemented by T1A per `docs/spec/math.md`)
 The emitter never converts math. For every `Inline::Math` and `Block::Math` it calls the hook:
 ```rust
@@ -689,7 +696,7 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
   `ansi-<name>-intense-fg|bg` for its eight names, `ansi-bold|dim|italic|underline|strike|hidden`,
   `ansi-default-inverse-fg|bg`; colours from its `PALETTE`) appear as `.<class>` in a selector. Behaviour: a readable
   measure on `[data-writer-document]`; images `max-width: 100%`; booktabs-like tables (rules at `thead`/`tbody` edges,
-  no vertical lines); `pre.hl-code` scrolls horizontally; `pre.numbered { counter-reset: line }` and
+  no vertical lines; since T114 the design's, see the T114 box below); `pre.hl-code` scrolls horizontally; `pre.numbered { counter-reset: line }` and
   `pre.numbered .line::before` numbering with `counter-increment: line`; `.line.highlight` background; `.equation`
   centres `.math.display` (horizontal scroll when too wide) with `.equation-number` at the right; callouts with an edge
   colour per kind (`--w-callout-<kind>`, other kinds `--w-callout-other`); task items (`.task-list >
@@ -778,6 +785,21 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 > equation's flex layout and the cells' positioning; `notebook.css` the wide screen's prompts in the margin, the
 > subcaption and ANSI rules; `print.css` the code's wrapping, and code prints in the design's colours and syntax
 > theme (C16). Image math is sized in em of the text size (math.md §4.4).
+
+> **Contract change (T114, 2026-11-28; R13 §3.4 M10, D30, D31, C31–C39).** Tables are the design's (`table_rules`,
+> design.md §5.3), each declaration in the part of its keys: `table` collapses its borders (built-in part) and takes
+> `[design.table] width` (`full` → `width:100%`, `content` → `auto`; CSS's automatic layout shares the columns by
+> content, D30), `space_before`/`space_after` as its margins (1.5rem at layer 0, C31) and `rules.outer` above and below
+> (1.5 pt), `thead:where(:not(:last-child))` `rules.header` below (0.75 pt; a table of head rows only has none, its
+> outer rule ends it, as in the PDF and Word), both in `rule_color` (`var(--w-text)` at layer 0; the text's colour when
+> unset); `th, td` take Compact's text keys and its spaces as padding top and bottom (0.5rem, the y
+> inset) with its `text-align:left` (C33; a column's `.align-*` class still wins), `inset_x` as `padding-inline`
+> (0.65rem) and `vertical-align:top` (C32); `th, thead td` take `header_weight` (bold, D31), `thead th, thead td`
+> `header_fill`. `li:has(>p)>table` keeps the table's own space above a loose item's text (C39), and
+> `.output>table:first-child` has none: the cell's edge holds (C39). No rule is drawn below a foot or between bodies
+> (C36). `theme.css` drops its `table`, `thead`, `tfoot, tbody + tbody`, `th, td` and `th` rules and its
+> `tabular-nums` (C34), and keeps `th > :last-child, td > :last-child { margin-bottom: 0 }`, the `.align-*` classes
+> and `.kind-table` (T121 sweeps what is left).
 
 ## 8. Diagnostics
 | code | level | raised by | when |

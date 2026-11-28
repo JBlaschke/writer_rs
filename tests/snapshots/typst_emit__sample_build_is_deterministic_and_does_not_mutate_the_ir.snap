@@ -48,7 +48,8 @@ highlighted
 
 #figure(image("/__assets/460c4d8bad9f.png", width: 70%, alt: "Throughput per node"), caption: [Throughput per node]) <fig-throughput>
 
-#figure(table(
+#figure(writer-table(
+    head: 1, body: 2, foot: 1,
     columns: (25%, 25%, 25%, 25%),
     align: (auto, left, center, right),
     table.header(
@@ -65,7 +66,7 @@ highlighted
     table.footer(
       table.cell(colspan: 4)[Summary],
     ),
-  ), caption: [Throughput per node]) <tbl-throughput>
+  ), kind: table, caption: [Throughput per node]) <tbl-throughput>
 
 #figure([
   #listing(numbered: true, highlight: "1")[

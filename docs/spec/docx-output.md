@@ -214,7 +214,7 @@ No `asciiTheme`/`hAnsiTheme`/`eastAsiaTheme`/`cstheme`/`themeColor`/`themeShade`
 | Normal | Normal | p | — | — | — | | default, qFormat |
 | Body Text | BodyText | p | Normal | — | BodyTextChar | | sp 120/120; qFormat |
 | First Paragraph | FirstParagraph | p | BodyText | BodyText | — | ✓ | qFormat |
-| Compact | Compact | p | BodyText | — | — | ✓ | sp 36/36 |
+| Compact | Compact | p | BodyText | — | — | ✓ | sp 36/36 (the design's since T114: sp 110/110 from `[design.styles.Compact] space_before`/`space_after` 0.5em, the cells' y inset, and jc left, C33: a table cell's paragraph, design.md §0.4) |
 | List Item † | ListItem | p | BodyText | — | — | ✓ | sp 0/55; `w:after` written from `[design.lists] tight_spacing` (T112, design.md §0.4) |
 | Title | Title | p | Normal | BodyText | TitleChar | | keepNext keepLines, jc center, sp 240/120; font H, sz 52 (colour: the document default's `colors.text`) |
 | Subtitle | Subtitle | p | Title | BodyText | SubtitleChar | | sp 0/120; sz 30 |
@@ -243,8 +243,8 @@ No `asciiTheme`/`hAnsiTheme`/`eastAsiaTheme`/`cstheme`/`themeColor`/`themeShade`
 | Section Number | SectionNumber | c | BodyTextChar | — | — | ✓ | — |
 | Footnote Reference | FootnoteReference | c | BodyTextChar | — | — | | vertAlign superscript |
 | Hyperlink | Hyperlink | c | BodyTextChar | — | — | | color `link`, u single while `links.underline` |
-| Normal Table | TableNormal | t | — | — | — | | default, semiHidden, unhideWhenUsed, uiPriority 99; tblInd 0 dxa; tblCellMar top 0, left 108, bottom 0, right 108 (dxa) |
-| Table | Table | t | TableNormal | — | — | | qFormat; tblBorders top + bottom single sz 8 color `text`; tblStylePr firstRow: rPr b bCs, tcPr tcBorders bottom single sz 4 color `text`, vAlign bottom |
+| Normal Table | TableNormal | t | — | — | — | | default, semiHidden, unhideWhenUsed, uiPriority 99; tblInd 0 dxa; tblCellMar top 0, left 108, bottom 0, right 108 (dxa; kept by T114: an equation's numbered frame, §4.10, and a `custom-style` table use it) |
+| Table | Table | t | TableNormal | — | — | | qFormat; until T114 tblBorders top + bottom single sz 8 color `text`; tblStylePr firstRow: rPr b bCs, tcPr tcBorders bottom single sz 4 color `text`, vAlign bottom. Since T114 the asset holds the name alone and `paint_table` (src/docx/design.rs) writes `[design.table]` (`TableLook`, src/docx/tables.rs; layer 0's where the design sets none): tblBorders top + bottom single sz 12 (`rules.outer` 1.5 pt) color `rule_color` (`text`), tblCellMar top 0, left 143, bottom 0, right 143 (`inset_x` 0.65em; the y inset is Compact's spaces), tblStylePr firstRow: rPr b bCs (`header_weight` 600 and up), tcPr tcBorders bottom single sz 6 (`rules.header` 0.75 pt), shd clear of `header_fill` when set; no vAlign (C32: header cells top-aligned) |
 | 31 token styles | = name | c | DefaultParagraphFont | — | — | ✓ | none in the asset; the design's syntax theme gives each the look of one scope (§2.4, T113) |
 | Callout † | Callout | p | BodyText | — | — | ✓ | pBdr left single (the design's since T113: sz 22 space 11 color `callout.other`, from `[design.callout] border_width` and the side padding less Word's 1.4 pt, ind left 308 right 253; the spaces are direct, §4.7) |
 | Callout Note/Tip/Important/Warning/Caution † | CalloutNote … | p | Callout | — | — | ✓ | pBdr left single (the design's: Callout's, color `callout.<kind>`; with `[design.callout] fill` above 0 shd clear of that tint of the kind's colour over `background`; none at layer 0) |
@@ -350,7 +350,15 @@ None)`); definition bodies → Definition; bibliography → Bibliography.
 Headings, code, captions, figures, equations and cells keep their own styles. Empty paragraphs
 (no inlines) are not emitted. A paragraph whose only inline is `Math` gets a trailing run
 `U+200B` (pandoc #11674). Between two sibling `w:tbl` elements an empty `<w:p/>` is emitted; a
-body, footnote or cell whose last element would be a `w:tbl` gets a trailing `<w:p/>`.
+body, footnote or cell whose last element would be a `w:tbl` gets a trailing `<w:p/>`. Since T114
+(C38) that paragraph is a separator: `<w:p><w:pPr><w:spacing w:before="{space − 14}" w:after="0"
+w:line="14" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/><w:szCs w:val="2"/></w:rPr></w:pPr></w:p>`,
+Word's least exact line (0.7 pt) under a space before that make up `space` twips together: the larger
+of the two tables' spaces (`[design.table] space_after` and `space_before`, 330 twips at layer 0)
+between two tables, 0 (the line alone) at the end of a body, footnote or cell (§4.12). A table that
+opens the document gets one before it too, holding its space before (design.md §0.3 "Page tops"):
+`space_before`, or the space before of the design div that the table opens; none when that space is
+0 (a quote's).
 
 > **Contract change (coordinator, 2026-11-01):** the `Div` entry becomes: `Div` for which
 > design.md §8.2's `style_for` selects a design style → that style (`custom(name, Paragraph,
@@ -636,7 +644,7 @@ run; a `:::figure` with two sub-figures
 `<w:updateFields w:val="true"/>` into settings (Word asks once on open and recomputes); `false`
 omits it and Word shows the cached values.
 
-### 4.12 Tables (T41, `src/docx/tables.rs`)
+### 4.12 Tables (T41, `src/docx/tables.rs`; T114)
 `tw` = available width in twips (§4.16). Grid: when every `ColumnSpec.width` is `Some(f)`: `s = Σf`,
 column i = `round(f_i × min(1, 1/s) × tw)`, `<w:tblW w:w="{round(min(s,1)×5000)}" w:type="pct"/>`,
 `<w:tblLayout w:type="fixed"/>`; otherwise every column `tw / n` (the last takes the remainder) and
@@ -654,6 +662,49 @@ grid are dropped with `unsupported-construct` (V15 holds for ragged notebook tab
 `<w:tcW w:w="{Σ spanned grid}" w:type="dxa"/>`. Cell content: one Compact paragraph with
 `<w:jc w:val="left|center|right"/>` from `cell.align`, else the column's, none for `Default`;
 `header: true` cells in body rows get direct `b bCs`.
+
+> **Contract change (T114, 2026-11-28; design.md §0.4, D30, D31, C31–C40):** the table takes
+> `[design.table]` (`TableLook::of`, each key the design's, else layer 0's) and the Table style
+> carries it (§2.3, `paint_table`); a `custom-style` table keeps its own style and Normal Table's
+> margins.
+>
+> - **Grid (D30, C37).** `tw` is the text width less a container's indent (below). Every column
+>   with a width: as before, `tblLayout fixed`, the table their sum wide (at most `tw`). Otherwise
+>   no `tblLayout` (Word's autofit shares the columns by content; the grid's equal shares of what
+>   given columns leave are a start), a given column's cells `tcW` dxa, the others' `<w:tcW w:w="0"
+>   w:type="auto"/>`, and `tblW` by `[design.table] width`: `full` (layer 0) `<w:tblW w:w="5000"
+>   w:type="pct"/>`, `content` `<w:tblW w:w="0" w:type="auto"/>`. Read in Word
+>   (docx-validation.md, "T114 Word record"): autofit's split puts the columns within 0.28 pt of
+>   HTML's and the PDF's wherever no cell wraps (column 2's text at 394.59–394.73 pt beside a long
+>   text column, HTML 394.62, the PDF 394.45; 233.77–234.05 between two short ones, 234.02 and
+>   233.92), and the rules end at the table's edge (`w:tblInd`, and `w:tblInd` + `w:tblW` within
+>   0.15 pt).
+> - **Containers (C39).** Inside a list item, a quote, a callout or a design div the table starts
+>   at the container's text: `<w:tblInd w:w="{text left}" w:type="dxa"/>` (compatibility mode 15
+>   measures it to the cell edge, where the PDF's table and HTML's start), and its `tblW` is in
+>   dxa (a percentage is of the whole text width). A quoted table has no bar (design.md
+>   exception 7). Read in Word: the cell text at 37.40–37.41 pt in an item, 22.41 in a quote
+>   and 22.51–22.62 in a callout, against HTML's and the PDF's 37.40, 22.40 and 22.55.
+> - **Head rows (D31, C36).** The Table style's `firstRow` makes the first head row bold and draws
+>   the header rule under it. With several head rows the first gets a direct `w:bottom nil`, the
+>   others direct `b bCs` and `header_fill`'s `w:shd`, and the last a direct bottom border of
+>   `rules.header` (`head_rule`); a table of head rows only ends with the outer rule. A `header:
+>   true` cell in a body or foot row is bold by `header_weight` (D31; a `custom-style` table: in
+>   body rows, as before). No `vAlign` (C32).
+> - **Cell text width.** A cell's width less twice `inset_x` (286 twips at layer 0), Normal Table's
+>   216 for a `custom-style` table; images in a cell fit it.
+> - **Spaces (C31, C38, C40).** A table holds no space, so its neighbours do, by Word's larger-of
+>   rule (`separate_table`, `table_after`): the paragraph above takes the larger of its own space
+>   after and `[design.table] space_before` (330 twips at layer 0), the paragraph below the larger
+>   of its own space before and `space_after`; a table figure's are Figure's, and under a table's
+>   caption the caption's space after stands. At a quote's or a design div's edge the container's
+>   space holds; a tight list's items keep List Item's (C4). Between two tables, and after a table
+>   that ends a body, a footnote or a cell, a separator paragraph (§4.1): the larger of the two
+>   spaces, or 0 (read in Word: two tables' rows 48.00 pt apart, the model's 48.11; no blank page
+>   after a table that ends the body); before a table that opens the document, one of its space
+>   before (316 twips and the line at layer 0), which no paragraph above it can hold. A table
+>   that starts a list item follows a marker paragraph of the item's style, which keeps its own
+>   spaces (C40; design.md exception 28, read in Word: the table 26.44 pt below the PDF's).
 
 ### 4.13 Table of contents (T41, `src/docx/toc.rs`)
 `Block::Toc { depth }` → `<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val="Table of Contents"/>[<w:docPartUnique/>]</w:docPartObj></w:sdtPr><w:sdtContent>…</w:sdtContent></w:sdt>`

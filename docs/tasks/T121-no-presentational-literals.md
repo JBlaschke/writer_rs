@@ -48,5 +48,8 @@ None: an integration test.
 ## From T113 (2026-11-27)
 - The allowlist needs T113's literals: `assets/typst/writer-doc/writer.tmTheme` (the syntax theme's colours), `callout.typ`'s `white` under a callout tint when `colors.background` is unset and its earlier box's `lighten(94%)` for a design without `[design.callout]`, the LaTeX template's callout `!5!white` and white title (C28), and `DIGIT_ADVANCE` (1233/2048 em, DejaVu Sans Mono's digit) in `src/docx/code.rs`; a non-default `[design.code] theme` reaches HTML and Word only (`code.theme_source` is not written, design.md exception 16).
 
+## From T114 (2026-11-28)
+- `theme.css` keeps no table literal: the rules, padding, alignment, weight, `tabular-nums` and the `tfoot` divider are gone (`table_rules`, `src/html/design.rs`); it keeps `th > :last-child, td > :last-child { margin-bottom: 0 }`, the `.align-*` classes and `.kind-table`, which are structure, not presentation. `styles.xml`'s `Table` style names no rule or colour (`tests/palette_literals.rs`), and `Normal Table` keeps Word's own 108-twip cell margins for an equation's frame and a `custom-style` table. For the allowlist: the separator paragraph's 14-twip exact line (`SEPARATOR_LINE`, Word's least, `src/docx/body.rs`), Word's border range `w:sz` 2 to 96 (`TableLook::of`), Normal Table's 216 twips of margins for a `custom-style` table's cell width (`src/docx/tables.rs`), and `table-spec`'s fallbacks for a design without `[design.table]`: Typst's `5pt` inset and `text.fill` for an unset rule colour (`design.typ`).
+
 ## Before hand-off
 - The coordinator lists the literals left after T119 and T120, and the files to scan.

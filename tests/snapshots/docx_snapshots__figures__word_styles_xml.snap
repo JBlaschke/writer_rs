@@ -129,9 +129,15 @@ expression: snapshot
         <w:qFormat/>
         <w:tblPr>
             <w:tblBorders>
-                <w:top w:val="single" w:sz="8" w:color="23262B"/>
-                <w:bottom w:val="single" w:sz="8" w:color="23262B"/>
+                <w:top w:color="23262B" w:space="0" w:sz="12" w:val="single"/>
+                <w:bottom w:color="23262B" w:space="0" w:sz="12" w:val="single"/>
             </w:tblBorders>
+            <w:tblCellMar>
+                <w:top w:type="dxa" w:w="0"/>
+                <w:left w:type="dxa" w:w="143"/>
+                <w:bottom w:type="dxa" w:w="0"/>
+                <w:right w:type="dxa" w:w="143"/>
+            </w:tblCellMar>
         </w:tblPr>
         <w:tblStylePr w:type="firstRow">
             <w:rPr>
@@ -140,9 +146,8 @@ expression: snapshot
             </w:rPr>
             <w:tcPr>
                 <w:tcBorders>
-                    <w:bottom w:val="single" w:sz="4" w:color="23262B"/>
+                    <w:bottom w:color="23262B" w:space="0" w:sz="6" w:val="single"/>
                 </w:tcBorders>
-                <w:vAlign w:val="bottom"/>
             </w:tcPr>
         </w:tblStylePr>
     </w:style>

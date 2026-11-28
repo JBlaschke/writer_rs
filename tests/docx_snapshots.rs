@@ -749,13 +749,20 @@ fn raw_tables_get_separating_and_trailing_paragraphs() {
             "word/footnotes.xml"
         };
         let xml = &parts[part];
-        assert!(xml.contains("</w:tbl><w:p/><w:tbl>"));
+        // Raw tables hold no space of their own: the separator's exact
+        // line alone (C38).
+        let separator = concat!(
+            "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" ",
+            "w:line=\"14\" w:lineRule=\"exact\"/><w:rPr><w:sz w:val=\"2\"/>",
+            "<w:szCs w:val=\"2\"/></w:rPr></w:pPr></w:p>"
+        );
+        assert!(xml.contains(&format!("</w:tbl>{separator}<w:tbl>")));
         let ending = if name == "blocks" {
             "<w:sectPr>"
         } else {
             "</w:footnote>"
         };
-        assert!(xml.contains(&format!("</w:tbl><w:p/>{ending}")));
+        assert!(xml.contains(&format!("</w:tbl>{separator}{ending}")));
     }
 }
 

@@ -20,7 +20,7 @@ use super::{Design, Layer, Origin, Pt};
 /// contents since T109; captions, figure spaces and image sizing since T110;
 /// the whole palette and the links since T111; list geometry, block quotes,
 /// rules and definition lists since T112; code, callouts and the math font
-/// since T113.
+/// since T113; tables and the Compact style of their cells since T114.
 pub const APPLIED: Domains = Domains::TEXT
     .union(Domains::FONTS)
     .union(Domains::COLORS)
@@ -34,7 +34,8 @@ pub const APPLIED: Domains = Domains::TEXT
     .union(Domains::QUOTES)
     .union(Domains::CODE)
     .union(Domains::CALLOUTS)
-    .union(Domains::MATH_FONT);
+    .union(Domains::MATH_FONT)
+    .union(Domains::TABLES);
 
 /// A set of key groups of the built-in design, one bit per group.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -437,5 +438,7 @@ mod tests {
         assert!(Domains::QUOTES.needs().contains(Domains::PALETTE));
         assert!(Domains::CALLOUTS.needs().contains(Domains::PALETTE));
         assert!(APPLIED.contains(Domains::CODE | Domains::MATH_FONT));
+        assert!(Domains::TABLES.needs().contains(Domains::COLORS));
+        assert!(APPLIED.contains(Domains::TABLES));
     }
 }

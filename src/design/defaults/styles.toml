@@ -245,9 +245,11 @@ space_after = "0.4em"
 space_before = "1.5em"
 space_after  = "1.5em"
 
-# TABLES (T114): Compact's spaces are a cell's y inset.
+# TABLES (T114): Compact's spaces are a cell's y inset. Cells are never
+# justified (C33): a column's own alignment, centre or right, still wins.
 
 [design.styles.Compact]
+align        = "left"
 space_before = "0.5em"
 space_after  = "0.5em"
 

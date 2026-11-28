@@ -40,6 +40,10 @@ pub struct Tables {
     pub header_fill: Option<Color>,
     /// How wide a table is.
     pub width: Option<TableWidth>,
+    /// Space above a table that no caption heads.
+    pub space_before: Option<Pt>,
+    /// Space below a table that no caption heads.
+    pub space_after: Option<Pt>,
 }
 
 /// The widths of a table's rules.
@@ -274,7 +278,7 @@ fn tables(value: &Value, em: Pt, colors: &Colors) -> Result<Tables> {
         path,
         &[
             "rules", "rule_color", "inset_x", "header_weight", "header_fill",
-            "width",
+            "width", "space_before", "space_after",
         ],
     )?;
     let rules = match map.get("rules") {
@@ -312,6 +316,8 @@ fn tables(value: &Value, em: Pt, colors: &Colors) -> Result<Tables> {
         )?,
         header_fill: color(map, "header_fill", path, colors)?,
         width,
+        space_before: length(map, "space_before", path, em)?,
+        space_after: length(map, "space_after", path, em)?,
     })
 }
 

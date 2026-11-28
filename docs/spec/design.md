@@ -15,9 +15,9 @@ backend), T109 (§0.4 and §8.7: headings, title block, abstract and contents), 
 §2.2, §5.2, §6.1 and §7.1: links, references and the full colour palette), T112 (§0.3, §0.4,
 §2.2, §5.3, §7.1, §8.5, §8.7 and §8.8: lists, block quotes, rules and definitions), T113 (§0.3,
 §0.4, §1.1, §2.2, §4.3, §7.1, §8.7 and §8.8: code, inline code, the math font, callouts and
-notebook cells), T123 (package `0.7.0`) and T120 (§0.4: the LaTeX template reads the design,
-latex-output.md §2.2). Planned and not in force: T114–T119, T121 and T122 (§0.4 one set of
-defaults). Consumers:
+notebook cells), T123 (package `0.7.0`), T120 (§0.4: the LaTeX template reads the design,
+latex-output.md §2.2) and T114 (§0.3, §0.4, §1.1, §2.2, §6.2, §8.7 and §8.8: tables). Planned and
+not in force: T115–T119, T121 and T122 (§0.4 one set of defaults). Consumers:
 `check` (§10, extends T71's passes), live reload (§12), T74's guide pages (T89 edits them).
 
 The design layer is one table, `[design]`, that describes a document's typography, colours, page
@@ -108,28 +108,30 @@ Since T112 lists, definition lists, block quotes and horizontal rules are blocks
 (§0.4: a list has the body's spaces, its items `[design.lists] tight_spacing` apart when tight;
 the quotes, rules and definitions take their styles). Since T113 code blocks, notebook cells,
 callouts and display equations are blocks of the model too (§0.4: `Source Code` and `[design.code]`,
-`Cell Prompt`, `Callout` and `[design.callout]`, `Equation`). The space around a table outside a
-figure, footnotes and headings no style declares keep each backend's own spacing for now; R12 §8
-lists what a follow-up needs. In
+`Cell Prompt`, `Callout` and `[design.callout]`, `Equation`). Since T114 a table is a block of the
+model too, outside a figure as well (§0.4: `[design.table]`'s `space_before` and `space_after`,
+C31; its rows are Compact's line boxes with the rules counted in their pitch, C36). Footnotes and
+headings no style declares keep each backend's own spacing for now; R12 §8 lists what a follow-up
+needs. In
 the PDF those spaces are Typst's own or `P`, between line boxes like every other space, so they
 are not where package `0.4.0` had them (R12 §7), and footnotes and display equations get rules
 of their own so that their lines keep a pitch (§6.2). Since T108 that holds for a document
 without `[design]` too. The tasks of §0.4's table bring the rest into the model; §0.4 lists the
 residuals.
 
-### 0.4 One set of defaults (M9; T102–T123; in force for the domains of T108, T109, T110, T111, T112, T113 and T120)
+### 0.4 One set of defaults (M9; T102–T123; in force for the domains of T108, T109, T110, T111, T112, T113, T114 and T120)
 **In force domain by domain.** This section records a contract change that milestone M9 makes
 (`docs/research/R13-single-source-defaults.md`). The owner signed it on 2026-11-22 (R13 decisions
 D13, the built-in design applies to every document, and D14, package `0.6.0`; T123 moved the
-package to `0.7.0` on 2026-11-23), decisions D3–D19 on 2026-11-23, D20–D26 on 2026-11-26 and
-D27–D29 on 2026-11-27. T105 added the built-in
+package to `0.7.0` on 2026-11-23), decisions D3–D19 on 2026-11-23, D20–D26 on 2026-11-26,
+D27–D29 on 2026-11-27 and D30–D31 on 2026-11-28. T105 added the built-in
 design as layer 0 (§1.1's contract-change box); T108 (2026-11-23) applies text, fonts, colours
 and page geometry, T109 (2026-11-23) headings, the title block, abstract and contents, T110
 (2026-11-26) captions, the space around figures and every image's natural size, T111
 (2026-11-26) links, references and the full colour palette, T112 (2026-11-26) lists, block
 quotes, rules and definitions, T113 (2026-11-27) code blocks, inline code, the math font,
-callouts and notebook cells, and T120 (2026-11-23) the LaTeX template's text, fonts, page,
-colours, language and metadata. Until the
+callouts and notebook cells, T114 (2026-11-28) tables, and T120 (2026-11-23) the LaTeX
+template's text, fonts, page, colours, language and metadata. Until the
 task named for a domain below has merged, §0.2's "Absent means unchanged" and "Unset means the
 backend's default" hold for that domain as written.
 
@@ -597,6 +599,130 @@ The second reading also read case-m: with `fonts.math` installed nowhere Word se
 equations in Cambria Math (C19 above), and its OMML layout leaves more room above a display
 equation's ink and less below than the PDF and HTML (exception 24).
 
+**Tables (T114, 2026-11-28; R13 §3.4 M10, §4.3, D9, D16, D30, D31; the coordinator's C31–C43,
+all in force).** `APPLIED` gains `TABLES` (`[design.table]`, and the style `Compact` of table
+cells: 0.5em above and below, the y inset, and `align = "left"`). Layer 0's table has three
+rules, 1.5 pt above and below and 0.75 pt under the head rows, in `colors.text`; no grid; a
+0.65em (7.15 pt) x inset; bold head rows; no fill; the full text width; and 1.5em (16.5 pt)
+above and below (C31: `[design.table] space_before` and `space_after`, new keys, not a
+`[design.styles.Table]` entry, whose name Word's table style holds; a captioned table keeps
+Figure's spaces, T110). Word, the PDF and HTML apply them:
+- **D30, columns by content.** Where the source gives no column widths a full-width table shares
+  the text width by its content: HTML's automatic table layout at `width:100%`, the PDF's
+  columns as `fr` shares of each column's widest line (`column-widths` measures the cells
+  unbroken in a `layout`, a cell spanning columns after the single cells, narrowest first,
+  widening the columns it covers by even shares where they hold less than its line, as CSS
+  does, so that a column only spans cover is not left at `0fr`; `full-columns` falls back to
+  Typst's `auto` columns when they overflow the width), Word's autofit at
+  `<w:tblW w:w="5000" w:type="pct"/>` (Word's own split, which T114's Word record puts within
+  0.28 pt of HTML's and the PDF's wherever no cell wraps: column 2's text at 394.59–394.73 /
+  394.62 / 394.45 pt beside a long text column, 233.77–234.05 / 234.02 / 233.92 between two
+  short ones, p10's 247.99–248.00 against the PDF's 248.10). Given widths are kept in all
+  three; widths that all are given and sum under the text width make the table their sum wide
+  in all three (C37: HTML writes the table's `width:S%` and each `<col>` its share of it).
+  `width = "content"` is HTML's `auto`, the PDF's `auto` columns (left-aligned) and Word's
+  `auto` width with autofit. Mixed given and automatic widths: the given ones are kept and the
+  others share the rest by content (the PDF's `full-columns`, CSS's automatic layout, Word's
+  autofit over `tcW` `auto`). Exception 12 narrows to cells that wrap.
+- **D31, row headers bold.** A header cell in the body (a DataFrame's index, a Typst source's
+  header cell) takes `header_weight` in all three, as the head rows do: the Typst emitter wraps
+  it in the package's `writer-th`, HTML's `th` and Word's direct bold stay. Several head rows
+  are all bold, with the header rule under the last.
+- **Rows** (C32, C33, C36). A row's pitch is its line box + 2 × 5.5 pt + the stroke of a rule
+  between it and the next row, in all three, as Word adds a border's full width (T103): the
+  header row is 29.35 pt from the first body row, body rows 28.60 pt apart (17.60 pt between
+  a cell's two lines). HTML's collapsed borders lie between the table's margin and the cells'
+  padding; the PDF adds each rule's halves to the insets of the rows it touches and the outer
+  halves to the inset of the block around the table (§6.2); Word's `tblBorders` and `firstRow`
+  bottom border count in full. A table of head rows only ends with the 1.5 pt rule (Word: a
+  direct `sz` 12, since `firstRow`'s 6 would win; HTML: the header rule is on
+  `thead:where(:not(:last-child))`, so that a narrower or zero outer rule is not overruled by
+  it in the collapsed border, as the PDF's `ruled` and Word's `head_rule`). A foot gets no
+  divider: three rules only (HTML's `--w-border` divider goes). Cells are top-aligned (C32:
+  Word's `firstRow` loses its `w:vAlign bottom`) and never justified (C33:
+  `Compact`'s `align = "left"`; a column's own centre or right alignment is kept, and a
+  captioned table's cells stay left in the PDF).
+  `header_fill` is Word's `firstRow` `w:shd` (direct on further head rows), Typst's `fill` for
+  the head rows and HTML's `thead th, thead td` background; unset at layer 0.
+- **The PDF** (C35). The emitter writes every table as the package's `writer-table(head:,
+  body:, foot:, ..)` with `table`'s arguments (typst-dialect.md §2.4, §5.4), and a table
+  figure with `kind: table`. `table-look` lays it out (§8.7): `stroke: none`, three
+  `table.hline`s in `rule_color`, the insets above, the head rows' weight and fill; one
+  `/S/Table` per table stays in the tagged PDF. The frontend reads `writer-table` and
+  `writer-th` back for the round trip. The rules overhang the table by half their thickness
+  (exception 26).
+- **Word** (C38, C39, C40). The Table style holds `tblBorders` top and bottom (`sz` 12),
+  `tblCellMar` left and right only (143 twips; top and bottom 0, the y inset being `Compact`'s
+  spaces) and `firstRow`'s bold and bottom border (`sz` 6) (`paint_table`, docx-output.md §2.3);
+  `Normal Table` keeps its 108 twips for an equation's frame. A table holds no space, so its
+  neighbours do, by the larger-of rule (`separate_table`): the paragraph above takes the larger
+  of its space after and `space_before`, the paragraph below the larger of its space before and
+  `space_after` (`table_after`), except under the table's own caption, at an equation's frame,
+  in a tight list (S, C4) and at a container's edge. Between two tables a separator paragraph
+  of `w:before` 316 and an exact 14-twip line (0.7 pt, Word's least) makes the 330 twips exact;
+  after a table that ends the body, a footnote or a cell its `w:before` is 0 (docx-output.md
+  §4.1, §4.12). A table that opens the document has no paragraph above it, so a separator
+  before it holds its space before (§0.3 "Page tops": 316 twips, or a design div's own space
+  where the table opens such a div; none for a quote, whose space before is 0), and the first
+  row is 104.18 / 104.20 pt from the page top in the Word model and the PDF (`case-s`).
+- **Containers** (C39). A table carries its spaces out of a list item, as quotes and code do,
+  in all three (the PDF's `writer-table` marks; HTML's `li:has(>p)>table` gives a table under
+  a loose item's text its own space above, where the list rule would make it S). A quote's, a
+  callout's and a design div's own spaces hold at their edges, and so do a notebook cell's: a
+  table that is a cell's output is 37.25 pt from the text around the cell (the PDF's
+  `table-edge`, which gives the cell's spaces to the table at an output's edge only; HTML's
+  `.output>table:first-child`; Word's no raise and the cell's own space below); a table that
+  is all of a design div with 30 pt spaces is 54.61 / 54.60 / 54.60 pt from the text on
+  either side (`case-s`). A table in a list item, a quote, a callout or a design div starts
+  at the container's text: its cells' text is 7.15 pt in from it in HTML and the PDF (37.40
+  pt in an item, 22.40 pt in a quote, 22.00 pt further in a design div of a 2em indent), and
+  Word writes `w:tblInd` (the container's left indent) with a `dxa` width. A table that starts
+  a list item follows a marker paragraph in Word (exception 28).
+- **HTML.** The design's `table_rules` (§8.8, html-output.md §7) replace the default theme's
+  table block; `theme.css` keeps no table literal, and HTML's forced `tabular-nums` goes (C34:
+  Libertinus Serif and Source Sans 3 default to tabular figures). Chrome snaps a border to whole
+  device pixels, exact for layer 0's widths (exception 27).
+- **Out of scope.** LaTeX's tables keep the template's booktabs (C41, the coordinator's
+  2026-11-23 decision above). The tagged PDF marks a `writer-th` cell as a data cell (`TD`):
+  Typst 0.15.1 tags a cell as a header only inside `table.header` (a row header needs
+  `pdf.header-cell`, behind its accessibility extras), so D31's row headers are bold only there.
+
+Measured with `scripts/xfmt/run.py` (C42: the Word model's tables, `word.py`; R12's p7, p10 and
+case-d, and T114's case-p, case-q and case-r; R13 §3.2's c): every table row agrees within 0.03 pt
+between Word's model and the PDF and within 0.05 pt in HTML after c, printed HTML on Chrome's
+0.75 pt grid (Word / PDF / HTML after c: a paragraph to a table 41.11 / 41.10 / 41.10, the header
+row to a body row 29.36 / 29.35 / 29.34, body rows 28.61 / 28.60 / 28.59, a table to a paragraph
+41.11 / 41.10 / 41.10, a table to a table 48.11 / 48.10 / 48.09, a table to a Heading 2
+61.08 / 61.07 / 61.06 and back 39.02 / 39.03 / 39.02, a caption to its first row 29.85 / 29.83 /
+29.80, a captioned table's last row to a paragraph 43.86 / 43.85 / 43.84; p7 38.38 / 38.35 /
+38.34, 26.63 / 26.60 / 26.59, 25.88 / 25.85 / 25.84, 38.38 / 38.35 / 38.34; p10's R12 §8 rows
+34.52 / 34.52 / 34.48, 19.74 / 19.75 / 19.71, 37.99 / 38.00 / 37.92, 35.35 / 35.33 / 35.33,
+23.08 / 23.07 / 23.05, 19.74 / 19.75 / 19.71, 38.10 / 38.08 / 38.07; case-d 29.85 / 29.84 / 29.80,
+29.36 / 29.35 / 29.34, 43.86 / 43.85 / 43.84; case-q's loose item's text to its table and that
+table to the next item 41.11 / 41.10 / 41.10, a quote's edges 37.26 / 37.25 / 37.24, a table in
+a callout's flow 41.11 / 41.10 / 41.10, a table that ends a callout to the next paragraph
+50.46 / 50.45 / 50.44, a plain div (`::: box`, no style: the body flow) 41.11 / 41.10 /
+41.10; case-r's header-less rows 28.61 / 28.60 / 28.59, a two-line cell's lines 17.61 / 17.60 /
+17.60, row headers 29.36 / 29.35 / 29.34 and 28.61 / 28.60 / 28.59, a cell's output table to
+the text around the cell 37.26 / 37.25 / 37.24, and a table inside an output to the output's
+paragraph 41.11 / 41.10 / 41.10). No page break moved: p7, case-d and case-p are one page each,
+and p10's page 2 starts at the same paragraph (HW1; the Word model, which now places tables,
+reaches it 0.03 pt from the PDF).
+The rules' ink is 1.500 / 0.750 pt in the text colour in all three (`tests/design_formats.rs`
+reads them in each format's output, at layer 0 and with a declared `colors.text`); HTML's on
+screen draws them as 2 / 2 / 1 px.
+
+Word itself (docs/dev/docx-validation.md, "T114 Word record", Word for Mac 16.115.2, read from
+the screen on a 0.2 pt grid; case-p, case-q, case-r, p10 and a probe): every row gap within
+−0.46..+0.34 pt of the model, Word drawing a row's text about 0.2 pt lower against the body (into
+a table +0.17 on average, out of one −0.16; each table's height holds); the rules drawn 1.4 (four
+of them 1.2) and 0.6 pt for the DOCX's 1.5 and 0.75 (`w:sz` 12 and 6) on that grid, and ending
+at the table's edge (exception 26); cell text within −0.19..+0.10 pt of the prediction
+(37.40–37.41 pt in an item, 22.41 in a quote); D30's split within 0.28 pt of HTML's and the
+PDF's (exception 12); two tables' rows 48.00 pt apart through the separator (48.11); C40's
+marker paragraph (exception 28) and the callout bars beside tables (exception 23). No model or
+code change followed.
+
 The new wording of §0.2 is written in before T108's hand-off, with the old invariants kept for
 the domains not yet in `APPLIED`, except the PDF's spacing, which T108 puts under §0.3 for every
 element; T118 is the last domain switch and the list of domains then goes. (Planned for T105's
@@ -656,8 +782,13 @@ names; R13 §5 gives the reasons and the measurements.
    against 495 at layer 0; T113). Word fills the box from 9.40 pt left of the text, as it does
    any code box, not from the bar, whatever the bar's `w:space`: the fill starts where HTML's
    box does, the container's gap away from the bar (case-l's LP1: 15.85 against HTML's 15.75;
-   T113's Word record). A table in a quote keeps `tblInd` 0
-   and no bar (T114).
+   T113's Word record). A table in a quote has no bar beside it: a table has no paragraph
+   border, so the bar breaks there and runs through the spaces above and below the table, to
+   its top rule and from its bottom rule (as a callout's does, read in T114's Word record,
+   exception 23; the quote's own was not read). The table itself starts at the quote's text in
+   all three (C39: `w:tblInd` 305 twips at layer 0; T114's Word record: the rules' left end at
+   15.27 pt against `w:tblInd`'s 15.25, the cell text at 22.41 against HTML's and the PDF's
+   22.40).
 8. **Overline in Word**: Word has no run property for it (R13 §5 item 8).
 9. **Per-line overrides in HTML margin boxes**: one string and one font per box; per-line
    weights need `print = "fixed"` (§9.3; R13 §5 item 9).
@@ -667,8 +798,22 @@ names; R13 §5 gives the reasons and the measurements.
     style's baselines sit a constant c off Word's. A paint-time shift per style removes c in
     screen layout if R13 D18 says so (T119); printed HTML keeps Chrome's 0.75 pt grid either way
     (R13 §5 item 11, §3.2).
-12. **Auto-width tables**: CSS, Typst and Word size columns with three algorithms; tables whose
-    source gives column widths agree (R13 §5 item 12).
+12. **Auto-width tables** (narrowed by T114, D30): without widths from the source a full-width
+    table shares the text width by its content in every format (CSS's automatic table layout at
+    100%, the PDF's `fr` shares of each column's widest line, Word's autofit at `w:tblW` 5000
+    pct), so the columns agree where no cell wraps (T114's Word record: Word's split within
+    0.28 pt of HTML's and the PDF's in every table read, a long text column beside a short
+    numeric one included; a DataFrame whose widest cells were bold row headers read 0.66–1.00 pt
+    narrower, since Word drew the reading's embedded font's bold synthesised from its Regular);
+    they differ where cells wrap (the PDF then falls back to Typst's `auto` columns; Word's
+    split there was not read). Tables whose source gives column widths agree (R13 §5 item 12),
+    also when the widths sum to less than the text width (C37: the table is their sum wide in
+    all three). Smaller residuals: the
+    PDF measures a cell's widest line in the text style around the table, not `Compact`'s (the
+    same at layer 0, whose `Compact` sets no text key); a captioned `width = "content"` table is
+    centred by its figure in the PDF (T110) and stays at the left in HTML and Word (C37); under
+    `width = "content"` with given and automatic widths mixed, Chrome reads a percentage column
+    as a share of the table, not of the text width.
 13. **Frames and text wrap** (§8.6): Typst does not wrap text around floats (R13 §5 item 13).
 14. **Right-to-left details.** Direction follows `lang`; each engine's bidi details stay its own
     (R13 §5 item 14).
@@ -726,11 +871,24 @@ names; R13 §5 gives the reasons and the measurements.
     space, 25.85 pt at layer 0, where HTML and the PDF leave 16.5 pt between the boxes; Word's
     reading: 179.58 and 179.62, the first bar 16.43 pt longer than the PDF's), a quote's bar
     meets a callout's, and beside a table (a numbered equation's frame included) the bar runs
-    through the space between them. Word draws one left border per paragraph, so a nested
-    callout's bar steps in where HTML and the PDF draw a bar beside a bar: the outer callout's
-    bar covers its own paragraphs only and stops where the inner callout's starts (case-n2's
-    second page: 170.12 against 170.27 and 353.92 against 354.07, 67.6–67.8 pt short of the
-    PDF's and HTML's outer ends). A callout that ends another holds both bottom paddings on
+    through the space between them: since T114 a table holds no space (C38), so a callout
+    before a table holds the bottom padding and the table's space above on its last paragraph's
+    space after, and a callout after a table holds the table's space below and the top padding
+    on its title's space before. A table inside a callout starts at the callout's text
+    (`w:tblInd` 308, C39) and has no bar beside it: the bar breaks there and runs through the
+    spaces above and below the table, where HTML's and the PDF's bar runs along the whole box,
+    and a table that ends a callout leaves the bottom padding and the space below to the next
+    paragraph's space before (C39). Word's reading (T114's Word record, case-q; the rule's
+    predictions in brackets): a callout that ends in a table ends its bar at its last
+    paragraph's whole space after (446.26 pt; 446.17), where the table's top rule starts, with
+    no bar beside the table, where the PDF's runs 70.59 pt further; a callout before a table
+    ends at 179.69 (179.72) on the table's top rule, 16.44 pt below the PDF's end; a callout
+    after a table starts at 240.71 (240.62) on the table's bottom rule, 16.40 pt above HTML's and
+    the PDF's top (257.12), and ends within 0.04 pt of theirs. Word draws one left border per
+    paragraph, so a nested callout's bar steps in where HTML and the PDF draw a bar beside a
+    bar: the outer callout's bar covers its own paragraphs only and stops where the inner
+    callout's starts (case-n2's second page: 170.12 against 170.27 and 353.92 against 354.07,
+    67.6–67.8 pt short of the PDF's and HTML's outer ends). A callout that ends another holds both bottom paddings on
     the shared last paragraph, so that the inner bar runs one padding further than HTML's and
     the PDF's (+9.22 and +9.17 pt), to 0.17 pt above where the PDF's outer bar ends. Word's
     `fill` (none at layer 0) was not read. The text and the spaces around and inside the
@@ -767,6 +925,31 @@ names; R13 §5 gives the reasons and the measurements.
     and HTML's MathML stack names both after the design's family (`design::installed_families`;
     under `mathml_font = "embed"` the `@font-face` declares the design's name itself). Any
     other family is used as written.
+26. **The PDF's rule ends** (T114, C35). Typst 0.15.1 extends a table's horizontal lines by half
+    their thickness past both ends (its grid layouter, with no setting for it), so the outer
+    rules overhang the table by 0.75 pt and the header rule by 0.375 pt on each side (case-p:
+    455.04 pt against the 453.54 pt text width), where HTML's collapsed borders end at the
+    table's edge. So do Word's (T114's Word record): the left end at `w:tblInd` within
+    −0.03..+0.10 pt, the right at 453.75 pt against `w:tblInd` + `w:tblW`'s 453.60 and HTML's
+    453.75, so that the PDF's outer rules reach 0.56–0.81 pt beyond Word's and its header rule
+    0.18–0.41.
+27. **Rule widths on screen** (T114, C36). Chrome snaps a border's width to whole device
+    pixels. Layer 0's 1.5 pt and 0.75 pt rules are 2 px and 1 px at 1×, so they are exact and
+    the row pitch matches Word's and the PDF's; a declared width that is not a whole number of
+    pixels (1 pt is 1.33 px) is drawn at a whole number, and the rows move by the difference
+    (not measured). A callout's bar is a background for this reason (T113); a table's rules
+    stay borders, which collapse between the cells.
+28. **A table that starts a list item** (T114, C40). A Word table cannot carry a list's
+    numbering (`w:numPr` is a paragraph property), so Word writes the item's marker on an empty
+    paragraph of the item's style above the table, and the table follows that paragraph's line
+    and its space after (`ensure_list_marker`; a probe's Word model: 67.52 pt from the previous
+    item's text to the table's first row, 26.42 pt more than the PDF's). HTML and the PDF put
+    the marker beside the table: HTML's 5.25–5.6 pt below the first row's baseline, the PDF's
+    7.00 pt above it. Word (T114's Word record, the probe; the model in brackets): the marker
+    paragraph's bullet at 18.79..21.34 pt on a baseline at 281.29 (281.38), the first row
+    37.41 pt below it (37.26), and the previous item's text 67.80 pt above the first row
+    (67.52), where HTML and the PDF give 41.10, so that Word's table and everything after it
+    sit 26.44 pt below the PDF's. Not an acceptance row.
 
 **Colour literals that stay** (T111, T113; T121's allowlist, checked by
 `tests/palette_literals.rs`): the syntax theme, `assets/typst/writer-doc/writer.tmTheme`
@@ -779,8 +962,9 @@ output's in the PDF when `colors.background` is unset, and `callout.typ`'s earli
 `lighten(94%)` tint and a kind-coloured title) for an explicit design without `[design.callout]`;
 `src/design/resolve.rs`'s black furniture-rule fallback (T116); and `template.typ`'s example
 heading colour (line 36). Word's `styles.xml` names no colour since T113: the token looks come
-from the theme (C18) and the callouts have no fill. Left to later tasks: table strokes (T114)
-and footnote separator lines in every format (T115).
+from the theme (C18) and the callouts have no fill. Since T114 the table rules are
+`[design.table] rule_color` in every format (the text's colour at layer 0; `theme.css` keeps no
+table literal). Left to later tasks: footnote separator lines in every format (T115).
 
 ## 1. Where `[design]` lives and how layers combine
 
@@ -823,7 +1007,8 @@ native Typst document are not a design source either (§6.6).
 >   `bottom`, `left`, `right` or `all`, the default), `fill` (Color) and `padding` (like
 >   `margin`); and the element tables `[design.lists]` (`tight_spacing`, `indent`, `marker_gap`,
 >   `bullets`), `[design.table]` (`rules = { outer, header }`, `rule_color`, `inset_x`,
->   `header_weight`, `header_fill`, `width` = `"full"` or `"content"`), `[design.code]`
+>   `header_weight`, `header_fill`, `width` = `"full"` or `"content"`; T114 adds
+>   `space_before` and `space_after` (C31)), `[design.code]`
 >   (`background`, `padding`, whose em is of the `Source Code` style's size (T113, C12),
 >   `radius`, `line_height`, `theme` = `"none"` or a built-in theme name (§0.4, T113)),
 >   `[design.callout]` (`border_width`, `fill` = a tint from 0 to 1, `padding`, `radius`),
@@ -851,7 +1036,8 @@ native Typst document are not a design source either (§6.6).
 >   rule), T112 `LISTS | QUOTES` (`[design.lists]`, and the styles `Block Text`,
 >   `Horizontal Rule`, `Definition Term` and `Definition`) and T113 `CODE | CALLOUTS |
 >   MATH_FONT` (`[design.code]`, `[design.callout]` and `fonts.math`, and the styles `Source
->   Code`, `Verbatim Char`, `Cell Prompt`, `Callout`, `Callout Title` and `Equation`). Some
+>   Code`, `Verbatim Char`, `Cell Prompt`, `Callout`, `Callout Title` and `Equation`) and T114
+>   `TABLES` (`[design.table]` and the `Compact` style of table cells). Some
 >   groups' values name another group's colour tokens (`Domains::needs`); a test keeps
 >   `APPLIED` closed under them.
 > - **The view and two flags.** The design the pipeline resolves is the view
@@ -1060,6 +1246,19 @@ fill         = 0.0             # number from 0 to 1: a tint of the kind's colour
 padding      = { top = "0.85em", right = "1.15em", bottom = "0.85em", left = "1.15em" }
                                # like page.margin (em of text.size): between the bar and the text, and above and below it
 radius       = "0pt"           # Length: the box's corners in HTML and the PDF; Word's are square
+
+[design.table]                 # tables (§0.4; T114, R13 M10, D9, D30, D31, C31-C37); layer 0's values shown
+rules         = { outer = "1.5pt", header = "0.75pt" }
+                               # Lengths: the rules above and below the table, and under its (last) head row; no others
+rule_color    = "text"         # Color of the three rules
+inset_x       = "0.65em"       # Length (em of text.size): a cell's text from its column's edges, left and right; the y
+                               # inset is the `Compact` style's space_before and space_after (0.5em each at layer 0)
+header_weight = "bold"         # Weight of every head row and of header cells in the body (D31)
+header_fill   = "#rrggbb"      # Color behind the head rows; unset at layer 0 (no fill)
+width         = "full"         # "full": the text width, columns shared by content where the source gives no widths
+                               # (D30); "content": as wide as the content; given column widths are kept either way
+space_before  = "1.5em"        # Length (em of text.size): above a table that no caption heads; a captioned table takes
+space_after   = "1.5em"        # Figure's spaces (T110). Not a [design.styles.Table] entry: Word's table style is "Table"
 ```
 `first`/`rest` tables must not contain `first`/`rest` themselves (`design.page.header.first.rest:
 unknown key`). Unknown keys anywhere are errors with the usual hint (§4.4). Furniture `size`,
@@ -1607,7 +1806,15 @@ the built-in design is always applied.
   keep `P` (`show terms`). An item is a flow of its own, which drops the space above its first
   block and below its last: `show list` and `show enum` carry both out of the item (§0.4, M4).
   An empty table cell holds one line box
-  (`empty-cell`), as every cell holds a paragraph in Word.
+  (`empty-cell`), as every cell holds a paragraph in Word. `cell-inset` gives a cell `Compact`'s
+  spaces above and below its line box (the y inset); since T114 (C35, C36) `table-look` adds
+  `[design.table] inset_x` at the sides and each rule's halves above and below: the outer rules'
+  inner halves to the first row's top and the last row's bottom inset and their outer halves to
+  the inset of the `<writer-table>` block around the table, and the header rule's halves to the
+  last head row's bottom inset and to every body row's top inset, which each body row but the last
+  gives back below its line box (so that a header repeated on a later page keeps the rule's room),
+  so that a row's pitch is its line box + 2 × 5.5 pt + the stroke of a rule between rows, as Word
+  counts its borders.
 - *Footnotes and display equations.* Typst reads `par.leading` there as well (R12 §3). `show
   footnote.entry: set par(leading: 0pt)` replaces the entry's own `0.5em`, so a note's lines are
   line boxes at the note's size (Typst's `0.85em`). `set footnote.entry(gap: G)` keeps two notes
@@ -2206,7 +2413,8 @@ in R11 (`docs/research/R11-typst-vocabulary-styles.md`).
 | `Figure` | every figure block | `show figure: set block(above: space_before, below: space_after)` (package `0.7.0`, T110); the figures and captions below |
 | `Caption` | every caption | `show figure.caption: set …` with the text keys, `align` and `line_height` only; its `space_after` is the gap above a listing's code |
 | `Table Caption`, `Image Caption` | captions of tables, of images (writer writes a sub-figure group as `kind: image`) | `show figure.caption.where(kind: table): set …`, `.where(kind: image)`, after `Caption`, the same keys; `Table Caption`'s `space_after` and `Image Caption`'s `space_before` are the figure's `gap` |
-| `Compact` | table cells | `show table.cell: set …` (text keys, `align`, `line_height`) and `set table(inset: (top: space_before, bottom: space_after))` around the cell's line box, as Word's rows are built (package `0.5.0`). A side whose space is unset, and both sides under a declared design without `Compact`, is Typst's `5pt` less what the line box adds outside the capitals (`line-trim`: the top edge minus the cap height above, the bottom edge's depth below; never below `0pt`), so such a cell looks as before: 2.404 pt and 0.446 pt at 11 pt Libertinus Serif without a `line_height`. Left and right stay `5pt` |
+| `Compact` | table cells | `show table.cell: set …` (text keys, `align`, `line_height`) and `set table(inset: (top: space_before, bottom: space_after))` around the cell's line box, as Word's rows are built (package `0.5.0`). A side whose space is unset, and both sides under a declared design without `Compact`, is Typst's `5pt` less what the line box adds outside the capitals (`line-trim`: the top edge minus the cap height above, the bottom edge's depth below; never below `0pt`), so such a cell looks as before: 2.404 pt and 0.446 pt at 11 pt Libertinus Serif without a `line_height`. Left and right stay `5pt` in a template's own `table(..)`. Since T114 layer 0's `Compact` sets 0.5em above and below and `align: left` (C33: a cell is never justified; a column's own alignment wins), and the tables writer writes are `writer-table`s (next row) |
+| `[design.table]` | tables writer writes (`writer-table`, lib.typ; typst-dialect.md §5.4) | `table-look` (package `0.7.0`, T114, C35): `stroke: none` and three `table.hline`s, the outer rule above the first row and under the last, the header rule under the last head row (none in a table of head rows only), in `rule_color` (the text's when unset); `inset_x` left and right, `Compact`'s spaces plus the rules' halves above and below (§6.2, C36); the head rows in `header_weight` and `header_fill`, a body header cell (`writer-th`) in `header_weight` (D31); a `full` table's columns without a width as `fr` shares of their widest lines, Typst's `auto` columns when those overflow (D30, `column-widths`, `full-columns`); the table in a block labelled `<writer-table>` whose spaces `block-layout` sets from `space_before` and `space_after` (C31), carried out of a list item by its marks (C39) |
 | `Block Text` | block quotes (`quote(block: true)`) | `show quote.where(block: true)`: the quote's body in `writer-styled`'s block of the style, as a div (§8.4), with the box keys per D26 and the body's spaces where the style sets none; Typst's own quote spaces and padding are dropped (package `0.7.0`, T112) |
 | `Definition Term`, `Definition` | the terms and descriptions of a definition list (`terms`) | `set terms(indent: 0pt, hanging-indent: <Definition's left indent>, separator: [#parbreak()#v(<the larger of Definition's space_before and Definition Term's space_after>, weak: true)], spacing: <the larger of Definition's space_after, P when unset, and Definition Term's space_before>)` and a `show terms` that sets the description's text keys and the term's over them (T112, C7) |
 | `Horizontal Rule` | a thematic break (`#writer-rule()`, typst-dialect.md) | an empty block of the style: its border is the line, its spaces the block's (T112, C8) |
@@ -2389,7 +2597,8 @@ rule's specificity is therefore the selector's own (`h2` is one element), which 
 | `Table Caption` or `Caption` with `space_after`; `Caption` with `space_after` | `.kind-table>figcaption+*`; `.kind-listing>figcaption+*` | `margin-top:0`: the caption's space is the whole gap above the table or the code |
 | `Image Caption` or `Caption` with `space_before` | `.kind-other>:has(+figcaption)` | `margin-bottom:0`: the caption's space is the whole gap below a sub-figure group's last block |
 | `[design.caption] label_weight` | `.caption-label` | `font-weight` |
-| `Compact` | `th`, `td` | text, then `padding-top` (`space_before`) and `padding-bottom` (`space_after`) |
+| `Compact` | `th`, `td` | text (with `text-align:left` at layer 0, C33; a column's `.align-*` class wins), then `padding-top` (`space_before`) and `padding-bottom` (`space_after`) |
+| `[design.table]` | `table`, `thead:where(:not(:last-child))`, `th, td`, `th, thead td`, `thead th, thead td` | `table_rules` (T114, C31–C39; html-output.md §7): `border-collapse:collapse`, `width` (`full` 100%, `content` auto; a table whose columns all have widths summing under 1 is their sum wide, html-output.md §1.7), `margin-top`/`margin-bottom` from `space_before`/`space_after`, `border-top`/`border-bottom` from `rules.outer` and `thead:where(:not(:last-child))`'s `border-bottom` from `rules.header` (none in a table of head rows only), in `rule_color`; `vertical-align:top` (C32) and `padding-inline` from `inset_x`; `font-weight` from `header_weight` on `th, thead td`, `background-color` from `header_fill` on `thead th, thead td`; the built-in part adds `li:has(>p)>table{margin-top:<space_before>}` (C39) and `.output>table:first-child{margin-top:0}` (C39) |
 | (always) | `td:empty::before`, `th:empty::before` | `content:"\200b"`: an empty cell holds one line, as every cell does in Word |
 | `Block Text` | `blockquote` | block, its box keys as below (D26: the border's `gap` is the padding, so the text is indent + width + gap in); the built-in part adds `blockquote>:first-child{margin-top:0}` and `blockquote>:last-child{margin-bottom:0}` (T112) |
 | `Definition Term` | `dt` | block (T112) |
@@ -2915,10 +3124,10 @@ so an edit elsewhere keeps the Libraries.
     (`font = "Source Sans 3 SemiBold"`), which §8.7 translates for Typst. Recommended: a follow-up
     lets DOCX choose the face from `font` plus `weight` (family name lookup in the declared font
     files), so that a theme writes `weight = 600` and no backend needs the face's name.
-16. **Blocks outside §0.3's model.** The space around a table outside a figure, footnotes and
-    headings no style declares keep each backend's own spacing (T110 brought figures in, T112
-    lists, quotes, rules and definitions, T113 code, notebook cells, callouts and equations;
-    T114–T117 take the rest): an undeclared `Heading 3` sits 29.0 pt (Word), 30.9 pt (PDF) and
+16. **Blocks outside §0.3's model.** Footnotes and headings no style declares keep each
+    backend's own spacing (T110 brought figures in, T112 lists, quotes, rules and definitions,
+    T113 code, notebook cells, callouts and equations, T114 tables, outside a figure too;
+    T115–T117 take the rest): an undeclared `Heading 3` sits 29.0 pt (Word), 30.9 pt (PDF) and
     42.7 pt (HTML, default theme) below the paragraph before it. Recommended: a follow-up
     milestone with its own measurements (R12 §8 lists the differences found so far).
 

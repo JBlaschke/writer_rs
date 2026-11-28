@@ -35,7 +35,7 @@ pub(super) fn is_block<'a>(ctx: &Context<'a>, call: ast::FuncCall<'a>) -> bool {
         | "block" | "par" | "pagebreak" | "colbreak" | "line" | "outline"
         | "bibliography" | "v" | "heading" | "callout" | "mitex"
         | "listing" | "code-cell" | "include-notebook" | "writer-div"
-        | "writer-rule" | "std.layout" => true,
+        | "writer-rule" | "writer-table" | "std.layout" => true,
         "quote" | "raw" | "math.equation" => call.args().items().any(|arg| {
             matches!(arg, ast::Arg::Named(named)
                 if named.name().as_str() == "block" &&
@@ -93,9 +93,12 @@ pub(super) fn call<'a>(
                 }])
             })
         }
-        "table" => tables::table(ctx, &args)
-            .map_or(Nodes::Ignored, |table| Nodes::Blocks(vec![table])),
-        "table.header" | "table.footer" | "table.cell" | "terms.item" => {
+        "table" | "writer-table" => {
+            tables::table(ctx, &args, name == "writer-table")
+                .map_or(Nodes::Ignored, |table| Nodes::Blocks(vec![table]))
+        }
+        "table.header" | "table.footer" | "table.cell" | "writer-th"
+        | "terms.item" => {
             ctx.error(
                 INVALID,
                 format!("{name} needs its enclosing table or terms call"),
