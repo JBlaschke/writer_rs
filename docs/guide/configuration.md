@@ -559,17 +559,27 @@ the text width is that wide. A table with a caption is a figure and takes
 | `footnotes.separator.color` | Color | `border`: the rule's color |
 | `footnotes.gap` | Length; em of `text.size` | `0.5em`: between the rule and the first note, between two notes, and between the paragraphs, lists and quotes of one note |
 | `footnotes.clearance` | Length; em of `text.size` | `1em`: between the text above the notes and the rule |
+| `footnotes.raise` | Length; em of the text the mark sits in, not below zero | `0.25em`: how far a mark and a note's own number rise above the line they sit on, rounded to half a point: 3pt in 11pt text, 2.5pt in a 10pt note or caption |
 
 A note's text takes the `Footnote Text` style, 0.9em of the body, and its
 number starts 1em of that size in from the text's edge while its later lines
 start at the edge (`indent = { first_line = "1em" }`). An `indent` without
 `first_line`, such as `indent = "0pt"`, puts the number at the edge; a left
 or right indent moves the whole note, and `align` aligns it. The mark in the
-text and the note's own number take `Footnote Reference`, 0.75em of the
-body, in the text's color. Each bibliography entry takes `Bibliography`:
-0.95em of the body, 0.75em of its own size between entries, and a hanging
-indent of 2em of its own size (`indent = { hanging = "2em" }`), which is
-also the column a numbered style's labels sit in.
+text and the note's own number take `Footnote Reference`, 0.65em of the
+body, in the text's color. They are raised by `footnotes.raise` rather than
+set as superscripts, by the same amount in the PDF, HTML and Word: an em
+raise is of the text around the mark, so a mark in a heading rises higher
+than one in a paragraph, and one in a caption or a note less. At the
+built-in sizes this is low enough that no line grows to make room for
+them. With other sizes the PDF and HTML still keep every line, but Word can
+make a note's first line a fraction of a point taller: about 0.3pt with
+10pt or 12pt text, and 0.7pt with 9pt notes in 11pt text. In HTML a mark
+in the text of a custom style with a size of its own keeps the body's
+raise. Each bibliography entry takes `Bibliography`: 0.95em of the body,
+0.75em of its own size between entries, and a hanging indent of 2em of its
+own size (`indent = { hanging = "2em" }`), which is also the column a
+numbered style's labels sit in.
 
 HTML has no pages, so its notes are collected at the end of the document,
 numbered, with a link back to each mark; their size, spacing, rule and marks

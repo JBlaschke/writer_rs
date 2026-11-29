@@ -541,18 +541,12 @@ pub(crate) fn style_or_builtin<'a>(
     design_style(design, key).or_else(|| design_style(defaults::builtin(), key))
 }
 
-/// How far the PDF raises a note marker, as a fraction of the size of the
-/// text around it (C45): Libertinus Serif's OS/2 `ySuperscriptYOffset`,
-/// 350/1000, which Typst's superscript takes from the body font. The PDF
-/// read on 2026-11-28 raises the body's marker 3.85 pt above an 11 pt line
-/// and a note's own number 3.50 pt above a 10 pt one. Another body font's
-/// offset differs, and Word's raise does not follow it.
-const NOTE_RAISE: f64 = 0.35;
-
-/// A note marker's raise (`w:position`, half-points) above text of size
-/// `size`.
-pub(crate) fn note_raise(size: Pt) -> i32 {
-    (size.0 * NOTE_RAISE * 2.0).round() as i32
+/// A note mark's or a note number's raise (`w:position`, half-points)
+/// above the baseline of text of size `size`: `[design.footnotes] raise`,
+/// else layer 0's, at that size (D36).
+pub(crate) fn note_raise(design: &Design, size: Pt) -> i32 {
+    let raise = design.footnotes.raise.or(defaults::builtin().footnotes.raise);
+    raise.map_or(0, |raise| half_points(raise.at(size)) as i32)
 }
 
 /// The size of a note's text: Footnote Text's, else the body's.
@@ -567,9 +561,10 @@ pub(crate) fn note_size(design: &Design) -> Pt {
 /// built-in styles (T115); the asset holds none of them. Footnote Text has
 /// the gap above each paragraph of a note and none below, so two notes and
 /// two paragraphs of one note are the gap apart (D33, C49). Footnote
-/// Reference has its size and the PDF's raise in place of Word's
-/// superscript (C45), and the text colour (C44). Footnote Block Text has
-/// Block Text's bar, side indents and colour at the note's size (C52).
+/// Reference has its size and the raise above the body's baseline in place
+/// of Word's superscript (C45, D36), and the text colour (C44). Footnote
+/// Block Text has Block Text's bar, side indents and colour at the note's
+/// size (C52).
 fn paint_notes(style: &mut XmlNode, name: &str, design: &Design) {
     let builtin = defaults::builtin();
     match name {
@@ -583,7 +578,7 @@ fn paint_notes(style: &mut XmlNode, name: &str, design: &Design) {
             let size = style_or_builtin(design, "footnotereference")
                 .and_then(|style| style.size);
             let body = design.text.size.unwrap_or_else(defaults::text_size);
-            let raise = note_raise(body).to_string();
+            let raise = note_raise(design, body).to_string();
             let rpr = descend(style, &["w:rPr"]);
             rpr.children.retain(|node| node.name != "w:vertAlign");
             set_attrs(descend(rpr, &["w:position"]), &[("w:val", &raise)]);

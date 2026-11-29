@@ -1087,7 +1087,14 @@ gap and separator are still shared:
   Word draws its own 144 pt separator in place of that paragraph, since
   settings.xml does not name it (design.md exception 32), grows the
   lines that hold a mark or a note's number (exception 36) and skips the
-  number run's 0.05 em (exception 35).
+  number run's 0.05 em (exception 35). T115's follow-up (2026-11-29)
+  acted on a second reading: D36's marks grow no line (exception 36
+  resolved), settings.xml names the separators (`w:footnotePr`) and
+  their space after is 0, since Word adds it to the first note's space
+  before, and a hair space run after the number gives the 0.05 em
+  (exception 35 resolved); exception 32 keeps what Word still does
+  beyond the model. A third reading, of writer's own build with those
+  changes, confirmed them.
 
 ## 4. Proposed single-source design
 
@@ -1274,7 +1281,7 @@ to 0.5 pt (D19) and spaces taken from the rounded size.
 | Block quote | left border 1.5pt in border colour, 1.25em gap, muted, no right inset; before 0, after P | 13.75 pt gap | HTML |
 | Rule | 0.75pt, border colour, full width, 2em above and below | 22 pt | HTML |
 | Table | three rules 1.5/0.75pt in text colour, bold header, inset x 0.65em, y 0.5em (`Compact`'s before and after), left; width (D9) | 7.15 pt; 5.5 pt | HTML |
-| Footnotes | page foot in paged output; 0.9em; separator 33 % of the width, 0.5pt, border colour; marker 0.75em in the text colour (T115's C44: signed D20, markers are not recoloured, supersedes "in link colour"); note number 1em in (D32); a note's paragraphs the gap apart (D33) | 10 pt; 8.5 pt marker; 10 pt | – |
+| Footnotes | page foot in paged output; 0.9em; separator 33 % of the width, 0.5pt, border colour; marker 0.65em in the text colour, raised 0.25em of the text it sits in (D36, 2026-11-29, in place of T115's C45, 0.75em at the font's superscript offset; T115's C44: signed D20, markers are not recoloured, supersedes "in link colour"); note number 1em in (D32); a note's paragraphs the gap apart (D33) | 10 pt; 7 pt marker raised 3 pt (2.5 pt in a note); 10 pt | – |
 | Bibliography | 0.95em; 0.75em between entries; 2em label column and hanging indent (one value, `indent.hanging`, T115's C47); citations link to their entries (D34) | 10.5 pt; 7.88 pt; 21 pt | HTML |
 | Links, cross-references | link colour, underlined (0.06em at a 0.15em offset); print_url false (D11) | 0.66 pt at 1.65 pt | HTML |
 | Superscript, subscript | 0.75em; raise 0.35em, lower 0.15em; no line growth | 8.5 pt | – |
@@ -1304,7 +1311,8 @@ D1 and D2):
 The others are D13–D15 (§4.6), D16 (§4.1), D17 (§3.4, M4), D18
 (§3.2), D19 (§3.4, M9), D20–D23 (§2.7, T111), D24–D26 (§2.4, §3.4
 M11, T112), D27–D29 (§3.4 M7, rows 0.2 and 3.38, T113), D30–D31
-(§3.4 M10, T114) and D32–D35 (§3.4 M12, rows 4.23–4.42, T115).
+(§3.4 M10, T114), D32–D35 (§3.4 M12, rows 4.23–4.42, T115) and D36
+(§3.4 M12, row 4.24, T115's follow-up).
 
 **Signed 2026-11-23** (the owner; D13 and D14 on 2026-11-22):
 - As proposed: D3 1.6, D4 1.15em, D5 25 mm on every side in every
@@ -1423,6 +1431,20 @@ M11, T112), D27–D29 (§3.4 M7, rows 0.2 and 3.38, T113), D30–D31
   (HTML and Word have none).
 - D35, Word is read for T115 (the owner allowed scripting Word, as for
   T103 and T112–T114; a later stage of the task).
+
+**Signed 2026-11-29** (the owner; T115's follow-up, the remedy that
+design.md exception 36 left open):
+- D36, smaller and lower footnote marks: `Footnote Reference` is 0.65em
+  (7.0 pt at layer 0, in place of C45's 0.75em, 8.5 pt), and a new key
+  `[design.footnotes] raise = "0.25em"` raises the mark in the body and
+  a note's own number by 0.25 em of the text the mark sits in, rounded
+  to 0.5 pt half up: 3.0 pt in 11 pt body text (Word's `w:position` 6),
+  2.5 pt in a 10 pt note or caption (`w:position` 5), in every format.
+  Word grows no line at these values, as T115's Word reading predicted
+  and its follow-up readings confirmed, the last on writer's own build
+  with t115-foot's 22 notes (marks 7.07–7.10 pt raised 2.99–3.01, note
+  numbers raised 2.59–2.61; docs/dev/docx-validation.md, "T115
+  follow-up Word record").
 
 ### 4.4 design.md §0.2 rewritten (proposed wording)
 

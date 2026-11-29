@@ -20,8 +20,8 @@ use crate::ir::Attrs;
 
 pub use defaults::{APPLIED, Domains};
 pub use elements::{
-    Callouts, Captions, Code, Footnotes, Images, Links, Lists, Separator,
-    TableRules, TableWidth, Tables, TitleBlock,
+    Callouts, Captions, Code, Footnotes, Images, Links, Lists, Raise,
+    Separator, TableRules, TableWidth, Tables, TitleBlock,
 };
 pub use json::{ExportPaths, PathMode};
 pub use merge::{absolutise_paths, merge, merged_table};
@@ -169,7 +169,7 @@ spec!(SeparatorSpec {
 });
 spec!(FootnotesSpec {
     separator: Option<SeparatorSpec>, gap: Option<String>,
-    clearance: Option<String>,
+    clearance: Option<String>, raise: Option<String>,
 });
 spec!(LinksSpec { underline: Option<bool>, print_url: Option<bool> });
 spec!(TitleBlockSpec {

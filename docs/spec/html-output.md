@@ -301,6 +301,18 @@ else top-level. Inlines in anchor context (§1.1); no number span when `number` 
   `indent.left` and `indent.right` are margins on `.footnotes>ol>li`; its first-line indent, the number's place in
   Word and the PDF (D32), is not HTML's, whose numbers keep the list's column. `.footnote-ref` takes `Footnote
   Reference`'s size; neither it nor a back-link grows a line (`line-height:0`), and both keep the text colour (C44).
+  Since T115's follow-up (2026-11-29, D36) a mark rises by `[design.footnotes] raise` at the size of the text around
+  it, as in the PDF and Word, as a `vertical-align` length in `rem` (`mark_raise_rules`): `.footnote-ref` takes the
+  raise at `text.size` (`0.2727rem`, 3 pt, at layer 0), and the marks in a heading (`h1:where(:not(.title))` and
+  `.references-title`, `h2`…`h6`, an unlisted heading's selectors), the title (`.title`), the subtitle
+  (`p.subtitle`), a caption (`figcaption`, `.kind-table>figcaption`, `.kind-image>figcaption`,
+  `.kind-other>figcaption`), a quote (`blockquote`), a table cell (`th`, `td`) or a note (`.footnotes`) take the
+  raise at that style's size where it differs from the raise they would otherwise inherit: at layer 0 `h1` 5 pt
+  (`0.4545rem`), `h2` 4 pt, `h3` and the subtitle 3.5 pt, the title 6.5 pt, a caption and a note 2.5 pt
+  (`0.2273rem`). A rule is the built-in part's unless the raise or, for an em raise, `text.size` or one of the sizes
+  it reads comes from a user layer; a length raises every mark alike and writes `.footnote-ref`'s rule alone. A mark
+  in text of another style of its own size (a custom style's div, a callout's title) keeps the body's raise
+  (design.md exception 1).
   A note that ends in a quote takes its back-links in the quote's last paragraph, so that the next note is the gap
   below its last line; a note that ends in a list, code, a table or a rule still gets them in a `<p>` of their own,
   whose line adds to the space below that note (exception 1).
@@ -827,14 +839,17 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 > `tabular-nums` (C34), and keeps `th > :last-child, td > :last-child { margin-bottom: 0 }`, the `.align-*` classes
 > and `.kind-table` (T121 sweeps what is left).
 
-> **Contract change (T115, 2026-11-28; R13 §3.4 M12, D32–D34, C44, C45, C47, C51).** Footnotes and the bibliography
-> are the design's (§1.11, §1.12; design.md §5.3 `note_rules` and `bibliography_rules`): `Footnote Text` →
-> `.footnotes`, `Footnote Reference` → `.footnote-ref` and `Bibliography` → `.csl-entry` join the vocabulary and write
-> no `[data-style]` rule. `theme.css` drops its `.footnotes` margin and size, its `.footnote-ref` and `.footnote-ref a,
-> .footnote-back` rules, the `.references` margin, the `.csl-bib-body` size and the `.csl-entry`, `.hanging-indent`,
-> `.csl-left-margin` and `.csl-right-inline` literals (the design's built-in part writes their structure), and keeps `.footnote-back { white-space: nowrap }` and `.citation, .ref {
-> font-variant-numeric: tabular-nums }` as structure. The endnotes stay after the body with their back-links
-> (design.md exception 1); the marker's raise is the browser's `vertical-align: super`.
+> **Contract change (T115, 2026-11-28; R13 §3.4 M12, D32–D34, C44, C45, C47, C51; its follow-up, 2026-11-29, D36).**
+> Footnotes and the bibliography are the design's (§1.11, §1.12; design.md §5.3 `note_rules` and `bibliography_rules`):
+> `Footnote Text` → `.footnotes`, `Footnote Reference` → `.footnote-ref` and `Bibliography` → `.csl-entry` join the
+> vocabulary and write no `[data-style]` rule. `theme.css` drops its `.footnotes` margin and size, its `.footnote-ref`
+> and `.footnote-ref a, .footnote-back` rules, the `.references` margin, the `.csl-bib-body` size and the `.csl-entry`,
+> `.hanging-indent`, `.csl-left-margin` and `.csl-right-inline` literals (the design's built-in part writes their
+> structure), and keeps `.footnote-back { white-space: nowrap }` and `.citation, .ref { font-variant-numeric:
+> tabular-nums }` as structure. The endnotes stay after the body with their back-links (design.md exception 1). The
+> marker's raise, the browser's `vertical-align: super` at T115, is since its follow-up (D36) `[design.footnotes] raise`
+> at the size of the text around the mark as a `vertical-align` length in `rem` (0.2727rem, 3 pt, in body text at layer
+> 0; §1.11).
 
 ## 8. Diagnostics
 | code | level | raised by | when |

@@ -697,6 +697,23 @@ impl StyleTable {
         (twips(before), twips(after))
     }
 
+    /// The font size (half-points) a paragraph of style `id` gets from its
+    /// style: the nearest `w:sz` along the `basedOn` chain, else the
+    /// document defaults', else none.
+    pub(crate) fn size_of(&self, id: &str) -> Option<u32> {
+        let size = |node: &XmlNode| {
+            child(node, "w:rPr")
+                .and_then(|node| child(node, "w:sz"))
+                .and_then(|node| node.attr("w:val"))
+                .and_then(|value| value.parse().ok())
+        };
+        self.in_chain(id, |tree, _| size(tree)).or_else(|| {
+            let tree = style_root(&self.source).ok()?;
+            let defaults = child(&tree, "w:docDefaults")?;
+            size(child(defaults, "w:rPrDefault")?)
+        })
+    }
+
     /// The exact line pitch (twips) a paragraph of style `id` gets from its
     /// style, or none at another line rule.
     pub(crate) fn exact_line_of(&self, id: &str) -> Option<u32> {

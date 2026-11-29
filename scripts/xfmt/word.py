@@ -15,7 +15,9 @@ not run.
   T115's Word record read +1.74..+1.94 pt on the pitch into an 11 pt line
   holding an 8.5 pt mark raised 4 pt (this gives 1.77) and +2.09..+2.29
   pt into a 10 pt note's first line, its 8.5 pt number raised 3.5 pt
-  (2.16); `w:noSpaceRaiseLower` changes nothing. A lowered run and
+  (2.16); `w:noSpaceRaiseLower` changes nothing. D36's 7 pt mark raised
+  3 pt and number raised 2.5 pt stay inside their lines' boxes, as the
+  follow-up reading found (lift 0). A lowered run and
   `w:vertAlign` are not modelled (Word grows a line holding a superscript
   too, unevenly: T115's case-t-sup).
 - Between two paragraphs the larger of the upper one's space after and the
@@ -77,31 +79,41 @@ not run.
   paragraphs (`w:type="separator"`) followed by each note's paragraphs,
   laid out as one run as in a table cell: each paragraph's space before
   (the separator's first included), the larger of two spaces between
-  paragraphs, line boxes and borders. It ends on the bottom margin with
-  the last paragraph's space after kept above it (T103, N3), so its top
-  is the bottom margin less its height, and the body's lines must end
-  above that top: a line whose own notes would not fit with it moves to
-  the next page with them. A note's number (`w:footnoteRef`) and a
+  paragraphs, line boxes and borders; the separator's space after and the
+  first note's space before add (T115's follow-up Word reading: 20.40 pt
+  from the rule's centre to the first note's baseline with 5.5 pt after
+  and 5.5 pt before, 14.80 with none after). It ends on the bottom
+  margin with the last paragraph's space after kept above it (T103, N3),
+  so its top is the bottom margin less its height, and the body's lines
+  must end above that top: a line whose own notes would not fit with it
+  moves to the next page with them. A note's number (`w:footnoteRef`) and a
   reference (`w:footnoteReference`) count as text, so that a note's first
   line reads as the PDF's (`1NA1 EFH`); their size does not enter the
   line's box, their raise lifts it (above). Word applies no character
-  spacing (`w:spacing`) on the number's run (T115's Word record), so a
-  note's text starts right after its number: `text_x` on a note's first
-  line, the line's start plus the number's advance, when `measure` gives
-  it. A separator paragraph's top or bottom border gives the page's rule:
+  spacing (`w:spacing`) on the number's run (T115's Word record); a white
+  space after it, writer's hair space, adds its advance and its spacing
+  (the follow-up reading: 0.44 pt for a hair space of 5 twips at 10 pt in
+  Libertinus Serif). `text_x` on a note's first line is the line's start
+  plus the number's advance and that gap, when `measure` gives them. A
+  separator paragraph's top or bottom border gives the page's rule:
   its centre's height, its length (the text width less the paragraph's
   side indents), its width and its colour. Word draws footnotes.xml's
-  separators only where settings.xml names them (`w:footnotePr`); without
-  that it draws its own 2-inch line, 0.4 pt in the text's colour, with
-  the first note's space before kept below it (T115's Word record), which
-  the model does not lay out: its rule is footnotes.xml's.
+  separators only where settings.xml names them (`w:footnotePr`), which
+  writer writes since T115's follow-up; without that it draws its own
+  2-inch line, 0.4 pt in the text's colour, with the first note's space
+  before kept below it (T115's Word record), which the model does not
+  lay out: its rule is always footnotes.xml's. The follow-up reading drew
+  footnotes.xml's rule 151.00 pt long where the model gives 149.70; the
+  1.30 pt is not explained and not modelled.
 - A note that does not fit whole below its reference splits, as in Word
   and the PDF (T115's Word record, t115-split): the reference's line stays
   on its page when it fits there with at least the note's first line,
   the page takes as many of the note's lines as fit and no more body
   lines, and the rest of the note opens the next page's notes area, under
-  the continuation separator footnote (`w:type="continuationSeparator"`,
-  else the separator) and without its paragraph's space before. Only the
+  the separator footnote (Word draws `w:id="-1"` there, not the
+  continuation separator, T115's follow-up Word reading) and without its
+  paragraph's space before. That reading split a note 21/7 where the
+  model and the PDF split it 22/6, which is not modelled. Only the
   last note a line references splits; widow control is not modelled, and
   a rest taller than its page is not split again. A note that holds a
   table, a drawing, an equation or a frame, or a note referenced from a
@@ -179,8 +191,10 @@ class Props:
         self.tabs = ()
         self.size = 20
         self.family = None
-        # A run's raise (`w:position`), in half points.
+        # A run's raise (`w:position`), in half points, and its character
+        # spacing (`w:spacing` in `w:rPr`), in twips.
         self.position = 0
+        self.spacing = 0
 
     def copy(self):
         other = Props()
@@ -257,6 +271,9 @@ class Props:
         position = attr(rpr.find(W + "position"), "val")
         if position is not None:
             self.position = int(position)
+        spacing = attr(rpr.find(W + "spacing"), "val")
+        if spacing is not None:
+            self.spacing = int(spacing)
         fonts = rpr.find(W + "rFonts")
         family = attr(fonts, "ascii") or attr(fonts, "hAnsi")
         if family:
@@ -429,7 +446,7 @@ def squash(text):
 def new_line():
     return {
         "text": "", "fonts": [], "page_break": False, "pieces": [],
-        "refs": [], "raised": []
+        "spacing": [], "refs": [], "raised": []
     }
 
 
@@ -437,8 +454,9 @@ def paragraph_lines(paragraph, styles, numbering=None, notes=None, own=None):
     """The paragraph's properties and its lines: each a dict with `text`,
     `fonts` (family, size in pt), `page_break` (a forced break follows
     the line), `pieces` (its texts with their fonts, a tab as "\t"),
-    `refs` (the footnotes it references: each the note's id and where its
-    number starts in the line's text without spaces) and `raised` (its
+    `spacing` (each piece's character spacing in pt), `refs` (the
+    footnotes it references: each the note's id and where its number
+    starts in the line's text without spaces) and `raised` (its
     runs raised by `w:position`: family, size and raise in pt, and where
     the run starts in the line's text without spaces).
 
@@ -465,6 +483,7 @@ def paragraph_lines(paragraph, styles, numbering=None, notes=None, own=None):
             rprops.apply_rpr(rpr)
         font = (rprops.family, rprops.size / 2)
         raise_ = rprops.position / 2
+        spacing = rprops.spacing * TWIP
         for item in run:
             line = lines[-1]
             # A raised run's family, size, raise and place in the line.
@@ -473,6 +492,7 @@ def paragraph_lines(paragraph, styles, numbering=None, notes=None, own=None):
                 line["text"] += item.text or ""
                 line["fonts"].append(font)
                 line["pieces"].append((item.text or "", font))
+                line["spacing"].append(spacing)
                 if raise_ > 0:
                     line["raised"].append(lift)
             elif item.tag in (W + "tab", W + "noBreakHyphen", W + "sym"):
@@ -480,6 +500,7 @@ def paragraph_lines(paragraph, styles, numbering=None, notes=None, own=None):
                 line["text"] += " " if tab else "-"
                 line["fonts"].append(font)
                 line["pieces"].append(("\t" if tab else "-", font))
+                line["spacing"].append(spacing)
             elif item.tag in (W + "br", W + "cr"):
                 line["fonts"].append(font)
                 kind = attr(item, "type")
@@ -494,11 +515,13 @@ def paragraph_lines(paragraph, styles, numbering=None, notes=None, own=None):
                     line["refs"].append((attr(item, "id"), at))
                     line["text"] += number
                     line["pieces"].append((number, font))
+                    line["spacing"].append(spacing)
                     if raise_ > 0:
                         line["raised"].append(lift)
             elif item.tag == W + "footnoteRef" and own is not None:
                 line["text"] += own
                 line["pieces"].append((own, font))
+                line["spacing"].append(spacing)
                 if raise_ > 0:
                     line["raised"].append(lift)
     lines[-1]["fonts"].append((mark.family, mark.size / 2))
@@ -897,7 +920,9 @@ def note_stack(
     before stand on earlier pages), `take` of them or, for None, all. The
     separator's paragraphs (`separator`, a `w:footnote`, or None) and the
     notes' are laid out as in a table cell: each paragraph's space before,
-    the larger of two spaces between paragraphs, borders and line boxes;
+    the larger of two spaces between paragraphs (but the separator's space
+    after and the first note's space before, which add), borders and line
+    boxes;
     `height` adds the last paragraph's space after. A part that goes on
     from an earlier page has no space before of its own, and a part cut
     short ends at its last line. Each line is a dict with `note` (its id),
@@ -943,7 +968,12 @@ def note_stack(
                 space = 0.0
             if last[0].contextual and last[1] == sid:
                 after = 0.0
-            space = max(after, space)
+            if last[2] is None and note is not None:
+                # Word adds the separator's space after to the first
+                # note's space before (T115's follow-up Word reading).
+                space = after + space
+            else:
+                space = max(after, space)
         edge = {
             "x": props.left * TWIP,
             "length": text_width - (props.left + props.right) * TWIP,
@@ -997,7 +1027,7 @@ def note_stack(
         cut = dropped
         if not dropped:
             y += props.border_bottom
-        last = (props, sid)
+        last = (props, sid, note)
     if last is None:
         return None
     return lines, rule, y + (0.0 if cut else last[0].after * TWIP)
@@ -1005,13 +1035,25 @@ def note_stack(
 
 def number_end(line, number, measure):
     """The advance of a note's number at the start of its first line, with
-    no character spacing (Word applies none, T115's Word record); None
-    without `measure`, where it has no width, or where the line does not
-    start with the number."""
+    no character spacing (Word applies none to a `w:footnoteRef` run,
+    T115's Word record), and where the next piece is white space with an
+    advance, that advance and its character spacing (writer's hair space,
+    T115's follow-up Word reading; Word gives a zero-width space, which is
+    no white space here, no gap). None without `measure`, where the number
+    has no width, or where the line does not start with the number."""
     pieces = line["pieces"]
     if measure is None or not pieces or pieces[0][0] != number:
         return None
-    return measure(pieces[:1])
+    end = measure(pieces[:1])
+    if end is None or len(pieces) < 2:
+        return end
+    text = pieces[1][0]
+    if text and not text.strip():
+        gap = measure(pieces[1:2])
+        if gap:
+            spacing = line.get("spacing") or [0.0] * len(pieces)
+            end += gap + spacing[1]
+    return end
 
 
 def model(path, metrics, wrap=None, measure=None):
@@ -1065,8 +1107,9 @@ def model(path, metrics, wrap=None, measure=None):
             separators[kind] = note
         elif kind in (None, "normal"):
             notes[attr(note, "id")] = note
+    # Word draws the separator footnote above a note gone on from the page
+    # before too (T115's follow-up Word reading).
     separator = separators.get("separator")
-    continued = separators.get("continuationSeparator", separator)
     default_tab = attr(
         settings.find(W + "defaultTabStop") if settings is not None else None,
         "val"
@@ -1109,8 +1152,8 @@ def model(path, metrics, wrap=None, measure=None):
                 take = cut[1] if cut and cut[0] == note else None
                 entries.append((note, notes.get(note), numbers[note], 0, take))
             stacks[key] = note_stack(
-                continued if state["carry"] else separator, entries,
-                styles, numbering, metrics, page["text_width"], wrap, measure
+                separator, entries, styles, numbering, metrics,
+                page["text_width"], wrap, measure
             )
         return stacks[key]
 

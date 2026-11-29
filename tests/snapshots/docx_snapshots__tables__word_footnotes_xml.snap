@@ -1,6 +1,5 @@
 ---
 source: tests/docx_snapshots.rs
-assertion_line: 224
 expression: snapshot
 ---
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -11,7 +10,7 @@ expression: snapshot
                 <w:pBdr>
                     <w:bottom w:val="single" w:sz="4" w:space="0" w:color="C8C9C3"/>
                 </w:pBdr>
-                <w:spacing w:before="196" w:after="110" w:line="14" w:lineRule="exact"/>
+                <w:spacing w:before="196" w:after="0" w:line="14" w:lineRule="exact"/>
                 <w:ind w:right="6047"/>
                 <w:rPr>
                     <w:sz w:val="2"/>
@@ -26,7 +25,7 @@ expression: snapshot
                 <w:pBdr>
                     <w:bottom w:val="single" w:sz="4" w:space="0" w:color="C8C9C3"/>
                 </w:pBdr>
-                <w:spacing w:before="196" w:after="110" w:line="14" w:lineRule="exact"/>
+                <w:spacing w:before="196" w:after="0" w:line="14" w:lineRule="exact"/>
                 <w:ind w:right="6047"/>
                 <w:rPr>
                     <w:sz w:val="2"/>
@@ -44,10 +43,15 @@ expression: snapshot
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="FootnoteReference"/>
-                    <w:spacing w:val="10"/>
-                    <w:position w:val="7"/>
+                    <w:position w:val="5"/>
                 </w:rPr>
                 <w:footnoteRef/>
+            </w:r>
+            <w:r>
+                <w:rPr>
+                    <w:spacing w:val="10"/>
+                </w:rPr>
+                <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:t xml:space="preserve">Cell note text </w:t>

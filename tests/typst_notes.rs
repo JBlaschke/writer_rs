@@ -2,7 +2,8 @@
 //! and the coordinator's C44 to C57). Notes at `Footnote Text`'s 10 pt on
 //! a 16 pt pitch, the design's 5.5 pt gap between notes and between the
 //! paragraphs of one note, its separator, the note number 1em in and both
-//! markers at `Footnote Reference`'s 8.5 pt; the bibliography as writer's
+//! markers at `Footnote Reference`'s 7 pt, raised by `[design.footnotes]
+//! raise` at the size of their text (D36); the bibliography as writer's
 //! own entries (`writer-bibliography`, `writer-bib-entry`) at 10.5 pt, its
 //! label column and hanging indent `Bibliography`'s 21 pt, and one link per
 //! cited item (`writer-cite`). Positions are read from Typst's frames at
@@ -42,10 +43,10 @@ const CONFIG: &str = concat!(
 const TOLERANCE: f64 = 0.02;
 /// The text's left edge on A4 with 25 mm margins.
 const EDGE: f64 = 70.866;
-/// `Footnote Text` and `Footnote Reference` at layer 0 (C45, C48), the
-/// note's line pitch at line height 1.6 and `[design.footnotes]`'s gap.
+/// `Footnote Text` and `Footnote Reference` at layer 0 (C45, C48, D36),
+/// the note's line pitch at line height 1.6 and `[design.footnotes]`'s gap.
 const NOTE_SIZE: f64 = 10.0;
-const MARK_SIZE: f64 = 8.5;
+const MARK_SIZE: f64 = 7.0;
 const NOTE_PITCH: f64 = 16.0;
 const NOTE_GAP: f64 = 5.5;
 /// `Bibliography` at layer 0 (C47, C50): its size, line pitch, space after
@@ -304,9 +305,18 @@ fn markers_and_note_numbers_are_the_reference_size_and_one_em_in() {
     assert_at(marker.size, MARK_SIZE, "the body's marker");
     let number = raised(runs, "NA1", "1");
     assert_at(number.size, MARK_SIZE, "the note's number");
+    // 0.25 em of the text around each, rounded to half a point (D36): 3 pt
+    // over the body's 11 pt, 2.5 pt over the note's 10 pt.
+    let lift = |run: &Run, line: &str| find(runs, line).baseline - run.baseline;
+    assert_at(lift(marker, "TA1"), 3.0, "the body's marker's raise");
+    assert_at(lift(number, "NA1"), 2.5, "the note number's raise");
     // `Footnote Text`'s first-line indent, 1em of 10 pt, before the
     // number; the note's later lines and paragraphs start at the edge.
     assert_at(number.left, EDGE + 10.0, "the note number's x");
+    // The text after the number's advance, 0.465 em of 7 pt in Libertinus
+    // Serif, and the 0.05 em gap of 10 pt (C49).
+    let text = EDGE + 10.0 + 0.465 * MARK_SIZE + 0.5;
+    assert_at(find(runs, "NA1").left, text, "the note text's x");
     assert_at(find(runs, "NB2").left, EDGE, "a note's second line");
     assert_at(find(runs, "ND1").left, EDGE, "a note's second paragraph");
     // Markers grow no line: the body's paragraphs keep their pitch, line
@@ -316,9 +326,97 @@ fn markers_and_note_numbers_are_the_reference_size_and_one_em_in() {
     }
 }
 
+/// A raise in em follows the text a mark sits in (D36): a table caption's
+/// 10 pt raises its mark 2.5 pt where the body's 11 pt raises one 3 pt,
+/// and a length raises every mark and number alike, growing no line.
+#[test]
+fn the_raise_follows_the_text_around_the_mark() {
+    let body = "\
+TA1 EFH[^1]
+
+Table: CA1 EFH[^2]
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+TB1 EFH
+
+TC1 EFH
+
+[^1]: NA1 EFH
+
+[^2]: NB1 EFH
+";
+    let (_, _, page, _) = build_with(&[], body);
+    let runs = &page.runs;
+    let lift = |line: &str, text: &str| {
+        find(runs, line).baseline - raised(runs, line, text).baseline
+    };
+    assert_at(lift("TA1", "1"), 3.0, "the body's marker");
+    assert_at(lift("CA1", "2"), 2.5, "the caption's marker");
+    assert_at(lift("NB1", "2"), 2.5, "the note's number");
+    let config = format!("{CONFIG}[design.footnotes]\nraise = \"4pt\"\n");
+    let (_, _, page, _) = build_with(&[("writer.toml", &config)], body);
+    let runs = &page.runs;
+    let lift = |line: &str, text: &str| {
+        find(runs, line).baseline - raised(runs, line, text).baseline
+    };
+    for (line, text) in [("TA1", "1"), ("CA1", "2"), ("NA1", "1")] {
+        assert_at(lift(line, text), 4.0, &format!("{text} on {line}"));
+    }
+    assert_at(gap(runs, "TB1", "TC1"), 17.6 + 12.65, "the body's pitch");
+    assert_at(gap(runs, "NA1", "NB1"), NOTE_PITCH + NOTE_GAP, "the notes");
+}
+
+/// A template's `design:` dictionary may give the raise as the design
+/// JSON does, `(em: n)` or `(pt: n)` (design.md §3.3), or as a Typst length
+/// or a number of points; an em raise is of the text around the mark (D36).
+#[test]
+fn a_design_dictionary_s_raise_takes_every_form() {
+    let directory = tempfile::tempdir().unwrap();
+    let mut config = Config::default();
+    config.pdf.system_fonts = false;
+    let cases = [
+        ("(em: 0.25)", 3.0, 2.5),
+        ("(pt: 4.0)", 4.0, 4.0),
+        ("4pt", 4.0, 4.0),
+        ("4", 4.0, 4.0),
+        ("0.5em", 5.5, 5.0),
+    ];
+    for (raise, body, note) in cases {
+        let input = directory.path().join("native.typ");
+        let source = format!(
+            concat!(
+                "#import \"@writer/doc:{}\": writer-doc\n",
+                "#show: writer-doc.with(design: (footnotes: (raise: {}),))\n",
+                "TA1 EFH#footnote[NA1 EFH]\n",
+            ),
+            writer::typst::WRITER_DOC_VERSION,
+            raise
+        );
+        fs::write(&input, source).unwrap();
+        let mut world = WriterWorld::from_config(
+            &config,
+            directory.path(),
+            MainFile::Path(input),
+            Datetime::from_ymd(2026, 11, 29).unwrap(),
+        )
+        .unwrap();
+        let (document, _) = compile_document(&mut world).into_result().unwrap();
+        let page = page(&document);
+        let runs = &page.runs;
+        let lift = |line: &str| {
+            find(runs, line).baseline - raised(runs, line, "1").baseline
+        };
+        assert_at(lift("TA1"), body, &format!("the marker, raise: {raise}"));
+        assert_at(lift("NA1"), note, &format!("the number, raise: {raise}"));
+    }
+}
+
 /// A superscript in a note keeps the body's look, typographic at the
 /// note's size on its baseline, as in Word and HTML; only the note's own
-/// number takes `Footnote Reference`'s raised 8.5 pt (C45). So does a
+/// number takes `Footnote Reference`'s raised 7 pt (C45, D36). So does a
 /// citation of a superscript style.
 #[test]
 fn superscripts_in_a_note_keep_their_own_look() {

@@ -6,9 +6,13 @@
 # paragraphs of one note (D33). R13 gives no gap or clearance; these are
 # Typst's. The marker's size is Footnote Reference's; it keeps the text
 # colour, not R13's link colour, which D20 overrides (C44). em is of
-# text.size.
+# text.size, but raise's: how far a mark and a note's own number rise, in em
+# of the text they sit in, rounded to 0.5 pt (3 pt in 11 pt body text, 2.5
+# pt in a 10 pt note or caption), low enough that no line grows in Word
+# (D36).
 
 [design.footnotes]
 separator = { length = "33%", width = "0.5pt", color = "border" }
 gap       = "0.5em"
 clearance = "1em"
+raise     = "0.25em"

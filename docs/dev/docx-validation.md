@@ -1202,6 +1202,501 @@ and in the model until the footnotepr variant is read, before
 settings.xml gains `w:footnotePr` and V19 is relaxed); t115-foot is to
 be read again once the growth's remedy is chosen.
 
+## T115 follow-up Word record
+
+Taken on 2026-11-29 in Word for Mac 16.115.2 on macOS 26.7 (25G229), in
+Print Layout with Word's dark page at 500 % on a 2× display (0.1 pt per
+pixel; Word draws text and lines on whole screen points of 0.2 pt), to
+settle three questions before any product code changes: (a) whether
+D36's marks (Footnote Reference at 7 pt raised 3 pt, note numbers
+raised 2.5 pt) grow any line; (b) whether settings.xml's `w:footnotePr`
+makes Word draw footnotes.xml's separators, and where; (c) which `numgap`
+form gives D32's 0.5 pt between a note's number and its text. Inputs:
+tests/xfmt case-t and case-t2 and t115/t115-split.md, built by this
+branch's release binary (writer 0.3.1, v0.3.1-47-gffc9e0ae), each turned
+into a variant by t115/variant.py with D36's marks and `w:footnotePr`
+(`mark 14 6 5 + footnotepr`) plus:
+
+| Copy | Beyond `mark 14 6 5 + footnotepr` | Asks |
+|---|---|---|
+| case-t-g1 | `numgap 200B 10` (a zero-width space, 0.5 pt) | (a), (b), (c) |
+| case-t-g2 | `numgap 200A 5` (a hair space, 0.25 pt) | (c) |
+| case-t-g3 | `numgap 20 -40` (a space, −2.0 pt) | (c) |
+| case-t2 | none (the number run's `w:spacing` 10 as writer writes it) | (a), (b), notes holding lists |
+| t115-split | none | (a), (b): a continued note |
+| case-t-h | `sepafter 0 + numgap 200A 5` | the remedy for (b) and (c) together |
+| t115-split-h | `sepafter 0 + numgap 200A 5` | the same with a continued note |
+| t115-split-k | `sepafter 0 220 + numgap 200A 5 + sepright - 3078` | which separator Word draws above a continued note: the continuation separator made 299.7 pt long with 11 pt after |
+
+The copies carried Libertinus Serif and DejaVu Sans Mono embedded under
+families of their own (case-t-g1's first characters read in "T113
+Libertinus Serif"); no math font was embedded. docs/dev/word-record's
+README ("T115 follow-up Word record") gives the commands;
+t115b/readings.json holds every reading (1002) next to its prediction:
+scripts/xfmt/word.py's model of the variant DOCX for y and the
+separator, D36's values (read from each DOCX) for the marks' and
+numbers' size and raise, and for the note text's x word.py's `text_x`
+and the PDF of the same source built with t115b/case-t-d36.toml
+(Footnote Reference at 7 pt). D36 sets the same size and raise in the
+PDF and HTML, so the PDF columns of those rows are empty.
+
+- Method as T115's (t115b/read.py runs t115/read.py's readers): a
+  baseline and start from a flat-footed capital's left stem; a mark's
+  or number's size and raise from its digits' ink against the line's
+  baseline; the separator from its band of rows. The **gap** is the
+  text's x less the number's x and the number's advance at 7 pt (3.255);
+  **ink between** is the largest grey level off the paper in the columns
+  between the number's ink and the text's. x is not corrected: text
+  reads 0.17–0.26 pt left of the margin, as in T114 and T115.
+- **Predicted before the reading.** (a) No growth: 3.0 + 0.894 × 7.0 =
+  9.26 above the baseline against the body's 9.83, and 2.5 + 6.26 = 8.76
+  against the note text's 8.94; so word.py's pitches stand (body 30.26,
+  note → note 21.51, within a note 16.01, first baseline 80.68). (b)
+  footnotes.xml's separator, 149.70 long (PDF 149.67), 0.5 thick (0.4
+  on Word's grid), C8C9C3, its centre 14.69 above the first note line
+  (PDF 14.44), and the continuation separator on t115-split's page 2,
+  14.69 above NC4. (c) A gap of the character's advance plus its
+  spacing: 0.50 for g1, 0.51 for g2 and g3 (Libertinus Serif's hair
+  space 0.026 em and space 0.251 em at the note's 10 pt), each against
+  D32's 0.50.
+
+Readings, in pt from the left margin and the page's top; a difference
+is reading minus prediction (Word's model unless named):
+
+- **(a) D36's marks grow no line** (every copy: case-t's five marks in
+  four copies, case-t2's two, t115-split's one in three):
+
+  | Reading | Word | Prediction | − prediction |
+  |---|---|---|---|
+  | pitch into a line holding a mark (20) | 30.20–30.40 | 30.26 (PDF 30.25) | −0.06..+0.14 |
+  | pitch out of a line holding a mark (5) | 30.20–30.40 | 30.26 | −0.06..+0.14 |
+  | every other body pitch (48) | 30.20–30.40 | 30.26 | −0.06..+0.14 |
+  | first baseline, holding a mark (TA1) | 80.50 | 80.68 (PDF 80.70) | −0.18 |
+  | mark size (25) | 7.07–7.10 | 7.00 | +0.07..+0.10 |
+  | mark raise (25) | 2.99–3.01 | 3.00 | −0.01..+0.01 |
+  | mark x after its text (25) | | the line's start plus its advances | −0.04..+0.06 |
+  | note number size (25) | 7.07–7.10 | 7.00 (PDF 7.00) | +0.07..+0.10 |
+  | note number raise (25) | 2.59–2.61 | 2.50 | +0.09..+0.11 |
+  | note number x (25) | 9.82–9.84 | 10.00 (PDF 10.00) | −0.16..−0.18 |
+  | note → note, paragraph → paragraph or quote in a note (34) | 21.40–21.60 | 21.51 (PDF 21.50) | −0.11..+0.09 |
+  | pitch within a note (82) | 16.00 | 16.01 (PDF 16.00) | −0.01 |
+  | list item → item (case-t2, 2) | 18.80 | 18.76 (PDF 18.75) | +0.04 |
+  | last note line on the page (11) | 763.90–764.10 | 763.98 | −0.08..+0.12 |
+
+  T115's growth (+1.74..+1.94 into a mark's line, +2.09..+2.29 into a
+  numbered note line, TA1 82.30) is gone: the pitches into and out of
+  lines with marks are those of lines without (T115: 30.20–30.40), and
+  TA1 reads as T115's lines without a mark (80.50). Sizes and raises
+  carry T115's systematic +0.07..+0.10 and +0.09..+0.11. No line grows,
+  so position 5 in the body and 4 in notes were not read.
+- **(b) With `w:footnotePr` Word draws footnotes.xml's separators** (on
+  every copy's page 1 and on t115-split's page 2), not its own 144 pt
+  line:
+
+  | Reading | Word | Model | − model |
+  |---|---|---|---|
+  | length (every page, 11) | 151.00 | 149.70 (PDF 149.67) | +1.30 |
+  | thickness | 0.40 | 0.50 | −0.10 |
+  | left end | −0.15 | 0.00 | −0.15 |
+  | screen colour | (94, 95, 89), the quote bar's (C8C9C3) | C8C9C3 | |
+  | centre → first note line, separator after 5.5 (g1–g3, case-t2, t115-split p. 1) | 20.40 | 14.69 (PDF 14.44) | +5.71 |
+  | centre, case-t and case-t2 (after 5.5) | 577.10 | 582.73 (PDF 583.02) | −5.63 |
+  | centre → continued note NC4, separators' after 5.5 (t115-split p. 2) | 14.80 | 14.69 | +0.11 |
+  | centre → first note line, separator after 0 (case-t-h, t115-split-h p. 1, -k p. 1) | 14.80 | 14.69 (PDF 14.44) | +0.11 (PDF +0.36) |
+  | centre, case-t-h | 582.70 | 582.73 (PDF 583.02) | −0.03 (PDF −0.32) |
+  | page 2 above NC4, separator after 0, continuation separator after 5.5 (t115-split-h) | 151.00 long, 9.20 to NC4 | 149.70, 14.69 | −5.49 |
+  | page 2 above NC4, continuation separator 299.7 long, after 11 (t115-split-k) | 151.00 long, 9.20 to NC4 | 299.70, 20.19 | −148.70, −10.99 |
+
+  The 5.5 pt space before is kept, and added: Word puts the first note
+  line the separator's space after (`w:after` 110) plus the note's own
+  space before (Footnote Text's `w:before` 110) below the separator's
+  line, 0.25 + 5.5 + 5.5 + 8.94 = 20.19 (read 20.40), where word.py
+  takes the larger of the two (14.69). With the separator's `w:after` 0
+  the first note stands where the model and the PDF put it (14.80,
+  case-t-h's separator 582.70 against 582.73). Above a continued note
+  Word draws the separator (footnote −1), not the continuation separator
+  (footnote 0): t115-split-k's page 2 shows a line 151.00 long with NC4
+  9.20 below it (−1's 149.70 and `w:after` 0, no space before), where
+  footnote 0 would have drawn about 301 pt and 20.19 above NC4 (T115's
+  page 2, without `w:footnotePr`, showed the same 144 pt line as its
+  page 1). t115-split's 14.80 (both separators' after 5.5) fits
+  either. A separator with `w:after` 0 therefore leaves a continued
+  note 9.20 below the line, 5.24 above the PDF's 14.44.
+- **The split** (t115-split, -h, -k). Word, as before, keeps SM1 and its
+  reference on page 1 (383.10; model 383.27, PDF 383.20) and splits the
+  note 21/7: NA1 … NC3 on page 1 (443.90–763.90), NC4 … ND1 on page 2
+  (667.90–763.90); word.py and the PDF split it 22/6 (NA1 at 427.83 and
+  427.96). It is 21/7 whatever the separator's after (5.5 or 0), so the
+  separator does not cause it (T115 put it down to Word's own
+  separator). Word leaves 46.00 between SM1's baseline and the separator
+  (-h, -k; 40.40 with after 5.5): a 22nd line needs the separator 16.00
+  higher, its paragraph's top (10.75 above its centre) at 402.35, where
+  SM1's line box ends at about 391.1, and at about 403.8 with the
+  paragraph's space after (Body Text's 12.65). Word's 21/7 fits a rule
+  that keeps the reference paragraph's space after above the notes area
+  (about 1.4 short with 22 lines, 14.6 to spare with 21); word.py's
+  split test ends the line at its box (about 11.3 to spare with 22).
+  Not proved: a reference paragraph without a space after would tell.
+- **(c) The number gap** (Word applies spacing on a run of its own after
+  the number):
+
+  | Copy | Gap read | Prediction (character + spacing) | − D32's 0.50 | Ink between |
+  |---|---|---|---|---|
+  | case-t-g1, U+200B with 0.5 pt (5 notes) | −0.054..−0.065 | 0.50 | −0.55..−0.56 | 0 |
+  | case-t-g2, U+200A with 0.25 pt (5) | 0.435–0.446 | 0.51 | −0.05..−0.07 | 0 |
+  | case-t-g3, U+0020 with −2.0 pt (5) | 0.435–0.446 | 0.51 | −0.05..−0.07 | 0 |
+  | case-t-h, t115-split-h, -k: U+200A with 0.25 pt (7) | 0.435–0.446 | 0.51 | −0.05..−0.07 | 0 |
+  | case-t2, t115-split: the number run's `w:spacing` 10 (3) | −0.055..−0.056 | 0.50 (D32) | −0.55 | 0 |
+
+  The hair space and the space both put the text at the number's x plus
+  its advance plus 0.44 (0.50 ± 0.1: the text at 13.525 against the D36
+  PDF's 13.754, −0.23, of which −0.17 is the systematic x), and they
+  change no y: g1, g2, g3 and h read the same baselines and pitches to
+  the 0.01 pt. Word draws nothing for either character (no ink between
+  the number and the text). The zero-width space carries no gap: Word
+  applies no character spacing to a character without advance, as to
+  the `w:footnoteRef` run (exception 35 holds: case-t2's and
+  t115-split's numbers read −0.055). Against each form's own prediction
+  the gap reads 0.07 short, as the no-gap copies read 0.06 under the
+  number's advance: the same offset, on the screen grid. Not read: a
+  justified note (a U+0020 stretches with the line's other spaces; a
+  hair space should not, unread), and a font without U+200A (Word would
+  take the character from another font).
+
+Flags (over 0.3 pt in y, 0.5 in x, against Word's model unless named):
+
+- The separator's length 151.00 against 149.70 (+1.30; PDF +1.33), on
+  every page of every copy. Cause not known: the left end reads the
+  systematic −0.15, so the line runs 1.15 past the right indent
+  (Word's own 144 pt separator read exact in T115). A second length
+  would tell whether a right indent 26 twips wider is a fix.
+- The first note line 20.40 below the separator where the separator's
+  `w:after` is 5.5 (+5.71; PDF +5.96), so case-t's and case-t2's
+  separator 577.10 (−5.63; PDF −5.92). Cause: Word adds the separator's
+  space after to the first note's space before; `w:after` 0 removes it
+  (case-t-h: 14.80, +0.11).
+- Page 2 above a continued note, separator after 0: NC4 9.20 below the
+  line against the model's 14.69 (-h, −5.49) and 20.19 (-k, −10.99),
+  the separator's centre 658.70 against 653.25 and 647.75 stacked
+  (+5.45, +10.95; PDF 669.52, −10.82 with Word's extra line); -k's
+  length −148.70 against the continuation separator's 299.70. Cause:
+  Word draws footnote −1 above a continued note, word.py the
+  continuation separator.
+- t115-split's page-1 notes 15.94 below the PDF's (21/7 against 22/6),
+  its separators 9.98 (after 5.5) and 15.58 (after 0) below, page 2's
+  separator −16.42 and −10.82. Cause: one note line fewer on page 1,
+  likely the reference paragraph's space after (above).
+- case-t-h's separator 582.70 against the PDF's 583.02 (−0.32; centre
+  → first note line +0.36 against 14.44): exception 32's 0.29, Word's
+  border above its paragraph's space after where Typst centres its
+  line, plus the grid.
+- The note text's x with no gap (g1, case-t2, t115-split): −0.73
+  against the D36 PDF (−0.23 against word.py, which has no gap):
+  exception 35, as the gap table shows.
+- Unflagged but systematic: x −0.15..−0.26; sizes +0.07..+0.10 and
+  raises +0.09..+0.11 (T115's); thickness −0.10 (Word's 0.2 pt grid).
+
+Answers:
+
+- (a) No line grows at D36's values: every body pitch, into and out of
+  a line with a mark, reads 30.20–30.40 (model 30.26), TA1 80.50
+  (80.68, −0.18, as without a mark), notes 21.40–21.60 (21.51) and
+  16.00 (16.01); marks 7.07–7.10 pt raised 2.99–3.01 (7.0, 3.0), note
+  numbers raised 2.59–2.61 (2.5). D36 stands as signed; no lower raise
+  is needed.
+- (b) Yes: with `w:footnotePr` Word draws footnotes.xml's separator
+  (C8C9C3, 0.4 on the grid, 151.00 long against 149.70). Its centre
+  stands 20.40 above the first note line (model 14.69, PDF 14.44): the
+  5.5 pt space before is kept and added to the separator's 5.5 pt after;
+  with the separator's after 0 it is 14.80. On t115-split's page 2 Word
+  draws footnote −1's paragraph, not the continuation separator.
+- (c) U+200A with 0.25 pt and U+0020 with −2.0 pt both put the text at
+  the number's x + advance + 0.44 (0.50 ± 0.1) with no y change, and Word
+  draws nothing for either; U+200B with 0.5 pt gives no gap (−0.06).
+
+Recommended (for the coordinator; nothing was changed in src/,
+scripts/xfmt or the expected tables):
+
+- D36 as signed (sz 14, `w:position` 6 and 5).
+- settings.xml writes `<w:footnotePr><w:footnote w:id="-1"/><w:footnote
+  w:id="0"/></w:footnotePr>` before `w:compat`, and docx-output.md V19
+  is relaxed for it.
+- footnotes.xml's separator paragraphs write `w:after="0"` (both; the
+  note's own space before is the gap), src/docx/footnotes.rs's separator
+  writer: the first note then stands where the model and PDF put it
+  (14.80 against 14.69 and 14.44), and a continued note 9.20 below the
+  line (PDF 14.44), which exception 32 records.
+- The note number's gap: a run after the `w:footnoteRef` run holding
+  U+200A with `w:spacing` of 0.05 em less the hair space's advance (5
+  twips at 10 pt in Libertinus Serif), in place of the number run's
+  `w:spacing`; exception 35 then becomes a resolved note. U+0020 with
+  0.05 em less the space's advance is the alternative where a font lacks
+  U+200A, at the cost of stretching in a justified first line.
+- word.py: add, not collapse, the separator's space after and the first
+  note's space before; draw the separator (footnote −1) above a
+  continued note; give `text_x` the gap run's advance and spacing; and,
+  once confirmed, keep the reference paragraph's space after above the
+  notes area in the split test. With D36 and the DOCX changes above,
+  case-t's and case-t2's expected rows for the rule and the first note
+  (T115's W−11.09/W−4.61 and W−17.52/W−5.73: the growth) and the note
+  text's W−0.50 come back within tolerance; t115-foot is to be read
+  again with these settings.
+
+Copies and cleanup: t115b-112956-case-t-g1.docx,
+t115b-113025-case-t-g2.docx, t115b-113042-case-t-g3.docx,
+t115b-113059-case-t2-d36.docx, t115b-113118-t115-split-d36.docx,
+t115b-113946-case-t-h.docx, t115b-114010-t115-split-h.docx and
+t115b-114359-t115-split-k.docx, each opened alone, read, closed by its
+name without saving and deleted, under T113's stop rule (wordx.py); no
+call stopped, no capture failed, and Word stayed running throughout.
+
+Acted on (2026-11-29, T115's follow-up), in src/, the package, the
+theme, scripts/xfmt and the docs, as recommended above:
+
+- **D36's marks** in every format: Footnote Reference at 0.65em (7.0 pt)
+  and `[design.footnotes] raise = "0.25em"`, in em of the text the mark
+  sits in, rounded to 0.5 pt: 3.0 pt in the body, 2.5 in a note or a
+  caption. Word writes `w:position` 6 on Footnote Reference, 5 on a
+  note's number (`design::note_raise`) and 5 on a mark in 10 pt text
+  (a caption, a note), and the raise at its style's size on a mark in
+  other text (10 in Heading 1, 8 in Heading 2); the PDF's
+  `super(.., baseline: -raise)` at the text's size; HTML's
+  `.footnote-ref{vertical-align:0.2727rem}` (3 pt in body text) and a
+  rule for each place whose size gives another raise (`h2 .footnote-ref`
+  0.3636rem, `figcaption .footnote-ref` 0.2273rem, and so on), so the
+  PDF and the printed HTML agree within 0.01 pt in each place probed
+  (Word's positions are the same raises, not read). At layer 0's sizes
+  no line grows; at other sizes the rounding can grow a note's numbered
+  line in Word (design.md exception 36).
+- **The separator.** settings.xml writes `<w:footnotePr><w:footnote
+  w:id="-1"/><w:footnote w:id="0"/></w:footnotePr>` (before `w:compat`)
+  when the document has notes, V19 allows exactly that form, and both
+  separator paragraphs write `w:after="0"`.
+- **The number gap.** The number run loses its `w:spacing`; a run
+  holding U+200A follows it, with `w:spacing` of 0.05 em less the hair
+  space's advance (5 twips at 10 pt in Libertinus Serif; metrics.toml
+  gains `hair_space`, and a font without it takes the whole 0.05 em,
+  not the U+0020 alternative). Exception 35 is resolved.
+- **word.py.** `lift` stays (0 at D36's values); the separator's space
+  after adds to the first note's space before; footnote −1 is drawn
+  above a continued note; `text_x` adds the gap run's advance and
+  spacing. Not modelled: the 21/7 split (not proved) and the rule's
+  151.00 length. A continued note stands 9.19 below the rule in the
+  model (Word 9.20, the PDF 14.44: t115-split's page-2 rule W+5.23), a
+  Word-vs-PDF difference that exception 32 records.
+
+With them every row of case-t and case-t2 is within 0.3 pt of the PDF
+in Word's model (the rule 582.73 against 583.02, the first note 365.45
+against 365.51 and 456.22 against 456.26, the note text 13.77 against
+13.75) and both tables are recorded again; the harness is back to its
+12 earlier checks outside tolerance. t115-foot is still to be read again
+with these settings.
+
+Confirmed (2026-11-29, after the changes above), in Word for Mac
+16.115.2 on macOS 26.7 (25G229), Print Layout with Word's dark page at
+500 % on a 2× display (0.1 pt per pixel, Word's 0.2 pt grid). This
+branch's release binary with those changes (writer 0.3.1,
+v0.3.1-47-gffc9e0ae-dirty: the follow-up uncommitted) built tests/xfmt
+case-t, case-t2 and case-u, and t115/t115-split.md and t115-foot.md with
+case-t.toml, and Word read each DOCX as built: no variant, no patch.
+Each DOCX carries D36's marks (Footnote Reference 7.0 pt, `w:position`
+6; note numbers 5), `w:footnotePr`, both separators with `w:after` 0 and
+149.70 long, and a U+200A run with 0.25 pt after each note's number. The
+predictions are Word's model (today's scripts/xfmt/word.py on the same
+DOCX) and the PDF of the same build. The fonts were embedded as before
+(case-t's first characters read in "T113 Libertinus Serif"); no math
+font. t115b/confirm.py reads the captures with t115b/read.py's and
+t115/read.py's readers; t115b/confirmed.json holds every reading (826)
+next to both predictions. Every scroll check read 0 px and no capture
+failed; t115-foot took 27 captures, so page 3's foot (notes 21 and 22,
+which T115 left unread) was read.
+
+Readings, in pt from the left margin and the page's top:
+
+| Reading | Word | Model | PDF | − model | − PDF |
+|---|---|---|---|---|---|
+| body pitch, paragraph → paragraph, with and without marks (52) | 30.20–30.40 | 30.26 | 30.25 | −0.06..+0.14 | −0.05..+0.15 |
+| line → line in a paragraph (FE1 → FE2, FL1 → FL2) | 17.60 | 17.61 | 17.60 | −0.01 | 0.00 |
+| first baseline (TA1, UA1, SA1, SN1, FA1) | 80.50 | 80.68 | 80.70 | −0.18 | −0.20 |
+| body baselines on the model's page (48) | | | | −0.22..−0.04 | −0.20..+0.27 |
+| mark size (30) | 7.07–7.10 | 7.00 | 7.00 | +0.07..+0.10 | +0.07..+0.10 |
+| mark raise (30) | 2.99–3.01 | 3.00 | 3.00 | −0.01..+0.01 | −0.01..+0.01 |
+| mark x (30) | | the line's start plus its advances | the mark's span | −0.09..+0.15 | −0.29..+0.43; FA1 +0.57 |
+| note number x (30) | 9.82–9.84 | 10.00 | 10.00 | −0.19..−0.17 | −0.19..−0.17 |
+| note number size (30) | 7.07–7.10 | 7.00 | 7.00 | +0.07..+0.10 | +0.07..+0.10 |
+| note number raise (30) | 2.59–2.61 | 2.50 | 2.50 | +0.09..+0.11 | +0.09..+0.11 |
+| note text x after one digit (notes 1–9, 17) | 13.53 | 13.77 | 13.75 | −0.24 | −0.23 |
+| note text x after two digits (notes 10–22, 13) | 16.71 | 17.02 | 17.01 | −0.31 | −0.30 |
+| gap after one digit (17) | 0.44–0.46 | 0.51 | 0.50 | −0.08..−0.06 | −0.06..−0.04 |
+| gap after two digits (13) | 0.38 | 0.51 | 0.50 | −0.13 | −0.12 |
+| ink between the number and the text (30) | 0 | 0 | | 0 | |
+| note → note, paragraph → paragraph, list or quote in a note (32) | 21.40–21.60 | 21.51 | 21.50 | −0.11..+0.09 | −0.10..+0.10 |
+| pitch within a note (30) | 16.00 | 16.01 | 16.00 | −0.01 | 0.00 |
+| list item → item (case-t2, 2) | 18.80 | 18.76 | 18.75 | +0.04 | +0.05 |
+| note baselines, the model's stacked on Word's page (71) | | | | −0.08..+0.15 | case-t, -t2: −0.06..+0.14 |
+| a later line's x in a note; a quote's lines (NQ1, NQ2) | −0.18; 15.03 | 0.00; 15.25 | 0.00; 15.25 | −0.18; −0.23 | −0.18; −0.23 |
+| list text in a note (case-t2, levels 1 and 2) | 30.03, 60.33 | | 30.25, 60.50 | | −0.23, −0.18 |
+| last note line on the page (7) | 763.90–764.10 | 763.98 | | −0.08..+0.12 | |
+| separator length (every page, 7) | 151.00 | 149.70 | 149.67 | +1.30 | +1.33 |
+| separator thickness; left end | 0.40; −0.15 | 0.50; 0.00 | 0.50; 0.00 | −0.10; −0.15 | −0.10; −0.15 |
+| separator screen colour | (94, 95, 89), the quote bar's | C8C9C3 | #c8c9c3 | | |
+| centre → first note line (6 pages) | 14.80 | 14.69 | 14.44 | +0.11 | +0.36 |
+| centre → continued note NC4 (t115-split p. 2) | 9.20 | 9.19 | 14.44 (to NC5) | +0.01 | −5.24 |
+| centre, case-t and case-t2 (9 note lines) | 582.70 | 582.73 | 583.02 | −0.03 | −0.32 |
+| centre, t115-foot p. 2 (13 note lines in each) | 491.10 | 491.20 | 491.52 | −0.10 | −0.42 |
+| centre, t115-foot p. 3 (note 22) | 749.30 | 749.29 | | +0.01 | |
+| bibliography entry baselines [1]–[11] (case-u) | 268.50–532.30 | | | −0.17..+0.01 | −0.05..+0.27 |
+| step between one-line entries (9) | 24.59–24.80 | 24.71 | 24.67–24.68 | −0.12..+0.09 | −0.08..+0.12 |
+| step after the two-line [3]; pitch within it | 41.61; 16.80 | 41.52; 16.81 | 41.48; 16.80 | +0.09; −0.01 | +0.13; 0.00 |
+| entry start x (the label's "["); text x after [1] … [11]; [3]'s later line | −0.18; 20.84; 20.89 | 0.00; 21.00; 21.00 | 0.00; 21.00; 21.00 | −0.18; −0.16; −0.11 | −0.18; −0.17; −0.12 |
+| the P of "Pub" against its place at Regular's advances (10) | | 0.00 | | −0.17..−0.26 | |
+| UE1 → UZ1 (the bibliography between) | 386.20 | 386.16 | 385.78 | +0.04 | +0.42 |
+
+Citations (case-u, read through AppleScript, nothing clicked): 11
+hyperlinks, each one's sub address its `w:anchor`, every bookmark
+starting at its entry's first character, 11 fields, each a
+`HYPERLINK \l` to its anchor, the link text in the text colour (16-bit
+8995, 9766, 11051: #23262B) with no underline: D34 holds, as in T115.
+
+t115-foot's pages. Word keeps FA1 … FP1 on page 1 (within −0.22..−0.04
+of the model) and moves FR1, with note 9, to page 2; page 2 then holds
+FR1 and GA1 … GN1 with notes 9 to 21, and GS1, with note 22, falls to
+page 3 beside GZ1. The model and the PDF keep FR1 on page 1, GA1 … GS1
+on page 2 and GZ1 on page 3 (T115, with the growth, also had GN1 on
+page 3). Page 3's foot: note 22's line at 764.10 (the model's last line
+763.98), its number at 9.82 raised 2.61, its text at 16.71 (gap 0.38),
+the rule 14.80 above it at 749.30 (model 749.29). On Word's pages every
+note line reads within −0.04..+0.15 of the model's stacked prediction,
+and page 1's rule 550.70 against the model's 550.72 for Word's notes 1
+to 8, so neither the notes nor the rule moves FR1. The model keeps FR1
+on page 1 with 1.4 pt to spare: its line box ends at about 517.0, the
+rule's paragraph (10.75 above its centre, 529.21) starts at 518.46.
+With Body Text's 12.65 pt space after kept above the notes area it is
+11.2 short: the same rule as t115-split's 21/7 (about 1.4 short with
+22 lines, 14.6 to spare with 21). Two consistent instances; still not
+proved.
+
+Flags (over 0.3 pt in y, 0.5 in x, against the model and the PDF; 79
+rows):
+
+- The separator's length 151.00 against 149.70 (+1.30; PDF +1.33) on
+  every page (7). Cause not known, as in the reading above: the left end
+  reads the systematic −0.15, so the line runs 1.15 past the right
+  indent.
+- Against the PDF only, the first note line 14.80 below the rule (+0.36
+  against 14.44; 4 rows with a PDF line on the same page) and the
+  rule's centre on case-t and case-t2 (582.70 against 583.02, −0.32) and
+  on t115-foot's page 2 (491.10 against 491.52, −0.42). Cause: exception
+  32's 0.25 (Word's border above the first note's space before, Typst's
+  line centred on its position) plus the model's 0.0075 pt a line, now
+  measured with 13 lines (the model's own 491.20 against 491.52, −0.32,
+  where exception 32 expected about ten lines to pass 0.3), plus Word's
+  grid (−0.03 and −0.10 against the model).
+- t115-split, page 1's notes 15.94 below the PDF's (21 rows and the last
+  line), its rule +15.58, page 2's rule −10.82 (NC4 9.20 below it, the
+  PDF's NC5 14.44): Word splits the note 21/7 where the model and the
+  PDF split it 22/6. Against the model stacked on Word's pages every
+  note line reads within −0.08..+0.07. Cause: as in the reading above,
+  likely the reference paragraph's space after.
+- t115-foot, page 2's GA1 … GN1 and page 3's GZ1 +30.04..+30.25 against
+  both (13 rows); against the PDF, page 1's 11 note lines, its last line
+  and its rule +21.18..+21.64, and page 2's 12 note lines and its last
+  line +21.44..+21.64: FR1 on page 2 and GS1 on page 3 (above). Against
+  the model stacked on Word's pages all within 0.15.
+- case-u, UE1 → UZ1 386.20 against the PDF's 385.78 (+0.42; the model
+  +0.04): the PDF's bibliography step, 24.67 against 24.71 (T115's
+  drift), over ten steps; each step is within tolerance and UZ1 reads
+  +0.27.
+- t115-foot, FA1's mark x +0.57 against the PDF (+0.11 against the
+  model; TA1's +0.43 unflagged): Typst kerns F–A and T–A at those lines'
+  starts, and Word does not, since writer writes no `w:kern` (T118 owns
+  it; text.toml's `kerning = true` reaches the PDF only). The model,
+  with unkerned advances, reads the same: model − PDF +0.46 and +0.37 on
+  those two lines, −0.12..−0.23 on every other.
+- Unflagged but systematic: x −0.15..−0.27 (text left of the margin);
+  sizes +0.07..+0.10 and raises +0.09..+0.11 (T115's); thickness −0.10
+  (the grid); the note text x after two digits −0.31 (gap 0.38): the
+  second digit's 3.255 pt advance reads 3.19, likely Word's grid.
+
+Answers:
+
+- D36 grows no line in writer's own build: every body pitch reads
+  30.20–30.40 (model 30.26), every first baseline 80.50 (80.68), notes
+  21.40–21.60 and 16.00 (21.51, 16.01), including t115-foot's 22 marks
+  and notes; marks 7.07–7.10 pt raised 2.99–3.01, note numbers raised
+  2.59–2.61.
+- With `w:footnotePr` and `w:after` 0, Word draws footnotes.xml's
+  separator on every page (7, a continued note's page and page 3
+  included), 0.40 thick in C8C9C3, 151.00 long, its centre 14.80 above
+  the first note line (model 14.69, PDF 14.44) and 9.20 above a
+  continued note (model 9.19, PDF 14.44).
+- The number gap reads 0.44–0.46 after one digit and 0.38 after two
+  (D32's 0.50; model 0.51), with no ink between: the note text stands
+  within 0.24 (one digit) and 0.31 (two) of the model and the PDF.
+- The bibliography and its links read as in T115 (case-u).
+- What is left is Word's alone and stays in exception 32: the rule's
+  151.00, its 0.25 plus the per-line offset against the PDF (−0.42 at
+  13 lines), a continued note 9.20 below the rule (PDF 14.44), and
+  Word ending a page one line before the model and the PDF where the
+  last line's note would fill the foot (t115-split's 21/7, t115-foot's
+  FR1). The marks' x against the PDF on a kerned pair is T118's.
+
+Recommended (for the coordinator; nothing was changed in src/,
+scripts/xfmt or the expected tables):
+
+- docs/spec/design.md exception 32: add t115-foot's FR1 as a second
+  instance of the early page end, and the offset measured at 13 lines
+  (the model −0.32 against the PDF, Word −0.42).
+- A probe of the early page end: a reference paragraph without a space
+  after (or with one under 1.4 pt) on t115-split. If Word then splits
+  22/6, keep the reference paragraph's space after above the notes area
+  in word.py's fit and split tests. The PDF and HTML stay as they are.
+- T118: `w:kern` in Word's styles from `text.kerning`, which brings a
+  kerned pair's x (FA1, TA1) to the PDF's.
+- Nothing for the number gap (within tolerance) and nothing in the
+  expected tables.
+
+Copies and cleanup: t115b-133145-case-t.docx,
+t115b-133203-case-t2.docx, t115b-133219-case-u.docx,
+t115b-133236-t115-split.docx and t115b-133304-t115-foot.docx, each
+opened alone under ~/Documents/writer-spacing-scratch with
+`w:updateFields` stripped, read, closed by its name without saving and
+deleted, under T113's stop rule (wordx.py). No call stopped, no capture
+failed, and Word stayed running throughout.
+
+Acted on (2026-11-29, after the confirming reading), in the docs alone:
+nothing in src/, scripts/xfmt or the expected tables changed, and the
+harness's 12 checks outside tolerance stand.
+
+- design.md exception 32 lists what Word still does beyond the PDF, as
+  (a) to (d): the rule's height (Word's model 0.28, 0.29 and 0.32 pt
+  above the PDF's with eight, nine and thirteen note lines, Word 0.32
+  and 0.42 with nine and thirteen; this replaces "beyond about ten lines
+  it would pass 0.3 pt (not measured)"), its 151.00 pt length, a
+  continued note 9.20 below it, and the early page end, now with
+  t115-foot's FR1 beside t115-split's 21/7. Exceptions 35 and 36 cite
+  this reading (the gap 0.44–0.46 and 0.38; no line grows on writer's
+  own build), and design.md §0.4, the T115 brief and R13 say it
+  confirmed the follow-up.
+- docs/tasks/T118-defaults-language-inline.md takes the marks' x after
+  a kerned pair (FA1 +0.57, TA1 +0.43 against the PDF; the other 27
+  marks −0.29..−0.08): `w:kern` from `text.kerning`, with kerning in
+  word.py's x model.
+- The early page end is not modelled before a probe: t115/variant.py
+  gains `after <tag> <twips>` (a direct `w:spacing w:after` on the
+  paragraph whose text starts with the tag), so that `after SM1 0` on
+  t115-split and `after FR1 0` on t115-foot give each reference
+  paragraph no space after. Word's model of both variants is that of
+  the builds (22/6; FR1 on page 1, 1.4 pt to spare), since its split
+  and fit tests end a line at its box. If Word then splits t115-split
+  22/6 and keeps FR1 on page 1, word.py's fit and split tests keep the
+  reference paragraph's space after above the notes area, and the PDF
+  and HTML stay as they are. Not read here (no Word in this stage);
+  `sepright 6104 6104` (a right indent 26 twips wider) can ride on the
+  same copies for the rule's length.
+- The number gap (within tolerance) and the bibliography and links
+  (as in T115) need nothing.
+
 ## Manual release checklist
 
 These checks are **not performed by the automated tests**. Before each release,

@@ -405,6 +405,7 @@ fn finish_parts(
         reference.and_then(|r| r.settings_xml.as_deref()),
         emitter.config.docx.update_fields,
         &design::math_font(emitter.design),
+        has_notes || !emitter.notes.is_empty(),
     )?;
     emitter.package.insert(
         "word/settings.xml",
@@ -807,7 +808,12 @@ pub mod xml {
             ],
         ),
         ("w:tblCellMar", &["w:top", "w:left", "w:bottom", "w:right"]),
-        ("w:footnotePr", &["w:pos", "w:numFmt", "w:numStart", "w:numRestart"]),
+        // A section's note properties, and settings.xml's, which end with
+        // the separators' ids (CT_FtnDocProps).
+        (
+            "w:footnotePr",
+            &["w:pos", "w:numFmt", "w:numStart", "w:numRestart", "w:footnote"],
+        ),
         ("w:sdt", &["w:sdtPr", "w:sdtEndPr", "w:sdtContent"]),
         (
             "wp:inline",

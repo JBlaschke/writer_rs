@@ -241,7 +241,7 @@ No `asciiTheme`/`hAnsiTheme`/`eastAsiaTheme`/`cstheme`/`themeColor`/`themeShade`
 | Body Text Char | BodyTextChar | c | DefaultParagraphFont | — | BodyText | | — |
 | Verbatim Char | VerbatimChar | c | DefaultParagraphFont | — | — | ✓ | font M, sz 20 szCs 20, shd clear (the design's: fill `[design.code] background`, T113 C15; no padding, square; Word shades the line's tallest ascent to its deepest descent, Libertinus Serif 11 pt's on a body line, not the run's own: case-l's LH1 400.60..413.20 against DejaVu Sans Mono 10 pt's 401.12..412.76, T113's Word record) |
 | Section Number | SectionNumber | c | BodyTextChar | — | — | ✓ | — |
-| Footnote Reference | FootnoteReference | c | BodyTextChar | — | — | | vertAlign superscript (the design's since T115, C45: sz 17 from 0.75em and a `w:position` raise, 8 half points at 11 pt, in place of `vertAlign`, which would shrink the run again; no colour, C44) |
+| Footnote Reference | FootnoteReference | c | BodyTextChar | — | — | | vertAlign superscript (the design's since T115, C45, D36: sz 14 from 0.65em and a `w:position` raise, `[design.footnotes] raise` at the body's size, 6 half points at 11 pt, in place of `vertAlign`, which would shrink the run again; no colour, C44) |
 | Hyperlink | Hyperlink | c | BodyTextChar | — | — | | color `link`, u single while `links.underline` |
 | Normal Table | TableNormal | t | — | — | — | | default, semiHidden, unhideWhenUsed, uiPriority 99; tblInd 0 dxa; tblCellMar top 0, left 108, bottom 0, right 108 (dxa; kept by T114: an equation's numbered frame, §4.10, and a `custom-style` table use it) |
 | Table | Table | t | TableNormal | — | — | | qFormat; until T114 tblBorders top + bottom single sz 8 color `text`; tblStylePr firstRow: rPr b bCs, tcPr tcBorders bottom single sz 4 color `text`, vAlign bottom. Since T114 the asset holds the name alone and `paint_table` (src/docx/design.rs) writes `[design.table]` (`TableLook`, src/docx/tables.rs; layer 0's where the design sets none): tblBorders top + bottom single sz 12 (`rules.outer` 1.5 pt) color `rule_color` (`text`), tblCellMar top 0, left 143, bottom 0, right 143 (`inset_x` 0.65em; the y inset is Compact's spaces), tblStylePr firstRow: rPr b bCs (`header_weight` 600 and up), tcPr tcBorders bottom single sz 6 (`rules.header` 0.75 pt), shd clear of `header_fill` when set; no vAlign (C32: header cells top-aligned) |
@@ -560,20 +560,31 @@ targets, has its reference run wrapped in a bookmark: `resolve::anchor(label)`, 
 run in rStyle Footnote Reference holding the target's id (target = the `Inline::Footnote` with the
 same `number`; `\f` keeps that style when Word updates the field). Images and links in notes use `footnotes.xml.rels`.
 
-> **Contract change (T115, 2026-11-28; R13 §3.4 M12, D32, D33, C45, C49, C52; `footnotes::separator`).** The
+> **Contract change (T115, 2026-11-28; R13 §3.4 M12, D32, D33, C45, C49, C52; its follow-up, 2026-11-29, D36;
+> `footnotes::separator`).** The
 > separator and the continuation separator are one paragraph each, of the same `w:pPr`, in place of the
 > `w:separator` and `w:continuationSeparator` runs: a bottom border of `[design.footnotes] separator`'s width
 > (`w:sz` in eighths, 4 at layer 0) and colour (`C8C9C3`, `colors.border`), `w:space` 0; `w:before` = twips of
-> `clearance` − 14 − twips of the stroke (196) and `w:after` = twips of `gap` (110); an exact 14-twip line (Word's
+> `clearance` − 14 − twips of the stroke (196) and `w:after` 0; an exact 14-twip line (Word's
 > least) with a one-point mark (`w:rPr` `w:sz` 2); and `w:ind w:right` = the text width − `length` of it, from the
 > first section's text width or its column width (6078 at layer 0 on A4 with 25 mm margins; later sections keep it,
 > design.md exception 32). Word draws these paragraphs only where settings.xml's `w:footnotePr` names footnotes −1
-> and 0, which V19 forbids (pandoc's convention): without it Word draws its own 144 pt separator (T115's Word
-> reading, exception 32); V19 stays until a reading shows that Word then draws footnotes.xml's. The note's first paragraph starts with `<w:r><w:rPr><w:rStyle w:val="{Footnote
-> Reference}"/><w:spacing w:val="10"/><w:position w:val="7"/></w:rPr><w:footnoteRef/></w:r>` and no space run:
-> the PDF's 0.05 em after the number as character spacing, which Word does not apply on a `w:footnoteRef` run (T115's
-> Word reading: the text starts at the number's own advance; design.md exception 35), raised as the PDF raises a
-> note's number (`design::note_raise`, 3.5 pt at a 10 pt note; Word grows the line by it, exception 36); it carries Footnote Text's `indent.first_line` as a direct `<w:ind w:firstLine="200"/>` (D32; the note's
+> and 0 (§6.4); without it Word draws its own 144 pt separator (T115's Word reading). Word adds a paragraph's
+> space after to the next one's space before here, so the separator has none and the first note's `w:before` (the
+> gap) alone stands between them; above a note continued from the page before Word draws footnote −1 with no space
+> below it, and draws the rule 151.00 pt long, 1.30 more than the right indent gives (T115's follow-up Word
+> readings, exception 32). The note's first paragraph starts with `<w:r><w:rPr><w:rStyle w:val="{Footnote
+> Reference}"/><w:position w:val="5"/></w:rPr><w:footnoteRef/></w:r>`, raised by `[design.footnotes] raise` at
+> Footnote Text's size (`design::note_raise`, 2.5 pt at a 10 pt note, D36), then the gap run `<w:r><w:rPr><w:spacing
+> w:val="5"/></w:rPr><w:t xml:space="preserve">U+200A</w:t></w:r>`: a hair space whose character spacing tops its
+> advance up to the PDF's 0.05 em (`footnotes::number_gap`, from `metrics.toml`'s `hair_space` of the note's family,
+> 0.026 em in Libertinus Serif; a family without it takes the whole 0.05 em as spacing: Aptos and Georgia among the
+> bundled ones, whose U+200A Word takes from another font, not read). Word applies no character spacing to a
+> `w:footnoteRef` run (T115's Word reading), and a zero-width space takes none (its follow-up reading, which read
+> this gap 0.44–0.46 pt after one digit and 0.38 after two on writer's own build: design.md exception 35,
+> resolved). A mark in a paragraph whose style has another size than the
+> body's, a caption's or a note's, has its own `w:position`, the raise at that size where it differs
+> (`Emitter::mark_raise`; a table cell's is Compact's, since `table` writes its cells' paragraphs itself). It carries Footnote Text's `indent.first_line` as a direct `<w:ind w:firstLine="200"/>` (D32; the note's
 > later paragraphs have none). A note's paragraphs are Footnote Text's `w:before` (the gap) apart (D33); a tight list
 > in a note has its items List Item's space apart (`w:before` 55, `w:after` 0 on each item after the first, so the
 > paragraph before and after the list keeps the gap), a loose list's items the gap; a quote is Footnote Block Text.
@@ -876,7 +887,7 @@ pub const ORDERS: &[(&str, &[&str])] = &[("w:styles", &["w:docDefaults","w:laten
  ("w:num", &["w:abstractNumId","w:lvlOverride"]), ("w:lvlOverride", &["w:startOverride","w:lvl"]), ("w:numPr", &["w:ilvl","w:numId"]),
  ("w:pBdr", &["w:top","w:left","w:bottom","w:right","w:between","w:bar"]), ("w:tblBorders", &["w:top","w:left","w:bottom","w:right","w:insideH","w:insideV"]),
  ("w:tcBorders", &["w:top","w:left","w:bottom","w:right","w:insideH","w:insideV","w:tl2br","w:tr2bl"]), ("w:tblCellMar", &["w:top","w:left","w:bottom","w:right"]),
- ("w:footnotePr", &["w:pos","w:numFmt","w:numStart","w:numRestart"]), ("w:sdt", &["w:sdtPr","w:sdtEndPr","w:sdtContent"]),
+ ("w:footnotePr", &["w:pos","w:numFmt","w:numStart","w:numRestart","w:footnote"]), ("w:sdt", &["w:sdtPr","w:sdtEndPr","w:sdtContent"]),
  ("wp:inline", &["wp:extent","wp:effectExtent","wp:docPr","wp:cNvGraphicFramePr","a:graphic"]), ("m:r", &["m:rPr","w:rPr","m:t"]),
  ("m:rPr", &["m:lit","m:nor","m:scr","m:sty","m:brk","m:aln"]), ("m:naryPr", &["m:chr","m:limLoc","m:grow","m:subHide","m:supHide","m:ctrlPr"]),
  ("m:dPr", &["m:begChr","m:sepChr","m:endChr","m:grow","m:shp","m:ctrlPr"]), ("m:mPr", &["m:baseJc","m:plcHide","m:rSpRule","m:cGpRule","m:rSp","m:cSp","m:cGp","m:mcs","m:ctrlPr"]),
@@ -888,6 +899,8 @@ pub const ORDERS: &[(&str, &[&str])] = &[("w:styles", &["w:docDefaults","w:laten
  ("m:sPre", &["m:sPrePr","m:sub","m:sup","m:e"]), ("m:limLow", &["m:limLowPr","m:e","m:lim"]), ("m:limUpp", &["m:limUppPr","m:e","m:lim"]),
  ("m:mathPr", &["m:mathFont","m:brkBin","m:brkBinSub","m:smallFrac","m:dispDef","m:lMargin","m:rMargin","m:defJc","m:preSp","m:postSp","m:interSp","m:intraSp","m:wrapIndent","m:wrapRight","m:intLim","m:naryLim"])];
 ```
+`w:footnotePr` serves both a section's note properties and settings.xml's, whose CT_FtnDocProps ends with the
+separators' `w:footnote` ids (§6.4).
 ```rust
 /// Children are kept as (position in `order`, insertion seq, xml) and serialized sorted: call order never matters.
 /// A name missing from `order` is a bug: debug_assert!, and the child is dropped with tracing::error!.
@@ -970,7 +983,11 @@ T113 Word record),
 (pandoc copies only the first; writer keeps repeatable ones such as `w:activeWritingStyle`, `w:smartTagType`)
 from the reference when the name is in pandoc's `settingsElementNames` (= `SETTINGS` minus
 `w:footnotePr`, `w:endnotePr`, `m:mathPr`, `sl:schemaLibrary`) and the reference has it, else
-writer's own element if any; `w:updateFields` always follows `[docx] update_fields`. The root
+writer's own element if any; `w:updateFields` always follows `[docx] update_fields`. A document with
+footnotes writes `<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr>` in its
+slot, before `w:compat` (`reference::FOOTNOTE_PR`; T115's follow-up, 2026-11-29): Word draws
+footnotes.xml's separator paragraphs (§4.8) only when settings.xml names them, and a reference's own
+`w:footnotePr` is never copied. The root
 declares writer's namespaces plus every other `xmlns:*` of the reference root (sorted by prefix,
 writer's URIs win), without `mc:Ignorable`.
 
@@ -1025,7 +1042,9 @@ type; styleIds unique; basedOn/next/link resolve; one default per type. **V15** 
 **V16** `w:t`/`w:instrText`/`m:t` with edge whitespace have `xml:space="preserve"`. **V17**
 (`builtin_styles`) no theme attribute in `styles.xml`. **V18** media are referenced and their bytes
 match the type (`\x89PNG`, `\xFF\xD8`; SVG: after an optional BOM, XML declaration, comments and
-DOCTYPE, the first element is `<svg`). **V19** no `w:footnotePr`/`w:endnotePr` in settings.
+DOCTYPE, the first element is `<svg`). **V19** no `w:endnotePr` in settings, and no `w:footnotePr` but
+§6.4's exactly: one child of the root holding `<w:footnote w:id="-1"/><w:footnote w:id="0"/>` and nothing else
+(relaxed by T115's follow-up, 2026-11-29; pandoc writes none).
 **V20** `dcterms:created`/`modified` both present (W3CDTF `…Z`) or both absent.
 
 ### 7.2 Read-back (helper by T04, wave 2; used by T40–T43) and 7.3 smoke (T43, `tests/docx_smoke.rs`)

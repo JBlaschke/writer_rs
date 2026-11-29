@@ -110,6 +110,34 @@ pub struct Footnotes {
     pub gap: Option<Pt>,
     /// Space between the body and the separator.
     pub clearance: Option<Pt>,
+    /// How far a mark and a note's own number rise above the baseline of
+    /// the text they sit in (D36).
+    pub raise: Option<Raise>,
+}
+
+/// A mark's raise (`[design.footnotes] raise`): em of the text the mark
+/// sits in, so that it differs between body text, a caption and a note,
+/// or a fixed length. Serialized as `{"em": 0.25}` or `{"pt": 3.0}`.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Raise {
+    /// A multiple of the size of the text the mark sits in.
+    Em(f64),
+    /// A fixed length.
+    Pt(Pt),
+}
+
+impl Raise {
+    /// The raise above text of `size`, rounded to 0.5 pt, half up, as
+    /// font sizes are (D19), so that Word's half-point `w:position` holds
+    /// it exactly (D36).
+    pub fn at(self, size: Pt) -> Pt {
+        let length = match self {
+            Self::Em(em) => em * size.0,
+            Self::Pt(length) => length.0,
+        };
+        Pt((length * 2.0).round() / 2.0)
+    }
 }
 
 /// The footnote separator rule.
@@ -380,7 +408,7 @@ fn callouts(value: &Value, em: Pt) -> Result<Callouts> {
 fn footnotes(value: &Value, em: Pt, colors: &Colors) -> Result<Footnotes> {
     let path = "design.footnotes";
     let map = object(value, path)?;
-    keys(map, path, &["separator", "gap", "clearance"])?;
+    keys(map, path, &["separator", "gap", "clearance", "raise"])?;
     let separator = match map.get("separator") {
         Some(value) => {
             let path = format!("{path}.separator");
@@ -398,7 +426,24 @@ fn footnotes(value: &Value, em: Pt, colors: &Colors) -> Result<Footnotes> {
         separator,
         gap: length(map, "gap", path, em)?,
         clearance: length(map, "clearance", path, em)?,
+        raise: optional(map, "raise", path, raise)?,
     })
+}
+
+/// A non-negative raise: em of the text the mark sits in, kept as a
+/// multiple, or a length in points.
+fn raise(value: &Value) -> Result<Raise> {
+    let text = value.as_str().ok_or_else(|| {
+        Error::Config(format!("{}, got {value}", parse::LENGTH))
+    })?;
+    if let Some(number) = text.trim().strip_suffix("em")
+        && let Ok(number) = number.trim().parse::<f64>()
+        && number.is_finite()
+        && number >= 0.0
+    {
+        return Ok(Raise::Em(number));
+    }
+    parse::parse_length(text).map(Raise::Pt)
 }
 
 fn padding(

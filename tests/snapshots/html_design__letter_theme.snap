@@ -170,7 +170,7 @@ body{background-color:var(--w-bg);color:var(--w-text);font-family:var(--w-font-b
 :where([data-writer-document]) li:has(>p)>table{margin-top:1.5rem}
 :where([data-writer-document]) .output>table:first-child{margin-top:0}
 :where([data-writer-document]) .footnotes{font-size:0.9091rem}
-:where([data-writer-document]) .footnote-ref{font-size:0.7727rem}
+:where([data-writer-document]) .footnote-ref{font-size:0.6364rem}
 :where([data-writer-document]) .footnote-ref,:where([data-writer-document]) .footnote-back{line-height:0}
 :where([data-writer-document]) .footnotes>hr{margin-inline:0 auto;border:0;width:33%;border-top:0.5pt solid var(--w-border);margin-top:1rem;margin-bottom:0.5rem}
 :where([data-writer-document]) .footnotes>ol>li+li,:where([data-writer-document]) .footnotes>ol>li>:is(p,ul,ol,dl,blockquote)+:is(p,ul,ol,dl,blockquote),:where([data-writer-document]) .footnotes>ol>li li:has(>p)+li,:where([data-writer-document]) .footnotes>ol>li li:has(>p)>:is(p,ul,ol,dl,blockquote)+:is(p,ul,ol,dl,blockquote),:where([data-writer-document]) .footnotes>ol>li blockquote>:is(p,ul,ol,dl,blockquote)+:is(p,ul,ol,dl,blockquote){margin-top:0.5rem}
@@ -482,6 +482,14 @@ html{font-size:100%}
 [data-style="Signature"]>:last-child{margin-bottom:0}
 :where([data-writer-document]) pre,:where([data-writer-document]) .cell,:where([data-writer-document]) .cell-prompt{margin-block:0 0.9277rem}
 :where([data-writer-document]) .cell-input+.cell-outputs,:where([data-writer-document]) .output+.output{margin-top:0.9277rem}
+:where([data-writer-document]) .footnote-ref{vertical-align:0.2727rem}
+:where([data-writer-document]) h1:where(:not(.title)) .footnote-ref,:where([data-writer-document]) .references-title .footnote-ref{vertical-align:0.4545rem}
+:where([data-writer-document]) h2 .footnote-ref{vertical-align:0.3636rem}
+:where([data-writer-document]) h3 .footnote-ref{vertical-align:0.3182rem}
+:where([data-writer-document]) .title .footnote-ref{vertical-align:0.5909rem}
+:where([data-writer-document]) p.subtitle .footnote-ref{vertical-align:0.3182rem}
+:where([data-writer-document]) figcaption .footnote-ref{vertical-align:0.2273rem}
+:where([data-writer-document]) .footnotes .footnote-ref{vertical-align:0.2273rem}
 :where([data-writer-document]) p.date{font-size:0.9091rem;margin-bottom:0.7731rem}
 .w-furniture{display:grid;grid-template-columns:1fr auto;gap:0 1em}
 .w-furniture[data-align=left]{text-align:left}

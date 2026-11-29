@@ -108,29 +108,35 @@ For each document of `tests/xfmt/xfmt.toml`:
    paragraphs followed by the page's notes' paragraphs, in reference
    order, laid out as one run as in a table cell: each paragraph's space
    before (the separator's first included), the larger of two spaces
-   between paragraphs, borders and line boxes. It ends on the bottom
-   margin with the last paragraph's space after kept above it (T103's
-   N3), and the body's bottom moves up by its height: a line whose notes
+   between paragraphs, borders and line boxes, but the separator's space
+   after and the first note's space before add, as Word adds them (T115's
+   follow-up Word reading). It ends on the bottom margin with the last
+   paragraph's space after kept above it (T103's N3), and the body's
+   bottom moves up by its height: a line whose notes
    would not fit with it goes to the next page with them, unless the
    last note it references, new on the page, can be split (T115's Word
    record, where Word and the PDF split t115-split's note): the line
    then stays with as many of that note's lines as fit, one at least,
    the page takes no more body lines, and the rest opens the next page's
-   notes area under the continuation separator footnote (else the
-   separator), with no space before. A note's number (`w:footnoteRef`)
-   and a reference's (`w:footnoteReference`) are text, so a note's
-   first line reads as the PDF's `1NA1 EFH`, but they add no font to
-   the line's box.
+   notes area under the separator footnote (`w:id="-1"`, which Word draws
+   there rather than the continuation separator: the follow-up reading),
+   with no space before. A note's number (`w:footnoteRef`) and a
+   reference's (`w:footnoteReference`) are text, so a note's first line
+   reads as the PDF's `1NA1 EFH`, but they add no font to the line's
+   box.
 
    A run raised by `w:position` (a mark, a note's number, raised text)
    grows its line, as Word does (T115's Word record): the box above the
    baseline reaches at least the run's raise plus its ascent, the box
-   below is unchanged. At writer's defaults that is 1.77 pt on a body
-   line with a mark and 2.16 on a note's numbered line (Word read
-   +1.74..+1.94 and +2.09..+2.29). Each line records the growth as
-   `lift`. `w:vertAlign` is not modelled. A note's first line also has
-   `text_x`, where its text starts: the line's start plus the number's
-   advance, since Word applies no character spacing on the number's run.
+   below is unchanged. T115's 8.5 pt marks raised 4 pt grew a body line
+   by 1.77 pt and a note's numbered line by 2.16 (Word read +1.74..+1.94
+   and +2.09..+2.29); D36's 7 pt marks raised 3 pt (2.5 in a note) stay
+   inside the line's box, so at writer's defaults the growth is 0. Each
+   line records the growth as `lift`. `w:vertAlign` is not modelled. A
+   note's first line also has `text_x`, where its text starts: the
+   line's start plus the number's advance, since Word applies no
+   character spacing on the number's run, plus the white space after it
+   (writer's hair space run) with its `w:spacing`.
    The separator paragraph's top or bottom border gives the page's rule:
    its centre's y (the line box's bottom, the border's `w:space` and half
    its width, for a bottom border), its length (the text width less the
@@ -141,8 +147,9 @@ For each document of `tests/xfmt/xfmt.toml`:
    pitch of 16.0075 pt, 21.5075 between notes, the rule's centre 10.75
    below the notes area's top. Word itself draws footnotes.xml's
    separator only where settings.xml's `w:footnotePr` names it, which
-   writer does not write, and otherwise its own, 144 pt long (T115's
-   Word record, design.md exception 32); the model keeps footnotes.xml's.
+   writer writes since T115's follow-up, and otherwise its own, 144 pt
+   long (T115's Word record, design.md exception 32); the model keeps
+   footnotes.xml's.
 
    Each line also has its start, in pt from the text area's left edge:
    the left indent, with the first-line or hanging indent (`w:ind`) on a
@@ -242,8 +249,13 @@ layout. Values are in pt.
   where its number starts and where the text after the number starts
   (the left end of the first part after the number's digits), from the
   text area's left edge, Word's model against the PDF's only (HTML's
-  numbers are its list's markers). Word's text x is the number's own
-  advance after it, the PDF's 0.05 em more (design.md exception 35).
+  numbers are its list's markers). Both put the text 0.05 em after the
+  number's advance: the PDF by its own spacing, Word by the hair space
+  run writer puts after the number, its advance plus its `w:spacing`
+  (0.26 + 0.25 pt at 10 pt in Libertinus Serif; T115's follow-up Word
+  reading, design.md exception 35, resolved). Word's reading put the
+  text 0.44 pt after the number's advance against the PDF's 0.50,
+  within tolerance.
 
 The gap from the body's last line to a page's first footnote is compared
 between Word and the PDF only: HTML's endnotes follow the body
@@ -267,7 +279,8 @@ Columns:
   Word puts above that baseline (R13 §3.2). Two fonts at the same line
   height can give different c, so the gap after correction is screen minus
   (c of B minus c of A). Word's space above leaves out what a raised run
-  adds to it (`lift`, above), which is Word's alone. It is empty for a
+  adds to it (`lift`, above, 0 at writer's defaults since D36), which is
+  Word's alone. It is empty for a
   line Word does not have.
 - **print**: Chrome's gap in its printed PDF. Chrome prints on a 0.75 pt
   grid, so a gap here is within about 0.75 pt of the screen gap.
@@ -343,11 +356,19 @@ only reads it.
   but add no font to a line's box; their raise grows the line (above).
   Word's own separator, which Word draws in place of footnotes.xml's
   without `w:footnotePr` (144 pt, the first note's space before kept
-  below it), is not modelled: with it Word's first note line stands
-  22.00 pt below the rule's centre against footnotes.xml's 14.69, so
-  case-t's and case-t2's rule rows stand 5.24 and 5.11 pt below Word's
-  reading (their note lines agree), and t115-split's page 1 holds one
-  note line less in Word (21) than in the model (22).
+  below it), is not modelled; writer writes `w:footnotePr` since T115's
+  follow-up, and Word then draws footnotes.xml's rule. That reading,
+  and the confirming one of writer's own build, found its centre 14.80
+  pt above the first note's baseline (the model's 14.69, the PDF's
+  14.44) and two things the model does not follow (design.md exception
+  32): the rule is 151.00 pt long against the model's 149.70, and Word
+  ends a page one body line before the model and the PDF where that
+  line's note would fill the page's foot (t115-split's note splits 21/7
+  against 22/6; t115-foot's FR1 goes to page 2 with 1.4 pt to spare in
+  the model). The two page ends fit Word keeping the reference
+  paragraph's space after above the notes area; the fit and split tests
+  stay as they are until a probe (`after` in
+  docs/dev/word-record/t115/variant.py) shows it.
 - **Headers and footers** are not modelled. Word ends the body
   above a footer that reaches over the bottom margin, which the model's
   page bottom (`w:pgMar`'s) does not know: p10's 9 pt footer at 720
@@ -584,8 +605,12 @@ and case-v added; no other table moved), and with T115's review fixes
 (case-t recorded again: its quote in a note has two paragraphs, which
 HTML now puts the note gap apart, and the note after it is the gap
 below, its back-link in the quote's last paragraph; no other table
-moved): 34 tables, 739 lines in all. 591 rows are compared, and 12 are
-outside tolerance: printed HTML's first line after the forced page
+moved), and with T115's follow-up (case-t and case-t2 recorded again:
+D36's smaller, lower marks, the separator's space after added to the
+first note's and the hair space after a note's number bring every Word
+row to the PDF's, within 0.3 pt, and with them back to `ok`; no other
+table moved): 34 tables, 753 lines in all. 605 rows are compared, and 12
+are outside tolerance: printed HTML's first line after the forced page
 breaks of p5 and p6, its page numbers in p5, p6, p10, case-c, case-n2
 and case-q, case-s's top row in print (above) and p10's figure caption
 on screen (below).

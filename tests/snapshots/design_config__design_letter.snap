@@ -488,7 +488,7 @@ expression: value
     },
     "Footnote Reference": {
       "font": null,
-      "size": 8.5,
+      "size": 7.0,
       "line_height": null,
       "color": null,
       "weight": null,
@@ -977,7 +977,10 @@ expression: value
       "color": "#c8c9c3"
     },
     "gap": 5.5,
-    "clearance": 11.0
+    "clearance": 11.0,
+    "raise": {
+      "em": 0.25
+    }
   },
   "links": {
     "underline": true,

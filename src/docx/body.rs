@@ -78,6 +78,14 @@ pub(crate) struct BodyState {
     edges: Vec<Edge>,
 }
 
+impl BodyState {
+    /// The style of the paragraph last started, which a run is written
+    /// into while it is open.
+    pub(crate) fn paragraph_style(&self) -> Option<&str> {
+        self.last_paragraph.as_ref()?.1.style.as_deref()
+    }
+}
+
 /// The content of an open container whose own spaces hold at its edges
 /// (C39): a block quote, a design div, a notebook cell's output.
 #[derive(Clone, Copy)]

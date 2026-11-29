@@ -6,8 +6,8 @@ use assert_cmd::Command;
 use serde_json::{Value, json};
 use writer::design::{
     APPLIED, Align, Border, BorderSide, Case, Design, Domains, FontRef, Indent,
-    Layer, LineHeight, Origin, PathMode, Pt, TableWidth, Weight, defaults,
-    merge,
+    Layer, LineHeight, Origin, PathMode, Pt, Raise, TableWidth, Weight,
+    defaults, merge,
 };
 use writer::pipeline::{self, BuildOptions};
 
@@ -316,15 +316,15 @@ fn layer_0_resolves_to_r13s_proposed_values() {
     close(design.styles["Figure"].space_after, 1.75 * 11.0);
     assert_eq!(design.caption.label_weight, Some(Weight(700)));
     // Footnotes (T115): notes at 0.9em, 9.9 pt rounded to 10 pt, their
-    // number 1em of that in (D32); the mark 0.75em, 8.25 pt rounded to
-    // 8.5 pt (C45); the bibliography at 0.95em, 10.5 pt, its entries 0.75em
+    // number 1em of that in (D32); the mark 0.65em, 7.15 pt rounded to
+    // 7 pt (D36); the bibliography at 0.95em, 10.5 pt, its entries 0.75em
     // of that apart and its label column and hanging indent 2em of it, the
     // later lines starting at the column (C47).
     let note = &design.styles["Footnote Text"];
     close(note.size, 10.0);
     let first_line = Indent { first_line: Some(Pt(10.0)), ..Indent::default() };
     assert_eq!(note.indent, Some(first_line));
-    close(design.styles["Footnote Reference"].size, 8.5);
+    close(design.styles["Footnote Reference"].size, 7.0);
     let bibliography = &design.styles["Bibliography"];
     close(bibliography.size, 10.5);
     close(bibliography.space_after, 7.875);
@@ -338,6 +338,12 @@ fn layer_0_resolves_to_r13s_proposed_values() {
     assert_eq!(separator.color, design.colors.border);
     close(design.footnotes.gap, 5.5);
     close(design.footnotes.clearance, 11.0);
+    // A mark rises 0.25em of the text it sits in, rounded to 0.5 pt, half
+    // up (D36): 3 pt in 11 pt body text, 2.5 pt in a 10 pt note.
+    let raise = design.footnotes.raise.unwrap();
+    assert_eq!(raise, Raise::Em(0.25));
+    assert_eq!(raise.at(Pt(11.0)), Pt(3.0));
+    assert_eq!(raise.at(Pt(10.0)), Pt(2.5));
     assert_eq!(design.code.background, design.colors.code_bg);
     assert_eq!(design.image.dpi, Some(96.0));
     assert_eq!(design.links.print_url, Some(false));
@@ -588,6 +594,41 @@ fn em_errors_name_the_key() {
         let error = merge(&[front(value)]).unwrap_err();
         assert_eq!(error.to_string(), format!("config: {expected}"));
     }
+}
+
+/// `[design.footnotes] raise` (D36): em of the text a mark sits in, kept
+/// as a multiple until a backend knows that text's size, or a length; the
+/// raise rounds to 0.5 pt, half up, and is never negative.
+#[test]
+fn a_raise_is_em_of_the_marks_text_or_a_length_and_never_negative() {
+    for (raise, expected) in
+        [("-0.25em", "\"-0.25em\""), ("-1pt", "\"-1pt\""), ("high", "\"high\"")]
+    {
+        let value = json!({"footnotes": {"raise": raise}});
+        let error = merge(&[front(value)]).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            format!(
+                "config: design.footnotes.raise: expected a length with a unit such as \"11pt\" or \"22mm\", got {expected}"
+            )
+        );
+    }
+    let design = merge(&[front(json!({"footnotes": {"raise": "0.25em"}}))]);
+    let raise = design.unwrap().footnotes.raise.unwrap();
+    // 2.25 pt above 9 pt text rounds up to 2.5 pt, 2.75 above 11 pt to 3.
+    for (size, expected) in [(9.0, 2.5), (10.0, 2.5), (11.0, 3.0), (20.5, 5.0)]
+    {
+        assert_eq!(raise.at(Pt(size)), Pt(expected), "{size} pt");
+    }
+    let design =
+        merge(&[front(json!({"footnotes": {"raise": "0.1in"}}))]).unwrap();
+    assert_eq!(design.footnotes.raise, Some(Raise::Pt(Pt(7.2))));
+    assert_eq!(design.footnotes.raise.unwrap().at(Pt(20.0)), Pt(7.0));
+    let json = design.to_json(PathMode::Real);
+    assert_eq!(json["footnotes"]["raise"], json!({"pt": 7.2}));
+    let layer0 = merge(&[defaults::layer(APPLIED)]).unwrap();
+    let json = layer0.to_json(PathMode::Real);
+    assert_eq!(json["footnotes"]["raise"], json!({"em": 0.25}));
 }
 
 #[test]

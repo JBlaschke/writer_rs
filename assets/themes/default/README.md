@@ -164,8 +164,10 @@ styles without changing the document structure.
 - `.ref` — Cross-reference with tabular numerals.
 - `.footnotes` — Endnote section; its size, rule and gaps are the design's
   (`Footnote Text`, `[design.footnotes]`).
-- `.footnote-ref` — Raised footnote mark at the design's
-  `Footnote Reference` size, in the text colour.
+- `.footnote-ref` — Footnote mark at the design's `Footnote Reference`
+  size, raised by `[design.footnotes] raise` at the size of the text
+  around it (one rule for the body, one for each heading, caption or
+  other place whose size gives another raise), in the text colour.
 - `.footnote-back` — Compact backlink to a footnote's source.
 - `.smallcaps` — Small capitals.
 - `.cell` — Notebook cell; positioning context, spaced by the design.

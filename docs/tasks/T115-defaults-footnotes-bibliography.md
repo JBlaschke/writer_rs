@@ -31,6 +31,35 @@ and numbers, the rule, the first note, W−0.50 at each note's text). Open: the 
 owner's), the separator (the `footnotepr` variant to be read) and a number gap Word honours
 (`variant.py numgap`); the DOCX did not change.
 
+**Follow-up (2026-11-29).** A second Word reading (docx-validation.md, "T115 follow-up Word record")
+settled the three open points and was acted on in every format. D36: `Footnote Reference` is 0.65em
+(7.0 pt) and `[design.footnotes] raise = "0.25em"`, of the text the mark sits in, rounded to 0.5 pt:
+3.0 pt in the body (Word's `w:position` 6), 2.5 pt on a note's number and in a caption (`w:position`
+5), the PDF's `super(.., baseline:)` and HTML's `vertical-align` (0.2727rem in body text, with a
+rule for each place whose size gives another raise: 0.4545rem in Heading 1, 0.2273rem in a caption).
+settings.xml names the separators (`w:footnotePr`, before `w:compat`; V19 allows exactly that form)
+and both separator paragraphs have `w:after` 0; a note's number run loses its `w:spacing` and a
+U+200A run follows it with 0.05 em less the hair space's advance (5 twips at 10 pt in Libertinus
+Serif; `metrics.toml` gains `hair_space`). `word.py` adds the separator's space after to the first
+note's space before, draws footnote −1 above a continued note and puts the gap in `text_x` (`lift`
+stays, 0 at D36's values). Every row of case-t and case-t2 is within 0.3 pt (body 30.26 / 30.25,
+note → note 21.51 / 21.50, within a note 16.01 / 16.00, number x 10.00 / 10.00, text x 13.77 /
+13.75, the rule 582.73 / 583.02 and 149.70 / 149.67 long); both tables are recorded again and the
+harness is back to its 12 earlier checks outside tolerance. design.md resolves exceptions 35 and 36
+(by D36, at layer 0's sizes) and keeps in exception 32 what Word still does beyond the model, the
+rule 151.00 pt long and the 21/7 split (22/6 in the model and the PDF), and a continued note 9.20 pt
+below the rule in Word (the model 9.19, the PDF 14.44). A last reading of writer's own build,
+unpatched (the record's "Confirmed" part: case-t, case-t2, case-u, t115-split and t115-foot, page 3
+included), confirmed the follow-up: no line grows (body 30.20–30.40, notes 21.40–21.60 and 16.00),
+the rule is on every page (14.80 pt above a new note, 9.20 above a continued one), the gap reads
+0.44–0.46 pt after one digit and 0.38 after two, and the bibliography and its links read as in T115.
+Acted on in the docs alone: exception 32 adds t115-foot's FR1, which Word moves to page 2 with 1.4
+pt to spare in the model (a second case of the early page end, likely the reference paragraph's
+space after kept above the notes; not proved), and the rule's offset measured with thirteen note
+lines (the model 0.32 pt above the PDF's, Word 0.42); T118's brief takes the marks' x after a kerned
+pair (FA1 +0.57 pt, Word without `w:kern`). `docs/dev/word-record/t115/variant.py` gains `after`,
+the probe of the early page end; it and the rule's length (`sepright`) are still to be read.
+
 | | |
 |---|---|
 | Milestone | M9 |

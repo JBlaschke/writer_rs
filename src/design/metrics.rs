@@ -40,6 +40,10 @@ pub struct FamilyMetrics {
     pub underline_position: i32,
     /// `post` `underlineThickness`.
     pub underline_thickness: i32,
+    /// The advance of U+200A (hair space) in font units, where the face
+    /// has the character.
+    #[serde(default)]
+    pub hair_space: Option<i32>,
     /// `s` and `a` are Word's measured lines, not the formula's: Cambria
     /// Math, whose tall win metrics Word does not use (T103).
     #[serde(default)]

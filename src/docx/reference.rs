@@ -447,11 +447,20 @@ pub(crate) fn footer_xml(style_id: &str) -> String {
     )
 }
 
+/// The document-wide note properties of a document with notes: the ids of
+/// footnotes.xml's separator and continuation separator. Word draws those
+/// notes only when settings.xml names them (T115's follow-up Word reading);
+/// without them it draws its own default rule.
+pub(crate) const FOOTNOTE_PR: &str = r#"<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr>"#;
+
 /// Merges ordered settings, preserving repeatable children and root namespaces.
 ///
 /// The math properties are writer's, with `math_font` for equations (C19).
+/// A document with `notes` names its separator and continuation separator
+/// notes in [`FOOTNOTE_PR`]; a reference's own note properties are never
+/// copied.
 pub(crate) fn settings_xml(
-    reference: Option<&str>, update_fields: bool, math_font: &str,
+    reference: Option<&str>, update_fields: bool, math_font: &str, notes: bool,
 ) -> Result<String> {
     let builtin = vendor::get_str("docx/settings.xml")?;
     let builtin_tree = parse_xml(&builtin).map_err(Error::Other)?;
@@ -487,6 +496,12 @@ pub(crate) fn settings_xml(
         if *name == "w:updateFields" {
             if update_fields {
                 xml.push_str(r#"<w:updateFields w:val="true"/>"#);
+            }
+            continue;
+        }
+        if *name == "w:footnotePr" {
+            if notes {
+                xml.push_str(FOOTNOTE_PR);
             }
             continue;
         }
@@ -633,7 +648,8 @@ mod tests {
         let reference = format!(
             r#"<w:settings xmlns:w="{NS_W}" xmlns:m="{NS_M}" xmlns:w14="urn:w14" xmlns:mc="urn:mc" mc:Ignorable="w14"><w:activeWritingStyle w:lang="en"/><w:activeWritingStyle w:lang="de"/><w:zoom w:percent="73"/><w:updateFields w:val="false"/><w:footnotePr/><w:endnotePr/><w:compat><w:compatSetting w:name="reference"/></w:compat><w:rsids><w:rsidRoot w:val="1234"/></w:rsids><m:mathPr><m:mathFont m:val="Ignored"/></m:mathPr><w14:docId w14:val="1"/></w:settings>"#
         );
-        let xml = settings_xml(Some(&reference), true, "Cambria Math").unwrap();
+        let xml = settings_xml(Some(&reference), true, "Cambria Math", false)
+            .unwrap();
         let tree = parse_xml(&xml).unwrap();
         assert_eq!(tree.attrs["xmlns:w14"], "urn:w14");
         assert!(!xml.contains("mc:Ignorable"));
@@ -654,10 +670,17 @@ mod tests {
             2
         );
         assert!(
-            !settings_xml(Some(&reference), false, "Cambria Math")
+            !settings_xml(Some(&reference), false, "Cambria Math", false)
                 .unwrap()
                 .contains("w:updateFields")
         );
+        // A document with notes names writer's separators, never the
+        // reference's note properties, before w:compat.
+        let noted = settings_xml(Some(&reference), false, "Cambria Math", true)
+            .unwrap();
+        assert_eq!(noted.matches("<w:footnotePr>").count(), 1);
+        assert!(noted.contains(&format!("{FOOTNOTE_PR}<w:compat>")));
+        assert!(!noted.contains("<w:footnotePr/>"));
         assert!(
             xml.find("<w:zoom").unwrap()
                 < xml.find("<w:activeWritingStyle").unwrap()

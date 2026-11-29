@@ -28,7 +28,9 @@ retried.
       fourth page) and after each K small scrolls further down:
       c0.png, c1.png, ...; with --right also r0.png, r1.png, ... scrolled
       fully right at the same height (T113: a box's right edge, read from
-      the page's right edge); writes params.json (zoom, scale, step).
+      the page's right edge); writes params.json (zoom, scale, step). A
+      capture that fails is tried again after a minute, at most twice,
+      and then stops the reading (T115's follow-up).
   wordx.py fonts <out dir> [--fonts] [--charfonts MB1,MD1] [--select MB1]
       After the captures: the font of each paragraph's first character,
       of every character of the paragraphs starting with a prefix, and
@@ -445,15 +447,27 @@ def do_fonts(out, options):
             )
 
 
-def shoot_one(name, path):
-    row = window_row(name)
-    try:
-        subprocess.run(
-            ["screencapture", "-x", "-o", "-l", row.split()[0], str(path)],
-            check=True, timeout=60,
-        )
-    except subprocess.TimeoutExpired as error:
-        raise Stop("screencapture timed out") from error
+def shoot_one(name, path, retries=2, wait=60):
+    """Captures the copy's window into `path`. A capture that fails (the
+    display asleep or the screen locked: T115 lost one so) is tried again
+    after `wait` seconds, at most `retries` times, then stops the reading;
+    nothing wakes or unlocks the Mac (T115's follow-up)."""
+    for attempt in range(retries + 1):
+        row = window_row(name)
+        try:
+            done = subprocess.run(
+                ["screencapture", "-x", "-o", "-l", row.split()[0], str(path)],
+                capture_output=True, text=True, timeout=60,
+            )
+        except subprocess.TimeoutExpired as error:
+            raise Stop("screencapture timed out") from error
+        if done.returncode == 0 and path.exists():
+            return
+        message = (done.stderr or done.stdout).strip()
+        print(f"capture {path.name} failed ({message}), try {attempt + 1}")
+        if attempt < retries:
+            time.sleep(wait)
+    raise Stop(f"capture {path.name} failed {retries + 1} times: unread")
 
 
 def do_shoot(out, options):

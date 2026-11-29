@@ -2,13 +2,14 @@
 //! (T115): the endnotes in Footnote Text's size on the body's line height,
 //! `[design.footnotes]`'s separator, clearance and gap, a note's paragraphs,
 //! lists and quotes the gap apart (D33), marks in Footnote Reference's size
-//! that grow no line (C45), the bibliography's entries in Bibliography with
-//! its hanging indent as the label column (C47, C51), the first-line and
-//! hanging indents of any paragraph style (C47), and a link from every
-//! cited item to its entry (D34). At layer 0, 11 pt text: the notes 10 pt
-//! (0.9091rem), the gap 5.5 pt (0.5rem), the clearance 11 pt (1rem), the
-//! marks 8.5 pt (0.7727rem), the entries 10.5 pt and the column 21 pt
-//! (1.9091rem).
+//! that grow no line (C45), raised by `[design.footnotes] raise` at the
+//! size of the text around them (D36), the bibliography's entries in
+//! Bibliography with its hanging indent as the label column (C47, C51), the
+//! first-line and hanging indents of any paragraph style (C47), and a link
+//! from every cited item to its entry (D34). At layer 0, 11 pt text: the
+//! notes 10 pt (0.9091rem), the gap 5.5 pt (0.5rem), the clearance 11 pt
+//! (1rem), the marks 7 pt (0.6364rem) raised 3 pt (0.2727rem) in body text,
+//! the entries 10.5 pt and the column 21 pt (1.9091rem).
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -109,7 +110,26 @@ fn layer_zeros_note_and_bibliography_rules_precede_the_theme() {
             ),
             // The body's line height holds: 1.6 × 10 pt = 16 pt.
             rule(&[".footnotes"], "font-size:0.9091rem"),
-            rule(&[".footnote-ref"], "font-size:0.7727rem"),
+            rule(&[".footnote-ref"], "font-size:0.6364rem"),
+            // 0.25 em of the body's 11 pt, 2.75 rounded to half a point.
+            rule(&[".footnote-ref"], "vertical-align:0.2727rem"),
+            // And of the text around a mark of another size, as in the PDF
+            // and Word: Heading 1's 20.5 pt 5 pt, Heading 2's 16 pt 4 pt,
+            // Heading 3's and Subtitle's 13 pt 3.5 pt, Title's 26.5 pt
+            // 6.5 pt, a caption's and a note's 10 pt 2.5 pt.
+            rule(
+                &[
+                    "h1:where(:not(.title)) .footnote-ref",
+                    ".references-title .footnote-ref"
+                ],
+                "vertical-align:0.4545rem"
+            ),
+            rule(&["h2 .footnote-ref"], "vertical-align:0.3636rem"),
+            rule(&["h3 .footnote-ref"], "vertical-align:0.3182rem"),
+            rule(&[".title .footnote-ref"], "vertical-align:0.5909rem"),
+            rule(&["p.subtitle .footnote-ref"], "vertical-align:0.3182rem"),
+            rule(&["figcaption .footnote-ref"], "vertical-align:0.2273rem"),
+            rule(&[".footnotes .footnote-ref"], "vertical-align:0.2273rem"),
             rule(&[".footnote-ref", ".footnote-back"], "line-height:0"),
             rule(
                 &[".footnotes>hr"],
@@ -190,8 +210,12 @@ fn each_note_key_moves_its_own_declaration_after_the_theme() {
             vec![rule(&[".footnotes>hr"], "width:100%")],
         ),
         (
+            // A mark in a note rises 0.25 em of 9 pt, 2.5 pt.
             json!({"styles": {"Footnote Text": {"size": "9pt"}}}),
-            vec![rule(&[".footnotes"], "font-size:0.8182rem")],
+            vec![
+                rule(&[".footnotes"], "font-size:0.8182rem"),
+                rule(&[".footnotes .footnote-ref"], "vertical-align:0.2273rem"),
+            ],
         ),
         (
             // Its side indents move each note, as in Word and the PDF; em of
@@ -205,8 +229,35 @@ fn each_note_key_moves_its_own_declaration_after_the_theme() {
             )],
         ),
         (
-            json!({"styles": {"Footnote Reference": {"size": "7pt"}}}),
-            vec![rule(&[".footnote-ref"], "font-size:0.6364rem")],
+            json!({"styles": {"Footnote Reference": {"size": "6pt"}}}),
+            vec![rule(&[".footnote-ref"], "font-size:0.5455rem")],
+        ),
+        (
+            // A length raises every mark alike.
+            json!({"footnotes": {"raise": "4pt"}}),
+            vec![rule(&[".footnote-ref"], "vertical-align:0.3636rem")],
+        ),
+        (
+            // 0.5 em of the body's 11 pt, 5.5 pt, and of the text around
+            // a mark of another size, rounded to half a point: 10.5, 8,
+            // 6.5, 13.5, 6.5, 5 and 5 pt.
+            json!({"footnotes": {"raise": "0.5em"}}),
+            vec![
+                rule(&[".footnote-ref"], "vertical-align:0.5rem"),
+                rule(
+                    &[
+                        "h1:where(:not(.title)) .footnote-ref",
+                        ".references-title .footnote-ref",
+                    ],
+                    "vertical-align:0.9545rem",
+                ),
+                rule(&["h2 .footnote-ref"], "vertical-align:0.7273rem"),
+                rule(&["h3 .footnote-ref"], "vertical-align:0.5909rem"),
+                rule(&[".title .footnote-ref"], "vertical-align:1.2273rem"),
+                rule(&["p.subtitle .footnote-ref"], "vertical-align:0.5909rem"),
+                rule(&["figcaption .footnote-ref"], "vertical-align:0.4545rem"),
+                rule(&[".footnotes .footnote-ref"], "vertical-align:0.4545rem"),
+            ],
         ),
         (
             // 3em of the entry's 10.5 pt: 31.5 pt.
@@ -233,6 +284,76 @@ fn each_note_key_moves_its_own_declaration_after_the_theme() {
         assert!(builtin.contains(".csl-left-margin{float:left"), "{keys}");
         assert!(builtin.contains("{margin-inline:0 auto;border:0"), "{keys}");
     }
+}
+
+/// A mark rises 0.25 em of the text around it, as in the PDF and Word
+/// (D36): a style that sets another size moves the raise of the marks in
+/// its elements after the theme, and a style that sets none takes the raise
+/// of the place it sits in, as an image or table caption takes Caption's
+/// and an unlisted heading its level's.
+#[test]
+fn a_mark_rises_by_the_raise_at_its_text_s_size() {
+    let cases = [
+        (
+            // 8 pt: 2 pt, against Caption's 2.5.
+            json!({"styles": {"Table Caption": {"size": "8pt"}}}),
+            vec![rule(
+                &[".kind-table>figcaption .footnote-ref"],
+                "vertical-align:0.1818rem",
+            )],
+        ),
+        (
+            // 9 pt rounds to Caption's 2.5 pt, so a table's caption needs
+            // no rule of its own.
+            json!({"styles": {"Table Caption": {"size": "9pt"}}}),
+            vec![],
+        ),
+        (
+            // The body's 11 pt, against Heading 1's 5 pt.
+            json!({"styles": {"Heading 1 Unlisted": {"size": "11pt"}}}),
+            vec![rule(
+                &[
+                    "h1.unlisted .footnote-ref", "h1.notoc .footnote-ref",
+                    ".abstract h1 .footnote-ref",
+                ],
+                "vertical-align:0.2727rem",
+            )],
+        ),
+        (
+            json!({"styles": {"Heading 4": {"size": "16pt"}}}),
+            vec![rule(&["h4 .footnote-ref"], "vertical-align:0.3636rem")],
+        ),
+        (
+            json!({"styles": {
+                "Compact": {"size": "9pt"},
+                "Block Text": {"size": "13pt"},
+            }}),
+            vec![
+                rule(&["blockquote .footnote-ref"], "vertical-align:0.3182rem"),
+                rule(
+                    &["th .footnote-ref", "td .footnote-ref"],
+                    "vertical-align:0.2273rem",
+                ),
+            ],
+        ),
+    ];
+    let marks = |css: &str| {
+        note_lines(css)
+            .into_iter()
+            .filter(|line| line.contains("vertical-align"))
+            .map(String::from)
+            .collect::<Vec<_>>()
+    };
+    for (keys, expected) in cases {
+        assert_eq!(marks(&layout(&design(keys.clone()))), expected, "{keys}");
+    }
+    // A length raises every mark alike: one rule, after the theme.
+    let user = design(json!({"footnotes": {"raise": "3pt"}}));
+    assert_eq!(
+        marks(&layout(&user)),
+        [rule(&[".footnote-ref"], "vertical-align:0.2727rem")]
+    );
+    assert!(marks(&defaults_css(&user)).is_empty());
 }
 
 #[test]

@@ -1,0 +1,26 @@
+# T115's follow-up: tests/xfmt/case-t.toml with D36's mark size, Footnote
+# Reference at 7pt (0.65em of 11pt, 7.15, rounded to 0.5pt), so that the
+# PDF predicts the note text's x after a 7pt number. The PDF's raise is
+# still Typst's superscript offset: only the x rows use this build.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[design.styles."Footnote Reference"]
+size = "7pt"

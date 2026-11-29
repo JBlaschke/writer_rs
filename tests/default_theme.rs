@@ -363,12 +363,16 @@ fn bibliography_prefixes_do_not_stack_hanging_indents() {
 #[test]
 fn endnotes_and_marks_come_from_the_design() {
     // Footnote Text, Footnote Reference and [design.footnotes] (T115, C45,
-    // C51, D33): 10 pt notes 5.5 pt apart under a third-wide 0.5 pt rule,
-    // 8.5 pt marks that grow no line; the theme keeps the back-link's
-    // nowrap alone.
+    // C51, D33, D36): 10 pt notes 5.5 pt apart under a third-wide 0.5 pt
+    // rule, 7 pt marks raised 3 pt in body text and 0.25 em of the text
+    // around them elsewhere, which grow no line; the theme keeps the
+    // back-link's nowrap alone.
     let rules = rules(&css());
     builtin(&rules, ".footnotes", "font-size", "0.9091rem");
-    builtin(&rules, ".footnote-ref", "font-size", "0.7727rem");
+    builtin(&rules, ".footnote-ref", "font-size", "0.6364rem");
+    builtin(&rules, ".footnote-ref", "vertical-align", "0.2727rem");
+    builtin(&rules, "h2 .footnote-ref", "vertical-align", "0.3636rem");
+    builtin(&rules, "figcaption .footnote-ref", "vertical-align", "0.2273rem");
     let hr = ".footnotes>hr";
     builtin(&rules, hr, "width", "33%");
     builtin(&rules, hr, "border-top", "0.5pt solid var(--w-border)");
@@ -381,6 +385,7 @@ fn endnotes_and_marks_come_from_the_design() {
         assert!(decl(&rules, "", selector, "font-size").is_none());
         assert!(decl(&rules, "", selector, "margin-top").is_none());
     }
+    assert!(decl(&rules, "", ".footnote-ref", "vertical-align").is_none());
 }
 
 #[test]

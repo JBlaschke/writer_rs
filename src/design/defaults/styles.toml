@@ -256,16 +256,18 @@ space_after  = "0.5em"
 # FOOTNOTES (T115): footnotes, their marks and the bibliography. A note's
 # number sits 1em of the note's size in from the text's edge, its later lines
 # at the edge (D32). Footnote Reference sizes the mark in the body and the
-# note's own number (C45); it keeps the text colour (D20). The bibliography's
-# label column and its hanging indent are one value, 2em of its own size
-# (C47); an author-date style without labels keeps the hanging indent alone.
+# note's own number (C45): 7 pt by D19's rounding, small enough that its
+# raise, [design.footnotes] raise, grows no line (D36); it keeps the text
+# colour (D20). The bibliography's label column and its hanging indent are
+# one value, 2em of its own size (C47); an author-date style without labels
+# keeps the hanging indent alone.
 
 [design.styles."Footnote Text"]
 size   = "0.9em"
 indent = { first_line = "1em" }
 
 [design.styles."Footnote Reference"]
-size = "0.75em"
+size = "0.65em"
 
 [design.styles.Bibliography]
 size        = "0.95em"

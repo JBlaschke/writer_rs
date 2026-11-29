@@ -262,6 +262,24 @@
     opts
 }
 
+// A note mark's or a note number's raise above the baseline of the text it
+// sits in (D36): `[design.footnotes] raise`, rounded to half a point as
+// Word's `w:position` is; `none` without the key. The design JSON gives
+// `(em: n)`, em of that text's size, or `(pt: n)` (design.md §3.3); a
+// template's dictionary may also give a length or a number of points. A
+// dictionary laid over the built-in design keeps the built-in's `em` beside
+// a `pt` it gives, so `pt` wins, as an exact line height wins over a
+// multiple. Needs context.
+#let note-raise(design) = {
+    let raise = design-get(design, "footnotes.raise", none)
+    if raise == none { return none }
+    let amount = if type(raise) == dictionary {
+        if "pt" in raise { raise.pt * 1pt } else { raise.em * text.size }
+    } else if type(raise) == length { raise.to-absolute() }
+    else { raise * 1pt }
+    calc.round(amount / 0.5pt) * 0.5pt
+}
+
 // A block without height that carries `below` as its space below. Typst
 // keeps a space above a block only when a frame precedes it on the page, and
 // lets two blocks' spaces meet on equal terms; this block is that frame and

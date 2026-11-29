@@ -1074,3 +1074,206 @@ python3 $R/t115/read.py $R/t115/readings.json --date 2026-11-28 \
   sleep and the screen was locked); it was closed by its name, Word
   confirmed it no longer open, its copy was gone, and it was not tried
   again. Word stayed running throughout.
+
+## T115 follow-up Word record
+
+T115's follow-up (D36's marks, settings.xml's `w:footnotePr` and the note
+number's gap, before any product code changes) was read in Word on
+2026-11-29 (Word 16.115.2, macOS 26.7 (25G229)): docs/dev/docx-validation.md's
+"T115 follow-up Word record" lists the readings, flags, answers and
+recommendations; t115b/readings.json holds every one (1002) next to its
+prediction. The inputs are variants of T115's built case-t, case-t2 and
+t115-split (built by this branch's release binary, v0.3.1-47-gffc9e0ae),
+written by t115/variant.py; t115b/case-t-d36.toml builds the same
+sources with Footnote Reference at 7 pt, whose PDF gives the note text's
+x after a 7 pt number. None is committed:
+
+| File | Source | t115/variant.py modes | What it probes | Task |
+|---|---|---|---|---|
+| case-t-g1.docx | case-t.docx | `mark 14 6 5 + footnotepr + numgap 200B 10` | D36's marks, footnotes.xml's separator, a zero-width space with 0.5 pt after the number | T115b |
+| case-t-g2.docx | case-t.docx | `mark 14 6 5 + footnotepr + numgap 200A 5` | a hair space with 0.25 pt | T115b |
+| case-t-g3.docx | case-t.docx | `mark 14 6 5 + footnotepr + numgap 20 -40` | a space with −2.0 pt | T115b |
+| case-t2-d36.docx | case-t2.docx | `mark 14 6 5 + footnotepr` | D36 in notes holding lists; the number run's `w:spacing` as writer writes it | T115b |
+| t115-split-d36.docx | t115-split.docx | `mark 14 6 5 + footnotepr` | D36 and the separators with a continued note | T115b |
+| case-t-h.docx | case-t.docx | `mark 14 6 5 + footnotepr + sepafter 0 + numgap 200A 5` | the separator's `w:after` 0 with the hair-space gap | T115b |
+| t115-split-h.docx | t115-split.docx | the same as case-t-h | the same with a continued note | T115b |
+| t115-split-k.docx | t115-split.docx | `mark 14 6 5 + footnotepr + sepafter 0 220 + numgap 200A 5 + sepright - 3078` | which separator Word draws above a continued note (the continuation separator 299.7 pt long, 11 pt after) | T115b |
+
+```sh
+cargo build --release
+S=$TMPDIR/t115b
+R=docs/dev/word-record
+python3 scripts/xfmt/run.py --out $S/xfmt case-t case-t2
+python3 scripts/xfmt/run.py --out $S/xfmt-split \
+    --doc $R/t115/t115-split.md --config tests/xfmt/case-t.toml
+for doc in tests/xfmt/case-t.md tests/xfmt/case-t2.md \
+        $R/t115/t115-split.md; do
+    python3 scripts/xfmt/run.py --out $S/xfmt-d36 --doc $doc \
+        --config $R/t115b/case-t-d36.toml
+done
+mkdir -p $S/variant
+python3 $R/t115/variant.py $S/xfmt/case-t/case-t.docx \
+    $S/variant/case-t-g1.docx mark 14 6 5 + footnotepr + numgap 200B 10
+# likewise case-t-g2 (numgap 200A 5), case-t-g3 (numgap 20 -40),
+# case-t2-d36 and t115-split-d36 (no more modes), case-t-h and
+# t115-split-h (+ sepafter 0 + numgap 200A 5) and t115-split-k
+# (+ sepafter 0 220 + numgap 200A 5 + sepright - 3078).
+# Word's model of each variant: run.py's folder with the variant in place
+# of the built DOCX (model-g1/case-t, model-d36/case-t2, ...):
+mkdir -p $S/model-g1
+cp -R $S/xfmt/case-t $S/model-g1/case-t
+cp $S/variant/case-t-g1.docx $S/model-g1/case-t/case-t.docx
+python3 $R/t115/model.py $S/model-g1/case-t   # plans the captures
+F="Libertinus Serif,DejaVu Sans Mono"
+python3 $R/tools/wordx.py read $S/variant/case-t-g1.docx $S/read-g1 \
+    --families "$F" --tag t115b --zoom 500 --captures 9 --step 8 --fonts
+# the same without --fonts for case-t-g2 (read-g2), case-t-g3 (read-g3),
+# case-t2-d36 (read-t2) and case-t-h (read-h), 9 captures, and for
+# t115-split-d36 (read-split), t115-split-h (read-hs) and t115-split-k
+# (read-ks), 19 captures; then
+python3 $R/t115b/read.py $R/t115b/readings.json --date 2026-11-29 \
+    case-t-g1 $S/read-g1 $S/model-g1/case-t $S/xfmt-d36/case-t \
+    case-t-g2 $S/read-g2 $S/model-g2/case-t $S/xfmt-d36/case-t \
+    case-t-g3 $S/read-g3 $S/model-g3/case-t $S/xfmt-d36/case-t \
+    case-t2 $S/read-t2 $S/model-d36/case-t2 $S/xfmt-d36/case-t2 \
+    t115-split $S/read-split $S/model-d36s/t115-split \
+    $S/xfmt-d36/t115-split \
+    case-t-h $S/read-h $S/model-h/case-t $S/xfmt-d36/case-t \
+    t115-split-h $S/read-hs $S/model-hs/t115-split \
+    $S/xfmt-d36/t115-split \
+    t115-split-k $S/read-ks $S/model-ks/t115-split \
+    $S/xfmt-d36/t115-split
+```
+
+- **The display** was 2× (500 % gives 0.1 pt per pixel; Word draws on
+  0.2 pt), Word's dark page as in T115. The fonts were embedded as in
+  T115 (no math font); case-t-g1's first characters read in "T113
+  Libertinus Serif".
+- **t115/variant.py** gains `mark <half-points> <reference> <number>`
+  (the Footnote Reference style's size and `w:position` and the note
+  numbers' `w:position`: D36's 14, 6 and 5), `sepafter <twips>
+  [<continuation twips>]` (the separator footnotes' paragraph
+  `w:after`), `sepright` (their right indent: a continuation separator
+  of another length shows which of the two Word draws; `-` leaves the
+  separator's alone) and chaining: modes follow one another in one
+  output, each after a `+`.
+- **t115b/read.py** (new) reads the captures with t115/read.py's
+  readers and adds: D36's values from each variant DOCX (the marks' and
+  numbers' size and raise, the `numgap` run's character and spacing, the
+  separators' space after and length, `w:footnotePr`), the note's first
+  line against the gap (`note gap after N`: the text's x less the
+  number's x and its advance) and the ink between the number and the
+  text, the model's lines without the `numgap` character, and a
+  continued page's separator predicted with that page's own offset
+  (word.py's continuation separator; t115-split-k's 20.19). Its
+  docstring lists the rows.
+- **t115b/case-t-d36.toml** (new): tests/xfmt/case-t.toml with
+  `[design.styles."Footnote Reference"] size = "7pt"`; only the PDF's x
+  rows use its build (the PDF's raise there is still Typst's).
+- **tools/wordx.py**: a capture that fails is tried again after a
+  minute, at most twice, and then stops the reading (`shoot_one`); none
+  failed in this reading.
+- **Copies and cleanup.** Each copy was opened alone under a name
+  starting t115b- (t115b-112956-case-t-g1.docx,
+  t115b-113025-case-t-g2.docx, t115b-113042-case-t-g3.docx,
+  t115b-113059-case-t2-d36.docx, t115b-113118-t115-split-d36.docx,
+  t115b-113946-case-t-h.docx, t115b-114010-t115-split-h.docx,
+  t115b-114359-t115-split-k.docx), read, closed by its name without
+  saving and deleted, under T113's stop rule (wordx.py). No call
+  stopped; Word stayed running throughout.
+
+Acted on (2026-11-29, T115's follow-up; docs/dev/docx-validation.md,
+"T115 follow-up Word record", gives the list): writer now writes D36's
+marks, `w:footnotePr`, the separators' `w:after` 0 and a U+200A run
+after a note's number with 0.05 em less its advance (the `mark 14 6 5 +
+footnotepr + sepafter 0 + numgap 200A 5` of case-t-h, the hair space's
+spacing from the note font's metrics), so a DOCX built today needs no
+variant for these. scripts/xfmt/word.py now adds the separator's space
+after to the first note's space before, draws footnote −1 above a
+continued note and puts the gap run in `text_x`. t115b/read.py and
+readings.json keep the model as it was read (`text_x` without a gap,
+the continuation separator above NC4); run against today's word.py,
+read.py's model columns would move by those changes.
+
+Confirmed (2026-11-29, after those changes): writer's own build of
+case-t, case-t2, case-u, t115-split and t115-foot, read unpatched in
+Word 16.115.2 (macOS 26.7 (25G229)) by the release binary with the
+follow-up uncommitted (v0.3.1-47-gffc9e0ae-dirty).
+docs/dev/docx-validation.md's "T115 follow-up Word record" (its
+"Confirmed" part) gives the readings, flags and answers;
+t115b/confirmed.json holds every reading (826) next to Word's model
+(today's word.py on the same DOCX) and the PDF of the same build. No
+build is committed:
+
+```sh
+cargo build --release
+S=$TMPDIR/t115c
+R=docs/dev/word-record
+python3 -B scripts/xfmt/run.py --out $S/xfmt case-t case-t2 case-u
+python3 -B scripts/xfmt/run.py --out $S/xfmt-split \
+    --doc $R/t115/t115-split.md --config tests/xfmt/case-t.toml
+python3 -B scripts/xfmt/run.py --out $S/xfmt-foot \
+    --doc $R/t115/t115-foot.md --config tests/xfmt/case-t.toml
+python3 -B $R/t115/model.py $S/xfmt-foot/t115-foot $R/t115  # plans
+F="Libertinus Serif,DejaVu Sans Mono"
+python3 -B $R/tools/wordx.py read $S/xfmt/case-t/case-t.docx $S/read-t \
+    --families "$F" --tag t115b --zoom 500 --captures 9 --step 8 --fonts
+# the same without --fonts for case-t2 (read-t2, 9 captures), case-u
+# (read-u, 7, --links), t115-split (read-split, 19) and t115-foot
+# (read-foot, 27: the last reaches page 3's foot); then
+python3 -B $R/t115b/confirm.py $R/t115b/confirmed.json --date 2026-11-29 \
+    case-t $S/read-t $S/xfmt/case-t \
+    case-t2 $S/read-t2 $S/xfmt/case-t2 \
+    case-u $S/read-u $S/xfmt/case-u \
+    t115-split $S/read-split $S/xfmt-split/t115-split \
+    t115-foot $S/read-foot $S/xfmt-foot/t115-foot
+```
+
+- **t115b/confirm.py** (new) runs t115b/read.py's readers, and so
+  t115/read.py's, on a DOCX as writer builds it, with two replaced: a
+  body mark's size, raise and x against the DOCX's values and the PDF's
+  span (the PDF now raises by D36's 3.0, so its raise column is filled),
+  and a note's first line, whose number's x, size and raise and text's x
+  stand against today's word.py (`text_x` holds the gap run) and the
+  PDF's number and text spans, with the gap and the ink between. Each
+  DOCX's own values (t115b/read.py's `docx_values`) set the marks' size
+  and raise; the model's lines lose the gap character; above a continued
+  note the model's rule is word.py's footnote −1 at that page's own
+  offset (9.19). Its docstring lists the rows; it writes the JSON its
+  first argument names.
+- **t115-foot** took 27 captures at step 8 (T115's 19 left page 3's foot
+  unread); the last moved 50 px at the document's end, which the scroll
+  check finds (0 px everywhere else).
+- **Copies and cleanup.** Each copy was opened alone under a name
+  starting t115b- (t115b-133145-case-t.docx, t115b-133203-case-t2.docx,
+  t115b-133219-case-u.docx, t115b-133236-t115-split.docx,
+  t115b-133304-t115-foot.docx), read, closed by its name without saving
+  and deleted, under T113's stop rule (wordx.py). No call stopped and no
+  capture failed; Word stayed running throughout.
+
+Acted on (2026-11-29, after the confirming reading): in the docs alone
+(design.md exceptions 32, 35 and 36; docx-validation.md's "Acted on"
+after "Confirmed" gives the list); nothing in src/, scripts/xfmt or the
+expected tables changed. The early page end (t115-split's 21/7,
+t115-foot's FR1) is to be probed before word.py models it:
+t115/variant.py gains `after <tag> <twips>`, a direct `w:spacing
+w:after` on the paragraph whose text starts with the tag. Word's model
+of each probe is that of its build (22/6; FR1 on page 1), so a reading
+that agrees with it shows the reference paragraph's space after is the
+cause. Not read yet:
+
+```sh
+S=$TMPDIR/t115d
+R=docs/dev/word-record
+# the builds as for "Confirmed" (run.py --out $S/xfmt-split, $S/xfmt-foot)
+mkdir -p $S/variant
+python3 -B $R/t115/variant.py $S/xfmt-split/t115-split/t115-split.docx \
+    $S/variant/t115-split-a.docx after SM1 0 + sepright 6104 6104
+python3 -B $R/t115/variant.py $S/xfmt-foot/t115-foot/t115-foot.docx \
+    $S/variant/t115-foot-a.docx after FR1 0
+```
+
+`sepright 6104 6104` (both separators' right indent 26 twips wider than
+layer 0's 6078; the model's rule 148.40 pt) asks on the same copy
+whether the rule then reads 149.70 in Word (it read 151.00 against
+149.70).

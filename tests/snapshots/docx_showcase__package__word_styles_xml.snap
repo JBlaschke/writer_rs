@@ -1,6 +1,5 @@
 ---
 source: tests/docx_showcase.rs
-assertion_line: 356
 expression: snapshot
 ---
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -256,9 +255,9 @@ expression: snapshot
         <w:basedOn w:val="BodyTextChar"/>
         <w:qFormat/>
         <w:rPr>
-            <w:position w:val="8"/>
-            <w:sz w:val="17"/>
-            <w:szCs w:val="17"/>
+            <w:position w:val="6"/>
+            <w:sz w:val="14"/>
+            <w:szCs w:val="14"/>
         </w:rPr>
     </w:style>
     <w:style w:styleId="FootnoteText" w:type="paragraph">

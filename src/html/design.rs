@@ -13,8 +13,8 @@ use crate::assets::registry::AssetRegistry;
 use crate::config::HtmlFonts;
 use crate::design::{
     Align, BorderSide, Callouts, Case, Code, Color, Design, FontRef, Footnotes,
-    Indent, LineHeight, Pt, Style, TableWidth, Tables, defaults, metrics,
-    normalise_style_key,
+    Indent, LineHeight, Pt, Raise, Style, TableWidth, Tables, defaults,
+    metrics, normalise_style_key,
 };
 use crate::error::{Error, Result};
 
@@ -1680,8 +1680,9 @@ const NOTE_BLOCKS: &str = ":is(p,ul,ol,dl,blockquote)";
 /// blocks of a quote in a note (D33, C52). The separator is a border, which
 /// forced colours keep and Chrome draws at least a whole pixel thick
 /// (exception 27). The marks in the body take `Footnote Reference`'s text
-/// keys, and neither they nor the back-links grow a line (C45); both keep
-/// the text colour (`link_rules`, C44).
+/// keys, raised as [`mark_raise_rules`] says, and neither they nor the
+/// back-links grow a line (C45); both keep the text colour (`link_rules`,
+/// C44).
 fn note_rules(
     css: &mut String, design: &Design, part: Part,
     style: &dyn Fn(&str) -> Option<Style>,
@@ -1717,6 +1718,7 @@ fn note_rules(
         let mark = Style { line_height: None, ..mark };
         push_rule(css, &[".footnote-ref"], &text_declarations(&mark, units));
     }
+    mark_raise_rules(css, design, part);
     if part == Part::Builtin && governs {
         push_rule(
             css,
@@ -1794,6 +1796,114 @@ fn note_rules(
             &["margin-bottom:0".into()],
         );
     }
+}
+
+/// The marks' raise for the keys `part` holds (D36): `[design.footnotes]
+/// raise` as a `vertical-align` length, where `super` takes the browser's
+/// own offset, at the size of the text around the mark, as the PDF and Word
+/// take it. `.footnote-ref` has the raise at the body's size; a place in
+/// [`mark_places`] whose style's size gives another raise than the place
+/// whose rule it would otherwise take has its own rule. An em raise follows
+/// those sizes, so its rules go with their keys too; a length raises every
+/// mark alike.
+fn mark_raise_rules(css: &mut String, design: &Design, part: Part) {
+    let Some(raise) = design.footnotes.raise else {
+        return;
+    };
+    let units = Units::of(design);
+    let em = matches!(raise, Raise::Em(_));
+    let style = |name: &str| {
+        let key = normalise_style_key(name);
+        design
+            .styles
+            .iter()
+            .find(|(declared, _)| normalise_style_key(declared) == key)
+    };
+    let size = |name: &str| style(name).and_then(|(_, style)| style.size);
+    // The rule for `selectors`, when the raise, and for an em raise the
+    // body's size and the sizes of the styles `names`, are `part`'s.
+    let mut rule = |selectors: &[&str], length: Pt, names: &[&str]| {
+        let mut paths = vec![vec!["footnotes", "raise"]];
+        if em {
+            paths.push(vec!["text", "size"]);
+            for (declared, _) in names.iter().filter_map(|&name| style(name)) {
+                paths.push(vec!["styles", declared.as_str(), "size"]);
+            }
+        }
+        let paths: Vec<&[&str]> = paths.iter().map(Vec::as_slice).collect();
+        if Part::of(design, &paths) == part {
+            let length = units.len(length);
+            push_rule(css, selectors, &[format!("vertical-align:{length}")]);
+        }
+    };
+    let body = design.text.size.unwrap_or_else(defaults::text_size);
+    rule(&[".footnote-ref"], raise.at(body), &[]);
+    if !em {
+        return;
+    }
+    for (name, parent, selectors) in mark_places() {
+        let outer = parent.as_deref().and_then(size).unwrap_or(body);
+        let own = size(&name).unwrap_or(outer);
+        if raise.at(own) == raise.at(outer) {
+            continue;
+        }
+        let selectors: Vec<String> = selectors
+            .iter()
+            .map(|selector| format!("{selector} .footnote-ref"))
+            .collect();
+        let selectors: Vec<&str> =
+            selectors.iter().map(String::as_str).collect();
+        let mut names = vec![name.as_str()];
+        names.extend(parent.as_deref());
+        rule(&selectors, raise.at(own), &names);
+    }
+}
+
+/// The places a mark can sit in text of a style that may set its own size
+/// (D36): each style, the style whose place a mark there otherwise takes
+/// its rule from in the cascade (none: `.footnote-ref`'s), and the
+/// selectors the vocabulary gives the style (`vocabulary_part`,
+/// `title_block_rules`, `figure_rules`, `quote_rules`, `note_rules`).
+fn mark_places() -> Vec<(String, Option<String>, Vec<String>)> {
+    let mut places = Vec::new();
+    for level in 1..=6 {
+        // The bibliography title is a level-1 heading, as in Word.
+        let selectors = if level == 1 {
+            vec!["h1:where(:not(.title))".into(), ".references-title".into()]
+        } else {
+            vec![format!("h{level}")]
+        };
+        places.push((format!("Heading {level}"), None, selectors));
+    }
+    for level in 1..=6 {
+        places.push((
+            format!("Heading {level} Unlisted"),
+            Some(format!("Heading {level}")),
+            vec![
+                format!("h{level}.unlisted"),
+                format!("h{level}.notoc"),
+                format!(".abstract h{level}"),
+            ],
+        ));
+    }
+    let image = [".kind-image>figcaption", ".kind-other>figcaption"];
+    for (name, parent, selectors) in [
+        ("Title", None, &[".title"][..]),
+        ("Subtitle", None, &["p.subtitle"][..]),
+        ("Caption", None, &["figcaption"][..]),
+        ("Table Caption", Some("Caption"), &[".kind-table>figcaption"][..]),
+        ("Image Caption", Some("Caption"), &image[..]),
+        ("Block Text", None, &["blockquote"][..]),
+        ("Compact", None, &["th", "td"][..]),
+        ("Footnote Text", None, &[".footnotes"][..]),
+    ] {
+        places.push((
+            name.into(),
+            parent.map(Into::into),
+            selectors.iter().map(|&selector| selector.into()).collect(),
+        ));
+    }
+    places
 }
 
 /// The bibliography's entries for the keys `part` holds (R13 §4.3; T115,

@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::design::{Design, Pt, defaults};
+use crate::design::{Design, FontRef, Pt, defaults, metrics};
 use crate::ir::{
     Block, Document, FigureKind, Inline, RefForm, SourceKind, SourceSpan,
 };
@@ -393,8 +393,29 @@ impl Emitter<'_> {
     fn note_run(&mut self, contents: &str) -> String {
         let style =
             self.styles.ensure("Footnote Reference", StyleKind::Character);
-        let props = xml::RunProps { style: Some(style), ..Default::default() };
+        let props = xml::RunProps {
+            style: Some(style),
+            position: self.mark_raise(),
+            ..Default::default()
+        };
         format!("<w:r>{}{contents}</w:r>", props.to_xml())
+    }
+
+    /// The raise (half-points) of a mark in a paragraph whose style gives
+    /// it another size than the body's, a caption's or a note's, where it
+    /// differs from the body's raise that Footnote Reference holds (D36).
+    fn mark_raise(&self) -> Option<i32> {
+        let body = self.design.text.size.unwrap_or_else(defaults::text_size);
+        // A table's cells are Compact paragraphs that `table` writes itself,
+        // so the paragraph last started is not theirs.
+        let style = if self.containers.last() == Some(&Container::TableCell) {
+            self.styles.id_for("Compact", StyleKind::Paragraph)?
+        } else {
+            self.content.body.paragraph_style()?
+        };
+        let size = self.styles.size_of(style)?;
+        let raise = note_raise(self.design, Pt(f64::from(size) / 2.0));
+        (raise != note_raise(self.design, body)).then_some(raise)
     }
 
     pub(crate) fn footnote_inline(&mut self, inline: &Inline) {
@@ -477,22 +498,23 @@ impl Emitter<'_> {
             std::mem::replace(&mut self.containers, vec![Container::Footnote]);
         let body = std::mem::take(&mut self.content.body);
         let span = self.content.span.take();
-        // The note's number in Footnote Reference, raised as the PDF raises
-        // it above the note's text, with the PDF's 0.05 em after it as
-        // character spacing in place of a space (C45, C49). Word applies
-        // no character spacing to a footnoteRef run (T115's Word reading:
-        // the text starts at the number's own advance), so Word lacks the
-        // gap until a way it honours is read (design.md exception 35).
+        // The note's number in Footnote Reference, raised above the note's
+        // text by `[design.footnotes] raise` at the note's size (D36), and
+        // a run with the PDF's 0.05 em gap after it (C49): Word applies no
+        // character spacing to a footnoteRef run (T115's Word reading).
         let size = note_size(self.design);
         let number = xml::RunProps {
             style: Some(
                 self.styles.ensure("Footnote Reference", StyleKind::Character),
             ),
-            spacing: Some((size.0 * NUMBER_SPACE * 20.0).round() as i32),
-            position: Some(note_raise(size)),
+            position: Some(note_raise(self.design, size)),
             ..Default::default()
         };
-        let marker = format!("<w:r>{}<w:footnoteRef/></w:r>", number.to_xml());
+        let marker = format!(
+            "<w:r>{}<w:footnoteRef/></w:r>{}",
+            number.to_xml(),
+            number_gap(self.design, size)
+        );
         let indent = style_or_builtin(self.design, "footnotetext")
             .and_then(|style| style.indent)
             .and_then(|indent| indent.first_line)
@@ -541,6 +563,34 @@ impl Emitter<'_> {
 /// the note's size: 0.05 em (C49).
 const NUMBER_SPACE: f64 = 0.05;
 
+/// The run that holds the gap after a note's number at the note's size
+/// `size`: a hair space (U+200A) whose character spacing tops its own
+/// advance up to [`NUMBER_SPACE`] (C49). T115's follow-up Word reading
+/// found a space of 5 twips in Libertinus Serif 0.44 pt wide at 10 pt
+/// against the PDF's 0.50, where Word gives a zero-width space none. A
+/// family the bundled metrics lack a hair space for takes the whole gap
+/// as spacing, so its gap is the wider by the hair space's own advance
+/// (Aptos and Georgia among the bundled ones, which have no U+200A, so
+/// Word takes it from another font; not read).
+fn number_gap(design: &Design, size: Pt) -> String {
+    const HAIR_SPACE: char = '\u{200A}';
+    let family = match style_or_builtin(design, "footnotetext")
+        .and_then(|style| style.font.as_ref())
+    {
+        Some(FontRef::Family(family)) => Some(family.as_str()),
+        Some(role) => design.font_for(role).map(|font| font.family.as_str()),
+        None => design.fonts.body.as_ref().map(|font| font.family.as_str()),
+    };
+    let hair = family
+        .and_then(metrics::lookup)
+        .and_then(|row| Some(f64::from(row.hair_space?) / f64::from(row.upm)))
+        .unwrap_or(0.0);
+    let spacing = ((NUMBER_SPACE - hair) * size.0 * 20.0).round() as i32;
+    format!(
+        "<w:r><w:rPr><w:spacing w:val=\"{spacing}\"/></w:rPr><w:t xml:space=\"preserve\">{HAIR_SPACE}</w:t></w:r>"
+    )
+}
+
 /// The bookmark name of the bibliography entry `key` (D34): a reserved
 /// label's anchor, so that no label of the document's own can take it.
 pub(crate) fn entry_anchor(key: &str) -> String {
@@ -550,8 +600,11 @@ pub(crate) fn entry_anchor(key: &str) -> String {
 /// The paragraph of the separator and continuation separator notes (C49):
 /// the rule as its bottom border, `[design.footnotes] separator`'s length
 /// of the text width `width` (twips) from the left, its stroke ending
-/// `clearance` below the paragraph's top and `gap` above the first note's
-/// line box, on Word's least exact line with a one-point mark.
+/// `clearance` below the paragraph's top, on Word's least exact line with a
+/// one-point mark. It has no space after: Word adds a paragraph's space
+/// after to the next one's space before, so the first note's gap alone
+/// sets it `gap` above that note's line box (T115's follow-up Word
+/// reading).
 pub(crate) fn separator(design: &Design, width: u32) -> String {
     let builtin = &defaults::builtin().footnotes;
     let notes = &design.footnotes;
@@ -560,7 +613,6 @@ pub(crate) fn separator(design: &Design, width: u32) -> String {
     let length = rule.length.or(fallback.length).unwrap_or(0.0);
     let stroke = rule.width.or(fallback.width).unwrap_or(Pt(0.0));
     let clearance = notes.clearance.or(builtin.clearance).map_or(0, twips);
-    let gap = notes.gap.or(builtin.gap).map_or(0, twips);
     let border = if eighths(stroke) > 0 {
         let color = rule
             .color
@@ -576,7 +628,7 @@ pub(crate) fn separator(design: &Design, width: u32) -> String {
     let rule_width = (f64::from(width) * length.clamp(0.0, 1.0)).round() as u32;
     let before = clearance.saturating_sub(SEPARATOR_LINE + twips(stroke));
     format!(
-        "<w:p><w:pPr>{border}<w:spacing w:before=\"{before}\" w:after=\"{gap}\" w:line=\"{SEPARATOR_LINE}\" w:lineRule=\"exact\"/><w:ind w:right=\"{}\"/><w:rPr><w:sz w:val=\"2\"/><w:szCs w:val=\"2\"/></w:rPr></w:pPr></w:p>",
+        "<w:p><w:pPr>{border}<w:spacing w:before=\"{before}\" w:after=\"0\" w:line=\"{SEPARATOR_LINE}\" w:lineRule=\"exact\"/><w:ind w:right=\"{}\"/><w:rPr><w:sz w:val=\"2\"/><w:szCs w:val=\"2\"/></w:rPr></w:pPr></w:p>",
         width.saturating_sub(rule_width),
     )
 }

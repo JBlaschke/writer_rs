@@ -24,6 +24,11 @@
 # link's underline centred `-underline_position` below the baseline, and
 # the HTML gives it as an offset of its top edge and a thickness in em
 # (design.md §0.4, R13 D20).
+#
+# `hair_space` is the advance of U+200A in font units, read from the same
+# files with scripts/xfmt/metrics.py's `advances` on 2026-11-29; a family
+# without the character has none. Word's note number takes its 0.05 em gap
+# from a hair space with character spacing (design.md §0.4, T115).
 
 # typst-assets 0.15.1, LibertinusSerif-Regular.otf (R12 §2.1: 1.140, 0.894)
 ["libertinus serif"]
@@ -39,6 +44,7 @@ win_ascent = 894
 win_descent = 246
 underline_position = -78
 underline_thickness = 40
+hair_space = 26
 
 # typst-assets 0.15.1, DejaVuSansMono.ttf (R12 §2.1: 2384/2048, 1901/2048)
 ["dejavu sans mono"]
@@ -54,6 +60,7 @@ win_ascent = 1901
 win_descent = 483
 underline_position = -130
 underline_thickness = 90
+hair_space = 1233
 
 # typst-assets 0.15.1, NewCM10-Regular.otf (R12 §2.1: 1.417, 1.127)
 ["new computer modern"]
@@ -69,6 +76,7 @@ win_ascent = 1127
 win_descent = 290
 underline_position = -126
 underline_thickness = 40
+hair_space = 28
 
 # typst-assets 0.15.1, NewCMMath-Regular.otf
 ["new computer modern math"]
@@ -84,6 +92,7 @@ win_ascent = 3560
 win_descent = 3060
 underline_position = -220
 underline_thickness = 40
+hair_space = 100
 
 # Microsoft Word 16.115, DFonts/Calibri.ttf
 ["calibri"]
@@ -99,6 +108,7 @@ win_ascent = 1950
 win_descent = 550
 underline_position = -232
 underline_thickness = 134
+hair_space = 256
 
 # Microsoft Word 16.115, DFonts/calibril.ttf
 ["calibri light"]
@@ -114,6 +124,7 @@ win_ascent = 1950
 win_descent = 550
 underline_position = -261
 underline_thickness = 104
+hair_space = 256
 
 # Microsoft Word 16.115, DFonts/Consola.ttf
 ["consolas"]
@@ -129,6 +140,7 @@ win_ascent = 1884
 win_descent = 514
 underline_position = -266
 underline_thickness = 144
+hair_space = 1126
 
 # Microsoft Word 16.115, DFonts/Cambria.ttc, face 0
 ["cambria"]
@@ -144,6 +156,7 @@ win_ascent = 1946
 win_descent = 455
 underline_position = -125
 underline_thickness = 116
+hair_space = 114
 
 # Microsoft Word 16.115, DFonts/Cambria.ttc, face 1. Its win metrics are
 # tall (6383 and 5045 units) to hold large operators, and the formula gives
@@ -164,6 +177,7 @@ win_ascent = 6383
 win_descent = 5045
 underline_position = -125
 underline_thickness = 116
+hair_space = 114
 
 # Microsoft Word 16.115, DFonts/Aptos.ttf
 ["aptos"]
@@ -194,6 +208,7 @@ win_ascent = 934
 win_descent = 288
 underline_position = -50
 underline_thickness = 50
+hair_space = 20
 
 # macOS 26, Supplemental/Georgia.ttf (R13 §0.3: 2327/2048)
 ["georgia"]
@@ -224,6 +239,7 @@ win_ascent = 1854
 win_descent = 434
 underline_position = -217
 underline_thickness = 150
+hair_space = 171
 
 # macOS 26, Supplemental/Times New Roman.ttf (R12 §2.1: 1.1499, 0.934)
 ["times new roman"]
@@ -239,3 +255,4 @@ win_ascent = 1825
 win_descent = 443
 underline_position = -223
 underline_thickness = 100
+hair_space = 171

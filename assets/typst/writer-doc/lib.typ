@@ -1086,9 +1086,10 @@
 // Text`'s first-line indent in from the text's edge (`footnote-entry`), and
 // the whole note within its left and right indents, aligned and justified
 // as the style asks, as in Word. The mark in the body and the note's own
-// number take `Footnote Reference`'s size, raised by the font's superscript
-// offset instead of set in its superscript glyphs, so that neither grows a
-// line, in the text colour (D20, C44). A superscript in the note's text
+// number take `Footnote Reference`'s size, raised by `[design.footnotes]
+// raise` at the size of the text around them (`note-raise`) instead of set
+// in the font's superscript glyphs, so that neither grows a line, in the
+// text colour (D20, C44, D36). A superscript in the note's text
 // keeps the body's typographic look, as in Word and HTML: the rule finds
 // the number by the structure Typst 0.15 gives an entry (a superscript
 // around a direct link), which needs checking again on a Typst bump.
@@ -1099,8 +1100,16 @@
     let spec = design-style(design, "Footnote Text")
     let note = style-rules(design, spec, model.pitch)
     let mark = style-value(design-style(design, "Footnote Reference"), "size")
-    let raised = if mark == none { (:) }
-        else { (typographic: false, size: mark * 1pt) }
+    let rises = design-get(design, "footnotes.raise", none) != none
+    // The superscript's arguments at the size of the text around it.
+    let raised() = {
+        let args = if mark == none and not rises { (:) }
+            else { (typographic: false) }
+        if mark != none { args.insert("size", mark * 1pt) }
+        let raise = note-raise(design)
+        if raise != none { args.insert("baseline", -raise) }
+        args
+    }
     let sides = style-value(spec, "indent")
     let side(key) = {
         let value = if type(sides) == dictionary {
@@ -1129,13 +1138,18 @@
         show super: sup => {
             let number = repr(sup.body.func()) == "direct-link"
             let done = sup.at("label", default: none) == <writer-note-number>
-            if raised == (:) or not number or done { sup }
-            else [#super(..raised, sup.body)<writer-note-number>]
+            if (mark == none and not rises) or not number or done { sup }
+            else {
+                context [#super(..raised(), sup.body)<writer-note-number>]
+            }
         }
         if left == 0pt and right == 0pt { it }
         else { pad(left: left, right: right, it) }
     }
-    show footnote: set super(..raised)
+    show footnote: it => context {
+        set super(..raised())
+        it
+    }
     body
 }
 

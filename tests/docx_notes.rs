@@ -4,8 +4,10 @@
 //! paragraph only (D32), the gap between notes and between a note's
 //! paragraphs (D33), Footnote Block Text (C52), the bibliography's label
 //! column and hanging indent (C47, C50), and a link from every cited item
-//! to its entry (D34). At layer 0 on A4 with 25 mm margins: a text width
-//! of 9072 twips, the gap 5.5 pt (110 twips), the clearance 11 pt.
+//! to its entry (D34), the raise of a mark and a note's number (D36), and
+//! the settings that make Word draw writer's separators. At layer 0 on A4
+//! with 25 mm margins: a text width of 9072 twips, the gap 5.5 pt (110
+//! twips), the clearance 11 pt.
 
 use std::collections::BTreeSet;
 use std::io::{Cursor, Read};
@@ -32,10 +34,11 @@ impl Renderer for NoRenderer {
     }
 }
 
-/// The document, styles and footnotes parts of a build.
+/// The document, styles, settings and footnotes parts of a build.
 struct Parts {
     document: String,
     styles: String,
+    settings: String,
     /// Empty when the build has no footnotes.
     footnotes: String,
 }
@@ -84,6 +87,7 @@ fn write(prepared: &Prepared) -> Parts {
     Parts {
         document: part("word/document.xml"),
         styles: part("word/styles.xml"),
+        settings: part("word/settings.xml"),
         footnotes: part("word/footnotes.xml"),
     }
 }
@@ -161,11 +165,12 @@ fn the_separator_is_a_paragraph_of_the_design() {
         assert!(!separator.contains("<w:separator/>"));
         assert!(!separator.contains("<w:continuationSeparator/>"));
         // The rule 11 pt below the paragraph's top: 9.8 pt of space, the
-        // 0.7 pt line and the 0.5 pt stroke; then the gap.
+        // 0.7 pt line and the 0.5 pt stroke; then no space, since Word adds
+        // it to the first note's gap.
         assert!(separator.contains(concat!(
             "<w:pBdr><w:bottom w:val=\"single\" w:sz=\"4\" w:space=\"0\" ",
             "w:color=\"C8C9C3\"/></w:pBdr>",
-            "<w:spacing w:before=\"196\" w:after=\"110\" w:line=\"14\" ",
+            "<w:spacing w:before=\"196\" w:after=\"0\" w:line=\"14\" ",
             "w:lineRule=\"exact\"/>"
         )));
         // 33% of 9072 twips is 2994; the rest is the right indent.
@@ -193,7 +198,7 @@ fn the_separator_follows_design_footnotes() {
         "<w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"0\" ",
         "w:color=\"336699\"/>"
     )));
-    assert!(separator.contains("w:before=\"206\" w:after=\"80\""));
+    assert!(separator.contains("w:before=\"206\" w:after=\"0\""));
     assert!(separator.contains("<w:ind w:right=\"4536\"/>"));
     let text = style(&parts.styles, "FootnoteText");
     assert!(text.contains("<w:spacing w:before=\"80\" w:after=\"0\"/>"));
@@ -209,11 +214,11 @@ fn footnote_text_and_reference_take_their_sizes_and_spaces() {
     // The first line is indented on the note's first paragraph alone.
     assert!(!text.contains("w:firstLine"));
     let reference = style(&parts.styles, "FootnoteReference");
-    // 8.5 pt, raised 4 pt (0.35 em of the body's 11 pt, Typst's 3.85),
-    // in the text colour.
+    // 7 pt (0.65 em of the body's 11 pt), raised 3 pt (0.25 em of it,
+    // 2.75 rounded to half a point), in the text colour (D36).
     assert!(reference.contains(concat!(
-        "<w:rPr><w:position w:val=\"8\"/><w:sz w:val=\"17\"/>",
-        "<w:szCs w:val=\"17\"/></w:rPr>"
+        "<w:rPr><w:position w:val=\"6\"/><w:sz w:val=\"14\"/>",
+        "<w:szCs w:val=\"14\"/></w:rPr>"
     )));
     assert!(!reference.contains("w:vertAlign"));
     assert!(!reference.contains("w:color"));
@@ -229,12 +234,14 @@ fn a_note_s_first_paragraph_holds_the_number_and_the_indent() {
     let parts = build(NOTES);
     let first = paragraph(&parts.footnotes, "NA1");
     assert!(props(first).contains("<w:ind w:firstLine=\"200\"/>"));
-    // The number raised 3.5 pt over the note's 10 pt, 0.5 pt after it and
-    // no space run.
+    // The number raised 2.5 pt over the note's 10 pt (D36), then the
+    // 0.5 pt gap: a hair space, 0.26 pt in Libertinus Serif, and 5 twips
+    // of spacing (C49). No space run.
     assert!(first.contains(concat!(
         "<w:r><w:rPr><w:rStyle w:val=\"FootnoteReference\"/>",
-        "<w:spacing w:val=\"10\"/><w:position w:val=\"7\"/></w:rPr>",
-        "<w:footnoteRef/></w:r><w:r>"
+        "<w:position w:val=\"5\"/></w:rPr><w:footnoteRef/></w:r>",
+        "<w:r><w:rPr><w:spacing w:val=\"5\"/></w:rPr>",
+        "<w:t xml:space=\"preserve\">\u{200A}</w:t></w:r><w:r>"
     )));
     assert!(!first.contains("> </w:t>"));
     // A later paragraph of the note is not indented and is the gap below
@@ -245,6 +252,69 @@ fn a_note_s_first_paragraph_holds_the_number_and_the_indent() {
         props(paragraph(&parts.footnotes, "NC1")),
         "<w:pStyle w:val=\"FootnoteText\"/><w:ind w:firstLine=\"200\"/>"
     );
+}
+
+/// Word draws footnotes.xml's separators only when settings.xml names them
+/// (T115's follow-up Word reading); a document without notes names none.
+#[test]
+fn settings_name_the_separators_of_a_document_with_notes() {
+    let parts = build(NOTES);
+    assert!(parts.settings.contains(concat!(
+        "<w:footnotePr><w:footnote w:id=\"-1\"/><w:footnote w:id=\"0\"/>",
+        "</w:footnotePr><w:compat>"
+    )));
+    let plain = build("TA1 EFH.\n");
+    assert!(plain.footnotes.is_empty());
+    assert!(!plain.settings.contains("w:footnotePr"));
+}
+
+/// `[design.footnotes] raise` is em of the text a mark sits in (D36): the
+/// body's 11 pt raises Footnote Reference 3 pt, and a mark in a table's
+/// caption, at 10 pt, rises 2.5 pt by a position of its own, while one in
+/// the table's cells, Compact at the body's size, keeps the style's. A
+/// length raises every mark alike, so none needs one.
+#[test]
+fn a_mark_rises_by_the_raise_at_its_text_s_size() {
+    let body = "\
+TA1 EFH[^1].
+
+Table: CA1 EFH[^2]
+
+| a | b |
+|---|---|
+| CE1 EFH[^3] | 2 |
+
+[^1]: NA1 EFH
+
+[^2]: NB1 EFH
+
+[^3]: NC1 EFH
+";
+    let parts = build(body);
+    let caption = paragraph(&parts.document, "CA1");
+    assert!(caption.contains(concat!(
+        "<w:r><w:rPr><w:rStyle w:val=\"FootnoteReference\"/>",
+        "<w:position w:val=\"5\"/></w:rPr><w:footnoteReference w:id=\"2\"/>"
+    )));
+    assert!(paragraph(&parts.document, "TA1").contains(concat!(
+        "<w:r><w:rPr><w:rStyle w:val=\"FootnoteReference\"/></w:rPr>",
+        "<w:footnoteReference w:id=\"1\"/>"
+    )));
+    // The cell's paragraph follows the caption's; its mark is the body's.
+    assert!(paragraph(&parts.document, "CE1").contains(concat!(
+        "<w:r><w:rPr><w:rStyle w:val=\"FootnoteReference\"/></w:rPr>",
+        "<w:footnoteReference w:id=\"3\"/>"
+    )));
+    let parts = build_with("[design.footnotes]\nraise = \"4pt\"\n", body, &[]);
+    let reference = style(&parts.styles, "FootnoteReference");
+    assert!(reference.contains("<w:position w:val=\"8\"/>"));
+    assert!(paragraph(&parts.document, "CA1").contains(concat!(
+        "<w:r><w:rPr><w:rStyle w:val=\"FootnoteReference\"/></w:rPr>",
+        "<w:footnoteReference w:id=\"2\"/>"
+    )));
+    assert!(paragraph(&parts.footnotes, "NA1").contains(
+        "<w:rStyle w:val=\"FootnoteReference\"/><w:position w:val=\"8\"/>"
+    ));
 }
 
 /// Footnote Text's indents in Word, which the PDF follows
