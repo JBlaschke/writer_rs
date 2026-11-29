@@ -11,8 +11,9 @@ front matter under `design:`. One definition supplies typography, paragraph
 styles and page furniture to HTML, Typst PDF and Word. LaTeX keeps its own
 template settings. With no design, every backend keeps its existing defaults.
 
-Typography and geometry use lengths with `pt`, `mm`, `cm` or `in`. Colors are
-hex values or names from the design's color table:
+Typography and geometry use lengths with `pt`, `mm`, `cm`, `in` or `em`,
+where one em is the text size, or a named style's own size inside that style.
+Colors are hex values or names from the design's color table:
 
 ```toml
 [design.fonts]

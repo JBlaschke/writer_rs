@@ -307,9 +307,13 @@ design:
 ---
 ```
 
-Lengths are non-negative strings with `pt`, `mm`, `cm` or `in`; a bare number
-is invalid. Line height accepts a positive number for a multiple of the font
-size or a length for an exact baseline pitch. Colors accept `#rgb`, `#rrggbb`
+Lengths are non-negative strings with `pt`, `mm`, `cm`, `in` or `em`; a bare
+number is invalid. One em is `text.size`, or 11 pt when no layer sets it,
+except in a named style that sets its own `size`, where it is that size; the
+style's `size` can itself be in em of `text.size`. writer turns em into points
+when it reads the design, and `text.size` itself needs an absolute unit. Line
+height accepts a positive number for a multiple of the font size or a length
+for an exact baseline pitch. Colors accept `#rgb`, `#rrggbb`
 or a declared color token: `text`, `accent`, `muted`, `link`, `background`.
 Color tokens can refer to each other but cannot form a cycle. Weights accept
 `normal`, `medium`, `semibold`, `bold` or integers 100–900 in steps of 100.
