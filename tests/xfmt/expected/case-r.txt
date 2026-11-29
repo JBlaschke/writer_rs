@@ -16,5 +16,5 @@
   41.11   41.10   41.10   41.10   41.25  ok                 RQ1 EFH → RS1 EFH RS2 EFH (Compact)
   29.36   29.35   29.34   29.34   29.25  ok                 RS1 EFH RS2 EFH → RT1 EFH RT2 EFH (Compact)
   37.26   37.25   37.24   37.24   37.50  ok                 RT1 EFH RT2 EFH → RL1 EFH (FirstParagraph)
-      -  802.12       -       -       -  -                  p1 at: 1
-xfmt result: case-r: 16 gaps checked, 0 outside tolerance; print: 16 baselines, 0 off the 0.75 pt grid, mean gap after c +0.01 pt against the PDF over 15 gaps ok
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-r: 17 gaps checked, 0 outside tolerance; print: 17 baselines, 0 off the 0.75 pt grid, mean gap after c +0.01 pt against the PDF over 15 gaps ok

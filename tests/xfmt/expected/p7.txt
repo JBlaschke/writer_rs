@@ -16,5 +16,5 @@
   26.63   26.60   26.59   26.59   26.25  ok                 HX1 EFH → HX2 EFH (Compact)
   25.88   25.85   25.84   25.84   26.25  ok                 HX2 EFH → HX4 EFH (Compact)
   38.38   38.35   38.34   38.34   38.25  ok                 HX4 EFH → HZ1 EFH (FirstParagraph)
-      -  832.73       -       -       -  -                  p1 at: 1
-xfmt result: p7: 16 gaps checked, 0 outside tolerance; print: 16 baselines, 0 off the 0.75 pt grid, mean gap after c +0.01 pt against the PDF over 15 gaps ok
+ 824.52  824.49       -       -  824.25  ok                 p1 at: 1
+xfmt result: p7: 17 gaps checked, 0 outside tolerance; print: 17 baselines, 0 off the 0.75 pt grid, mean gap after c +0.01 pt against the PDF over 15 gaps ok

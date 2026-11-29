@@ -1,6 +1,6 @@
 //! Per-source paths, deterministic deep merge, and error provenance.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -195,13 +195,14 @@ fn collect(layers: &[Layer<'_>]) -> Result<Collected> {
     let mut table = Map::new();
     let mut errors = Origins::new();
     let mut merged = Vec::new();
+    let mut user_slots = BTreeSet::new();
     for layer in layers {
         let mut over = layer.table.clone();
         if layer.origin == Origin::Builtin {
             respell_styles(&mut over, &spellings);
         }
         absolutise_paths(&mut over, layer.base_dir, &layer.origin)?;
-        clear_empty_furniture(&mut table, &over);
+        clear_furniture(&mut table, &over, &layer.origin, &mut user_slots);
         remember(
             &Value::Object(over.clone()),
             "design",
@@ -273,14 +274,35 @@ fn respell_styles(
     *styles = renamed;
 }
 
-fn clear_empty_furniture(
-    base: &mut Map<String, Value>, over: &Map<String, Value>,
+/// Removes from `base` what `over`'s furniture replaces: a page background
+/// or slot that `over` sets empty, a variant it sets empty, and, for a
+/// layer above layer 0, layer 0's slot when `over` gives the slot content
+/// (D38): a user's slot replaces the built-in one whole, while a slot an
+/// earlier user layer emptied or gave content (`user_slots`) deep-merges as
+/// any table does. An earlier user layer that only emptied a variant leaves
+/// the rest of the slot layer 0's.
+fn clear_furniture(
+    base: &mut Map<String, Value>, over: &Map<String, Value>, origin: &Origin,
+    user_slots: &mut BTreeSet<&'static str>,
 ) {
     let Some(over_page) = over.get("page").and_then(Value::as_object) else {
         return;
     };
+    let user = *origin != Origin::Builtin;
+    // Whether `over` owns the slot: it empties it or gives it content.
+    let owns = |slot: &str| {
+        over_page
+            .get(slot)
+            .and_then(Value::as_object)
+            .is_some_and(|slot| slot.is_empty() || has_content(slot))
+    };
     let Some(base_page) = base.get_mut("page").and_then(Value::as_object_mut)
     else {
+        if user {
+            user_slots.extend(
+                ["header", "footer"].into_iter().filter(|slot| owns(slot)),
+            );
+        }
         return;
     };
     if over_page
@@ -295,11 +317,26 @@ fn clear_empty_furniture(
         else {
             continue;
         };
+        // Whether the slot below is still layer 0's, apart from variants an
+        // earlier user layer emptied.
+        let builtin = user && !user_slots.contains(slot);
+        if user && owns(slot) {
+            user_slots.insert(slot);
+        }
         if over_slot.is_empty() {
             base_page.remove(slot);
         } else if let Some(base_slot) =
             base_page.get_mut(slot).and_then(Value::as_object_mut)
         {
+            if builtin && has_content(over_slot) {
+                // Layer 0's slot sets no variant, so an empty one left here
+                // is an earlier user layer's: it stays, the rest goes.
+                base_slot.retain(|key, value| {
+                    matches!(key.as_str(), "first" | "rest")
+                        && value.as_object().is_some_and(Map::is_empty)
+                });
+                continue;
+            }
             for variant in ["first", "rest"] {
                 if over_slot
                     .get(variant)
@@ -311,6 +348,15 @@ fn clear_empty_furniture(
             }
         }
     }
+}
+
+/// Whether a furniture slot's table holds more than empty variants: an
+/// empty `first` or `rest` only clears that variant of the slot below.
+fn has_content(slot: &Map<String, Value>) -> bool {
+    slot.iter().any(|(key, value)| {
+        let variant = matches!(key.as_str(), "first" | "rest");
+        !(variant && value.as_object().is_some_and(Map::is_empty))
+    })
 }
 
 fn remember(value: &Value, path: &str, origin: &Origin, origins: &mut Origins) {

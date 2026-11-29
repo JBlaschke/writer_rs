@@ -504,13 +504,16 @@ fn with_design_layers<T>(
 }
 
 /// Resolves theme, project and document design sources once: the view of
-/// layer 0's applied groups under them (design.md §1.1).
+/// layer 0's applied groups under them (design.md §1.1), with the
+/// furniture's document keys filled from the document's metadata (D38).
 pub fn resolve_design(
     prepared: &Prepared, opts: &BuildOptions,
 ) -> Result<(crate::design::Design, Diagnostics)> {
     let (design, diagnostics) =
         with_design_layers(prepared, opts, crate::design::merge)?;
-    Ok((follow_pdf_paper(design, &prepared.config), diagnostics))
+    let mut design = follow_pdf_paper(design, &prepared.config);
+    design.fill_document_keys(&prepared.document.meta);
+    Ok((design, diagnostics))
 }
 
 /// Layer 0's paper gives way to `[pdf] paper`: `page.paper` that no source

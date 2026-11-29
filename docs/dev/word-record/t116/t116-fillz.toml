@@ -1,0 +1,28 @@
+# T116's Word reading (D43): t116-tall.toml's control. t116-fill.md's
+# 40 body lines under a 22 mm top and case-z's 1 cm bottom margin, with
+# the built-in footer inside the margin: HA25's line box (806.17 pt)
+# fits above the margin (813.54), so page 1 ends at HA25 here and at
+# HA24 under the tall footer.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[design.page.margin]
+top = "22mm"
+bottom = "1cm"

@@ -20,5 +20,5 @@
   30.26   30.25   30.25   30.25   30.75  ok                 FF1 EFH → • FG1 EFH (Definition)
   20.36   20.35   20.34   20.34   20.25  ok                 • FG1 EFH → • FG2 EFH (Definition)
   30.26   30.25   30.25   30.25   30.00  ok                 • FG2 EFH → FH1 EFH (FirstParagraph)
-      -  802.12       -       -       -  -                  p1 at: 1
-xfmt result: case-f: 20 gaps checked, 0 outside tolerance; print: 20 baselines, 0 off the 0.75 pt grid, mean gap after c -0.01 pt against the PDF over 19 gaps ok
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-f: 21 gaps checked, 0 outside tolerance; print: 21 baselines, 0 off the 0.75 pt grid, mean gap after c -0.01 pt against the PDF over 19 gaps ok

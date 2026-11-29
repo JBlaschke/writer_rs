@@ -22,6 +22,8 @@ pub(super) fn run(prepared: &Prepared, opts: &BuildOptions) -> Vec<Diagnostic> {
         &prepared.design, &prepared.document,
     ));
     diagnostics.extend(super::design::list_item_spaces(&prepared.design));
+    diagnostics.extend(super::design::furniture_keys(prepared));
+    diagnostics.extend(super::design::furniture_overflow(&prepared.design));
     let mut selected = Vec::new();
     let mut world = CheckWorld::default();
     diagnostics.extend(super::design::problems(

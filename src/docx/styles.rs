@@ -523,13 +523,20 @@ impl StyleTable {
     /// vocabulary name restyles writer's built-in definition in place, a
     /// §2.3 character name (Verbatim Char, Callout Title) its character
     /// definition; any other name gets a custom definition based on Body
-    /// Text.
+    /// Text. Layer 0's [`HEADER`], a custom name, is left out of a document
+    /// without a header slot, which has no use for it (T116).
     fn install_design_styles(
         &mut self, reference_names: &BTreeSet<(StyleKind, String)>,
     ) {
         let styles = self.design.styles.clone();
         let mut selected = Vec::new();
         for name in styles.keys() {
+            if name.eq_ignore_ascii_case(HEADER)
+                && self.design.page.header.is_none()
+                && self.design.is_builtin(&["styles", name])
+            {
+                continue;
+            }
             let character = vocabulary_character(name);
             let kind = match character {
                 Some(_) => StyleKind::Character,

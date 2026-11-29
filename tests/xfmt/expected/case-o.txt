@@ -7,5 +7,5 @@
   45.89   45.90   45.88   45.88   45.75  ok                 OB1 # OB3 EFH → OC1 EFH (CellOutput)
   45.89   45.90   45.88   45.88   45.75  ok                 OC1 EFH → 'OD1 EFH' (CellOutput)
   37.40   37.42   37.89   37.40   38.25  ok                 'OD1 EFH' → OE1 EFH (FirstParagraph)
-      -  802.12       -       -       -  -                  p1 at: 1
-xfmt result: case-o: 7 gaps checked, 0 outside tolerance; print: 7 baselines, 0 off the 0.75 pt grid, mean gap after c +0.01 pt against the PDF over 6 gaps
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-o: 8 gaps checked, 0 outside tolerance; print: 8 baselines, 0 off the 0.75 pt grid, mean gap after c +0.01 pt against the PDF over 6 gaps

@@ -81,9 +81,18 @@ fn the_letter_has_screen_furniture_and_distinct_print_headers() {
         "@bottom-right{content:\"+44 1865 649525\\A oxford@eit.org\""
     ));
     assert!(css.contains("@bottom-center{content:none}"));
+    // Both footer boxes end 10 mm plus Chrome's shift from the edge and are
+    // as tall as the four-line column, so the right column's first line is
+    // beside the left one's (C59).
+    assert!(css.contains(
+        "margin-top:36.266pt;margin-bottom:27.816pt;\
+         border-top:0.709pt solid #a96d4b;padding-top:1.427pt;\
+         padding-bottom:20.25pt}"
+    ));
     let output = render(&prepared, &opts).unwrap();
     let header = output.html.find("w-header-first").unwrap();
     let main = output.html.find("<main").unwrap();
+    // The letter's own footer stays on screen (D40 removes only layer 0's).
     let footer = output.html.find("w-footer-first").unwrap();
     assert!(header < main && main < footer);
     assert!(!output.html.contains("asset:"));
@@ -136,6 +145,37 @@ fn a_single_screen_column_spans_the_full_furniture_width() {
 }
 
 #[test]
+fn screen_lines_beside_a_right_column_stay_flush_left() {
+    let (_root, _opts, prepared) = project(serde_json::json!({
+        "page": {"header": {
+            "lines": ["Left one", "Left two"], "right_lines": ["Right"],
+            "align": "center",
+        }},
+    }));
+    let mut registry = AssetRegistry::new();
+    let mut targets = Targets::Placeholders(&mut registry);
+    let header = furniture_html(
+        &prepared.design,
+        FurnitureSlot::Header,
+        FurnitureVariant::First,
+        &mut targets,
+    )
+    .unwrap();
+    let css = furniture_css(&prepared.design, &mut targets).unwrap();
+    // The PDF and Word set `lines` flush left whenever `right_lines` is
+    // set, whatever `align` says (design.md §9.1); the screen grid's left
+    // column follows them, and the right column stays right-aligned.
+    let rule = ".w-furniture-lines:has(~.w-furniture-right){text-align:left}";
+    assert!(css.contains(rule));
+    assert!(header.contains("data-align=\"center\""));
+    let left = header.find("class=\"w-furniture-lines\"").unwrap();
+    let right =
+        header.find("class=\"w-furniture-lines w-furniture-right\"").unwrap();
+    assert!(left < right);
+    assert!(css.contains(".w-furniture-right{grid-column:2;text-align:right}"));
+}
+
+#[test]
 fn image_only_svg_margin_boxes_reserve_the_logo_width_and_aspect_ratio() {
     let root = tempfile::tempdir().unwrap();
     fs::write(root.path().join("document.md"), "Body.\n").unwrap();
@@ -161,8 +201,9 @@ fn image_only_svg_margin_boxes_reserve_the_logo_width_and_aspect_ratio() {
     .unwrap();
     assert!(css.contains("content:\"\""));
     assert!(css.contains("min-width:56.693pt"));
-    // The logo's 5.669pt and the built-in paragraph spacing, 12.65pt.
-    assert!(css.contains("padding-top:18.319pt"));
+    // The logo's 5.669pt: without lines below it there is no gap, as in
+    // the PDF.
+    assert!(css.contains("padding-top:5.669pt"));
     assert!(css.contains("/56.693pt auto"));
     let output = render(&prepared, &opts).unwrap();
     assert!(output.html.contains("data:image/svg+xml"));
@@ -220,7 +261,7 @@ fn image_gap_is_the_screen_margin_and_grows_the_print_padding() {
 fn furniture_text_is_escaped_and_page_placeholders_use_css_counters() {
     let (_root, opts, prepared) = project(serde_json::json!({
         "page": {"footer": {"lines": [
-            "Page {page} of {pages}", "<b>literal</b> {date} \"quote\"",
+            "Page {page} of {pages}", "<b>literal</b> {other} \"quote\"",
             "</style><script id=furniture-injected>bad()</script>",
         ]}},
     }));
@@ -232,7 +273,7 @@ fn furniture_text_is_escaped_and_page_placeholders_use_css_counters() {
     );
     let output = render(&prepared, &opts).unwrap();
     assert!(output.html.contains("Page 1 of 1"));
-    assert!(output.html.contains("&lt;b&gt;literal&lt;/b&gt; {date}"));
+    assert!(output.html.contains("&lt;b&gt;literal&lt;/b&gt; {other}"));
     let dom = scraper::Html::parse_document(&output.html);
     let selector =
         scraper::Selector::parse(".w-furniture b, #furniture-injected")
@@ -240,9 +281,30 @@ fn furniture_text_is_escaped_and_page_placeholders_use_css_counters() {
     assert!(dom.select(&selector).next().is_none());
 }
 
+/// The page counter the default theme's print sheet had before the
+/// built-in page number replaced it, as a child theme may have copied it.
+const OLD_COUNTER: &str = "\
+@page { @bottom-center { content: counter(page); font: 9pt system-ui; } }
+@page :first { @bottom-center { content: none; } }
+";
+
+/// Uses a child theme of the default one with `OLD_COUNTER` as its entry.
+fn old_counter_theme(root: &Path, prepared: &mut Prepared) {
+    fs::create_dir_all(root.join("theme/styles")).unwrap();
+    fs::write(
+        root.join("theme/theme.toml"),
+        "name = 'old-counter'\nextends = 'default'\n\
+         [styles]\nentries = ['styles/counter.css']\n",
+    )
+    .unwrap();
+    fs::write(root.join("theme/styles/counter.css"), OLD_COUNTER).unwrap();
+    prepared.config.html.theme =
+        root.join("theme").to_string_lossy().into_owned();
+}
+
 #[test]
-fn an_empty_footer_suppresses_the_default_theme_page_number() {
-    let (_root, opts, prepared) =
+fn an_empty_footer_removes_every_page_number() {
+    let (root, opts, mut prepared) =
         project(serde_json::json!({"page":{"footer":{}}}));
     let mut registry = AssetRegistry::new();
     let css = furniture_css(
@@ -254,10 +316,125 @@ fn an_empty_footer_suppresses_the_default_theme_page_number() {
     assert!(!css.contains("counter(page)"));
     let output = render(&prepared, &opts).unwrap();
     assert!(!output.html.contains("class=\"w-furniture"));
+    assert!(!output.theme_css.contains("counter(page)"));
+    // A child theme's own page number goes too: the user's empty footer
+    // follows the theme's entries.
+    old_counter_theme(root.path(), &mut prepared);
+    let output = render(&prepared, &opts).unwrap();
     let original = output.theme_css.find("content: counter(page)").unwrap();
     let override_number =
         output.theme_css.rfind("@bottom-center{content:none}").unwrap();
     assert!(override_number > original);
+    assert!(!output.theme_css.contains("content:counter(page)"));
+}
+
+/// Layer 0's page number (D6) prints on every page, page 1 included, from
+/// the design's defaults before the theme (R13 D16); the screen has none
+/// (D40), and a child theme that kept the old counter keeps it.
+#[test]
+fn the_built_in_page_number_prints_and_the_screen_has_none() {
+    let (root, opts, mut prepared) = project(serde_json::json!({}));
+    let mut registry = AssetRegistry::new();
+    let mut targets = Targets::Placeholders(&mut registry);
+    for variant in [FurnitureVariant::First, FurnitureVariant::Rest] {
+        let footer = furniture_html(
+            &prepared.design,
+            FurnitureSlot::Footer,
+            variant,
+            &mut targets,
+        )
+        .unwrap();
+        assert_eq!(footer, "");
+    }
+    let output = render(&prepared, &opts).unwrap();
+    assert!(!output.html.contains("w-furniture"), "{}", output.html);
+    let css = &output.theme_css;
+    assert!(!css.contains(".w-furniture{display:grid"));
+    let defaults = css.find("/* design: defaults */").unwrap();
+    let theme = css.find("/* @default/styles/theme.css */").unwrap();
+    let layout = css.find("/* design: layout */").unwrap();
+    // The number sits 12.5 mm plus Chrome's shift from the bottom edge, in
+    // the Footer style's 8.5pt Libertinus Serif at the body's 1.6 (C59,
+    // C63), with 1pt to spare above its line.
+    let number = "@bottom-center{content:counter(page);white-space:pre-line;\
+        font:400 8.5pt/1.6 \"Libertinus Serif\",system-ui,sans-serif;\
+        color:#5c626d;text-align:center;vertical-align:bottom;\
+        margin-top:19.432pt;margin-bottom:36.834pt}";
+    for page in ["@page{", "@page :first{"] {
+        let rule = format!("{page}{number}");
+        let at = css.find(&rule).unwrap_or_else(|| panic!("{rule}\n{css}"));
+        assert!(defaults < at && at < theme);
+    }
+    assert!(!css[layout..].contains("counter(page)"));
+    // A child theme's copy of the old counter follows the built-in one and
+    // wins over it.
+    old_counter_theme(root.path(), &mut prepared);
+    let output = render(&prepared, &opts).unwrap();
+    let css = &output.theme_css;
+    let builtin = css.find(&format!("@page{{{number}")).unwrap();
+    let theirs = css.find(OLD_COUNTER).unwrap();
+    assert!(builtin < theirs);
+}
+
+/// A header and a footer with rules, in the PDF's geometry (C59): the
+/// header's line box 12 mm from the top less Chrome's 2.166pt shift at
+/// 11pt and 1.6, its rule 0.3 em below the lines; the footer's rule
+/// centred on the furniture's edge at half the 10 mm margin.
+#[test]
+fn margin_boxes_take_the_pdfs_offsets_and_rule_spaces() {
+    let (_root, _opts, prepared) = project(serde_json::json!({
+        "page": {
+            "margin": {"bottom": "10mm"}, "header_offset": "12mm",
+            "header": {"lines": ["Header"], "rule": {
+                "position": "below", "width": "1pt",
+            }},
+            "footer": {"lines": ["Footer {page}"], "rule": {
+                "position": "below", "width": "0.5pt",
+            }},
+        },
+    }));
+    let mut registry = AssetRegistry::new();
+    let css = furniture_css(
+        &prepared.design,
+        &mut Targets::Placeholders(&mut registry),
+    )
+    .unwrap();
+    // 0.3 em + 2.166pt − 0.5pt, less the 1pt kept free inside the box;
+    // the box ends at the rule's outer edge, 70.866pt − 31.85pt − 23.566pt
+    // from the bottom of the margin.
+    let header = "margin-top:31.85pt;margin-bottom:15.45pt;\
+        border-bottom:1pt solid";
+    assert!(css.contains(header), "{css}");
+    assert!(css.contains("padding-bottom:3.966pt}"), "{css}");
+    // The rule's centre at 5 mm, 0.3 em + 1.401pt − 0.25pt below the line.
+    // The footer needs more than the 10 mm margin, so its far margin is
+    // negative and it reaches over the body, as in the PDF (exception 37).
+    let footer = "margin-top:-4.378pt;margin-bottom:13.923pt;\
+        border-bottom:0.5pt solid";
+    assert!(css.contains(footer), "{css}");
+    assert!(css.contains("padding-bottom:3.701pt}"), "{css}");
+}
+
+/// The page takes the background colour in print, margins included, and
+/// prints it whatever the reader's browser does with backgrounds (C60).
+#[test]
+fn the_background_colour_fills_the_printed_page() {
+    let page = "@page{background-color:var(--w-bg)}\n\
+        @media print{html{print-color-adjust:exact;\
+        -webkit-print-color-adjust:exact}}\n";
+    let (_root, opts, prepared) = project(serde_json::json!({
+        "colors": {"background": "#fffef8"},
+    }));
+    let output = render(&prepared, &opts).unwrap();
+    let css = &output.theme_css;
+    let at = css.find(page).unwrap();
+    assert!(at < css.find("/* @default/styles/theme.css */").unwrap());
+    assert!(css.contains("--w-bg:#fffef8"));
+    let design = writer::design::Design {
+        declared: true,
+        ..writer::design::Design::default()
+    };
+    assert!(!writer::html::design::defaults_css(&design).contains("@page{"));
 }
 
 #[test]
@@ -284,6 +461,81 @@ fn fixed_mode_has_a_hidden_screen_copy_and_repeated_print_copy() {
         "fixed_furniture_css",
         output.theme_css.split("/* design: layout */").nth(1).unwrap()
     );
+}
+
+/// The built-in page number has no screen markup to copy, so it prints
+/// as margin boxes in fixed mode too, before the theme, while the user's
+/// header prints as a fixed copy.
+#[test]
+fn fixed_mode_prints_the_built_in_number_in_margin_boxes() {
+    let (_root, opts, prepared) = project(serde_json::json!({
+        "page": {"print": "fixed", "header": {"lines": ["Header"]}},
+    }));
+    let output = render(&prepared, &opts).unwrap();
+    assert!(output.html.contains("w-header-rest\" data-print-copy"));
+    assert!(!output.html.contains("class=\"w-furniture w-footer"));
+    let css = &output.theme_css;
+    let theme = css.find("/* @default/styles/theme.css */").unwrap();
+    let number = css.find("@page{@bottom-center{content:counter(page);");
+    assert!(number.unwrap() < theme, "{css}");
+    let layout = &css[css.find("/* design: layout */").unwrap()..];
+    assert!(layout.contains(".w-header-rest{top:35.433pt}"), "{layout}");
+    assert!(layout.contains("@page{@top-left{content:none}"), "{layout}");
+    assert!(!layout.contains("@bottom-"), "{layout}");
+}
+
+/// An empty `rest` only removes a variant of layer 0's footer: what is left
+/// is still the built-in number, so the screen has none (D40) and page 1
+/// prints it as a margin box in either print mode, after the theme, as the
+/// user's trim.
+#[test]
+fn a_trimmed_built_in_footer_stays_off_screen_in_either_print_mode() {
+    let number = "@page :first{@bottom-center{content:counter(page);";
+    let cleared = "@page{@bottom-left{content:none}@bottom-center\
+        {content:none}@bottom-right{content:none}}";
+    for print in ["margin-boxes", "fixed"] {
+        let (_root, opts, prepared) = project(serde_json::json!({
+            "page": {"print": print, "footer": {"rest": {}}},
+        }));
+        let output = render(&prepared, &opts).unwrap();
+        assert!(!output.html.contains("w-furniture"), "{print}");
+        let css = &output.theme_css;
+        assert!(!css.contains(".w-furniture{display:grid"), "{print}");
+        assert!(!css.contains(".w-footer-rest{"), "{print}");
+        let layout = &css[css.find("/* design: layout */").unwrap()..];
+        assert!(layout.contains(number), "{print}: {layout}");
+        assert!(layout.contains(cleared), "{print}: {layout}");
+    }
+}
+
+/// The screen furniture and fixed print's copy take the `Footer` style's
+/// font and line height, as the margin boxes, the PDF and Word do (D39);
+/// a style that sets neither leaves the body's to inherit.
+#[test]
+fn screen_and_fixed_furniture_take_the_slot_styles_font_and_pitch() {
+    let footer = serde_json::json!({"lines": ["Page {page}"]});
+    let (_root, opts, prepared) = project(serde_json::json!({
+        "page": {"print": "fixed", "footer": footer},
+        "styles": {"Footer": {"font": "mono", "line_height": 2.0}},
+    }));
+    let output = render(&prepared, &opts).unwrap();
+    // The opening tag of the furniture `variant` names.
+    let div = |html: &str, variant: &str| {
+        let (_, div) = html.split_once(variant).unwrap();
+        div[..div.find('>').unwrap() + 1].to_owned()
+    };
+    let style = "font-family:&quot;DejaVu Sans Mono&quot;,system-ui,\
+        sans-serif;line-height:2\">";
+    for variant in ["w-footer-first\"", "w-footer-rest\" data-print-copy"] {
+        let div = div(&output.html, variant);
+        assert!(div.ends_with(style), "{div}");
+    }
+    let (_root, opts, prepared) =
+        project(serde_json::json!({"page": {"footer": footer}}));
+    let output = render(&prepared, &opts).unwrap();
+    let div = div(&output.html, "w-footer-first\"");
+    assert!(!div.contains("font-family"), "{div}");
+    assert!(!div.contains("line-height"), "{div}");
 }
 
 #[test]

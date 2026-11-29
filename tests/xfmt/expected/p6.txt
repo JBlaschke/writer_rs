@@ -2,7 +2,7 @@
    Word     PDF  screen   scr+c   print  verdict            line
   54.14   54.15       -       -   54.75  ok                 p1 top: HA1 EFH (Heading1)
   22.09   22.07   21.45   22.11   21.75  ok                 HA1 EFH → HE1 EFH (FirstParagraph)
-      -  832.73       -       -       -  -                  p1 at: 1
+ 824.52  824.49       -       -  824.25  ok                 p1 at: 1
   42.14   42.15       -       -   54.75  Pr+12.14           p2 top: HF1 EFH (Heading1)
   22.09   22.07   21.45   22.11   21.75  ok                 HF1 EFH → HH1 EFH (FirstParagraph)
   25.08   25.06   25.04   25.04   24.75  ok                 HH1 EFH → HK11 EFH (BodyText)
@@ -34,8 +34,8 @@
   25.08   25.06   25.04   25.04   24.75  ok                 HK142 EFH → HK144 EFH (BodyText)
   25.08   25.05   25.04   25.04   25.50  ok                 HK144 EFH → HK147 EFH (BodyText)
   25.08   25.06   25.04   25.04   24.75  ok                 HK147 EFH → HK171 EFH (BodyText)
-      -  832.73       -       -  831.00  Pr-1.73            p2 at: 2
+ 824.52  824.49       -       -  824.25  ok                 p2 at: 2
   42.14   42.15       -       -   42.75  ok                 p3 top: HL1 EFH (Heading1)
   22.09   22.07   21.45   22.11   21.75  ok                 HL1 EFH → HM1 EFH (FirstParagraph)
-      -  832.73       -       -  831.00  Pr-1.73            p3 at: 3
-xfmt result: p6: 37 gaps checked, 3 outside tolerance; print: 37 baselines, 0 off the 0.75 pt grid, mean gap after c +0.01 pt against the PDF over 32 gaps ok
+ 824.52  824.49       -       -  824.25  ok                 p3 at: 3
+xfmt result: p6: 38 gaps checked, 1 outside tolerance; print: 38 baselines, 0 off the 0.75 pt grid, mean gap after c +0.01 pt against the PDF over 32 gaps ok

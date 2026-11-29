@@ -27,5 +27,5 @@
   21.51   21.50   21.48   21.48   21.75  ok                 NQ2 EFH → 5NF1 EFH (FootnoteText)
   10.00   10.00       -       -       -  ok                 x: 5NF1 EFH (number)
   13.77   13.75       -       -       -  ok                 x: 5NF1 EFH (text)
-      -  802.12       -       -       -  -                  p1 at: 1
-xfmt result: case-t: 27 gaps checked, 0 outside tolerance; print: 15 baselines, 0 off the 0.75 pt grid, mean gap after c +0.02 pt against the PDF over 13 gaps ok
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-t: 28 gaps checked, 0 outside tolerance; print: 16 baselines, 0 off the 0.75 pt grid, mean gap after c +0.02 pt against the PDF over 13 gaps ok

@@ -60,7 +60,46 @@
     "columns": null,
     "background": null,
     "header": null,
-    "footer": null
+    "footer": {
+      "first": {
+        "image": null,
+        "lines": [
+          {
+            "text": "{page}",
+            "weight": null,
+            "italic": null,
+            "size": null,
+            "color": null
+          }
+        ],
+        "right_lines": [],
+        "rule": null,
+        "align": "center",
+        "size": 8.5,
+        "color": "#5c626d",
+        "weight": 400,
+        "italic": false
+      },
+      "rest": {
+        "image": null,
+        "lines": [
+          {
+            "text": "{page}",
+            "weight": null,
+            "italic": null,
+            "size": null,
+            "color": null
+          }
+        ],
+        "right_lines": [],
+        "rule": null,
+        "align": "center",
+        "size": 8.5,
+        "color": "#5c626d",
+        "weight": 400,
+        "italic": false
+      }
+    }
   },
   "styles": {
     "Abstract": {
@@ -305,6 +344,20 @@
       "keep_with_next": false,
       "frame": null
     },
+    "Footer": {
+      "font": null,
+      "size": 8.5,
+      "line_height": null,
+      "color": "#5c626d",
+      "weight": null,
+      "italic": null,
+      "align": null,
+      "space_before": null,
+      "space_after": null,
+      "keep_together": false,
+      "keep_with_next": false,
+      "frame": null
+    },
     "Footnote Reference": {
       "font": null,
       "size": 7.0,
@@ -338,6 +391,20 @@
         "first_line": 10.0,
         "hanging": null
       }
+    },
+    "Header": {
+      "font": null,
+      "size": 11.0,
+      "line_height": null,
+      "color": "#23262b",
+      "weight": null,
+      "italic": null,
+      "align": null,
+      "space_before": null,
+      "space_after": null,
+      "keep_together": false,
+      "keep_with_next": false,
+      "frame": null
     },
     "Heading 1": {
       "font": "heading",

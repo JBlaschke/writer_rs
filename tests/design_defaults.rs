@@ -963,3 +963,217 @@ fn the_math_fonts_installed_names_are_its_name_tables() {
     assert!(names.iter().all(|(_, name)| name != family), "{names:?}");
     assert!(writer::design::installed_families("STIX Two Math").is_empty());
 }
+
+const MM: f64 = 72.0 / 25.4;
+
+/// T116 switches the page furniture on: the page-number footer, the print
+/// mode and the Header and Footer styles, with no offset of layer 0's own
+/// (D37, C66).
+#[test]
+fn the_page_furniture_is_applied_without_offsets() {
+    assert!(APPLIED.contains(Domains::PAGE_NUMBERS));
+    assert!(APPLIED.contains(APPLIED.needs()));
+    let table = defaults::layer(APPLIED).table;
+    let mut keys: Vec<_> = table["page"].as_object().unwrap().keys().collect();
+    keys.sort();
+    assert_eq!(keys, ["footer", "margin", "paper", "print"]);
+    let design = defaults::builtin();
+    assert_eq!(design.page.header_offset, None);
+    assert_eq!(design.page.footer_offset, None);
+    assert_eq!(design.page.header, None);
+    let footer = design.page.footer.as_ref().unwrap();
+    assert_eq!(footer.first, footer.rest);
+    let footer = footer.rest.as_ref().unwrap();
+    assert_eq!(footer.lines[0].text, "{page}");
+    assert_eq!(footer.align, Align::Center);
+    close(design.styles["Footer"].size, 8.5);
+    close(design.styles["Header"].size, 11.0);
+    assert_eq!(design.styles["Footer"].font, None);
+    assert_eq!(design.styles["Header"].font, None);
+    let json = design.to_json(PathMode::Real);
+    assert_eq!(json["page"]["header_offset"], Value::Null);
+    assert_eq!(json["page"]["footer_offset"], Value::Null);
+}
+
+/// D37: an unset offset is half of that side's margin, layer 0's where the
+/// design sets none; an explicit offset is kept as given.
+#[test]
+fn an_unset_offset_is_half_of_its_margin() {
+    let (header, footer) = defaults::builtin().page.offsets();
+    close(Some(header), 12.5 * MM);
+    close(Some(footer), 12.5 * MM);
+    let design = merge(&[
+        defaults::layer(APPLIED),
+        front(json!({"page": {"margin": {"top": "40mm", "bottom": "10mm"}}})),
+    ])
+    .unwrap();
+    let (header, footer) = design.page.offsets();
+    close(Some(header), 20.0 * MM);
+    close(Some(footer), 5.0 * MM);
+    let design = merge(&[
+        defaults::layer(APPLIED),
+        front(json!({"page": {"margin": {"bottom": "10mm"},
+            "header_offset": "3mm", "footer_offset": "9mm"}})),
+    ])
+    .unwrap();
+    let (header, footer) = design.page.offsets();
+    close(Some(header), 3.0 * MM);
+    close(Some(footer), 9.0 * MM);
+    let (header, footer) = merge(&[front(json!({"text": {"size": "10pt"}}))])
+        .unwrap()
+        .page
+        .offsets();
+    close(Some(header), 12.5 * MM);
+    close(Some(footer), 12.5 * MM);
+    // The letter's offsets are its own: 17 mm and 10 mm.
+    let opts = BuildOptions::new(
+        root().join("tests/fixtures/design/letter/letter.md"),
+    );
+    let letter = pipeline::prepare(&opts).unwrap().design;
+    let (header, footer) = letter.page.offsets();
+    close(Some(header), 17.0 * MM);
+    close(Some(footer), 10.0 * MM);
+}
+
+/// D38: a slot with content from a layer above layer 0 replaces layer 0's
+/// slot whole; an empty slot clears it; an empty variant clears that
+/// variant of layer 0's slot; a theme over a theme still deep-merges.
+#[test]
+fn a_users_slot_replaces_layer_0s_whole() {
+    let theme = |file: &str, value: Value| {
+        layer(value, Origin::Theme { file: file.into() })
+    };
+    let footer = |layers: &[Layer<'_>]| {
+        let mut all = vec![defaults::layer(APPLIED)];
+        all.extend_from_slice(layers);
+        merge(&all).unwrap().page.footer.unwrap()
+    };
+    // The user's lines, with none of layer 0's centring or page number.
+    let slot = footer(&[front(json!({"page": {"footer": {"lines": ["x"]}}}))]);
+    let rest = slot.rest.unwrap();
+    assert_eq!(rest.lines.len(), 1);
+    assert_eq!(rest.lines[0].text, "x");
+    assert_eq!(rest.align, Align::Left);
+    // A slot that sets only a colour has no lines left.
+    let slot =
+        footer(&[front(json!({"page": {"footer": {"color": "accent"}}}))]);
+    assert!(slot.rest.is_none_or(|rest| rest.lines.is_empty()));
+    // A non-empty variant is content too: the other variant is not
+    // layer 0's.
+    let first = json!({"page": {"footer": {"first": {"lines": ["one"]}}}});
+    let slot = footer(&[front(first)]);
+    assert_eq!(slot.first.unwrap().lines[0].text, "one");
+    assert!(slot.rest.is_none_or(|rest| rest.lines.is_empty()));
+    // An empty slot clears; an empty variant clears that variant only.
+    let slot = footer(&[front(json!({"page": {"footer": {}}}))]);
+    assert_eq!(slot, Default::default());
+    let slot = footer(&[front(json!({"page": {"footer": {"first": {}}}}))]);
+    assert_eq!(slot.first, None);
+    let rest = slot.rest.unwrap();
+    assert_eq!(
+        (rest.lines[0].text.as_str(), rest.align),
+        ("{page}", Align::Center)
+    );
+    // A theme over a theme deep-merges: the second keeps the first's lines
+    // and alignment, and the project's empty variant clears page 1's.
+    let slot = footer(&[
+        theme(
+            "/a/theme.toml",
+            json!({"page": {"footer": {
+            "lines": ["a"], "align": "right"}}}),
+        ),
+        theme("/b/theme.toml", json!({"page": {"footer": {"size": "9pt"}}})),
+        layer(
+            json!({"page": {"footer": {"first": {}}}}),
+            Origin::ProjectFile("/p/writer.toml".into()),
+        ),
+    ]);
+    assert_eq!(slot.first, None);
+    let rest = slot.rest.unwrap();
+    assert_eq!(rest.lines[0].text, "a");
+    assert_eq!(rest.align, Align::Right);
+    close(rest.size, 9.0);
+    // An earlier user layer that only empties a variant leaves layer 0's
+    // slot below, so a later user slot still replaces it whole and keeps
+    // that empty variant, in either layer order.
+    for variant in ["first", "rest"] {
+        let lines = json!({"page": {"footer": {"lines": ["Page {page}"]}}});
+        let slot = footer(&[
+            theme("/a/theme.toml", json!({"page": {"footer": {variant: {}}}})),
+            layer(lines, Origin::ProjectFile("/p/writer.toml".into())),
+        ]);
+        let (gone, kept) = if variant == "first" {
+            (slot.first, slot.rest)
+        } else {
+            (slot.rest, slot.first)
+        };
+        assert_eq!(gone, None, "{variant}");
+        let kept = kept.unwrap();
+        assert_eq!(kept.lines[0].text, "Page {page}", "{variant}");
+        assert_eq!(kept.align, Align::Left, "{variant}");
+    }
+    let slot = footer(&[
+        layer(
+            json!({"page": {"footer": {"first": {}}}}),
+            Origin::ProjectFile("/p/writer.toml".into()),
+        ),
+        front(json!({"page": {"footer": {"lines": ["x"]}}})),
+    ]);
+    assert_eq!(slot.first, None);
+    let rest = slot.rest.unwrap();
+    assert_eq!((rest.lines[0].text.as_str(), rest.align), ("x", Align::Left));
+    // The letter's footer is its own: left-aligned, its four lines and two
+    // right lines, its rule; as it was without layer 0.
+    let opts = BuildOptions::new(
+        root().join("tests/fixtures/design/letter/letter.md"),
+    );
+    let letter = pipeline::prepare(&opts).unwrap().design;
+    let without = letter.view(Domains::NONE).unwrap();
+    let slot = letter.page.footer.as_ref().unwrap();
+    assert_eq!(slot.first, slot.rest);
+    let rest = slot.rest.as_ref().unwrap();
+    let own = without.page.footer.unwrap().rest.unwrap();
+    assert_eq!(rest.align, Align::Left);
+    assert_eq!(rest.lines, own.lines);
+    assert_eq!(rest.right_lines, own.right_lines);
+    assert_eq!(rest.rule, own.rule);
+    assert_eq!(rest.lines.len(), 4);
+    assert_eq!(rest.right_lines.len(), 2);
+    assert!(!letter.is_builtin(&["page", "footer"]));
+    assert!(!letter.is_user(&["page", "footer", "align"]));
+}
+
+/// D38: `dump --design --defaults` shows the slots as the backends see
+/// them, the document keys filled, and no offset of layer 0's.
+#[test]
+fn dump_design_defaults_shows_the_filled_furniture() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("doc.md");
+    std::fs::write(
+        &input,
+        concat!(
+            "---\ntitle: The Title\ndesign:\n  page:\n    header:\n",
+            "      lines: ['{title}, {page}']\n---\n# Test\n",
+        ),
+    )
+    .unwrap();
+    for flags in
+        [&["dump", "--design", "--defaults"][..], &["dump", "--design"]]
+    {
+        let output = writer()
+            .args(flags)
+            .arg(&input)
+            .assert()
+            .success()
+            .get_output()
+            .stdout
+            .clone();
+        let value: Value = serde_json::from_slice(&output).unwrap();
+        let design = value.get("design").unwrap_or(&value);
+        let header = &design["page"]["header"]["rest"]["lines"][0]["text"];
+        assert_eq!(header, "The Title, {page}", "{flags:?}");
+        let footer = &design["page"]["footer"]["rest"]["lines"][0]["text"];
+        assert_eq!(footer, "{page}", "{flags:?}");
+        assert_eq!(design["page"]["footer_offset"], Value::Null, "{flags:?}");
+    }
+}

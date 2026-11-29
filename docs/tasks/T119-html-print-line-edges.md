@@ -59,6 +59,12 @@ that Chrome uses, besides s and A.
 ## From T115 (2026-11-28)
 - Footnote Text (10 pt) and Bibliography (10.5 pt) have their own c. Screen gaps that cross a style change carry the difference: case-u's Heading 1 → first entry is 32.19 pt on screen and 30.00 after c against the PDF's 30.01, its last paragraph → Bibliography heading 65.34 on screen and 67.09 after c (`tests/xfmt/expected/case-u.txt`); gaps within one style (note → note 21.48, entry → entry 24.66) need no shift. Printed notes sit on the 0.75 pt grid (21.00 or 21.75 for the PDF's 21.50), and printed bibliography text starts 0.37 pt left of the design's x (20.63 for 21.00), like every printed line.
 
+## From T116 (2026-11-29)
+- Printed furniture already shifts by c (C59): a margin box's near edge is the offset less c for a header and plus c for a footer, with c from `line_shift` (`src/html/design.rs`: round(ascent) + floor(half-leading) CSS px from `metrics.toml`'s `hhea`, less the line box's ascent; 1.401 pt at 8.5 pt / 1.6, 2.166 pt at 11 pt / 1.6; Calibri's metrics for a family the bundled metrics lack). T119's c for body lines should share that function or replace it in both places. The far margin follows the slot's tallest column with 1 pt to spare (`BOX_SLACK`) and may be negative (exception 37); a rule's padding is 0.3em − c − w/2.
+- Print rows, against the PDF: the page number 800.25 / 800.46 (25 mm margins), 824.25 / 824.49 (p1–p10), 822.00 / 821.72 (case-z); case-x's header 43.50 / 43.85 and footer lines 794.25 / 793.94 and 807.75 / 807.54; case-x3's image-led header 81.00 / 80.70 (`tests/xfmt/expected/`). All are within T116's 0.5 pt for print and on Chrome's 0.75 pt grid.
+- `print = "fixed"` has limits of its own (design.md exception 9): the repeated `rest` box is `position: fixed`, so its offset counts from the `@page` margin's inner edge, it prints on page 1 too, and its placeholders print as `1`. The built-in page number prints as margin boxes in either mode. Screen HTML draws no slot to which no layer above layer 0 gives content, the built-in number trimmed by an empty `first` or `rest` included (D40, exception 10); a user's slot shows on screen with `{page}` and `{pages}` as `1`.
+- Printed HTML fills the sheet with `colors.background` (`@page { background-color }` and `print-color-adjust: exact`, C60) when the key is set; the screen keeps `body`'s fill (D42).
+
 ## Before hand-off
 - D18 decided (state c per style as exception 11, or generate the shift).
 - The coordinator generates c per style from §3.2's probe and checks it on a screen with two

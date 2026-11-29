@@ -430,6 +430,9 @@ fn paper_size(paper: &str) -> (u32, u32) {
     }
 }
 
+/// The section of an undeclared design without a reference section. Since
+/// layer 0 applies (M9), the pipeline's design is always declared, so only a
+/// design built without it (`Design::default()`) gets these literals.
 fn builtin_section(width: u32, height: u32, footer_rel: &str) -> String {
     format!(
         r#"<w:sectPr><w:footerReference w:type="default" r:id="{}"/><w:footnotePr><w:numRestart w:val="eachSect"/></w:footnotePr><w:pgSz w:w="{width}" w:h="{height}"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/></w:sectPr>"#,
@@ -437,7 +440,9 @@ fn builtin_section(width: u32, height: u32, footer_rel: &str) -> String {
     )
 }
 
-/// Renders the simple PAGE field in writer's built-in footer.
+/// Renders the simple PAGE field in writer's built-in footer. Since layer 0
+/// declares the footer slot (T116), the furniture code writes a resolved
+/// design's page number; this serves only a design with no footer slot.
 pub(crate) fn footer_xml(style_id: &str) -> String {
     let result = r#"<w:r><w:t xml:space="preserve">1</w:t></w:r>"#;
     format!(

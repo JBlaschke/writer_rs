@@ -123,9 +123,11 @@ def build(doc, writer, out):
 
 def word_lines(doc, paths, reference):
     """Word's lines from the model, with line breaks borrowed from the
-    reference layout, and its footnote separators' rules."""
+    reference layout, and its page geometry (`word.model`'s: the footnote
+    separators' rules, the header and footer lines and their rules), or
+    None without a DOCX."""
     if "docx" not in paths:
-        return [], []
+        return [], None
     names = word.families(paths["docx"])
     known = {}
     if paths["design"].exists():
@@ -162,7 +164,11 @@ def word_lines(doc, paths, reference):
         dict(line, key=key(line["text"]), full=squash(line["text"]))
         for line in lines if line["text"]
     ]
-    return lines, page["rules"]
+    page["furniture"] = [
+        dict(line, key=key(line["text"]), full=squash(line["text"]))
+        for line in page["furniture"] if line["text"]
+    ]
+    return lines, page
 
 
 def measurer(files):
@@ -395,9 +401,16 @@ def table(name, sources, rules=None, edge=None):
 
     The rows follow the reference flow, the PDF's lines (the screen
     layout's when there is no PDF). A line that neither the screen layout
-    nor Word has, furniture of the PDF, is shown at its position from the
-    page top. Every other line gets a row: its position from the page top
-    when it is the first on its page, else its gap to the line before.
+    nor Word's body has, furniture of the PDF, is shown at its position
+    from the page top, with Word's header or footer line of the same text
+    on the same page (`sources["wordf"]`, T116) and the print's. Every
+    other line gets a row: its position from the page top when it is the
+    first on its page, else its gap to the line before. After the last
+    row, a row for each of Word's header and footer rules (`rules`'s
+    `furniture`) compares its centre with the PDF's nearest horizontal
+    stroke on that page on the same half of the page (`rules`'s `page`,
+    Word's page geometry); the print's rules are borders, which the
+    harness does not read.
 
     Footnotes (T115): the gap from the body to a page's first note is
     compared between Word and the PDF only (HTML's endnotes follow the
@@ -517,6 +530,38 @@ def table(name, sources, rules=None, edge=None):
             f"p{line['page']} rule: length", True
         )
 
+    def furniture_rule_rows():
+        """The rows of Word's header and footer rules: each centre's y
+        against the PDF's nearest horizontal stroke of its page on its half
+        of the page, so that furniture taller than its margin (exception
+        37) still finds its rule."""
+        page = rules.get("page")
+        if not pdf or page is None:
+            return
+        middle = page["height"] / 2
+        for drawn in rules.get("furniture", []):
+            header = drawn["kind"] == "header"
+            found = [
+                stroke for stroke in rules.get("pdf", [])
+                if stroke["page"] == drawn["page"] and not stroke["rect"]
+                and (
+                    stroke["y"] < middle if header else stroke["y"] > middle
+                )
+            ]
+            stroke = min(
+                found, key=lambda stroke: abs(stroke["y"] - drawn["y"]),
+                default=None
+            )
+            where = []
+            if stroke is not None:
+                where.append(f"PDF {stroke['width']:.2f} {stroke['color']}")
+            where.append(f"Word {drawn['width']:.2f} {drawn['color']}")
+            compare(
+                {"word": drawn["y"], "pdf": stroke and stroke["y"]},
+                f"p{drawn['page']} {drawn['kind']} rule: y "
+                f"({', '.join(where)})", True
+            )
+
     def x_rows(index):
         """The x rows of a line of Word's bibliography or of a note's
         first line."""
@@ -592,6 +637,13 @@ def table(name, sources, rules=None, edge=None):
             compared = True
         if furniture:
             values["pdf"] = line["y"]
+            placed = get("wordf", index)
+            if placed and placed["page"] == line["page"]:
+                values["word"] = placed["y"]
+                compared = True
+                diff = placed["y"] - line["y"]
+                if abs(diff) > WORD_TOLERANCE:
+                    faults.append(f"W{diff:+.2f}")
             if printed and printed["page"] == line["page"]:
                 values["print"] = printed["y"]
                 compared = True
@@ -669,6 +721,7 @@ def table(name, sources, rules=None, edge=None):
         row(values, faults, compared, label)
         if not furniture:
             x_rows(index)
+    furniture_rule_rows()
     notes = ""
     printed = sources.get("print") or []
     if printed:
@@ -832,8 +885,13 @@ def main():
             if paths["print"].exists():
                 sources["print"] = pdf_lines(paths["print"])
             reference = sources.get("pdf") or sources["screen"]
-            sources["word"], drawn = word_lines(doc, paths, reference)
-            rules = {"word": drawn}
+            sources["word"], geometry = word_lines(doc, paths, reference)
+            rules = {}
+            if geometry is not None:
+                sources["wordf"] = geometry["furniture"]
+                rules["word"] = geometry["rules"]
+                rules["furniture"] = geometry["furniture_rules"]
+                rules["page"] = geometry
             if "pdf" in paths:
                 rules["pdf"] = strokes.horizontal(paths["pdf"])
             lines, checked, outside = table(

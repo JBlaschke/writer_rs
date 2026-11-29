@@ -27,9 +27,9 @@
   19.74   19.75   19.71   19.71   20.25  ok                 HS1 EFH HS2 EFH → HT1 EFH HT2 EFH (Compact)
   38.10   38.08   37.46   38.07   37.50  ok                 HT1 EFH HT2 EFH → HU1 EFH (FirstParagraph)
   95.62   95.61   91.68   91.63   95.25  H-3.98             HU1 EFH → Figure 1: HV1 EFH (ImageCaption)
-      -  832.73       -       -       -  -                  p1 at: 1
+ 824.52  824.49       -       -  824.25  ok                 p1 at: 1
   39.05   39.02       -       -   39.00  ok                 p2 top: HW1 EFH (FirstParagraph)
   29.97   29.98   30.59   29.93   30.75  ok                 HW1 EFH → HQ1 EFH (Heading1)
   22.09   22.07   21.45   22.11   21.00  ok                 HQ1 EFH → HR1 EFH (FirstParagraph)
-      -  832.73       -       -  831.00  Pr-1.73            p2 at: 2
-xfmt result: p10: 31 gaps checked, 2 outside tolerance; print: 32 baselines, 0 off the 0.75 pt grid, mean gap after c -0.03 pt against the PDF over 28 gaps ok
+ 824.52  824.49       -       -  824.25  ok                 p2 at: 2
+xfmt result: p10: 32 gaps checked, 1 outside tolerance; print: 33 baselines, 0 off the 0.75 pt grid, mean gap after c -0.03 pt against the PDF over 28 gaps ok

@@ -341,7 +341,8 @@ citation-locale `title:` of the bibliography the package places.
 > `writer-design` (the decoded dictionary or `(:)`), `writer-div(style: none, classes: (), body)`
 > (design.md §8.4) and `writer-furniture(spec, text-width)` (design.md §9.4). The mapping of design
 > keys to `set`/`show` rules is design.md §6.2; a declared furniture slot sets `page(header: none,
-> footer: none, numbering: none)` and places the furniture through `page(background:)` (T82, T85, T88).
+> footer: none, numbering: none)` and places the furniture through `page(background:)` (T82, T85, T88;
+> T116 replaced this path, see its note below).
 
 > **Contract change (2026-11-09, package `0.3.0`):** `writer-doc` gains `design: auto`, the design
 > it applies: `auto` → `sys.inputs.writer-design`, `none` → the built-in defaults, a dictionary in
@@ -415,6 +416,31 @@ citation-locale `title:` of the bibliography the package places.
 > and footnote markers are no `link` elements, so they keep theirs. `writer-unresolved(body)` sets
 > an unresolved reference's text (§5.6) in `colors.error`, underlined the same way. A template that
 > delegates to `writer-doc` gets these rules, and its own `show link` rules apply on top of them.
+
+> **Contract change (T116, 2026-11-29, package `0.7.0`; R13 D37, D38; design.md §0.4, C58).**
+> `writer-doc`'s arguments are unchanged. A declared furniture slot is now the page's own `header`
+> or `footer` (`furniture-slot(settings, name)` in `lib.typ`), under Typst's default
+> `header-ascent` and `footer-descent`: a box that fills the marginal area they leave, from the
+> page edge, with the furniture's outer line box at the slot's offset from that edge. An unset
+> `header_offset` or `footer_offset` is half of that side's margin, worked out from the margin
+> `writer-doc` sets (`furniture-margin(settings)`), so the design input and `writer-defaults.json`
+> keep both offsets `null` and a template's own `margin:` moves the furniture with it (30 % of the
+> margin until T116). The footer side is always set, since the built-in design declares a footer;
+> an explicitly empty slot is `none`, and an undeclared header is left out, so a header a template
+> or a `.typ` source sets before `writer-doc` stays. `layout`'s `numbering: "1"` stays: beside
+> explicit marginals Typst draws no number of its own, the PDF keeps its `/PageLabels`, and the
+> furniture is tagged `/Artifact /Type /Pagination /Subtype /Header` (or `/Footer`) where it was a
+> `/Background` artifact. `page(background:)` holds only a `[page.background]` image
+> (`furniture-background(settings)`), over the page's fill, `colors.background`. The built-in
+> design (`writer-defaults.json`) now declares layer 0's footer, `{page}` centred in 8.5pt
+> `colors.muted` on every page, and the `Header` and `Footer` styles, so a template that calls
+> `writer-doc` without writer's input numbers its pages as writer does. A template's own `set
+> page(header: ..)` or `set page(footer: ..)` after `writer-doc` replaces writer's slot on that
+> side and keeps Typst's default place in the margin, as before T116 (such a rule after content
+> starts a new page, R12 §3). Furniture text stays plain: the package expands only `{page}` and
+> `{pages}`. writer fills the document keys `{title}`, `{subtitle}`, `{author}`, `{date}` and
+> `{meta.KEY}` (D38) before it passes the design, so a template that calls `writer-doc` with a
+> design of its own gets them literally unless it fills them itself.
 
 ### 4.3 Callouts, numbering, figures
 - `callout(kind: "note", title: auto, body)`: `title: auto` → the dictionary word for the kind

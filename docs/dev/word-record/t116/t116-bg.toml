@@ -1,0 +1,31 @@
+# T116's Word reading (D43): the page colour (C61) under a
+# [page.background] image on page 1 only, built from case-w.md:
+# Word's first-page header holds the colour and the picture, its
+# default header the colour alone; the body's first lines lie over
+# the picture.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[design.colors]
+background = "#f3eee0"
+
+[design.page.background]
+image = { src = "../../../../tests/xfmt/case-x3/logo.png", fit = "contain", align = "top" }
+pages = "first"

@@ -734,20 +734,20 @@ value is Word's gap − c(upper style) + c(lower style) (§3.2).
 | 5.14–16 | colour, italic, alignment | agree | agree | agree | – | yes | – | E |
 | 5.17 | Heading 2 given the div's keys ‡ | 0.4.0: h2 keeps the theme's margins, 18.27 mm; R12 T99 applies the keys: 10.85 mm (T102) | 0.4.0: §8.7 L + space, 10.27 mm; 0.5.0: 11.18 mm (T102) | 11.18 mm (T102's model) | – | 0.4.0: PW | PW; H after R12 T99 | M |
 | 5.18 | Named div with no design (a) | 10.58 mm | 7.20 mm | basedOn Body Text 6/6 pt: 7.33 mm (u)† | children only | partly | none | M |
-| 5.19 | Built-in page number | 9 pt, from page 2, baseline 288.40 mm | 11 pt, every page, 282.05 mm | 9 pt #59636E, every page | every page | no | slots | E |
-| 5.20 | header_offset 12 mm, page-2 baseline ‡ | 15.59 mm | 0.4.0: 14.57 mm; 0.5.0: 15.47 mm (T102) | about 16.28 mm (u), old line rule: recompute (T116) | – | partly | – | H |
-| 5.21 | footer_offset 10 mm, last baseline ‡ | 285.75 mm | 0.4.0: 287.02 mm; 0.5.0: 285.67 mm (T102) | about 286.26 mm (u), old line rule: recompute (T116) | – | partly | – | H |
-| 5.22 | Offsets unset, header baseline ‡ | 3.70 mm | 0.4.0: 10.44 mm; 0.5.0: 13.14 mm (T102) | 12.7 mm plus a line (u) | – | no | none | E |
+| 5.19 | Built-in page number | 9 pt, from page 2, baseline 288.40 mm; T116: layer 0's footer slot, print only | 11 pt, every page, 282.05 mm; T116: layer 0's footer slot | 9 pt #59636E, every page; T116: layer 0's footer slot | every page (exception 38) | T116: yes, 8.5 pt muted, centred, every page | slots | E |
+| 5.20 | header_offset 12 mm, page-2 baseline ‡ | 15.59 mm; T116 (C59): 15.61 mm (44.25 pt) at 1.35, 43.50 pt at 1.6 (case-x) | 0.4.0: 14.57 mm; 0.5.0: 15.47 mm (T102); 43.85 pt (case-x) | 15.46 mm (u, T116's model: 43.83 pt; was about 16.28 mm with the old line rule) | – | T116: yes | – | H |
+| 5.21 | footer_offset 10 mm, last baseline ‡ | 285.75 mm; T116 (C59): 285.75 mm | 0.4.0: 287.02 mm; 0.5.0: 285.67 mm (T102), 285.63 mm on T116's build | 285.64 mm (u, T116's model: 809.68 pt; was about 286.26 mm) | – | T116: yes | – | H |
+| 5.22 | Offsets unset, header baseline ‡ | 3.70 mm; T116 (D37): 23.47 mm | 0.4.0: 10.44 mm; 0.5.0: 13.14 mm (T102); T116 (D37): 23.47 mm | 12.7 mm plus a line (u), 16.17 mm; T116 (D37): 23.47 mm (u) | – | T116: yes, half the margin | page.header_offset | E |
 | 5.23 | Furniture pitch | with design tokens, within 0.1 mm in all three; without, 6.35 / 5.08 / about 5.21 mm | | | – | partly | line_height | E |
 | 5.24 | Furniture font | fonts.body, else Charter | body font | fonts.body, else Calibri | – | partly | fonts.body | E |
 | 5.25 | Footer size, 0.75 × body | 8.25 pt | 8.25 pt | 8.5 pt | – | partly | – | E |
 | 5.26 | Footer colour, unset | black | black | #59636E [w] | – | no | colors.muted | E |
 | 5.27 | Header and Footer named styles | none applied (R12 §8) | font and line height only | only the exact line survives | – | no | – | M |
-| 5.28 | Header rule position ‡ | 39.67 to 39.96 mm (margin-box border; T102) | 0.4.0: 28.57 mm; 0.5.0: 31.28 mm (T102) | about 31.0 mm (u), old line rule: recompute (T116) | – | no | – | M |
+| 5.28 | Header rule position ‡ | 39.67 to 39.96 mm (margin-box border; T102); T116 (C59): the raster's 53.9–54.7 pt on case-x2 | 0.4.0: 28.57 mm; 0.5.0: 31.28 mm (T102); 54.92 pt on case-x2 | about 31.0 mm (u) with the old line rule; T116's model on case-x2: 53.86 pt with `w:space` 1, 54.86 pt with C62's | – | T116: yes | – | M |
 | 5.29 | Rule 0.5 pt | yes | yes | yes | – | partly | – | E |
 | 5.30 | Header image 400×100 px, natural size | 105.7 mm | 141.1 mm | 105.8 mm | – | no | image.width | E |
-| 5.31 | Image gap 3 mm, header baseline ‡ | 28.57 mm; 28.84 mm on R12's build, with a recreated logo.png (T102) | 0.4.0: 27.52 mm; 0.5.0: 28.47 mm (T102) | about 29.37 mm (u), old line rule: recompute (T116) | – | partly | – | H |
-| 5.32 | right_lines, vertical | beside the last line (print) | beside line 1 | line 1 | – | partly | – | E |
+| 5.31 | Image gap 3 mm, header baseline ‡ | 28.57 mm; 28.84 mm on R12's build, with a recreated logo.png (T102); T116 (C59): 28.58 mm (81.00 pt, case-x3) | 0.4.0: 27.52 mm; 0.5.0: 28.47 mm (T102), 80.70 pt (case-x3) | 28.46 mm (u, T116's model: 80.68 pt; was about 29.37 mm) | – | T116: yes | – | H |
+| 5.32 | right_lines, vertical | beside the last line (print); T116 (C59): beside line 1 | beside line 1 | line 1 | – | T116: yes | – | E |
 | 5.33 | First and rest variants | margin boxes correct; fixed mode prints rest on page 1 | correct | titlePg | – | partly | – | M |
 | 5.34 | `print = "fixed"` origin | page area | [na] | [na] | – | no | – | M |
 | 5.35 | {page} / {pages} | margin boxes correct; screen and fixed mode show "of 1" | correct | fields | – | partly | – | I |
@@ -755,6 +755,25 @@ value is Word's gap − c(upper style) + c(lower style) (§3.2).
 | 5.37 | Per-line overrides | margin boxes cannot | per line | per run | – | partly | – | H |
 | 5.38 | Furniture taller than the margin | clamped, overlaps the body | overlaps | the body moves down (R12 §8, p6) | – | no | none | M |
 | 5.39 | Margins in furniture-only designs | 20/18 mm | 25 mm | 25.4 mm | 2.5cm | no | page.margin | E |
+
+Rows 5.19–5.32 as built (T116, 2026-11-29). The Word values of rows 5.20,
+5.21, 5.22 and 5.31 are `scripts/xfmt/word.py`'s furniture model (C64),
+which reads the header and footer parts with §3's line box, at this
+section's settings. Where one of T116's harness probes has the same
+geometry at layer 0 (Libertinus Serif 11 pt at 1.6; case-x and case-x3 in
+`tests/xfmt/`), its table reads the same baselines, Word's model against
+the PDF: 43.83 / 43.85 pt for row 5.20 and 80.68 / 80.70 pt for row 5.31
+(a header's baseline is its line box's top plus the ascent, 9.83 pt, at
+either line height). Row 5.28's own probe is not in the tree; case-x2 (a
+12 mm offset under a 40 mm top margin, at 1.6) took its place, so its
+values are not comparable with R13's 31 mm. Rows 5.24–5.26: the lines'
+font is the `Header` or `Footer` style's, else the body's, in all three
+(D39, C63), and a slot from a layer above layer 0 takes §3.2's size and
+colour (D38). Row 5.27: Word, the PDF and HTML read the two styles' font
+and line height. Rows 5.33 and 5.34 stand: fixed mode's limits are
+design.md exception 9. Row 5.36: screen HTML draws no slot that only layer
+0 sets (D40). Row 5.38: design.md exception 37 and a `writer check`
+warning (D41).
 
 Row 5.6 corrects the draft: Word puts the extra below the text, not above,
 so the larger gap follows the paragraph instead of preceding it. Row
@@ -998,6 +1017,13 @@ table's last column sets it.
   an anchored drawing with `behindDoc="1"` relative to the page; :67-129
   gives it a header part when no header slot exists). The colour is drawn
   before an image (relativeHeight 0 at :627). Row 0.16 becomes M.
+- **As built (T116, 2026-11-29; C61).** As proposed: `colour_run` and
+  `solid_png` in src/docx/furniture.rs write an 82-byte 8-bit sRGB PNG,
+  stretched to the page behind the text at `relativeHeight` 0 (an image
+  of `[page.background]` at 1), marked decorative, in every header part
+  the section uses; white writes nothing. Printed HTML fills the page
+  through `@page { background-color }` with `print-color-adjust: exact`
+  (C60); the screen keeps the body's background (D42).
 - This removes styles.xml's 59636E, 0F4761, 1F2328, D0D7DE, 8C959F,
   F6F8FA and 0969DA, callout.typ:24-28's palette, and lib.typ's #f7f7f7
   and #666666.
@@ -1261,8 +1287,8 @@ to 0.5 pt (D19) and spaces taken from the rounded size.
 | widows, orphans | 2, 2, written explicitly | – | 3 / prevented / likely on |
 | colors | text #23262b, muted #5c626d, accent #366b76, link #235c93, border #c8c9c3, code_bg #f2f1ec, highlight #fff0b3, error #cc0000; callouts as theme.css:17-21; background #ffffff | – | HTML theme values / black / hard-coded Word values |
 | page.paper, margin | a4, 25mm (D5) | 25 mm | 20/18 mm / 25 mm / 25.4 mm |
-| header/footer offset | 12.5mm, half the margin, to the line box (design.md §9.1, §9.4) | 12.5 mm | 4.2–12.0 pt / 30 % of the margin / 0.5in |
-| page number | footer slot "{page}", centred, 0.75em, muted; page 1 numbered or not (D6) | 8.5 pt | page 2 on / every page / every page |
+| header/footer offset | 12.5mm, half the margin, to the line box (design.md §9.1, §9.4); as built (T116, D37): unset, so half of whatever margin applies, in all three | 12.5 mm | 4.2–12.0 pt / 30 % of the margin / 0.5in |
+| page number | footer slot "{page}", centred, 0.75em, muted; page 1 numbered or not (D6); as built (T116): every page in Word, the PDF and printed HTML, none on screen (D40); a user's slot replaces it whole (D38) | 8.5 pt | page 2 on / every page / every page |
 | Heading 1–6 | 1.85/1.45/1.2/1/1/1em, bold, text colour, heading font; before 2em and after 0.65em of its own size (D12); line height 1.25; keep with next | 20.5/16/13/11/11/11 pt; H1 before 41 pt, after 13.33 pt, pitch 25.63 pt | HTML values / 1.4em, 8.25 pt below / Word values |
 | Title, Subtitle | 2.4em bold, heading font, centred; Subtitle 1.2em muted | 26.5 pt; 13 pt | 26.4 / 17 / 26 pt |
 | Author, Date | 1em, name bold; affiliation 0.9em muted; date muted | 11 pt; 10 pt | HTML |
@@ -1311,8 +1337,9 @@ D1 and D2):
 The others are D13–D15 (§4.6), D16 (§4.1), D17 (§3.4, M4), D18
 (§3.2), D19 (§3.4, M9), D20–D23 (§2.7, T111), D24–D26 (§2.4, §3.4
 M11, T112), D27–D29 (§3.4 M7, rows 0.2 and 3.38, T113), D30–D31
-(§3.4 M10, T114), D32–D35 (§3.4 M12, rows 4.23–4.42, T115) and D36
-(§3.4 M12, row 4.24, T115's follow-up).
+(§3.4 M10, T114), D32–D35 (§3.4 M12, rows 4.23–4.42, T115), D36
+(§3.4 M12, row 4.24, T115's follow-up) and D37–D43 (§4.3, rows
+5.19–5.38, T116).
 
 **Signed 2026-11-23** (the owner; D13 and D14 on 2026-11-22):
 - As proposed: D3 1.6, D4 1.15em, D5 25 mm on every side in every
@@ -1445,6 +1472,48 @@ design.md exception 36 left open):
   with t115-foot's 22 notes (marks 7.07–7.10 pt raised 2.99–3.01, note
   numbers raised 2.59–2.61; docs/dev/docx-validation.md, "T115
   follow-up Word record").
+
+**Signed 2026-11-29** (the owner; T116):
+- D37, an unset `page.header_offset` or `page.footer_offset` is half of
+  that side's margin, in all three formats (12.5 mm under D5's 25 mm, so
+  the case-* probes do not move; 5 mm on a 10 mm margin). Explicit
+  offsets are kept as given. Layer 0 sets no offset, and the offset runs
+  from the page edge to the furniture's line box (§4.3).
+- D38, a non-empty slot or variant from any layer above layer 0 replaces
+  layer 0's slot whole: nothing of the built-in footer (its alignment,
+  lines, size or colour) is inherited. Themes over themes still
+  deep-merge, and an explicitly empty slot still clears. A line's text
+  takes `{page}` and `{pages}` as before and the document keys
+  `{title}`, `{subtitle}`, `{author}` (every author's name in source
+  order, joined with ", "), `{date}` (as written) and `{meta.KEY}` (any
+  other front-matter key: a string, number or boolean as text, an array
+  of those joined with ", ", anything else or a missing key nothing),
+  filled once in Rust before the `{page}`/`{pages}` split; any other
+  `{...}` stays literal. The Typst package keeps only `{page}` and
+  `{pages}`, so a template calling it directly gets the document keys
+  literally unless it fills them.
+- D39, the page number and every header and footer line use the body
+  font by default (layer 0 sets no font on `Header` or `Footer`); HTML
+  and Word follow the two styles' font and line height, as the PDF does.
+- D40, screen HTML draws no slot that only layer 0 sets; a user's slot
+  (a letterhead, "Page {page} of {pages}") shows on screen as before. The
+  built-in page number appears in print only.
+- D41, furniture taller than the room its offset leaves inside the
+  margin is design.md exception 37 (Word moves the body's edge; the PDF
+  and HTML draw over the body), with a `writer check` warning per slot and
+  variant (`design-furniture-overflow`). Layer 0 never triggers it.
+- D42, screen HTML keeps today's background (`body` in `var(--w-bg)`
+  fills the window); only print gains the page fill.
+- D43, Word is read for T116 (rules as in T115's follow-up; prefix
+  `t116-`; records in docs/dev/word-record/t116 and a "T116 Word record"
+  in docs/dev/docx-validation.md), by a later stage of the task: the
+  readings in rows 5.19–5.32 are Word's model's. Read on 2026-11-29:
+  Word agreed with its model within 0.22 pt in y (the page number at
+  800.29 against 800.44 and the PDF's 800.46, case-x's 12 mm header at
+  43.70 against 43.83 and 43.85), and its two DOCX differences
+  followed: a slot with a right column sets every line flush left
+  (case-x4's second header line was centred), and the furniture rules'
+  1.55 pt overhang at each end is design.md exception 22.
 
 ### 4.4 design.md §0.2 rewritten (proposed wording)
 
@@ -2105,6 +2174,9 @@ list-item style), D18 (HTML line edges: stated or compensated) and D19
   so it stays open until the probe's image is found. The furniture rows'
   Word values (5.20, 5.21, 5.28, 5.31) still use the old line rule:
   T102's Word model reads no headers or footers, so T116 recomputes them.
+  Done (T116, 2026-11-29): `word.py` reads the header and footer parts,
+  and §2.8 gives the new values; row 5.28's probe is still missing, and
+  case-x2 stands in for it.
   The tables and notes probes were built without citations because the
   notes' refs.bib is missing.
 - **Signed decisions.** The owner signed D13 (the built-in design applies

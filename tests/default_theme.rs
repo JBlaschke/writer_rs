@@ -548,10 +548,12 @@ fn print_rules() {
             "@page{size:A4;margin:70.866pt 70.866pt 70.866pt 70.866pt}"
         )
     );
-    assert!(text.contains("@page { @bottom-center { content: counter(page); font: 9pt system-ui; } }"));
-    assert!(
-        text.contains("@page :first { @bottom-center { content: none; } }")
-    );
+    // The page number is the built-in design's, on every page (R13 D6),
+    // not the print sheet's.
+    for page in ["@page{@bottom-center{", "@page :first{@bottom-center{"] {
+        assert!(text.contains(&format!("{page}content:counter(page);")));
+    }
+    assert!(!text.contains("content: counter(page)"));
     let print = |selector, name, value| {
         expect(&rules, "@media print", selector, name, value)
     };

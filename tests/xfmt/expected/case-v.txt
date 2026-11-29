@@ -15,5 +15,5 @@
   24.71   24.68   24.66   24.66   24.75  ok                 BC2EFHEFHEFHEFHEFHEFH… → Vd, A. (2004). BD1 EF… (Bibliography)
    0.00    0.00    0.00       -   -0.37  ok                 x: Vd, A. (2004). BD1 EF… (start)
   25.15   25.12   24.66   25.10   24.75  ok                 Vd, A. (2004). BD1 EF… → VZ1 EFH (FirstParagraph)
-      -  802.12       -       -       -  -                  p1 at: 1
-xfmt result: case-v: 15 gaps checked, 0 outside tolerance; print: 10 baselines, 0 off the 0.75 pt grid, mean gap after c +0.02 pt against the PDF over 9 gaps ok
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-v: 16 gaps checked, 0 outside tolerance; print: 11 baselines, 0 off the 0.75 pt grid, mean gap after c +0.02 pt against the PDF over 9 gaps ok

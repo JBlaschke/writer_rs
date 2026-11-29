@@ -19,8 +19,8 @@
   25.92   25.93   27.39   25.92   27.75  ok                 HD1 EFH → HE1 EFH (FirstParagraph)
   45.40   45.38   43.59   45.38   43.50  ok                 HE1 EFH → HF1 EFH (Heading3)
   22.90   22.92   24.69   22.90   24.75  ok                 HF1 EFH → HG1 EFH (FirstParagraph)
-      -  802.12       -       -       -  -                  p1 at: 1
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
   89.18   89.19       -       -   89.25  ok                 p2 top: HH1 EFH (Heading1)
   30.47   30.46   32.19   30.45   32.25  ok                 HH1 EFH → HK1 EFH (FirstParagraph)
-      -  802.12       -       -  810.00  Pr+7.88            p2 at: 2
-xfmt result: case-c: 22 gaps checked, 1 outside tolerance; print: 22 baselines, 0 off the 0.75 pt grid, mean gap after c -0.00 pt against the PDF over 19 gaps ok
+ 800.44  800.46       -       -  800.25  ok                 p2 at: 2
+xfmt result: case-c: 23 gaps checked, 0 outside tolerance; print: 23 baselines, 0 off the 0.75 pt grid, mean gap after c -0.00 pt against the PDF over 19 gaps ok

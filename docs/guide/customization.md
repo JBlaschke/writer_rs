@@ -105,8 +105,10 @@ declares one of these styles can delete the CSS that restated it.
 
 Furniture slots can contain an image, lines, a right column and a rule. Text
 is plain text. `{page}` and `{pages}` become page counters in printed output;
-screen HTML displays `1`. A `first` or `rest` table replaces the base slot for
-that page class; it does not inherit the base slot's contents.
+screen HTML displays `1`. `{title}`, `{subtitle}`, `{author}`, `{date}` and
+`{meta.KEY}` take the document's front matter in every output. A `first` or
+`rest` table replaces the base slot for that page class; it does not inherit
+the base slot's contents.
 
 ```toml
 [design.page]
@@ -127,9 +129,11 @@ rule = true
 lines = ["Page {page} of {pages}"]
 ```
 
-An empty furniture table explicitly clears an inherited slot. An undeclared
-slot keeps the backend's own furniture, except that Typst disables its built-in
-page numbering whenever either furniture slot is declared. HTML prints through
+Without a footer of your own, every output prints the page number, small and
+centred, at the foot of each page; the HTML page on screen, being one long
+page, shows none. A footer you declare replaces it whole, and
+an empty furniture table clears an inherited slot. An unset `header_offset` or
+`footer_offset` is half of that side's margin. HTML prints through
 page margin boxes by default; `design.page.print = "fixed"` selects repeated fixed furniture.
 Margin boxes flatten per-line styling to the slot's styling; screen HTML,
 Typst and Word support per-line weight, italic, size and color.

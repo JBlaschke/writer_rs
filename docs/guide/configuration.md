@@ -412,7 +412,7 @@ styles](#named-paragraph-styles).
 | `colors.accent` | Color | `#366b76`: the HTML accent token (link hover and focus) |
 | `colors.muted` | Color | `#5c626d`: captions, code line numbers, block quotes, notebook prompts and the HTML muted token |
 | `colors.link` | Color | `#235c93`: links and resolved cross-references |
-| `colors.background` | Color | `#ffffff`: HTML background and PDF page fill; Word does not apply it |
+| `colors.background` | Color | `#ffffff`: HTML background, which in print fills the whole sheet, margins included, PDF page fill, and in Word a picture of the colour behind every page (white adds none) |
 | `colors.border` | Color | `#c8c9c3`: the title block's closing rule, the edge of block quotes and horizontal rules |
 | `colors.code_bg` | Color | `#f2f1ec`: the fill of code blocks, of a notebook cell's code and text output and of inline code, through `code.background` |
 | `colors.highlight` | Color | `#fff0b3`: highlighted code lines and inline highlights |
@@ -592,24 +592,43 @@ underline.
 | Key | Type / unit | Default and effect |
 |---|---|---|
 | `page.paper` | Typst paper-name string | Unset: `[pdf] paper` for PDF/Word, theme print size for HTML |
-| `page.margin` | Length or sides table | Unset: HTML theme, PDF 2.5 cm, Word 1 in; a length sets all four sides |
-| `page.margin.top` | Length | Unset: backend default |
-| `page.margin.right` | Length | Unset: backend default |
-| `page.margin.bottom` | Length | Unset: backend default |
-| `page.margin.left` | Length | Unset: backend default |
-| `page.header_offset` | Length from page top | Unset: PDF 30% of top margin, Word 0.5 in; HTML uses its print layout |
-| `page.footer_offset` | Length from page bottom | Unset: PDF 30% of bottom margin, Word 0.5 in; HTML uses its print layout |
+| `page.margin` | Length or sides table | Unset: 25 mm on every side, in every output (printed HTML included); a length sets all four sides |
+| `page.margin.top` | Length | Unset: 25 mm |
+| `page.margin.right` | Length | Unset: 25 mm |
+| `page.margin.bottom` | Length | Unset: 25 mm |
+| `page.margin.left` | Length | Unset: 25 mm |
+| `page.header_offset` | Length from page top | Unset: half the top margin, in every output |
+| `page.footer_offset` | Length from page bottom | Unset: half the bottom margin, in every output |
 | `page.print` | `"margin-boxes"` or `"fixed"` | `"margin-boxes"`; HTML print behavior |
 | `page.columns` | Column count or columns table | Unset: one column; Word only, see [columns](#columns-in-word) |
 | `page.background` | Background table | Unset: no page background |
-| `page.header` | Furniture table | Unset: retain backend header |
-| `page.footer` | Furniture table | Unset: retain backend footer/page numbering |
+| `page.header` | Furniture table | Unset: no header |
+| `page.footer` | Furniture table | Unset: the page number, small and centred, on every page; HTML shows it in print only |
 
 HTML recognizes common paper names and writes other names as CSS page sizes.
 Word recognizes A4, A5, US Letter and US Legal and falls back to A4 for other
-names. PDF accepts the Typst paper names. Declaring either Typst furniture
-slot disables the package's built-in page numbering; include `{page}` in your
-footer when you want it.
+names. PDF accepts the Typst paper names. A footer you declare replaces the
+built-in page number whole: it keeps none of its lines, alignment, size or
+colour, so include `{page}` in your footer when you want the number. A theme
+that extends another theme still adds to that theme's footer key by key. An
+empty `[design.page.footer]` removes the page number from every output, and
+an empty `[design.page.footer.rest]` keeps it on page one only, still in
+print only in HTML.
+
+The offsets are measured from the paper's edge to the nearest line of the
+header or footer: the top of the header's first line, the bottom of the
+footer's last. Half the margin keeps the furniture in the middle of the
+margin whatever its size, and a footer at the default 25 mm margin sits
+12.5 mm from the bottom edge in the PDF, Word and printed HTML alike. The
+lines use the font and line height of the `Header` and `footer` styles,
+else the body text's.
+
+A header or footer taller than the room its offset leaves inside the margin
+behaves differently: Word moves the body text away from it, while the PDF and
+HTML keep the text where the margin puts it and print the furniture over it.
+`writer check` warns when that happens (`design-furniture-overflow`); a larger
+margin or a smaller offset fixes it. At the default line height the built-in
+page number fits any bottom margin of 10 mm or more.
 
 ### Columns in Word
 
@@ -664,7 +683,8 @@ of the screen page behind the content; printing paints the first page, or
 every page, inside the `@page` margins, because browsers do not support
 `background` on `@page :first`. A theme that needs a bleed to the paper edge
 sets `@page { margin: 0 }` in its print CSS and pads the content itself. A
-background declares no furniture slot, so built-in page numbering stays.
+background declares no furniture slot, so built-in page numbering stays. The
+`colors.background` colour lies under the picture in every output.
 
 ### Furniture contents and variants
 
@@ -679,7 +699,7 @@ explicitly clears the slot or variant. Variants cannot contain more variants.
 | `page.<slot>.lines` | List of strings or line tables | `[]`; left/main column |
 | `page.<slot>.right_lines` | List of strings or line tables | `[]`; flush-right companion column |
 | `page.<slot>.rule` | Boolean or rule table | False; true uses a 0.5 pt accent/text/black rule, below headers and above footers |
-| `page.<slot>.align` | `left`, `center` or `right` | Header center; footer left; `justify` is invalid |
+| `page.<slot>.align` | `left`, `center` or `right` | Header center; footer left; `justify` is invalid. With `right_lines`, `lines` stay flush left in every format |
 | `page.<slot>.size` | Length | Header body size; footer 0.75 × body size |
 | `page.<slot>.color` | Color | Header text color; footer muted color, else text color |
 | `page.<slot>.weight` | Weight | Normal (400) |
@@ -688,12 +708,21 @@ explicitly clears the slot or variant. Variants cannot contain more variants.
 | `page.<slot>.rest` | Furniture table | Base slot on subsequent pages |
 
 Text is plain text. `{page}` and `{pages}` are counters in PDF, Word and
-printed HTML; screen HTML uses `1`. In Word, consecutive lines are one line
+printed HTML; screen HTML uses `1`. `{title}`, `{subtitle}`, `{author}`
+(every author's name, joined with commas) and `{date}` (as written) take the
+document's front matter, and `{meta.KEY}` any other top-level front-matter
+key: a string, number or true/false as written, a list of those joined with
+commas. A key the document does not set prints nothing, and `writer check`
+warns about it (`design-furniture-key`). In Word, consecutive lines are one line
 apart, the line height at the slot's size, rather than a paragraph apart;
 `space_before` and `space_after` of `Header` and `footer` add space around
 the whole block. Unknown braces stay literal. HTML margin
 boxes use the slot's styling for all lines; individual line styling remains
-available on screen, in fixed HTML furniture, in PDF and in Word.
+available on screen, in fixed HTML furniture, in PDF and in Word. Fixed HTML
+furniture (`page.print = "fixed"`) measures its offsets from the inside of
+the page margin rather than from the paper's edge, prints the continuation
+furniture on page one as well, and shows `{page}` and `{pages}` as `1`. The
+built-in page number always prints as in the margin-box mode.
 
 ### Image, line and rule table forms
 
@@ -747,7 +776,7 @@ names to the elements listed below.
 | Horizontal rules: a `border` with `side = "top"` is the line | `Horizontal Rule` |
 | The lines of the title block | `Title`, `Subtitle`, `Author`, `Date` |
 | The abstract and its title | `Abstract`, `Abstract Title` |
-| Header and footer lines in the PDF (font and line height) | `Header`, `footer` |
+| Header and footer lines in the PDF, Word and HTML (font and line height) | `Header`, `footer` |
 | Code blocks, and a notebook cell's code and text output | `Source Code` |
 | Inline code | `Verbatim Char` |
 | A notebook cell's `In [n]:` and `Out [n]:` lines | `Cell Prompt` |

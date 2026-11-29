@@ -1,6 +1,7 @@
 //! The cross-format design schema and its single, backend-independent resolver.
 
 pub mod defaults;
+mod document_keys;
 mod elements;
 mod json;
 mod merge;
@@ -19,6 +20,7 @@ use crate::assets::registry::AssetRegistry;
 use crate::ir::Attrs;
 
 pub use defaults::{APPLIED, Domains};
+pub use document_keys::{DocumentKey, document_keys, fill};
 pub use elements::{
     Callouts, Captions, Code, Footnotes, Images, Links, Lists, Raise,
     Separator, TableRules, TableWidth, Tables, TitleBlock,
@@ -522,6 +524,25 @@ pub struct Page {
     pub header: Option<Slot>,
     /// Declared footer, including an explicitly empty slot.
     pub footer: Option<Slot>,
+}
+
+impl Page {
+    /// The header's and the footer's distance from their page edge: the
+    /// offset a layer sets, else half of that side's margin (D37), the
+    /// built-in margin where none is set. The Design keeps an unset offset
+    /// unset; HTML and Word ask here, and Typst halves the margin itself.
+    pub fn offsets(&self) -> (Pt, Pt) {
+        let margin = &defaults::builtin().page.margin;
+        let half = |side: Option<Pt>, builtin: Option<Pt>| {
+            Pt(side.or(builtin).map_or(0.0, |side| side.0 / 2.0))
+        };
+        (
+            self.header_offset
+                .unwrap_or_else(|| half(self.margin.top, margin.top)),
+            self.footer_offset
+                .unwrap_or_else(|| half(self.margin.bottom, margin.bottom)),
+        )
+    }
 }
 
 /// A body set in columns (`page.columns`).

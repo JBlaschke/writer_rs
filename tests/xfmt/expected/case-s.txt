@@ -6,5 +6,5 @@
   54.61   54.60   54.60   54.60   54.75  ok                 SC1 EFH → SD1 EFH SD2 EFH (Compact)
   29.36   29.35   29.34   29.34   29.25  ok                 SD1 EFH SD2 EFH → SE1 EFH SE2 EFH (Compact)
   54.61   54.60   54.60   54.60   54.75  ok                 SE1 EFH SE2 EFH → SF1 EFH (FirstParagraph)
-      -  802.12       -       -       -  -                  p1 at: 1
-xfmt result: case-s: 6 gaps checked, 1 outside tolerance; print: 6 baselines, 0 off the 0.75 pt grid, mean gap after c +0.05 pt against the PDF over 5 gaps
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-s: 7 gaps checked, 1 outside tolerance; print: 7 baselines, 0 off the 0.75 pt grid, mean gap after c +0.05 pt against the PDF over 5 gaps

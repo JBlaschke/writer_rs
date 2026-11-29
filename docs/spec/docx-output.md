@@ -113,6 +113,14 @@ characters dropped); every `w:t`, `w:instrText` and `m:t` has `xml:space="preser
 > `word/media/` images (design.md §7.2, §9.5); a declared footer slot replaces the built-in `PAGE`
 > footer. `DocxOptions` gains `design: &Design` (T83, T87).
 
+> **Contract change (T116, 2026-11-29; R13 D37–D39, C61–C63; design.md §0.4, §9.5, §9.6).** Layer 0
+> declares the footer slot (`{page}`, centred, 8.5 pt, `colors.muted`, every page), so every document
+> without a reference `sectPr` gets a generated `word/footer<k>.xml` with a `PAGE` field, and the
+> plain built-in footer of §6.3 serves only a design without a footer slot (one built by hand). A
+> `colors.background` other than white adds a `word/media/` PNG of one pixel to every header part the
+> section references, and a `word/header<k>.xml` holding only that picture when no header slot is
+> declared (design.md §9.6). Layer 0's `Header` style is written only when a header slot exists.
+
 ### 1.3 `docProps/core.xml` and `app.xml`
 `<cp:coreProperties>` with the five namespace declarations of R3 §2.5 and, in this order, only
 non-empty children: `dc:title` (meta.title), `dc:creator` (author names joined `"; "`),
@@ -960,6 +968,12 @@ reference has neither: a4 → 11906 − 2880 = 9026 twips, a T04 unit test; pand
 > from `header_offset`/`footer_offset` (unset 720), `w:titlePg` and header/footer references for the
 > generated parts (design.md §7.2). A reference's body-level `sectPr` wins entirely, as do its styles
 > for the names it defines; the precedence table is design.md §7.3 (T83, T87).
+>
+> **Offsets (T116, 2026-11-29; R13 D37, C66):** `w:header` and `w:footer` come from
+> `Page::offsets()`: an unset `header_offset` or `footer_offset` is half of that side's margin, 709
+> twips under layer 0's 25 mm (720 until T116), so the furniture sits where the PDF and printed
+> HTML put it. With a reference document whose body-level `sectPr` wins, its own distances and parts
+> stay, and no colour picture is added.
 >
 > **Columns (2026-11-15):** `[design.page] columns` above one splits the generated section into
 > continuous sections: one column for the title block, the lead and each top-level figure, columns

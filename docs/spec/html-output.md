@@ -562,6 +562,14 @@ vendor tree; `writer/…` → `assets/writer/`, and `writer/fonts/<face>.woff` �
 > `"header"` | `"footer"`, `variant` `"first"` | `"rest"`) returning the screen furniture of
 > design.md §9.3 or `""` (T86). `render`/`EmitOptions` receive `&Design` (design.md §5.5).
 
+> **Contract change (T116, 2026-11-29; R13 D39, D40).** `design_furniture` returns `""` for a slot to which no
+> layer above layer 0 gives content (`FurnitureSlot::on_screen`), the built-in page number among them, also when a
+> user's empty `first` or `rest` only trims it: a continuous screen page has no use for it, and print draws it as
+> margin boxes in either print mode (design.md §9.3). A slot a layer above layer 0 gives content renders as before,
+> its document keys (`{title}`, `{author}`, …) already filled (design.md §9.2), and its outer `div` takes the
+> `Header` or `Footer` style's `font-family` and `line-height` when the style sets them (D39), in fixed print's
+> copy too.
+
 ### 4.3 `math_init()`
 `""` unless `Emitted.math` has `katex`, `mathml` or `typst_mathml`; else these parts joined by `\n`: (1) with `katex`:
 `style("vendor/katex/katex.min.css")`, `<script>window.__writerKatexOptions = JSON;</script>`
@@ -783,6 +791,19 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 > light copies of the design's colours (the design's print colours follow it). The dark values and the tokens the
 > design has no key for yet stay in the entries. In the print block above, read `@page { @bottom-center { … } }`
 > and no `html` or `body` colour rule.
+
+> **Contract change (T116, 2026-11-29; R13 D6, D37–D42, C59, C60; design.md §0.4).** `print.css` drops its page
+> number, the `@page { @bottom-center { content: counter(page); … } }` and `@page :first { @bottom-center { content:
+> none } }` of the block above: layer 0's footer slot prints it, centred, 8.5 pt in the design's muted colour
+> (`colors.muted`, written as its value like every furniture colour, so a theme that sets `--w-muted` does not
+> recolour it), on every page with page 1 included, as in the PDF and Word, and the screen shows none (D40). Its
+> margin boxes come in the design's rules before the entries (design.md §5.3 item 4), so a child theme that copied
+> the two old rules keeps its own number, unnumbered first page included (D16). The design's margin boxes take the
+> `Header`/`Footer` style's font and line height and put the baseline where the PDF's is (C59: the near margin is
+> the offset, half the margin when unset, less or plus Chrome's half-leading shift; design.md §9.3). With
+> `colors.background` set, the design adds `@page { background-color: var(--w-bg) }` and `print-color-adjust: exact`
+> on `html` in print (C60), so the colour fills the printed sheet, margins included; the screen keeps `body`'s
+> background (D42). The theme's own `* { print-color-adjust: exact }` stays.
 
 > **Contract change (T111, 2026-11-26; R13 §3.4 M8, §4.2, D11, D20, D21, D23).** The design's palette is the whole light palette:
 > `--w-border`, `--w-code-bg`, `--w-code-highlight`, `--w-error` and `--w-callout-*` are its tokens (design.md

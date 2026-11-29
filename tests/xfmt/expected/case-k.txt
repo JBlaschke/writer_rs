@@ -11,5 +11,5 @@
   62.36   62.35   62.34   62.34   62.25  ok                 KF1 EFH → KF2 EFH (spaced)
   30.26   30.25   30.25   30.25   30.00  ok                 KF2 EFH → KF3 EFH (spaced)
   47.61   47.60   47.60   47.60   48.00  ok                 KF3 EFH → KG1 EFH (FirstParagraph)
-      -  802.12       -       -       -  -                  p1 at: 1
-xfmt result: case-k: 11 gaps checked, 0 outside tolerance; print: 11 baselines, 0 off the 0.75 pt grid, mean gap after c +0.03 pt against the PDF over 10 gaps ok
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-k: 12 gaps checked, 0 outside tolerance; print: 12 baselines, 0 off the 0.75 pt grid, mean gap after c +0.03 pt against the PDF over 10 gaps ok

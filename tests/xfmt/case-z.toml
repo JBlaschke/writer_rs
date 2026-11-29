@@ -1,0 +1,25 @@
+# T116's probe (z): three pages with a 1 cm bottom margin, as p10's,
+# under the built-in footer: its offset is half the margin (D37), so
+# Word's footer stays inside the margin and moves no body line.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[design.page.margin]
+bottom = "1cm"

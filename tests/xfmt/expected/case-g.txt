@@ -23,5 +23,5 @@
   20.36   20.35   20.34   20.34   20.25  ok                 ☐ GK1 EFH → • GK2 EFH (ListItem)
   20.36   20.35   20.34   20.34   20.25  ok                 • GK2 EFH → ☒ GK3 EFH (ListItem)
   30.26   30.25   30.25   30.25   30.00  ok                 ☒ GK3 EFH → GL1 EFH (FirstParagraph)
-      -  802.12       -       -       -  -                  p1 at: 1
-xfmt result: case-g: 23 gaps checked, 0 outside tolerance; print: 23 baselines, 0 off the 0.75 pt grid, mean gap after c -0.02 pt against the PDF over 22 gaps ok
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-g: 24 gaps checked, 0 outside tolerance; print: 24 baselines, 0 off the 0.75 pt grid, mean gap after c -0.02 pt against the PDF over 22 gaps ok

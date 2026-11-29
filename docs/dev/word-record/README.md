@@ -1277,3 +1277,137 @@ python3 -B $R/t115/variant.py $S/xfmt-foot/t115-foot/t115-foot.docx \
 layer 0's 6078; the model's rule 148.40 pt) asks on the same copy
 whether the rule then reads 149.70 in Word (it read 151.00 against
 149.70).
+
+## T116 Word record
+
+T116 (the page furniture in writer's built-in design: the page number,
+headers and footers with their offsets, rules and pictures, a footer
+taller than its margin, and the page colour) was read in Word on
+2026-11-29 (Word 16.115.2, macOS 26.7 (25G229), display scale 2, zoom
+500 %): docs/dev/docx-validation.md's "T116 Word record" lists the
+readings, flags and answers; t116/readings.json holds every one (381)
+next to its predictions (Word's model through t115/model.py, and the
+PDF). t116-fill.md, t116-fillz.toml, t116-tall.toml and t116-bg.toml are
+the task's scratch probes. These inputs are built, not committed:
+
+| File | Source | What it probes | Task |
+|---|---|---|---|
+| case-w.docx | tests/xfmt/case-w.md, case-w.toml | layer 0's page number on pages 1 and 2; F9 (`--update-fields`) | T116 |
+| case-x.docx | tests/xfmt/case-x.md, case-x.toml | a header on pages 2 and 3 only (empty `first`), a two-line footer, explicit offsets | T116 |
+| case-x2.docx | tests/xfmt/case-x2.md, case-x2.toml | a header rule at C62's `w:space` 2 | T116 |
+| case-x2-s1.docx | case-x2.docx through t116/variant.py `rulespace 1` | the same rule at `w:space` 1 | T116 |
+| case-x3.docx | tests/xfmt/case-x3.md, case-x3.toml, case-x3/logo.png | a header line under a 40 mm image and a 3 mm gap | T116 |
+| case-x4.docx | tests/xfmt/case-x4.md, case-x4.toml | 9 pt header and 7 pt footer lines with right columns (C63), both rules | T116 |
+| case-z.docx | tests/xfmt/case-z.md, case-z.toml | the number under a 1 cm bottom margin | T116 |
+| p10.docx | tests/xfmt/r12-vocab/p10.md, r12-vocab/writer.toml | Figure 1 at the foot of page 1 above the number | T116 |
+| t116-fill.docx (fillz) | t116/t116-fill.md, t116/t116-fillz.toml | the control: case-z's footer, 40 lines under a 22 mm top margin | T116 |
+| t116-fill.docx (tall) | t116/t116-fill.md, t116/t116-tall.toml | a two-line 9 pt footer 5 mm from the edge under a 10 mm margin (exception 37) | T116 |
+| case-w.docx (bg) | tests/xfmt/case-w.md, t116/t116-bg.toml | `colors.background` and a `[page.background]` logo on page 1 | T116 |
+| letter.docx | examples/letter | built, not read | T116 |
+
+```sh
+cargo build --release
+S=$TMPDIR/t116w
+R=docs/dev/word-record
+python3 -B scripts/xfmt/run.py --check --out $S/xfmt case-w case-x \
+    case-x2 case-x3 case-x4 case-z p10
+python3 -B scripts/xfmt/run.py --out $S/xfmt-fillz \
+    --doc $R/t116/t116-fill.md --config $R/t116/t116-fillz.toml
+python3 -B scripts/xfmt/run.py --out $S/xfmt-tall \
+    --doc $R/t116/t116-fill.md --config $R/t116/t116-tall.toml
+python3 -B scripts/xfmt/run.py --out $S/xfmt-bg --doc tests/xfmt/case-w.md \
+    --config $R/t116/t116-bg.toml
+python3 -B scripts/xfmt/run.py --out $S/xfmt-letter \
+    --doc examples/letter/letter.md --config examples/letter/writer.toml
+mkdir -p $S/variant $S/variant-built/case-x2
+python3 -B $R/t116/variant.py $S/xfmt/case-x2/case-x2.docx \
+    $S/variant/case-x2-s1.docx rulespace 1
+# case-x2's folder (PDF, HTML, screen.json, print.pdf, .typ, assets)
+# copied to $S/variant-built/case-x2, with the variant as case-x2.docx
+F="Libertinus Serif,DejaVu Sans Mono"
+python3 -B $R/tools/wordx.py read $S/xfmt/case-w/case-w.docx $S/read-w \
+    --families "$F" --tag t116 --zoom 500 --captures 18 --step 8 \
+    --furniture --update-fields --fonts
+# the same with --furniture --fonts (no --update-fields) for case-x
+# (read-x), case-z (read-z) and case-x3 (read-x3), 18 captures; with
+# --right for case-x2 (read-x2, 18), case-x2-s1 (read-x2s1, 6) and
+# case-x4 (read-x4, 18); p10 (read-p10, 18) with --families "DejaVu
+# Sans Mono"; the fill probes (read-fillz, read-tall) with --captures 12
+# --skip 56 and no --fonts; t116-bg (read-bg, 18) with --right --pdf;
+# then
+python3 -B $R/t116/read.py $R/t116/readings.json --date 2026-11-29 \
+    case-w $S/read-w $S/xfmt/case-w case-x $S/read-x $S/xfmt/case-x \
+    case-x2 $S/read-x2 $S/xfmt/case-x2 \
+    case-x2-s1 $S/read-x2s1 $S/variant-built/case-x2 \
+    case-x3 $S/read-x3 $S/xfmt/case-x3 case-x4 $S/read-x4 $S/xfmt/case-x4 \
+    case-z $S/read-z $S/xfmt/case-z \
+    t116-fillz $S/read-fillz $S/xfmt-fillz/t116-fill \
+    t116-tall $S/read-tall $S/xfmt-tall/t116-fill \
+    p10 $S/read-p10 $S/xfmt/p10 t116-bg $S/read-bg $S/xfmt-bg/case-w
+```
+
+- **The display** was 2× (wordx.py's `scale`): 500 % gives 0.1 pt per
+  pixel. Word showed its dark page with the text drawn light, and dims
+  header and footer content by about half toward white on screen (the
+  rule's 366B76 shows as (96, 120, 125), the page colour's #f3eee0 as
+  (249, 247, 241)), so colours come from Word's object model.
+- **Scrolled windows.** Word kept case-x's and p10's windows scrolled
+  right, so their captures show no left page outline: read.py places
+  the page by a body line at the margin (`Doc.anchor`: WA1's first ink
+  less its side bearing; `Doc.anchor_stem`: E's stem in p10's "HA1
+  EFH", whose start is out of view), and their x readings are relative
+  to the body's text start.
+- **The page outline** is 2 px of grey 198 on the page's outermost
+  pixels (t116-bg's page 1 spans 841.8 pt between its outer rows); the
+  page colour starts at the first pixel inside it.
+- **A coloured page** (t116-bg) defeats the scroll check, which
+  compares rows with plain paper: page 2's top one page pitch (8528 px)
+  below page 1's stands for it, and the last capture (moved 162 px at
+  the document's end) is placed by page 2's bottom outline
+  (`Doc.unclip_end`).
+- **The fill probes** need the 22 mm top margin: under case-z's 25 mm
+  one, both probes end page 1 at the same line and do not tell Word's
+  footer limit from the margin.
+- **t116/read.py** (new) reads the furniture lines (split at their tabs
+  into segments placed from the fonts' advances; a capital's stem or a
+  number's digits for each segment's baseline, size and start), Word's
+  own page setup and line tops (wordx.py `furniture`), the rules (band
+  centre, thickness, both ends, the right one in the r captures), the
+  header picture (in Word and in the PDF rendered at 720 dpi), body
+  lines and p10's figure, and t116-bg's page colour (an inward scan at
+  each edge, the logo's bottom, the text over both). Its docstring
+  lists the readings.
+- **t116/variant.py** (new, a copy of t115/variant.py) adds
+  `rulespace <points>`: every header and footer paragraph border's
+  `w:space`. After the reading it gained `ruleind <twips>`, not yet
+  read: each bordered header and footer paragraph indented by that much
+  on both sides (`ruleind 31` asks whether Word then draws the rules
+  from 0 to the text width instead of 1.55 pt past each end; Word's
+  model gives 0.00 and 453.60 on case-x2).
+- **After the reading** (no Word): writer writes `w:jc="left"` on every
+  line of a slot with a right column (design.md §9.5), so case-x4's HL2
+  is predicted at 0.00 now; word.py gives each furniture rule its ends,
+  1.55 pt past the text (`OVERHANG`; design.md exception 22), and
+  t116/read.py predicts those ends from it. readings.json keeps the
+  predictions it was read against.
+- **tools/wordx.py** gains `furniture` (and `read --furniture`): each
+  section's page setup, each header and footer paragraph's text, line
+  top, start, font, size and colour, and the parts' shapes (size,
+  place, frame, z order, wrap); `--update-fields` updates the primary
+  footers' fields (F9, in memory only) and reads them again. `savepdf`
+  (and `read --pdf`) saves the copy as PDF into the scratch folder by an
+  HFS path and moves it to the reading's folder.
+- **The stop.** t116-bg's `savepdf` got "AppleEvent timed out (-1712)"
+  from Word. Under the stop rule no further call followed, so its copy
+  was not closed, examples/letter was not read, and no PDF appeared in
+  the scratch folder.
+- **Copies and cleanup.** Each copy was opened alone under a name
+  starting t116- (t116-184010-case-w.docx, t116-184210-case-x.docx,
+  t116-184240-case-x2.docx, t116-184339-case-x2-s1.docx,
+  t116-184403-case-x3.docx, t116-184433-case-x4.docx,
+  t116-184532-case-z.docx, t116-184601-t116-fill.docx (fillz),
+  t116-184626-t116-fill.docx (tall), t116-184652-p10.docx), read,
+  closed by its name without saving and deleted. t116-184736-case-w.docx
+  (t116-bg) stays open in Word and, with its lock file, in
+  ~/Documents/writer-spacing-scratch: close it without saving and
+  delete both. Word stayed running; no other document was touched.

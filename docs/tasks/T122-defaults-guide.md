@@ -48,5 +48,9 @@ None: documentation.
 ## From T115 (2026-11-28)
 - docs/guide/configuration.md has a "Footnotes" section (`[design.footnotes]` and the `Footnote Text`, `Footnote Reference` and `Bibliography` styles) and the indent keys `first_line` and `hanging`. The exceptions to list in user terms: HTML's notes stay endnotes with back-links, though their size, spacing and rule are shared; a numbered label wider than the column (`[100]`) jumps to Word's next tab stop; raw Typst that cites places its own bibliography (`writer check` warns); `.typ` sources keep Typst's bibliography; Word's note rule takes the first section's width; code, tables and callouts in a note keep their own spaces; LaTeX keeps its own notes and bibliography.
 
+## From T116 (2026-11-29)
+- docs/guide/configuration.md now says what the furniture does by default: the `page.margin.*` rows read "Unset: 25 mm" (a small overlap with this task, done with T116), the `page.header` row "Unset: no header", the `page.footer` row the built-in page number; the offsets, a declared footer replacing the number whole, the empty footer, tall furniture and fixed mode have plain paragraphs, and `design-furniture-overflow` and `design-furniture-key` are named. docs/guide/outputs.md says printed HTML fills the sheet and prints the number, and that Word draws the page colour as a picture. Still stale: the `page.paper` row ("Unset: `[pdf] paper` for PDF/Word, theme print size for HTML"), though layer 0 sets `paper = "a4"`.
+- The exceptions to list in user terms: Word moves the body away from a header or footer taller than its margin, while the PDF and HTML print it over the text (exception 37); the screen view shows no page number (exception 10); fixed print mode's limits (exception 9); LaTeX keeps its own page number and ignores the header, footer and offsets (exception 38).
+
 ## Before hand-off
 - The coordinator lists the pages.

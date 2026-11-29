@@ -17,5 +17,5 @@
       -  577.90       -       -       -  -                  p1 at: •
   62.36   62.35   62.34   62.34   62.25  ok                 • JK1 EFH → JL1 EFH (FirstParagraph)
   30.26   30.25   30.25   30.25   30.00  ok                 JL1 EFH → • JM1 EFH (FirstParagraph)
-      -  802.12       -       -       -  -                  p1 at: 1
-xfmt result: case-j: 16 gaps checked, 0 outside tolerance; print: 16 baselines, 0 off the 0.75 pt grid, mean gap after c -0.03 pt against the PDF over 15 gaps ok
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-j: 17 gaps checked, 0 outside tolerance; print: 17 baselines, 0 off the 0.75 pt grid, mean gap after c -0.03 pt against the PDF over 15 gaps ok

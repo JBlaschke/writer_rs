@@ -234,3 +234,36 @@ config = "case-u.toml"
 [[doc]]
 source = "case-v.md"
 config = "case-v.toml"
+
+# T116's probes: the page furniture under the built-in design, whose
+# offsets are half the margins (D37). (w): two pages, no [design]: the
+# page number on both (acceptance 1). (x): three pages, a 12 mm header on
+# pages 2 and 3 (acceptance 2) and a two-line 10 mm footer with the page
+# number (R13 rows 5.20, 5.21). (x2): a header rule under a 40 mm top
+# margin (5.28); the PDF's stroke against Word's border, a row after the
+# lines. (x3): a header image with a 3 mm gap (5.31). (z): a 1 cm bottom
+# margin, p10's, under the built-in footer. Print media; the DOCX's text
+# width.
+[[doc]]
+source = "case-w.md"
+config = "case-w.toml"
+
+[[doc]]
+source = "case-x.md"
+config = "case-x.toml"
+
+[[doc]]
+source = "case-x2.md"
+config = "case-x2.toml"
+
+[[doc]]
+source = "case-x3.md"
+config = "case-x3.toml"
+
+[[doc]]
+source = "case-x4.md"
+config = "case-x4.toml"
+
+[[doc]]
+source = "case-z.md"
+config = "case-z.toml"

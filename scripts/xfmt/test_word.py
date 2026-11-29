@@ -1,5 +1,5 @@
-"""The Word model's tables (T114) and footnotes (T115): T103's Word readings
-and DOCX built here.
+"""The Word model's tables (T114), footnotes (T115) and headers and footers
+(T116): T103's Word readings and DOCX built here.
 
 Run from the repository root:
     python3 -B -I -m unittest discover -s scripts/xfmt -p 'test_*.py'
@@ -21,7 +21,15 @@ import word  # noqa: E402
 RECORD = HERE.parents[1] / "docs" / "dev" / "word-record"
 NS = (
     'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
-    'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"'
+    'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" '
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/'
+    'relationships" '
+    'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/'
+    'wordprocessingDrawing"'
+)
+RELS = "http://schemas.openxmlformats.org/package/2006/relationships"
+PART = (
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/"
 )
 # A font of 1.2 em single line and 1 em ascent: at 10 pt a line box is
 # 10 pt above its baseline and 2 pt below it.
@@ -187,16 +195,38 @@ class Built(unittest.TestCase):
 
     def model(
                 self, *blocks, height=16838, notes=None, styles=STYLES,
-                measure=None, margin=1440
+                measure=None, margin=1440, parts=None, header=720,
+                footer=720, title=False, even=False
             ):
         """The page geometry and the lines with text of `lines`; `notes`
         is the body of word/footnotes.xml, `margin` the margins in
-        twips."""
+        twips. `parts` maps "header" and "footer" to their parts, each a
+        type ("default", "first", "even") and its paragraphs' XML;
+        `header` and `footer` are `w:header` and `w:footer` in twips,
+        `title` sets `w:titlePg`, `even` settings.xml's
+        `w:evenAndOddHeaders`."""
         path = Path(self.folder.name) / "probe.docx"
+        refs = ""
+        files = {}
+        rels = ""
+        for kind, variants in (parts or {}).items():
+            tag = "hdr" if kind == "header" else "ftr"
+            for variant, body in variants.items():
+                rid = f"{kind}-{variant}"
+                refs += (
+                    f'<w:{kind}Reference w:type="{variant}" r:id="{rid}"/>'
+                )
+                files[f"word/{rid}.xml"] = f"<w:{tag} {NS}>{body}</w:{tag}>"
+                rels += (
+                    f'<Relationship Id="{rid}" Type="{PART}{kind}" '
+                    f'Target="{rid}.xml"/>'
+                )
         sect = (
-            f'<w:sectPr><w:pgSz w:w="11906" w:h="{height}"/>'
+            f'<w:sectPr>{refs}<w:pgSz w:w="11906" w:h="{height}"/>'
             f'<w:pgMar w:top="{margin}" w:bottom="{margin}" '
-            f'w:left="{margin}" w:right="{margin}"/></w:sectPr>'
+            f'w:left="{margin}" w:right="{margin}" w:header="{header}" '
+            f'w:footer="{footer}"/>{"<w:titlePg/>" if title else ""}'
+            "</w:sectPr>"
         )
         document = (
             f'<w:document {NS}><w:body>{"".join(blocks)}{sect}'
@@ -209,6 +239,18 @@ class Built(unittest.TestCase):
                 archive.writestr(
                     "word/footnotes.xml",
                     f"<w:footnotes {NS}>{notes}</w:footnotes>"
+                )
+            for name, xml in files.items():
+                archive.writestr(name, xml)
+            if rels:
+                archive.writestr(
+                    "word/_rels/document.xml.rels",
+                    f'<Relationships xmlns="{RELS}">{rels}</Relationships>'
+                )
+            if even:
+                archive.writestr(
+                    "word/settings.xml",
+                    f"<w:settings {NS}><w:evenAndOddHeaders/></w:settings>"
                 )
         known = {**FONT, **metrics.KNOWN}
         page, lines = word.model(path, known, measure=measure)
@@ -863,6 +905,213 @@ class Labels(Built):
         first, second = self.entry("[1]", "")
         self.assertAlmostEqual(first["tab_x"], 36.0)
         self.assertAlmostEqual(second["x"], 0.0)
+
+
+def field(instruction, shown="1"):
+    """A complex field `instruction` showing `shown`."""
+    return (
+        '<w:r><w:fldChar w:fldCharType="begin"/></w:r>'
+        f'<w:r><w:instrText xml:space="preserve"> {instruction} '
+        "</w:instrText></w:r>"
+        '<w:r><w:fldChar w:fldCharType="separate"/></w:r>'
+        f"<w:r><w:t>{shown}</w:t></w:r>"
+        '<w:r><w:fldChar w:fldCharType="end"/></w:r>'
+    )
+
+
+def on_new_page(text):
+    """A paragraph of style Entry (no spaces, 10 pt above the baseline and
+    2 pt below) on a new page."""
+    return p(text, style="Entry", ppr="<w:pageBreakBefore/>")
+
+
+# An A4 page is 841.9 pt high; its margins are 72 pt.
+HEIGHT = 16838 / 20
+BOTTOM = HEIGHT - 72
+
+
+class Parts(Built):
+    """Headers and footers (T116)."""
+
+    def placed(self, *blocks, **parts):
+        """The page geometry, the body's lines and the furniture's lines
+        by (page, text)."""
+        page, lines = self.model(*blocks, **parts)
+        found = {
+            (line["page"], line["text"]): line for line in page["furniture"]
+        }
+        return page, lines, found
+
+    def test_footer_from_the_bottom_edge(self):
+        # w:footer 36 pt: the block (12 pt) ends 36 pt above the edge.
+        page, _, found = self.placed(
+            p("WA1", style="Entry"),
+            parts={"footer": {"default": p("F1", style="Entry")}},
+        )
+        line = found[1, "F1"]
+        self.assertEqual(line["kind"], "footer")
+        self.assertAlmostEqual(line["y"], HEIGHT - 36 - BELOW)
+        self.assertAlmostEqual(page["footer"], 36.0)
+
+    def test_header_at_its_offset(self):
+        _, lines, found = self.placed(
+            p("WA1", style="Entry"),
+            parts={"header": {"default": p("H1", "H2", style="Entry")}},
+        )
+        self.assertAlmostEqual(found[1, "H1"]["y"], 36 + ABOVE)
+        self.assertAlmostEqual(found[1, "H2"]["y"], 36 + 12 + ABOVE)
+        self.assertEqual(found[1, "H1"]["kind"], "header")
+        # The header ends above the top margin: the body stays.
+        self.assertAlmostEqual(lines[0]["y"], 72 + ABOVE)
+
+    def test_footer_over_the_margin_ends_the_body(self):
+        # 58 lines of 12 pt from 72 pt end at 768, inside the margin
+        # (769.9); a footer 65 pt from the edge starts at 764.9 and sends
+        # the last of them to the next page.
+        texts = [f"L{index}" for index in range(1, 59)]
+        body = p(*texts, style="Entry")
+        lines = self.lines(body)
+        self.assertEqual({line["page"] for line in lines}, {1})
+        footer = {"footer": {"default": p("F1", style="Entry")}}
+        page, lines, found = self.placed(body, parts=footer, footer=1300)
+        pages = {line["text"]: line for line in lines}
+        self.assertEqual(pages["L57"]["page"], 1)
+        self.assertEqual(pages["L58"]["page"], 2)
+        self.assertAlmostEqual(pages["L58"]["y"], 72 + ABOVE)
+        self.assertAlmostEqual(found[2, "F1"]["y"], HEIGHT - 65 - BELOW)
+
+    def test_header_over_the_margin_starts_the_body_below_it(self):
+        # w:header 65 pt: the block ends at 77, below the 72 pt margin.
+        _, lines, _ = self.placed(
+            p("WA1", style="Entry"), on_new_page("WB1"),
+            parts={"header": {"default": p("H1", style="Entry")}},
+            header=1300,
+        )
+        self.assertEqual([line["page"] for line in lines], [1, 2])
+        for line in lines:
+            self.assertAlmostEqual(line["y"], 65 + 12 + ABOVE)
+
+    def test_notes_end_above_a_footer_over_the_margin(self):
+        footer = {"footer": {"default": p("F1", style="Entry")}}
+        _, lines, _ = self.placed(
+            f"<w:p>{run('TA1')}{ref(1)}</w:p>",
+            notes=RULE + note(1, ["NA1"]), parts=footer, footer=1300,
+        )
+        self.assertEqual(lines[1]["text"], "1 NA1")
+        # The note's 5 pt after stays above the footer's top.
+        top = HEIGHT - 65 - 12
+        self.assertAlmostEqual(lines[1]["y"], top - 5 - BELOW)
+        # A footer inside the margin leaves the notes on the margin.
+        _, lines, _ = self.placed(
+            f"<w:p>{run('TA1')}{ref(1)}</w:p>",
+            notes=RULE + note(1, ["NA1"]), parts=footer,
+        )
+        self.assertAlmostEqual(lines[1]["y"], BOTTOM - 5 - BELOW)
+
+    def test_first_even_and_default_parts(self):
+        parts = {"header": {
+            "first": p("HF1", style="Entry"),
+            "even": p("HE1", style="Entry"),
+            "default": p("HD1", style="Entry"),
+        }}
+        blocks = (
+            p("WA1", style="Entry"), on_new_page("WB1"), on_new_page("WC1")
+        )
+        _, _, found = self.placed(
+            *blocks, parts=parts, title=True, even=True
+        )
+        self.assertEqual(
+            sorted(found), [(1, "HF1"), (2, "HE1"), (3, "HD1")]
+        )
+        # Without w:titlePg and w:evenAndOddHeaders, every page shows the
+        # default part; a page whose part is missing shows none.
+        _, _, found = self.placed(*blocks, parts=parts)
+        self.assertEqual(
+            sorted(found), [(1, "HD1"), (2, "HD1"), (3, "HD1")]
+        )
+        _, _, found = self.placed(
+            *blocks, parts={"header": {"first": p("HF1")}}, title=True
+        )
+        self.assertEqual(sorted(found), [(1, "HF1")])
+
+    def test_page_fields(self):
+        footer = (
+            '<w:p><w:pPr><w:pStyle w:val="Entry"/></w:pPr>'
+            f"<w:r><w:t xml:space=\"preserve\">Page </w:t></w:r>"
+            f"{field('PAGE')}<w:r><w:t xml:space=\"preserve\"> of </w:t>"
+            f"</w:r>{field('NUMPAGES')}</w:p>"
+            '<w:p><w:pPr><w:pStyle w:val="Entry"/></w:pPr>'
+            '<w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r>'
+            "</w:fldSimple></w:p>"
+        )
+        _, _, found = self.placed(
+            p("WA1", style="Entry"), on_new_page("WB1"), on_new_page("WC1"),
+            parts={"footer": {"default": footer}},
+        )
+        self.assertEqual(
+            sorted(found),
+            [
+                (1, "1"), (1, "Page 1 of 3"), (2, "2"), (2, "Page 2 of 3"),
+                (3, "3"), (3, "Page 3 of 3"),
+            ]
+        )
+
+    def test_anchor_picture_and_rule(self):
+        # A page background's paragraph: an exact 0.7 pt line whose only
+        # run holds an anchored drawing, which takes no room.
+        anchored = (
+            '<w:p><w:pPr><w:pStyle w:val="Entry"/><w:spacing w:line="14" '
+            'w:lineRule="exact"/></w:pPr><w:r><w:drawing><wp:anchor '
+            'behindDoc="1"><wp:extent cx="7560310" cy="10692130"/>'
+            "</wp:anchor></w:drawing></w:r></w:p>"
+        )
+        # A 20 pt inline picture, then a line with a bottom border 1 pt
+        # below its box, 0.5 pt wide.
+        inline = (
+            '<w:p><w:pPr><w:pStyle w:val="Entry"/></w:pPr><w:r><w:drawing>'
+            '<wp:inline><wp:extent cx="1270000" cy="254000"/></wp:inline>'
+            "</w:drawing></w:r></w:p>"
+        )
+        border = (
+            '<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="1" '
+            'w:color="FF0000"/></w:pBdr>'
+        )
+        header = anchored + inline + p("H1", style="Entry", ppr=border)
+        page, _, found = self.placed(
+            p("WA1", style="Entry"), parts={"header": {"default": header}}
+        )
+        line = found[1, "H1"]
+        self.assertAlmostEqual(line["y"], 36 + 0.7 + 20 + ABOVE)
+        [rule] = page["furniture_rules"]
+        self.assertEqual((rule["page"], rule["kind"]), (1, "header"))
+        self.assertAlmostEqual(rule["y"], line["y"] + BELOW + 1 + 0.25)
+        self.assertAlmostEqual(rule["width"], 0.5)
+        self.assertEqual(rule["color"], "FF0000")
+
+    def test_rule_ends_past_the_text(self):
+        # Word draws a furniture border 1.55 pt past each end of its
+        # paragraph's text (T116's Word record): from -1.55 to 452.85 on
+        # the 451.3 pt text, and past the indents of an indented one.
+        top = (
+            '<w:pBdr><w:top w:val="single" w:sz="4" w:space="2" '
+            'w:color="000000"/></w:pBdr>'
+        )
+        bottom = (
+            '<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="2" '
+            'w:color="000000"/></w:pBdr><w:ind w:left="200" w:right="100"/>'
+        )
+        footer = (
+            p("F1", style="Entry", ppr=top)
+            + p("F2", style="Entry", ppr=bottom)
+        )
+        page, _, _ = self.placed(
+            p("WA1", style="Entry"), parts={"footer": {"default": footer}}
+        )
+        above, below = page["furniture_rules"]
+        self.assertAlmostEqual(above["x"], -1.55)
+        self.assertAlmostEqual(above["x"] + above["length"], 452.85)
+        self.assertAlmostEqual(below["x"], 10 - 1.55)
+        self.assertAlmostEqual(below["x"] + below["length"], 451.3 - 5 + 1.55)
 
 
 class Look(unittest.TestCase):

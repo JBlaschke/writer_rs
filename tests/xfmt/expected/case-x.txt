@@ -1,0 +1,16 @@
+== case-x
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: WA1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 WA1 EFH → WB1 EFH (BodyText)
+ 793.94  793.94       -       -  794.25  ok                 p1 at: FS1 EFH
+ 807.54  807.54       -       -  807.75  ok                 p1 at: FS2 1 EFH
+  43.83   43.85       -       -   43.50  ok                 p2 at: HR1 EFH
+  80.68   80.70       -       -   82.50  ok                 p2 top: WC1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 WC1 EFH → WD1 EFH (BodyText)
+ 793.94  793.94       -       -  794.25  ok                 p2 at: FS1 EFH
+ 807.54  807.54       -       -  807.75  ok                 p2 at: FS2 2 EFH
+  43.83   43.85       -       -   43.50  ok                 p3 at: HR1 EFH
+  80.68   80.70       -       -   82.50  ok                 p3 top: WE1 EFH (FirstParagraph)
+ 793.94  793.94       -       -  794.25  ok                 p3 at: FS1 EFH
+ 807.54  807.54       -       -  807.75  ok                 p3 at: FS2 3 EFH
+xfmt result: case-x: 13 gaps checked, 0 outside tolerance; print: 13 baselines, 0 off the 0.75 pt grid, mean gap after c -0.25 pt against the PDF over 2 gaps

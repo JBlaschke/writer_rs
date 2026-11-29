@@ -1,0 +1,35 @@
+# T116's Word reading (D43): exception 37's tall footer. t116-fill.md's
+# 40 body lines under a 22 mm top and 10 mm bottom margin, the footer
+# 5 mm from the edge in two 9 pt lines: its block reaches over the
+# margin, so Word ends the body above it (word.py's Furniture.limits)
+# where the PDF and HTML draw it over the body. With the 22 mm top
+# margin HA25's line box ends at 806.17 pt: inside the 1 cm margin
+# (813.54) but below the footer's top (798.94), so this probe and
+# t116-fillz.toml (the same page with case-z's footer) disagree.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[design.page]
+footer_offset = "5mm"
+margin = { top = "22mm", bottom = "10mm" }
+
+[design.page.footer]
+size = "9pt"
+lines = ["FT1 EFH", "FT2 {page} EFH"]

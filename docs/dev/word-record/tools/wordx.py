@@ -41,12 +41,27 @@ retried.
       colour and underline), the bookmarks the DOCX's w:hyperlink anchors
       name (whether Word has each, and its start) and the fields' codes,
       each query in its own `try`, nothing clicked; into word.json.
+  wordx.py furniture <out dir> [--update-fields]
+      After the captures (T116): each section's page setup (margins,
+      header and footer distances, different first page) and its
+      headers and footers (primary and first page): each paragraph's
+      text, Word's line top and text start at its first character, its
+      font, size and colour, and the part's shapes (size, place, anchor
+      frame, z order, wrap); with --update-fields the primary footers'
+      fields are updated (F9, in memory only) and the footers read
+      again. Each query in its own `try`, nothing clicked; into
+      word.json's `furniture`.
+  wordx.py savepdf <out dir>
+      Word's own Save as PDF of the copy (T116): into the scratch folder
+      as <copy stem>.pdf (an HFS path: a POSIX one hangs Word), then
+      moved to <out dir>/word.pdf; the copy stays open under its name.
   wordx.py close <out dir>
       Closes the copy by its exact name without saving and deletes it and
       its lock file.
   wordx.py read <in.docx> <out dir> [options]
-      open, shoot, fonts (with any of its options), links (with --links)
-      and close in turn; close runs whatever happens.
+      open, shoot, fonts (with any of its options), links (with --links),
+      furniture (with --furniture), savepdf (with --pdf) and close in
+      turn; close runs whatever happens.
 
 Every osascript call first checks that Word is running (`pgrep -x`), so
 that no call launches it, and none follows a timeout, -609, -600 or -1712
@@ -680,6 +695,247 @@ def do_links(out):
         print("paragraph font", " | ".join(row))
 
 
+FURNITURE = """
+tell application "Microsoft Word"
+    set d to document "{name}"
+    set acc to ""
+    set ns to 0
+    try
+        set ns to count of sections of d
+        set acc to acc & "sections{sep}" & ns & linefeed
+    on error msg
+        set acc to acc & "sections{sep}ERR " & msg & linefeed
+    end try
+    repeat with si from 1 to ns
+        set s to section si of d
+        try
+            set ps to page setup of s
+            set acc to acc & "setup{sep}" & si & "{sep}" & (top margin of ps) ¬
+                & "{sep}" & (bottom margin of ps) & "{sep}" ¬
+                & (left margin of ps) & "{sep}" & (right margin of ps) ¬
+                & "{sep}" & (header distance of ps) & "{sep}" ¬
+                & (footer distance of ps) & "{sep}" ¬
+                & (different first page header footer of ps) & "{sep}" ¬
+                & (page height of ps) & "{sep}" & (page width of ps) ¬
+                & linefeed
+        on error msg
+            set acc to acc & "setup{sep}" & si & "{sep}ERR " & msg & linefeed
+        end try
+        repeat with slot from 1 to 4
+            set label to item slot of ¬
+                {{"header primary", "header first", "footer primary", ¬
+                "footer first"}}
+            try
+                if slot = 1 then
+                    set hf to get header s index header footer primary
+                else if slot = 2 then
+                    set hf to get header s index header footer first page
+                else if slot = 3 then
+                    set hf to get footer s index header footer primary
+                else
+                    set hf to get footer s index header footer first page
+                end if
+                {update}
+                set r to text object of hf
+                set np to count paragraphs of r
+                set nsh to 0
+                try
+                    set nsh to count of shapes of hf
+                end try
+                set nis to -1
+                try
+                    set nis to count of inline shapes of r
+                end try
+                set nf to -1
+                try
+                    set nf to count of fields of r
+                end try
+                set acc to acc & "part{sep}" & si & "{sep}" & label & "{sep}" ¬
+                    & np & "{sep}" & nsh & "{sep}" & nis & "{sep}" & nf ¬
+                    & linefeed
+                repeat with k from 1 to np
+                    set p to text object of paragraph k of r
+                    set txt to "para{sep}" & si & "{sep}" & label & "{sep}" & k
+                    try
+                        set txt to txt & "{sep}" & (start of content of p) ¬
+                            & "{sep}" & (end of content of p)
+                    on error msg
+                        set txt to txt & "{sep}ERR " & msg & "{sep}"
+                    end try
+                    try
+                        set y to get range information p ¬
+                            information type vertical position relative to page
+                        set x to get range information p ¬
+                            information type horizontal position relative to page
+                        set txt to txt & "{sep}" & y & "{sep}" & x
+                    on error msg
+                        set txt to txt & "{sep}ERR " & msg & "{sep}"
+                    end try
+                    try
+                        set f to font object of p
+                        set c to color of f
+                        set txt to txt & "{sep}" & (name of f) & "{sep}" ¬
+                            & (font size of f) & "{sep}" & (item 1 of c) ¬
+                            & "," & (item 2 of c) & "," & (item 3 of c)
+                    on error msg
+                        set txt to txt & "{sep}ERR " & msg & "{sep}{sep}"
+                    end try
+                    try
+                        set txt to txt & "{sep}" & (content of p)
+                    on error msg
+                        set txt to txt & "{sep}ERR " & msg
+                    end try
+                    set acc to acc & txt & "{end}" & linefeed
+                end repeat
+                repeat with j from 1 to nsh
+                    set txt to "shape{sep}" & si & "{sep}" & label & "{sep}" & j
+                    try
+                        set sh to shape j of hf
+                        set txt to txt & "{sep}" & (width of sh) & "{sep}" ¬
+                            & (height of sh) & "{sep}" ¬
+                            & (left position of sh) & "{sep}" & (top of sh) ¬
+                            & "{sep}" ¬
+                            & ((relative horizontal position of sh) as string) ¬
+                            & "{sep}" ¬
+                            & ((relative vertical position of sh) as string) ¬
+                            & "{sep}" & (z order position of sh) & "{sep}" ¬
+                            & ((wrap type of wrap format of sh) as string) ¬
+                            & "{sep}" & ((shape type of sh) as string)
+                    on error msg
+                        set txt to txt & "{sep}ERR " & msg
+                    end try
+                    set acc to acc & txt & linefeed
+                end repeat
+            on error msg
+                set acc to acc & "part{sep}" & si & "{sep}" & label ¬
+                    & "{sep}ERR " & msg & linefeed
+            end try
+        end repeat
+    end repeat
+    return acc
+end tell
+"""
+
+# The primary footer's fields updated (F9) before it is read: in memory
+# only, the copy is closed without saving.
+UPDATE = """if slot = 3 then
+                    try
+                        set rr to text object of hf
+                        repeat with j from 1 to (count of fields of rr)
+                            update field (field j of rr)
+                        end repeat
+                    end try
+                end if"""
+
+
+def furniture_rows(answer):
+    """furniture's answer as dicts: sections' setups, parts, paragraphs
+    (a paragraph's text may hold a carriage return: rows end at END) and
+    shapes."""
+    found = {"setup": [], "parts": [], "paragraphs": [], "shapes": []}
+    for chunk in answer.replace(END + "\n", END).split("\n"):
+        for row_text in chunk.split(END):
+            if not row_text.strip():
+                continue
+            row = row_text.split(SEP)
+            kind = row[0]
+            if kind == "sections":
+                found["sections"] = row[1]
+            elif kind == "setup":
+                names = (
+                    "section", "top", "bottom", "left", "right", "header",
+                    "footer", "first_page", "height", "width"
+                )
+                found["setup"].append(dict(zip(names, row[1:])))
+            elif kind == "part":
+                names = (
+                    "section", "part", "paragraphs", "shapes",
+                    "inline_shapes", "fields"
+                )
+                found["parts"].append(dict(zip(names, row[1:])))
+            elif kind == "para":
+                names = (
+                    "section", "part", "index", "start", "end", "top",
+                    "left", "font", "size", "colour", "text"
+                )
+                entry = dict(zip(names, row[1:]))
+                entry["text"] = entry.get("text", "").rstrip("\r\x07")
+                found["paragraphs"].append(entry)
+            elif kind == "shape":
+                names = (
+                    "section", "part", "index", "width", "height", "left",
+                    "top", "relative_h", "relative_v", "z_order", "wrap",
+                    "type"
+                )
+                found["shapes"].append(dict(zip(names, row[1:])))
+    return found
+
+
+def do_furniture(out):
+    """Each section's headers and footers as Word holds them (T116), read
+    without clicking: into word.json's `furniture` (and, with
+    --update-fields, `furniture_updated`: the same after the primary
+    footers' fields are updated)."""
+    name = (out / "name").read_text().strip()
+    info = json.loads((out / "word.json").read_text())
+    answer = osascript(FURNITURE.format(
+        name=quoted(name), sep=SEP, end=END, update=""
+    ), timeout=300)
+    info["furniture"] = furniture_rows(answer)
+    print(answer.replace(END, ""))
+    if "--update-fields" in sys.argv:
+        answer = osascript(FURNITURE.format(
+            name=quoted(name), sep=SEP, end=END, update=UPDATE
+        ), timeout=300)
+        info["furniture_updated"] = furniture_rows(answer)
+        print("after updating the primary footers' fields:")
+        print(answer.replace(END, ""))
+    (out / "word.json").write_text(json.dumps(
+        info, indent=1, ensure_ascii=False
+    ))
+
+
+SAVEPDF = """
+tell application "Microsoft Word"
+    set d to document "{name}"
+    set target to (POSIX file "{pdf}") as string
+    save as d file name target file format format PDF
+    return "saved"
+end tell
+"""
+
+EXISTS = """
+tell application "Microsoft Word"
+    return (exists document "{name}")
+end tell
+"""
+
+
+def do_savepdf(out):
+    """Word's own Save as PDF of the copy (T116), into the scratch folder,
+    then moved to <out>/word.pdf. Word keeps the copy open under its name
+    (checked: `exists document`); should it have renamed the copy to the
+    PDF's name, `copy` names that document for close."""
+    name = (out / "name").read_text().strip()
+    pdf = SCRATCH / (name.removesuffix(".docx") + ".pdf")
+    osascript(SAVEPDF.format(name=quoted(name), pdf=pdf), timeout=180)
+    still = osascript(EXISTS.format(name=quoted(name)), timeout=60)
+    if still != "true":
+        renamed = osascript(EXISTS.format(name=quoted(pdf.name)), timeout=60)
+        print(f"after the save {name} open: {still}; {pdf.name}: {renamed}")
+        if renamed == "true":
+            (out / "name").write_text(pdf.name)
+    for _ in range(20):
+        if pdf.exists() and pdf.stat().st_size > 0:
+            break
+        time.sleep(0.5)
+    if not pdf.exists():
+        raise Stop(f"Word wrote no {pdf}")
+    target = out / "word.pdf"
+    pdf.replace(target)
+    print("saved", target, target.stat().st_size, "bytes")
+
+
 def do_close(out):
     """Closes the copy by its exact name without saving and deletes it;
     after Word stopped answering it asks nothing (the copy stays, and the
@@ -720,6 +976,10 @@ def main():
             do_fonts(pathlib.Path(args[0]), options)
         elif command == "links":
             do_links(pathlib.Path(args[0]))
+        elif command == "furniture":
+            do_furniture(pathlib.Path(args[0]))
+        elif command == "savepdf":
+            do_savepdf(pathlib.Path(args[0]))
         elif command == "read":
             out = pathlib.Path(args[1])
             out.mkdir(parents=True, exist_ok=True)
@@ -730,6 +990,10 @@ def main():
                     do_fonts(out, options)
                 if "--links" in sys.argv:
                     do_links(out)
+                if "--furniture" in sys.argv:
+                    do_furniture(out)
+                if "--pdf" in sys.argv:
+                    do_savepdf(out)
             finally:
                 if (out / "name").exists():
                     do_close(out)

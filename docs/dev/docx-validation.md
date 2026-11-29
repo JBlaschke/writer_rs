@@ -1697,6 +1697,245 @@ harness's 12 checks outside tolerance stand.
 - The number gap (within tolerance) and the bibliography and links
   (as in T115) need nothing.
 
+## T116 Word record
+
+Taken on 2026-11-29 in Word for Mac 16.115.2 on macOS 26.7 (25G229), in
+Print Layout with Word's dark page at 500 % on a 2× display (0.1 pt per
+pixel; Word draws text and lines on whole screen points of 0.2 pt), under
+D43: the owner allowed scripting Word to read T116's furniture, with the
+rules of T115's follow-up. Inputs: tests/xfmt case-w, case-x, case-x2,
+case-x3, case-x4, case-z and p10; case-x2-s1, case-x2 with its rule's
+`w:space` 1 (t116/variant.py `rulespace 1`); and the task's probes in
+docs/dev/word-record/t116: t116-fill.md (40 body lines, HA01 to HA40)
+built with t116-fillz.toml (case-z's footer under a 22 mm top margin: the
+control) and with t116-tall.toml (a two-line 9 pt footer 5 mm from the
+edge under a 10 mm bottom margin), and t116-bg.toml (case-w with
+`colors.background = "#f3eee0"` and a `[page.background]` logo on page 1
+only). All were built by this branch's release binary (writer 0.3.1,
+v0.3.1-48-gdb522d47-dirty) and opened one at a time as scratch copies
+with Libertinus Serif and DejaVu Sans Mono embedded under families of
+their own (p10: DejaVu Sans Mono only; its Source Sans 3 is installed);
+no math font was embedded. docs/dev/word-record's README ("T116 Word
+record") gives the commands; t116/readings.json holds every reading
+(381) next to its predictions: `scripts/xfmt/word.py`'s furniture model
+(C64, through t115/model.py) and the PDF of the same build. Word's own
+values (page setup, each header and footer paragraph's line top, font,
+size and colour, the parts' shapes) come from wordx.py's new
+`furniture` step.
+
+- Baselines, sizes and starts come from the left stem of a line's first
+  flat-footed capital (H, F, E); a page number's from its digits' ink
+  box. Ink sizes read about 2 % large (digits 8.68–8.69 for 8.5 pt;
+  stems 11.03–11.10 for 11 pt, 9.05–9.08 for 9, 7.06 for 7): the
+  calibration, not flagged. As in T115, y reads 0.04–0.22 below the
+  prediction and x 0.18–0.30 left of it (the page outline's
+  convention); neither is corrected.
+- Word dims header and footer content on screen by about half toward
+  white: the rule's 366B76 shows as (96, 120, 125), the page colour's
+  #f3eee0 as (249, 247, 241), the logo's (40, 70, 110) as (151, 162,
+  181). Colours are taken from Word's object model instead.
+- Word kept case-x's and p10's windows scrolled right, so their pages
+  have no left outline in the captures: x is placed by a body line at
+  the margin (case-x: WA1's first ink less its side bearing; p10: E's
+  stem in "HA1 EFH") and reads relative to the body's text start.
+- t116-bg's last capture moved 162 px of 960 (Word stops scrolling at
+  the document's end); it is placed by page 2's bottom outline, since
+  the overlap check needs plain paper.
+
+What the package holds, checked without Word on 2026-11-29 (writer at
+T116; `tests/docx_furniture.rs` checks each in `cargo test`):
+
+- Every document has a footer part: layer 0's `{page}` as a `PAGE`
+  field in a paragraph of the `Footer` style, centred, 8.5 pt (`w:sz`
+  17) in `colors.muted`, with a paragraph-mark `w:rPr` of the same size
+  and font (C63), referenced `default` and, under `w:titlePg`, `first`.
+  An empty `[design.page.footer]` writes none; a reference document with
+  a body-level `sectPr` keeps its own parts.
+- `w:pgMar`'s `w:header` and `w:footer` are half of that side's margin
+  when the design sets no offset (D37): 709 twips under the 25 mm
+  margins, 283 under case-z's 10 mm one; an explicit offset is kept (case-x:
+  680 and 567).
+- A header or footer rule's `w:space` is clamp(round(0.3 × size − 1 −
+  w/2), 0, 31) points (C62): 2 for case-x2's 11 pt header with a 0.5 pt
+  rule.
+- With `colors.background = "#f3eee0"` on case-w (docs/dev/xfmt-harness.md,
+  "Page background (T116)"): the `sectPr` references a new
+  `header1.xml` (default) besides `footer1.xml`; the part holds one
+  paragraph of Word's minimum exact line (`w:line` 14) with one
+  `wp:anchor` (`behindDoc="1"`, `relativeHeight="0"`, `positionH` and
+  `positionV` relative to the page at offset 0, `wp:extent` 7560310 ×
+  10692130 EMU, `a:stretch`, `adec:decorative`), whose media is an
+  82-byte 1 × 1 sRGB PNG in that colour. `docx::validate` passes, and
+  docx-rs opens the file.
+
+Readings, in pt from the page's top and the left margin, the prediction
+in brackets (Word's model, then the PDF); a difference is reading minus
+prediction.
+
+1. **The built-in page number** (D6, C63). Page 1 is numbered. Word's
+   object model gives the footer paragraph "1" in T113 Libertinus Serif
+   at 8.5 pt and colour 5C626D (`colors.muted`), its line top at 792.60
+   [792.84] in case-w and 814.35 [814.14] in case-z.
+
+   | Document | Pages | Baseline | x | Size (ink) |
+   |---|---|---|---|---|
+   | case-w, case-x2, case-x3 | 1, 2 | 800.29 [800.44; 800.46] | 224.62 [224.82; 224.79] | 8.68–8.69 [8.5] |
+   | case-z, t116-fillz | 1, 2 | 821.69 [821.74; 821.72] | 224.62 [224.82; 224.79] | 8.68–8.69 |
+   | p10 | 1, 2 | 824.50 [824.52; 824.49] | 238.86–238.88 [238.84; 238.84] | 8.69 |
+
+   case-z's page 3 (WE1 is there by Word's object model) lies beyond the
+   18 captures and was not read; it uses the same footer part.
+2. **case-x's header and footers.** Page 1's header is empty: the
+   `first` part holds one empty paragraph (object model) and the
+   captures show no ink between 20 and 62 pt on page 1. On page 2, HR1
+   at 43.70 [43.83; 43.85], x 205.58 [205.88; 205.85] (Word's line top
+   34.15 [34.00]). The two footer lines on pages 1 and 2: FS1 793.90
+   [793.94; 793.94], FS2 807.50 [807.54; 807.54], both at x −0.19 [0.00;
+   0.00] from the body's text start, size 8.64 [8.5]. Page 3 was not in
+   the captures.
+3. **case-x2's header rule** (C62). Centre 54.76 [54.86; 54.92],
+   thickness 0.4 [0.5] on pages 1 and 2; HR1 above it 43.70 [43.83;
+   43.85]. In case-x2-s1 (`w:space` 1) the rule's centre is 53.76
+   [53.86]: 1.00 pt higher, exactly the change in `w:space`. Word
+   measures the border's space from the line box, as word.py models.
+   Both rules run from −1.55 to 455.15 [0.00 to 453.60; PDF 0.00 to
+   453.54] (flagged below). The variant's capture did not reach its
+   footer.
+4. **case-x3's header picture.** Top 33.90 [34.00; 34.00], bottom 62.20
+   [62.35; 62.40], left 170.05 [170.11; 170.03], right 283.25 [283.49;
+   283.43]; HI1 below it 80.50 [80.68; 80.70], x 207.21 [207.47;
+   207.44]; the gap from the picture's bottom to HI1's baseline 18.30
+   [18.33; 18.30]. The same on page 2.
+5. **The colour picture** (t116-bg). On screen, on pages 1 and 2, the
+   first pixel inside the page's 2-px outline is the page colour at 25
+   of the 28 edge probes (left and right at y 200, 450, 700 and 837, top
+   and bottom at x 5, 300 and 590; gap 0.00 [0.00]). The outline lies on
+   the page's outermost pixels: its outer rows span 841.8 [841.9]. At
+   the other three, page 1's top, the logo's border (230, 232, 236,
+   dimmed) shows instead, and the logo's bottom edge, at 148.70
+   [148.83] at x 5, 300 and 590, has the colour below it: the
+   `[page.background]` image lies above the colour picture. Word's
+   object model lists, for every header and footer of the section, its
+   three pictures, all relative to the page at (0, 0) and behind text:
+   595.30 × 841.90 at z order 1, 595.30 × 148.80 (the logo) at 2 and
+   595.30 × 841.90 at 3 (the default part's colour picture, on page 2).
+   Text lies above both: WA1 and WB1 over the logo (Word's dark-mode
+   text, grey 220, over the logo's 161) at 80.50 [80.68; 80.70] and
+   110.90 [110.94; 110.95]; WC1 over the colour on page 2 at 80.50.
+   Word's Save as PDF was not read: the AppleEvent timed out (−1712)
+   and no PDF appeared in the scratch folder. Whether the picture is
+   selectable in the body or asks for alt text was not checked.
+6. **A footer that reaches over its margin** (exception 37). In
+   t116-tall, Word ends page 1 at HA24, 767.90 [768.12; 767.95], and
+   starts page 2 with HA25 at 72.10 [72.18], HA26 at 102.30 [102.44]:
+   HA25's line box would end at 806.17, below the footer's top (Word's
+   line top 798.85 [798.94]). The footer lines: FT1 806.90 [806.98;
+   806.96], FT2 821.30 [821.39; 821.36], x −0.19, size 9.05 [9.0]. In the
+   control, t116-fillz (case-z's one-line footer at 814.35), HA25 stays
+   on page 1 at 798.30 [798.38; 798.20] and HA26 opens page 2 at 72.10
+   [72.18; 72.20]. Word ends the body above the footer, as word.py's
+   furniture limits model; the PDF keeps HA25 on page 1 at 798.20 under
+   its footer (exception 37), so t116-tall's HA26 is 30.10 below the
+   PDF's.
+7. **The number after F9.** case-w was read with `--update-fields`:
+   after Word updated the primary footer's fields in memory, the
+   paragraph still reads "1" in T113 Libertinus Serif at 8.5 pt,
+   colour 5C626D, line top 792.60, as before the update.
+
+Beyond the seven questions:
+
+- **case-x4** (C63: a 9 pt header and a 7 pt footer, each with a right
+  column). HL1 43.30 [43.50; 43.48], HQ1 beside it at x 418.41 [418.33;
+  418.27]; HL2 57.70 [57.90; 57.88]. FL1 and FQ1 778.90 [779.09;
+  779.12], FQ2 790.10 [790.30; 790.32], FQ3 801.30 [801.50; 801.52]; FQ1
+  and FQ2 at x 427.92 [427.88; 427.82], FQ3 422.92 [422.88; 422.82].
+  Sizes 9.08 and 7.06: the tab runs keep each line's size and the PDF's
+  pitch. The header rule 66.31 [66.51; 66.93] (exception 18), the
+  footer rule 770.58 [770.58; 770.76]. HL2 starts at x 209.71 [209.95;
+  PDF 0.00]: Word centres it (flagged below).
+- **p10.** Figure 1 and its caption stay on page 1 (T114 found Word
+  moving them to page 2 when the footer stood 36 pt above the page's
+  edge, over its 1 cm margin; D37 now sets it at half the margin): HU1
+  710.50 [710.64; 710.47], the caption's baseline 806.30 [806.25;
+  806.08], the gap from HU1 95.80 [95.62; 95.61].
+- **Body lines** under the furniture: every one read at its model
+  baseline within −0.22..−0.04 (case-x2 and case-x3's WA1 123.10
+  [123.23; 123.22] under the 40 mm top margin).
+
+Flags (|difference| over 0.3 in y or 0.5 in x):
+
+- **The rules' ends**, all fourteen (case-x2's header rule on pages 1
+  and 2, case-x2-s1's on page 1, case-x4's header and footer rules on
+  pages 1 and 2): −1.55 and 455.15 against 0.00 and 453.60 (the PDF
+  0.00 and 453.54). Word draws the furniture paragraph's bottom (or
+  top) border 1.55 pt past each end of the text column; the PDF's rule
+  spans the column. A property of Word's paragraph borders; word.py
+  does not yet model it.
+- **case-x4's HL2** against the PDF: x 209.71 against 0.00. The DOCX
+  writes every header line's paragraph `w:jc="center"` (the slot's
+  `align`). Line 1 holds a tab run to the right stop, so HL1 starts at
+  the margin, but line 2 has no right partner and Word centres it. The
+  PDF and HTML set `lines` as a left column whenever `right_lines` is
+  set (design.md §9.1, "regardless of `align`"). word.py models the
+  DOCX as written (209.95).
+- **case-x4's header rule** against the PDF: 66.31 against 66.93
+  (−0.62); against the model −0.20. Exception 18 (the rule's 1.45 pt
+  space rounded to `w:space` 1), as design.md §0.4 records.
+- **case-x2-s1's rule** against the PDF: 53.76 against 54.92 (−1.16).
+  The variant moved the rule by 1 pt; the PDF is case-x2's.
+- **t116-tall's HA26** against the PDF: 102.30 against 72.20 (+30.10).
+  Exception 37: the PDF keeps HA25 on page 1 under its tall footer.
+
+No other reading is flagged: y within −0.22..+0.18 of the model (the
++0.18 is p10's gap from HU1 to the caption) and −0.22..+0.22 of the PDF,
+x within −0.30..+0.08 of the model and −0.28..+0.14 of the PDF.
+
+Not read: examples/letter (built; Word was not called again after the
+timeout). Its predictions for the next reading, model and PDF: the
+header's line at 91.78 / 91.75 on page 1 and 57.93 / 57.90 on page 2;
+the footer's four lines at 780.26 / 780.32, 790.41 / 790.45, 800.55 /
+800.57 and 810.70 / 810.70; the footer rule at 770.59 / 770.79. Also not
+read: t116-bg's Save as PDF, case-z's page 3 and case-x's page 3.
+
+Copies: t116-184010-case-w, t116-184210-case-x, t116-184240-case-x2,
+t116-184339-case-x2-s1, t116-184403-case-x3, t116-184433-case-x4,
+t116-184532-case-z, t116-184601-t116-fill (t116-fillz),
+t116-184626-t116-fill (t116-tall) and t116-184652-p10 (all .docx) were
+each opened alone, read, closed by their names without saving and
+deleted. t116-184736-case-w.docx (t116-bg) was read up to its Save as
+PDF, where Word's AppleEvent timed out (−1712); under the stop rule no
+further call was made, so it was not closed and its copy (with its lock
+file) stays in ~/Documents/writer-spacing-scratch: close it in Word
+without saving and delete both. Word stayed running; no other document
+was touched.
+
+What followed (2026-11-29, without Word; the reading itself changed no
+product code):
+
+- With `right_lines`, writer writes `w:jc="left"` on every furniture
+  line's paragraph (src/docx/furniture.rs), whatever the slot's `align`
+  (design.md §9.1 and §9.5; `tests/docx_furniture.rs`), so that case-x4's
+  HL2, which has no right partner, starts at the margin as in the PDF
+  and HTML. t116/read.py takes `w:jc` from the DOCX and now predicts
+  0.00. No baseline moves: the harness's case-x4 table is unchanged. A
+  reading is still to confirm it.
+- Word's 1.55 pt overhang at each end of a furniture rule is design.md
+  exception 22, next to T112's body rule, and is in Word's model:
+  `scripts/xfmt/word.py` gives each furniture rule `x` and `length`
+  (−1.55 to 455.15 on case-x2's and case-x4's 453.60 pt text), which
+  t116/read.py now predicts. A 31-twip `w:ind` on each side of the
+  rule's paragraph may bring Word's ends to the column's; t116/variant.py
+  `ruleind 31` builds that variant (Word's model: 0.00 to 453.60), to be
+  read before writer changes anything for it.
+- Exceptions 18 and 37 stand as written: Word matches word.py within
+  0.2 pt there, and the PDF differences are the recorded ones.
+
+Next Word stage: case-x4's HL2 at the margin; examples/letter (the
+predictions above); case-x2 through `ruleind 31`; t116-bg's Save as PDF
+(the page colour's corners in print) and whether the colour picture is
+selectable in the body or asks for alt text; case-z's and case-x's
+page 3.
+
 ## Manual release checklist
 
 These checks are **not performed by the automated tests**. Before each release,

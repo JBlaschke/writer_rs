@@ -15,5 +15,5 @@
   61.87   61.89   63.61   61.87   63.75  ok                 HI1 EFH → HJ1 EFH (BlockText)
   62.36   62.35   62.34   62.34   62.25  ok                 HJ1 EFH → • HK1 EFH (ListItem)
   20.36   20.35   20.34   20.34   20.25  ok                 • HK1 EFH → • HK2 EFH (ListItem)
-      -  802.12       -       -       -  -                  p1 at: 1
-xfmt result: case-h: 15 gaps checked, 0 outside tolerance; print: 15 baselines, 0 off the 0.75 pt grid, mean gap after c -0.02 pt against the PDF over 14 gaps ok
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-h: 16 gaps checked, 0 outside tolerance; print: 16 baselines, 0 off the 0.75 pt grid, mean gap after c -0.02 pt against the PDF over 14 gaps ok

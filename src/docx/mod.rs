@@ -321,6 +321,10 @@ fn prepare_emitter<'a>(
     let (kept, copied) = reference
         .map(|r| (r.kept_rels.clone(), r.copied_parts.clone()))
         .unwrap_or_default();
+    // Writer's plain page-number footer (`reference::footer_xml`). Since
+    // layer 0 declares the footer slot (T116), a resolved design never takes
+    // it: only a design with no footer slot (an undeclared one, or one built
+    // by hand) without a reference section of its own does.
     let builtin_footer = reference.is_none_or(|r| r.sect_pr.is_none())
         && opts.design.page.footer.is_none();
     let mut package = Package::new(kept, copied, has_notes, builtin_footer);

@@ -1,7 +1,7 @@
 //! Findings for design resources shared by output targets.
 
 use crate::config::Target;
-use crate::design::Design;
+use crate::design::{Design, Furniture, LineHeight};
 use crate::error::Diagnostic;
 
 /// Reports missing fonts and furniture images before backend rendering.
@@ -240,6 +240,155 @@ pub fn unused_styles(
             )
         })
         .collect()
+}
+
+/// Each declared header and footer variant with its dotted name: one
+/// `page.footer` where both variants are the same, else `page.footer.first`
+/// and `page.footer.rest`.
+fn furniture(design: &Design) -> Vec<(String, &Furniture, bool)> {
+    let mut found = Vec::new();
+    let slots = [
+        ("header", &design.page.header, true),
+        ("footer", &design.page.footer, false),
+    ];
+    for (name, slot, header) in slots {
+        let Some(slot) = slot else {
+            continue;
+        };
+        if slot.first == slot.rest {
+            if let Some(both) = &slot.first {
+                found.push((format!("page.{name}"), both, header));
+            }
+            continue;
+        }
+        let variants = [("first", &slot.first), ("rest", &slot.rest)];
+        for (variant, furniture) in variants {
+            if let Some(furniture) = furniture {
+                let name = format!("page.{name}.{variant}");
+                found.push((name, furniture, header));
+            }
+        }
+    }
+    found
+}
+
+/// Warns once per header or footer variant and document key that names a
+/// key the document lacks or leaves empty (`design-furniture-key`, C67):
+/// the key would print nothing. Reads the slots before the pipeline fills
+/// the keys.
+pub fn furniture_keys(prepared: &crate::pipeline::Prepared) -> Vec<Diagnostic> {
+    let Ok(design) = prepared.design.view(crate::design::APPLIED) else {
+        return Vec::new();
+    };
+    let meta = &prepared.document.meta;
+    let mut findings = Vec::new();
+    for (name, furniture, _) in furniture(&design) {
+        let mut named = std::collections::BTreeSet::new();
+        let lines = furniture.lines.iter().chain(&furniture.right_lines);
+        for line in lines {
+            for (_, key) in crate::design::document_keys(&line.text) {
+                let placeholder = key.placeholder();
+                if !named.insert(placeholder.clone()) {
+                    continue;
+                }
+                let state = match key.value(meta) {
+                    None => "does not set",
+                    Some(value) if value.is_empty() => "leaves empty",
+                    Some(_) => continue,
+                };
+                findings.push(Diagnostic::warning(
+                    "design-furniture-key",
+                    format!(
+                        "design {name} names {placeholder}, which the \
+                         document {state}: it prints nothing"
+                    ),
+                ));
+            }
+        }
+    }
+    findings
+}
+
+/// Warns once per header or footer variant whose content reaches past its
+/// margin from its offset (`design-furniture-overflow`, D41): the image,
+/// its gap, the lines at their pitch and the rule. Word then moves the
+/// body's edge, and the PDF and HTML draw the furniture over the body
+/// (design.md exception 37).
+pub fn furniture_overflow(design: &Design) -> Vec<Diagnostic> {
+    let builtin = &crate::design::defaults::builtin().page.margin;
+    let margin = &design.page.margin;
+    let (header_offset, footer_offset) = design.page.offsets();
+    let mut findings = Vec::new();
+    for (name, furniture, header) in furniture(design) {
+        let (offset, room) = if header {
+            (header_offset, margin.top.or(builtin.top))
+        } else {
+            (footer_offset, margin.bottom.or(builtin.bottom))
+        };
+        let Some(room) = room else {
+            continue;
+        };
+        let height = furniture_height(design, furniture, header);
+        let reach = offset.0 + height - room.0;
+        if reach > 0.01 {
+            let side = if header { "top" } else { "bottom" };
+            findings.push(Diagnostic::warning(
+                "design-furniture-overflow",
+                format!(
+                    "design {name} reaches {reach:.1}pt past the {side} \
+                     margin: {height:.1}pt tall at {:.1}pt from the page's \
+                     edge, in a {:.1}pt margin; Word moves the body's edge, \
+                     and the PDF and HTML draw it over the body",
+                    offset.0, room.0
+                ),
+            ));
+        }
+    }
+    findings
+}
+
+/// A header's or footer's height in pt: the left column (image, gap and
+/// lines) or the right column's lines, whichever is taller, and the rule
+/// with its space (0.3 em of the furniture's size).
+fn furniture_height(
+    design: &Design, furniture: &Furniture, header: bool,
+) -> f64 {
+    let body = design.text.size.unwrap_or(crate::design::defaults::text_size());
+    let size = furniture.size.unwrap_or(body);
+    let style = if header { "Header" } else { "Footer" };
+    let key = crate::design::normalise_style_key(style);
+    let line_height = design
+        .styles
+        .iter()
+        .find(|(name, _)| crate::design::normalise_style_key(name) == key)
+        .and_then(|(_, style)| style.line_height)
+        .or(design.text.line_height)
+        .unwrap_or(LineHeight::Multiple(1.2));
+    let pitch = |line: &crate::design::Line| match line_height {
+        LineHeight::Multiple(times) => line.size.unwrap_or(size).0 * times,
+        LineHeight::Exact(pitch) => pitch.0,
+    };
+    let mut left: f64 = furniture.lines.iter().map(pitch).sum();
+    if let Some(image) = &furniture.image {
+        let natural =
+            crate::assets::natural_size::design_image_size(design, &image.path);
+        let height = natural.filter(|natural| natural.width.0 > 0.0).map_or(
+            0.0,
+            |natural| match image.width {
+                Some(width) => width.0 * natural.height.0 / natural.width.0,
+                None => natural.height.0,
+            },
+        );
+        let gap = if furniture.lines.is_empty() {
+            0.0
+        } else {
+            image.gap.map_or(0.0, |gap| gap.0)
+        };
+        left += height + gap;
+    }
+    let right: f64 = furniture.right_lines.iter().map(pitch).sum();
+    let rule = furniture.rule.map_or(0.0, |rule| 0.3 * size.0 + rule.width.0);
+    left.max(right) + rule
 }
 
 /// Warns when a design declares `List Item`'s spaces. Word writes that

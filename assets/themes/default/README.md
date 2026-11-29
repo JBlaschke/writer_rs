@@ -216,8 +216,12 @@ The colour names are `black`, `red`, `green`, `yellow`, `blue`, `magenta`,
 
 Print takes the design's paper, margins and text size (A4, 25 mm and an 11 pt
 root font by default). The document tokens use their light values regardless
-of the screen scheme. Page numbers appear at the bottom in Chrome, with the
-first page unnumbered. Other browsers may omit margin-box page numbers.
+of the screen scheme, and the design's background colour fills the whole
+sheet, margins included. The page number comes from the design, not from
+this theme: it is centred at the bottom of every page, the first included,
+as in the PDF and Word, and it appears in print only. A footer the design
+declares replaces it, and an empty `[design.page.footer]` removes it.
+Browsers other than Chrome may omit margin-box page numbers.
 `.no-print` content is hidden. `.page-break` forces a new page, and headings
 stay with the following content where the browser supports it. Long code lines
 wrap; with `[design.links] print_url = true`, external links gain their
@@ -225,6 +229,10 @@ destinations after the link text. Code prints in the design's colours and
 syntax theme, on any screen scheme. ANSI output retains its palette, and
 errors keep their light background tint. Equation images keep their size
 relative to the text.
+
+`print.css` no longer sets a page number itself. A child theme that copied
+the two `@page` rules that did so keeps its own number, unnumbered first page
+included, since a theme's rules follow the design's built-in ones.
 
 ## Extending
 

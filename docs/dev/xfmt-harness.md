@@ -214,8 +214,8 @@ with `difflib`.
    Word     PDF  screen   scr+c   print  verdict            line
   39.05   39.02       -       -   39.00  ok                 p1 top: HA1 EFH (FirstParagraph)
   25.08   25.06   25.04   25.04   24.75  ok                 HA1 EFH → HA2 EFH (BodyText)
-      -  832.73       -       -       -  -                  p1 at: 1
-xfmt result: p3: 15 gaps checked, 0 outside tolerance; print: 15 baselines, 0 off the 0.75 pt grid, mean gap after c -0.01 pt against the PDF over 14 gaps ok
+ 824.52  824.49       -       -  824.25  ok                 p1 at: 1
+xfmt result: p3: 16 gaps checked, 0 outside tolerance; print: 16 baselines, 0 off the 0.75 pt grid, mean gap after c -0.01 pt against the PDF over 14 gaps ok
 ```
 
 Rows follow the PDF's lines; a document without a PDF follows the screen
@@ -224,9 +224,23 @@ layout. Values are in pt.
 - **`pN top:`** is the first line of page N, measured from the page top.
 - **`A → B`** is the gap from line A's baseline to line B's. The style in
   brackets is B's Word style, else its HTML `data-style`, class or tag.
-- **`pN at:`** is a PDF line that neither Word nor the screen layout has,
-  such as a page number in the footer, measured from the page top. It
-  takes no part in the gaps around it.
+- **`pN at:`** is a PDF line that neither Word's body nor the screen
+  layout has, such as a page number in the footer, measured from the
+  page top. It takes no part in the gaps around it. Word's header or
+  footer line of the same text on the same page gives its Word value
+  (compared within 0.3 pt) and the print's line its print value (within
+  0.5 pt).
+- **`pN header rule: y`** and **`pN footer rule: y`** come after the
+  last row: a header's or footer's rule (a paragraph border) in Word's
+  model against the PDF's nearest stroke on that page in the same half
+  of the page that is not a rectangle's edge, its centre from the page
+  top, compared within 0.3 pt. Furniture taller than its margin
+  (design.md exception 37) draws its rule in the same place in Word and
+  the PDF, so its rule is compared too. The label gives the rules'
+  widths and colours, which are not compared; the print's rules are
+  borders, which the harness does not read. Word's ends, 1.55 pt past
+  each end of the text (design.md exception 22), are in the model's
+  `x` and `length`, and are not compared either.
 - **`pN rule: y`** and **`pN rule: length`** come before page N's first
   footnote: the footnote separator's centre from the page top and its
   length, in Word's model and the PDF (the nearest stroke above the
@@ -369,17 +383,28 @@ only reads it.
   paragraph's space after above the notes area; the fit and split tests
   stay as they are until a probe (`after` in
   docs/dev/word-record/t115/variant.py) shows it.
-- **Headers and footers** are not modelled. Word ends the body
-  above a footer that reaches over the bottom margin, which the model's
-  page bottom (`w:pgMar`'s) does not know: p10's 9 pt footer at 720
-  twips from the page's edge, under a 1 cm margin, has its top near
-  793.7 pt against the margin's 813.54. That explains T114's Word
-  record, where Word moved p10's Figure 1 to page 2 and the model keeps
-  it on page 1: the caption's line (baseline 806.25 in the model) no
-  longer fits above the footer, and the picture follows it by Captioned
-  Figure's `keepNext`; with the figure first on page 2 the model's lines
-  after it move 94.72 pt, and Word read 94.64. T116 owns the footer's
-  offset.
+- **Headers and footers** (T116): the model reads the parts a section
+  references, the first page's (`w:titlePg`), the even pages' (with
+  `w:evenAndOddHeaders`) or the default, and stacks each part's
+  paragraphs as it stacks a table cell's, with `PAGE` and `NUMPAGES`
+  filled for the page. A header's block starts at `w:pgMar`'s
+  `w:header` from the page top; a footer's block ends at `w:footer`
+  above the page bottom. An anchored picture takes no room, an inline
+  one its height; a paragraph border's centre gives the rule's y. Word
+  ends the body above a footer that reaches over the bottom margin and
+  starts it below a header that reaches over the top margin, and so
+  does the model, notes area included: before T116, p10's 9 pt `PAGE`
+  footer at 720 twips from the page's edge, under a 1 cm margin, had its
+  top near 793.7 pt against the margin's 813.54. That explains T114's
+  Word record, where Word moved p10's Figure 1 to page 2: the caption's
+  line no longer fitted above the footer, and the picture followed it by
+  Captioned Figure's `keepNext`. Since T116 the built-in page number is
+  8.5 pt at half the margin (D37), its line box's top at 816.25 pt on
+  p10 and at 814.12 pt on case-z, inside the margin, so no body line
+  moves. A part the model cannot read (a table, a frame, a drawing
+  other than one inline picture) takes no room and gives no lines.
+  design.md's exception 37 covers this difference between the formats:
+  the PDF and HTML draw such furniture over the body.
 - **Paragraph borders** add their space and width above the first line
   (top) or below the last (bottom), at a natural page top too, where Word
   still draws a paragraph's top border (since T113's review); Word's
@@ -453,6 +478,64 @@ text width (605 px), against the PDF's from the left margin, in pt:
 On screen the lengths in em are 12/11 of these, as the root font is 12 pt
 there (D8); the quote's 1.5 pt border, the rule and the 13 px checkbox
 keep their size. Word's are its XML by construction (`tests/docx_lists.rs`).
+
+## Page background (T116)
+
+T116's third criterion, `colors.background` filling the page in all
+three formats, is checked by `cargo test` (`tests/typst_furniture.rs`'s
+`colors_background_fills_every_page_under_the_page_number`,
+`tests/html_furniture.rs`'s `the_background_colour_fills_the_printed_page`
+and `tests/docx_furniture.rs`'s
+`background_colour_is_a_page_sized_picture_in_every_header`) and was read
+once as a raster. The document was case-w's two pages (`case-w.md` and
+`case-w.toml`) with `[design.colors] background = "#f3eee0"` added. The
+PDF was rasterised by Ghostscript, and printed HTML was printed by
+`cdp-print.mjs` (print media, 605 px, `printBackground`) and rasterised
+the same way:
+
+```sh
+cargo build --release
+target/release/writer build "$TMPDIR/bg/doc.md"
+gs -q -dNOPAUSE -dBATCH -sDEVICE=ppmraw -r72 \
+    -sOutputFile="$TMPDIR/bg/pdf-%d.ppm" "$TMPDIR/bg/dist/doc.pdf"
+echo '[{"html": "dist/doc.html", "lines": "lines.json", "pdf": "print.pdf",
+    "media": "print", "width": 605}]' > "$TMPDIR/bg/jobs.json"
+(cd "$TMPDIR/bg" && node "$OLDPWD/scripts/xfmt/cdp-print.mjs" jobs.json)
+gs -q -dNOPAUSE -dBATCH -sDEVICE=ppmraw -r72 \
+    -sOutputFile="$TMPDIR/bg/print-%d.ppm" "$TMPDIR/bg/print.pdf"
+```
+
+At 72 dpi a pixel is a point, so an A4 page is 595 × 842 pixels. A
+short script read the four corners, a point in each margin and the
+centre of the text area, and counted each region's pixels that are the
+colour, pure white or anything else (glyphs and their anti-aliasing),
+with the margins 71 pixels deep (25 mm). With writer at T116 and Chrome
+158.0.8127.37:
+
+| Region (pixels) | PDF p1 | PDF p2 | print p1 | print p2 |
+|---|---|---|---|---|
+| Whole page (500 990) | 500 793 / 0 / 197 | 500 792 / 0 / 198 | 500 463 / 0 / 527 | 500 463 / 0 / 527 |
+| Top margin (42 245) | 42 245 / 0 / 0 | 42 245 / 0 / 0 | 42 245 / 0 / 0 | 42 245 / 0 / 0 |
+| Bottom margin (42 245) | 42 240 / 0 / 5 | 42 239 / 0 / 6 | 42 227 / 0 / 18 | 42 221 / 0 / 24 |
+| Left margin (49 700) | 49 700 / 0 / 0 | 49 700 / 0 / 0 | 49 700 / 0 / 0 | 49 700 / 0 / 0 |
+| Right margin (49 700) | 49 700 / 0 / 0 | 49 700 / 0 / 0 | 49 700 / 0 / 0 | 49 700 / 0 / 0 |
+| Text area (317 100) | 316 908 / 0 / 192 | 316 908 / 0 / 192 | 316 591 / 0 / 509 | 316 597 / 0 / 503 |
+
+Each cell is colour / white / other. Every corner, every margin point and
+the text area's centre read `#f3eee0` on all four pages, and no pixel is
+white: the colour fills each sheet edge to edge, margins included, in the
+PDF (`set page(fill:)`) and in printed HTML (`@page { background-color }`
+with `print-color-adjust: exact`, C60). The bottom margin's other pixels
+are the page number; printed HTML has more of them because Chrome
+anti-aliases glyphs with more intermediate shades.
+
+Word was not opened (D43 is a later stage). The DOCX's `sectPr`
+references `header1.xml` (default) and `footer1.xml`, with `w:header` and
+`w:footer` 709. `header1.xml` holds one `wp:anchor`, `behindDoc="1"`,
+`relativeHeight="0"`, `positionH` and `positionV` relative to the page at
+offset 0, `wp:extent` 7560310 × 10692130 EMU (A4), `a:stretch` and
+`adec:decorative`. Its media part is an 82-byte PNG of one pixel (IHDR
+1 × 1, 8-bit RGB; IHDR, sRGB, IDAT and IEND chunks) in `#f3eee0`.
 
 ## Reference documents
 
@@ -536,8 +619,9 @@ keep their size. Word's are its XML by construction (`tests/docx_lists.rs`).
   document. (q) has tables in containers: after a loose list item's text,
   a block quote that is only a table, a table that ends a note, one in a
   div (`::: box`), and, after a forced page break, a table between two
-  notes; its second page's number adds a `Pr+7.88` fault, as case-n2's
-  does. (r) includes a notebook (`case-r/cell.ipynb`) with
+  notes; its second page's number added a `Pr+7.88` fault, as case-n2's
+  did, until T116 (C59) put printed HTML's page number where the PDF's
+  is. (r) includes a notebook (`case-r/cell.ipynb`) with
   `[notebook] show_prompts = false`: two code cells whose outputs are HTML
   tables, a Markdown cell between them. The first table has no head row,
   and its middle row's last cell holds two lines (so that the second line
@@ -574,6 +658,29 @@ keep their size. Word's are its XML by construction (`tests/docx_lists.rs`).
   a paragraph, and a note that holds a loose ordered list (D33: a tight
   list's items stay List Item's space apart, a loose list's take the
   note's gap, and the paragraphs around a list keep the gap).
+- `case-w.md` to `case-z.md`: T116's probes, the built-in design, each
+  page with two or three body lines and the furniture. (w) has no
+  `[design]`: the built-in page number on both pages (D6, D37). (x) has
+  three pages, a 12 mm `header_offset` and a 10 mm `footer_offset`, a
+  header whose `first` variant is empty, so that it shows on pages 2
+  and 3 only, and a footer of two lines, the second with `{page}`; both
+  slots replace the built-in footer whole (D38), so they take the slots'
+  own alignment, size and colour (R13 rows 5.20 and 5.21). (x2) has a
+  header with a rule below it, a 12 mm offset and a 40 mm top margin
+  (row 5.28; its `header rule: y` rows compare Word's border with the
+  PDF's stroke). (x3) has a header image 40 mm wide
+  (`case-x3/logo.png`, 400 × 100 px, no density) with a 3 mm gap above
+  its line, a 12 mm offset and a 40 mm top margin (row 5.31). (x4) has
+  three pages, a 9 pt header of two lines beside one flush-right line,
+  with a rule below, and a 7 pt footer of one line beside three
+  flush-right lines, the last with `{page}`, with a rule above: the tab
+  between the columns takes the line's size, and the footer's rule
+  reaches into the body's area (design.md exception 37), so its row
+  checks that a rule is found on its slot's half of the page; the header
+  rule's rows are outside tolerance by Word's whole-point border gap
+  (exception 18). (z) has three pages with a 1 cm bottom margin, p10's,
+  under the built-in footer: at half the margin Word's footer stays
+  inside it and moves no body line.
 
 Each document's table is kept in `tests/xfmt/expected/<name>.txt`. The
 tables were recorded with writer at ead21e88 and Chrome 157.0.8103.79 on
@@ -609,11 +716,20 @@ moved), and with T115's follow-up (case-t and case-t2 recorded again:
 D36's smaller, lower marks, the separator's space after added to the
 first note's and the hair space after a note's number bring every Word
 row to the PDF's, within 0.3 pt, and with them back to `ok`; no other
-table moved): 34 tables, 753 lines in all. 605 rows are compared, and 12
-are outside tolerance: printed HTML's first line after the forced page
-breaks of p5 and p6, its page numbers in p5, p6, p10, case-c, case-n2
-and case-q, case-s's top row in print (above) and p10's figure caption
-on screen (below).
+table moved), and with T116's under the same Chrome (case-w, case-x,
+case-x2, case-x3 and case-z added; every other table recorded again for
+its page-number rows alone: each now has a Word value and, under C59,
+printed HTML's within 0.5 pt of the PDF's, at 800.44 / 800.46 / 800.25
+pt under 25 mm margins and 824.52 / 824.49 / 824.25 on R12's 10 mm
+probes, Word / PDF / print; no body row moved), and with T116's review
+fixes (case-x4 added; no other table moved): 40 tables, 842 lines in
+all. 709 rows are compared, and 7 are outside tolerance: printed HTML's
+first line after the forced page breaks of p5 (`Pr+17.43`) and p6
+(`Pr+12.14`), case-s's top row in print (`Pr-0.62`, above), p10's
+figure caption on screen (`H-3.98`, below) and case-x4's header rule on
+each of its three pages (`W-0.42`, exception 18). T116 removed eight
+others, printed HTML's page numbers in p5, p6, p10, case-c, case-n2 and
+case-q.
 p10's theme sets `text.screen_scale = 1`, so that its screen layout is
 not 12/11 larger than the PDF (D8). These are the differences M9 sets out
 to remove, such as HTML's space before after a forced page break (p5,
@@ -642,7 +758,11 @@ committing it.
 the next page), its footnotes (the stack from the bottom margin with the
 last space after kept, the larger of two spaces between notes, the
 separator's rule, the body ending above the notes area, the numbers in
-reference order, C49's design) and its labels and tab stops, and on
+reference order, C49's design), its labels and tab stops and its
+headers and footers (a footer from the page's bottom edge, a header at
+its offset, the body and notes area moved by furniture over a margin,
+the first, even and default parts, page fields, an anchored picture and
+a rule), and on
 T103's documents in `docs/dev/word-record` (the table readings and the
 note readings N1 to N4, D24 and D25), against the gaps predicted there
 and Word's readings. It needs Python only, and neither CI nor

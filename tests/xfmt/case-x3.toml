@@ -1,0 +1,30 @@
+# T116's probe (x3): a header image 40 mm wide (case-x3/logo.png,
+# 400 x 100 px, no density) with a 3 mm gap above its line, a 12 mm
+# offset, a 40 mm top margin (R13 row 5.31).
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[design.page]
+header_offset = "12mm"
+margin = { top = "40mm" }
+
+[design.page.header]
+image = { src = "case-x3/logo.png", width = "40mm", gap = "3mm" }
+lines = ["HI1 EFH"]

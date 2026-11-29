@@ -27,9 +27,32 @@ not run.
   the top margin. A forced page break (`w:br w:type="page"`,
   `w:pageBreakBefore`) or a line whose box would cross the bottom margin
   starts a new page, where the first block loses its space before (R12
-  §2.4). Widow control and keep rules are not modelled, nor a footer that
-  reaches above the bottom margin, where Word ends the body (p10's Figure
-  1 moves to page 2 in Word, T114's Word record; docs/dev/xfmt-harness.md).
+  §2.4). Widow control and keep rules are not modelled.
+- Headers and footers (T116). The section's `w:headerReference` and
+  `w:footerReference` give each page its part: `first` on page 1 under
+  `w:titlePg`, `even` on even pages under settings.xml's
+  `w:evenAndOddHeaders`, else `default`; a page whose part is missing has
+  none. A part's paragraphs stack as a table cell's do: each paragraph's
+  space before, its line boxes, its borders (space and width), the larger
+  of two spaces between paragraphs (contextual spacing as in the body),
+  the last one's space after. A line that holds only an inline picture is
+  `picture_box`'s; an anchored drawing (`wp:anchor`, the page background)
+  takes no room. A PAGE field shows the page's number, a NUMPAGES field
+  the page count. The header's block starts `w:header` below the page's
+  top edge, its first line box's top there; the footer's block ends
+  `w:footer` above the page's bottom edge, its last line box's bottom (or
+  its bottom border) there. Where a header's block reaches below the top
+  margin the body starts below it, and where a footer's block reaches
+  above the bottom margin the body and the page's notes area end above it,
+  as Word does (T114's Word record: p10's Figure 1 moves to page 2;
+  design.md exception 37). A part that holds a table, a frame or another
+  drawing has no modelled lines and moves nothing. A paragraph border's
+  centre gives a furniture rule: a bottom border `w:space` below the last
+  line box, a top border above the first line box by its space and width.
+  Word draws such a border 1.55 pt past each end of the paragraph's text
+  (its indents; T116's Word record: case-x2's and case-x4's rules at
+  -1.55 and 455.15 pt with the text 453.60 wide, design.md exception
+  22), so a rule starts there and is that much longer at both ends.
 - A line's runs are its text runs, the run of a line break that ends it,
   and, on the last line, the paragraph mark. A numbered paragraph's first
   line also holds its number's run: the paragraph mark's properties under
@@ -129,6 +152,7 @@ not run.
 
 Fonts: s and A of each family come from `metrics`, a dict family (lower
 case) -> (s, A)."""
+import copy
 import re
 import zipfile
 import xml.etree.ElementTree as ET
@@ -136,6 +160,8 @@ import xml.etree.ElementTree as ET
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 M = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
 WP = "{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}"
+R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+PR = "{http://schemas.openxmlformats.org/package/2006/relationships}"
 EMU = 1 / 12700
 TWIP = 1 / 20
 OPAQUE = (
@@ -144,6 +170,9 @@ OPAQUE = (
 # What `model` keeps as the style of a block that is a table: no
 # paragraph's style, so no contextual spacing across a table's edge.
 TABLE = object()
+# How far past each end of its paragraph's text Word draws a header's or
+# footer's top or bottom border, in pt (T116's Word record).
+OVERHANG = 1.55
 
 
 def attr(element, name):
@@ -385,7 +414,9 @@ class Styles:
 
 
 def section(root):
-    """Page height and the top and bottom margins, in pt."""
+    """Page height and width, the margins, the text width, and the header's
+    and footer's distances from the page's edges (`w:header`, `w:footer`),
+    in pt; `title_page` whether page 1 has its own parts (`w:titlePg`)."""
     sect = root.find(f"{W}body/{W}sectPr")
     size = sect.find(W + "pgSz") if sect is not None else None
     margin = sect.find(W + "pgMar") if sect is not None else None
@@ -395,9 +426,13 @@ def section(root):
     bottom = abs(int(attr(margin, "bottom") or 1440)) * TWIP
     left = int(attr(margin, "left") or 1440) * TWIP
     right = int(attr(margin, "right") or 1440) * TWIP
+    title = sect.find(W + "titlePg") if sect is not None else None
     return {
         "height": height, "width": width, "top": top, "bottom": bottom,
-        "text_width": width - left - right
+        "text_width": width - left - right,
+        "header": int(attr(margin, "header") or 720) * TWIP,
+        "footer": int(attr(margin, "footer") or 720) * TWIP,
+        "title_page": bool(flag(title)),
     }
 
 
@@ -1056,6 +1091,245 @@ def number_end(line, number, measure):
     return end
 
 
+# Headers and footers (T116) ----------------------------------------------
+
+def strip_anchors(root):
+    """A copy of `root` without its runs that hold an anchored drawing: a
+    page background takes no room in its part."""
+    root = copy.deepcopy(root)
+    for parent in root.iter():
+        for run in list(parent):
+            if run.tag != W + "r":
+                continue
+            drawing = run.find(W + "drawing")
+            if drawing is not None and drawing.find(WP + "anchor") is not None:
+                parent.remove(run)
+    return root
+
+
+def fill_fields(root, page, pages):
+    """A copy of `root` whose PAGE and NUMPAGES fields (complex or simple)
+    show `page` and `pages`."""
+    root = copy.deepcopy(root)
+    values = {"PAGE": str(page), "NUMPAGES": str(pages)}
+
+    def name(instruction):
+        words = instruction.split()
+        return words[0].upper() if words else ""
+
+    for simple in root.iter(W + "fldSimple"):
+        value = values.get(name(attr(simple, "instr") or ""))
+        texts = list(simple.iter(W + "t"))
+        if value is not None and texts:
+            texts[0].text = value
+            for text in texts[1:]:
+                text.text = ""
+    for paragraph in root.iter(W + "p"):
+        state = None
+        instruction = ""
+        first = True
+        for run in paragraph.iter(W + "r"):
+            for item in run:
+                if item.tag == W + "fldChar":
+                    kind = attr(item, "fldCharType")
+                    if kind == "begin":
+                        state = "instruction"
+                        instruction = ""
+                    elif kind == "separate":
+                        state = "result"
+                        first = True
+                    elif kind == "end":
+                        state = None
+                elif item.tag == W + "instrText" and state == "instruction":
+                    instruction += item.text or ""
+                elif item.tag == W + "t" and state == "result":
+                    value = values.get(name(instruction))
+                    if value is not None:
+                        item.text = value if first else ""
+                        first = False
+    return root
+
+
+def part_stack(root, styles, numbering, metrics, text_width):
+    """A header's or footer's paragraphs laid out as a table cell's: (lines,
+    rules, height), `y` below the block's top, or None where the model has
+    none (a table, a frame, a drawing that is not one inline picture, a
+    font without metrics). Each line is a dict with `y`, `above`, `below`,
+    `text` and `style`; each rule (a paragraph border) with `y` (its
+    centre), `x` (its left end, pt from the text area's left edge),
+    `length`, `width` and `color`: Word's ends, `OVERHANG` past the
+    paragraph's indents within `text_width`. `height` adds the last
+    paragraph's space after."""
+    lines = []
+    rules = []
+    y = 0.0
+    last = None
+    for paragraph in blocks(root):
+        if paragraph.tag != W + "p":
+            return None
+        props, found, opaque = paragraph_lines(paragraph, styles, numbering)
+        height = picture(paragraph)
+        if (opaque and height is None) or props.frame:
+            return None
+        ppr = paragraph.find(W + "pPr")
+        sid = attr(ppr.find(W + "pStyle"), "val") if ppr is not None else None
+        sid = sid or styles.default
+        space = props.before * TWIP
+        if last is not None:
+            after = last[0].after * TWIP
+            if props.contextual and last[1] == sid:
+                space = 0.0
+            if last[0].contextual and last[1] == sid:
+                after = 0.0
+            space = max(after, space)
+        # Where Word draws this paragraph's borders: OVERHANG past both
+        # ends of its text.
+        edge = {
+            "x": props.left * TWIP - OVERHANG,
+            "length": (
+                text_width - (props.left + props.right) * TWIP + 2 * OVERHANG
+            ),
+        }
+        if "top" in props.rules:
+            _, width, color = props.rules["top"]
+            rules.append(dict(
+                edge, y=y + space + width / 2, width=width, color=color
+            ))
+        space += props.border_top
+        for line in found:
+            if height is not None:
+                edges = picture_box(props, line["fonts"], metrics, height)
+            else:
+                edges = box(props, line["fonts"], metrics, line["raised"])
+            if edges is None:
+                return None
+            y += space + edges[0]
+            lines.append({
+                "y": y, "above": edges[0], "below": edges[1],
+                "text": " ".join(line["text"].split()), "style": sid,
+            })
+            y += edges[1]
+            space = 0.0
+        if "bottom" in props.rules:
+            gap, width, color = props.rules["bottom"]
+            rules.append(dict(
+                edge, y=y + gap + width / 2, width=width, color=color
+            ))
+        y += props.border_bottom
+        last = (props, sid)
+    if last is None:
+        return [], [], 0.0
+    return lines, rules, y + last[0].after * TWIP
+
+
+class Furniture:
+    """The headers and footers of a DOCX's (last) section, from the open
+    `archive` and its parsed `document`, `settings` (or None), `styles`
+    and `numbering`."""
+
+    def __init__(
+                self, archive, document, settings, styles, numbering,
+                metrics
+            ):
+        self.styles = styles
+        self.numbering = numbering
+        self.metrics = metrics
+        self.page = section(document)
+        names = archive.namelist()
+        targets = {}
+        rels = "word/_rels/document.xml.rels"
+        if rels in names:
+            for rel in ET.fromstring(archive.read(rels)).iter(
+                PR + "Relationship"
+            ):
+                target = rel.get("Target") or ""
+                if not target.startswith("/"):
+                    target = "word/" + target
+                targets[rel.get("Id")] = target.lstrip("/")
+        sect = document.find(f"{W}body/{W}sectPr")
+        self.parts = {"header": {}, "footer": {}}
+        for kind in ("header", "footer"):
+            found = [] if sect is None else sect.findall(f"{W}{kind}Reference")
+            for ref in found:
+                target = targets.get(ref.get(R + "id"))
+                if target in names:
+                    self.parts[kind][attr(ref, "type") or "default"] = (
+                        strip_anchors(ET.fromstring(archive.read(target)))
+                    )
+        self.even = settings is not None and bool(
+            flag(settings.find(W + "evenAndOddHeaders"))
+        )
+        self.cache = {}
+
+    def part(self, kind, page):
+        """The `kind` part ("header" or "footer") page `page` shows, or
+        None."""
+        if page == 1 and self.page["title_page"]:
+            return self.parts[kind].get("first")
+        if page % 2 == 0 and self.even:
+            return self.parts[kind].get("even")
+        return self.parts[kind].get("default")
+
+    def block(self, kind, page, pages=1):
+        """The `kind` part on page `page` of `pages`: (lines, rules, top,
+        bottom), `y`s from the page's top edge, or None where it has no
+        part or the model has no layout for it."""
+        root = self.part(kind, page)
+        if root is None:
+            return None
+        key = (kind, id(root), page, pages)
+        if key not in self.cache:
+            found = part_stack(
+                fill_fields(root, page, pages), self.styles, self.numbering,
+                self.metrics, self.page["text_width"]
+            )
+            if found is not None:
+                lines, rules, height = found
+                if kind == "header":
+                    top = self.page["header"]
+                else:
+                    top = self.page["height"] - self.page["footer"] - height
+                found = (
+                    [dict(line, y=top + line["y"]) for line in lines],
+                    [dict(rule, y=top + rule["y"]) for rule in rules],
+                    top, top + height
+                )
+            self.cache[key] = found
+        return self.cache[key]
+
+    def limits(self, page):
+        """The body's (top, bottom) on page `page`, pt from the page's top:
+        the margins, or the header's block bottom and the footer's block
+        top where they reach past them."""
+        top = self.page["top"]
+        bottom = self.page["height"] - self.page["bottom"]
+        header = self.block("header", page)
+        footer = self.block("footer", page)
+        if header is not None:
+            top = max(top, header[3])
+        if footer is not None:
+            bottom = min(bottom, footer[2])
+        return top, bottom
+
+    def placed(self, pages):
+        """Every page's header and footer lines and rules, each a dict with
+        `page` and `kind` ("header" or "footer") added."""
+        lines = []
+        rules = []
+        for page in range(1, pages + 1):
+            for kind in ("header", "footer"):
+                found = self.block(kind, page, pages)
+                if found is None:
+                    continue
+                lines += [
+                    dict(line, page=page, kind=kind) for line in found[0]
+                ]
+                rules += [
+                    dict(rule, page=page, kind=kind) for rule in found[1]
+                ]
+        return lines, rules
+
+
 def model(path, metrics, wrap=None, measure=None):
     """Word's lines for the DOCX at `path`: (page geometry, lines), each line
     a dict with `text`, `style`, `page`, `segment`, `y` (pt, from the page
@@ -1070,7 +1344,11 @@ def model(path, metrics, wrap=None, measure=None):
     tab and the stop the tab reaches, else None).
     The geometry's `rules` are the footnote separators' rules, each a dict
     with `page`, `y` (pt from the page top), `x`, `length`, `width` and
-    `color`.
+    `color`; its `furniture` the header and footer lines of every page,
+    each a dict with `page`, `kind` ("header" or "footer"), `y`, `above`,
+    `below`, `text` and `style`; its `furniture_rules` their paragraph
+    borders, each with `page`, `kind`, `y` (the centre), `x` and `length`
+    (Word's ends, `part_stack`), `width` and `color`.
 
     The model does not break text into lines. `wrap(text)`, when given,
     returns the texts of the lines a line of `text` takes (from another
@@ -1098,6 +1376,9 @@ def model(path, metrics, wrap=None, measure=None):
         settings = None
         if "word/settings.xml" in names:
             settings = ET.fromstring(archive.read("word/settings.xml"))
+        furniture = Furniture(
+            archive, document, settings, styles, numbering, metrics
+        )
     separators = {}
     notes = {}
     listed = footnotes.findall(W + "footnote") if footnotes is not None else []
@@ -1122,18 +1403,22 @@ def model(path, metrics, wrap=None, measure=None):
             numbers[attr(reference, "id")] = str(len(numbers) + 1)
     page = section(document)
     page["rules"] = []
-    bottom = page["height"] - page["bottom"]
     result = []
     # A page's notes: `notes` its own, whole but for `cut` (the last of
     # them and the lines of it the page takes), after `carry` (a note gone
     # on from the page before and the lines of it placed there); a page
     # with a cut note is `full` and takes no more body lines.
     state = {
-        "page": 1, "segment": 0, "y": page["top"], "anchored": True,
-        "fresh": True, "start": True, "blank": True, "notes": [],
-        "carry": None, "cut": None, "full": False
+        "page": 1, "segment": 0, "y": furniture.limits(1)[0],
+        "anchored": True, "fresh": True, "start": True, "blank": True,
+        "notes": [], "carry": None, "cut": None, "full": False
     }
     stacks = {}
+
+    def bottom():
+        """Where the body and the notes area of the page end: the bottom
+        margin, or the top of a footer that reaches above it."""
+        return furniture.limits(state["page"])[1]
 
     def stack(ids, cut=None):
         """The notes area of the page's carried note and the notes `ids`,
@@ -1172,7 +1457,7 @@ def model(path, metrics, wrap=None, measure=None):
         if found is None:
             return
         lines, rule, height = found
-        top = bottom - height
+        top = bottom() - height
         segment = state["segment"]
         if not state["anchored"]:
             segment = ("notes", state["page"])
@@ -1194,8 +1479,8 @@ def model(path, metrics, wrap=None, measure=None):
         flush()
         state.update(
             page=state["page"] + 1, segment=state["segment"] + 1,
-            y=page["top"], anchored=True, fresh=True, blank=True,
-            carry=state["cut"], cut=None, full=False
+            y=furniture.limits(state["page"] + 1)[0], anchored=True,
+            fresh=True, blank=True, carry=state["cut"], cut=None, full=False
         )
 
     def lose():
@@ -1209,7 +1494,7 @@ def model(path, metrics, wrap=None, measure=None):
         `refs`, starts a new page: the page is full, or the box ends below
         the bottom margin less the page's notes area with those notes."""
         found = stack(with_notes(refs))
-        limit = bottom - (found[2] if found else 0.0)
+        limit = bottom() - (found[2] if found else 0.0)
         return (
             state["anchored"] and not state["fresh"]
             and (state["full"] or y > limit + 0.01)
@@ -1229,7 +1514,7 @@ def model(path, metrics, wrap=None, measure=None):
         count = sum(line["note"] == ids[-1] for line in whole[0])
         for take in range(count - 1, 0, -1):
             found = stack(ids, (ids[-1], take))
-            if found is not None and y <= bottom - found[2] + 0.01:
+            if found is not None and y <= bottom() - found[2] + 0.01:
                 return ids[-1], take
         return None
 
@@ -1380,6 +1665,9 @@ def model(path, metrics, wrap=None, measure=None):
     if state["cut"] is not None:
         new_page()
     flush()
+    page["furniture"], page["furniture_rules"] = furniture.placed(
+        state["page"]
+    )
     return page, result
 
 
@@ -1394,6 +1682,12 @@ def describe(path, metrics):
         where = "abs" if line["anchored"] else f"seg{line['segment']}"
         out.append(
             f"p{line['page']} {where:>5} {line['y']:8.2f} "
+            f"above {line['above']:5.2f}  {line['style'] or '':14} "
+            f"{line['text'][:40]}"
+        )
+    for line in page["furniture"]:
+        out.append(
+            f"p{line['page']} {line['kind']:>6} {line['y']:8.2f} "
             f"above {line['above']:5.2f}  {line['style'] or '':14} "
             f"{line['text'][:40]}"
         )

@@ -8,5 +8,5 @@
   24.90   24.91   24.89   24.89   24.75  ok                 HB2 EFH → HC1 EFH (BodyText)
   14.70   14.70   14.70   14.70   15.00  ok                 HC1 EFH → HC2 EFH (BodyText)
   24.90   24.90   24.89   24.89   24.75  ok                 HC2 EFH → HD1 EFH (BodyText)
-      -  802.85       -       -       -  -                  p1 at: 1
-xfmt result: case-b: 8 gaps checked, 0 outside tolerance; print: 8 baselines, 0 off the 0.75 pt grid, mean gap after c -0.00 pt against the PDF over 7 gaps
+ 803.30  803.31       -       -  803.25  ok                 p1 at: 1
+xfmt result: case-b: 9 gaps checked, 0 outside tolerance; print: 9 baselines, 0 off the 0.75 pt grid, mean gap after c -0.00 pt against the PDF over 7 gaps

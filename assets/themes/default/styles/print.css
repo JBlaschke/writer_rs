@@ -1,5 +1,3 @@
-@page { @bottom-center { content: counter(page); font: 9pt system-ui; } }
-@page :first { @bottom-center { content: none; } }
 @media print {
   body, [data-writer-document] { max-width: none; }
   h1, h2, h3 { break-after: avoid; } .page-break { display: block; break-after: page; }

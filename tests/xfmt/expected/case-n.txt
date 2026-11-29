@@ -12,5 +12,5 @@
   71.71   71.70   71.68   71.68   72.00  ok                 NG1 EFH → Tip (CalloutTip)
   22.01   22.00   22.00   22.00   21.75  ok                 Tip → NH1 EFH (CalloutTip)
   43.46   43.45   43.44   43.44   43.50  ok                 NH1 EFH → NJ1 EFH (FirstParagraph)
-      -  802.12       -       -       -  -                  p1 at: 1
-xfmt result: case-n: 12 gaps checked, 0 outside tolerance; print: 12 baselines, 0 off the 0.75 pt grid, mean gap after c +0.00 pt against the PDF over 11 gaps ok
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-n: 13 gaps checked, 0 outside tolerance; print: 13 baselines, 0 off the 0.75 pt grid, mean gap after c +0.00 pt against the PDF over 11 gaps ok

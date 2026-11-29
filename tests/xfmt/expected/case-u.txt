@@ -41,5 +41,5 @@
    0.00    0.00    0.00       -   -0.37  ok                 x: [11] A. Uk, BK1 EFH. … (label)
   21.00   21.00   21.00       -   20.63  ok                 x: [11] A. Uk, BK1 EFH. … (text)
   25.15   25.13   24.66   25.10   24.75  ok                 [11] A. Uk, BK1 EFH. … → UZ1 EFH (FirstParagraph)
-      -  802.12       -       -       -  -                  p1 at: 1
-xfmt result: case-u: 41 gaps checked, 0 outside tolerance; print: 18 baselines, 0 off the 0.75 pt grid, mean gap after c -0.02 pt against the PDF over 17 gaps ok
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-u: 42 gaps checked, 0 outside tolerance; print: 19 baselines, 0 off the 0.75 pt grid, mean gap after c -0.02 pt against the PDF over 17 gaps ok

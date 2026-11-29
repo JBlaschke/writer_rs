@@ -22,5 +22,5 @@
   38.74   38.73   38.24   38.72   38.25  ok                 LN1 EFH → LP1 EFH (SourceCode)
   37.40   37.42   37.89   37.40   38.25  ok                 LP1 EFH → LN2 EFH (BlockText)
   30.26   30.25   30.25   30.25   30.00  ok                 LN2 EFH → LQ1 EFH (FirstParagraph)
-      -  802.12       -       -       -  -                  p1 at: 1
-xfmt result: case-l: 22 gaps checked, 0 outside tolerance; print: 22 baselines, 0 off the 0.75 pt grid, mean gap after c -0.02 pt against the PDF over 21 gaps ok
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-l: 23 gaps checked, 0 outside tolerance; print: 23 baselines, 0 off the 0.75 pt grid, mean gap after c -0.02 pt against the PDF over 21 gaps ok

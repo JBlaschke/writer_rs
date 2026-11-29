@@ -348,59 +348,76 @@
     else if settings.spacing != auto { settings.spacing } else { 1.2em }
 }
 
-#let furniture-background(settings) = context {
-    let first = counter(page).get().first() == 1
-    let design = settings.design
-    let background = design-get(design, "page.background", none)
-    if background != none and (background.pages == "all" or first) {
-        place(top + left, box(width: page.width, height: page.height,
-            background-image(background.image)))
-    }
+// The page margins `writer-doc` set, side by side.
+#let furniture-margin(settings) = {
     let side(key, axis) = {
         let value = settings.margin
         if type(value) == dictionary {
             value.at(key, default: value.at(axis, default: 2.5cm))
         } else { value }
     }
-    let margin = (top: side("top", "y"), right: side("right", "x"),
+    (top: side("top", "y"), right: side("right", "x"),
         bottom: side("bottom", "y"), left: side("left", "x"))
+}
+
+// The page background image (design.md §9.6) on page 1 or on every page.
+// The page's fill, `colors.background`, lies under it (`layout`).
+#let furniture-background(settings) = context {
+    let first = counter(page).get().first() == 1
+    let background = design-get(settings.design, "page.background", none)
+    if background != none and (background.pages == "all" or first) {
+        place(top + left, box(width: page.width, height: page.height,
+            background-image(background.image)))
+    }
+}
+
+// One slot's furniture on this page (design.md §9.1, §9.4), as the page's
+// `header` or `footer`: a box that fills Typst's marginal area, the margin
+// less `header-ascent` (or `footer-descent`) from the page edge, with the
+// furniture's outer line box at the slot's offset from the edge. Typst's
+// ascent and descent stay as they are, so a template's own header or footer
+// keeps its place. An unset offset is half that side's margin (R13 D37), as
+// in HTML and Word. Typst tags it as a header or footer artifact.
+#let furniture-slot(settings, name) = context {
+    let design = settings.design
+    let slot = design-get(design, "page." + name, none)
+    if slot == none { return none }
+    let first = counter(page).get().first() == 1
+    let chosen = if first { slot.first } else { slot.rest }
+    if chosen == none { return none }
+    let margin = furniture-margin(settings)
     let text-width = page.width - margin.left - margin.right
+    let header = name == "header"
+    let edge = if header { margin.top } else { margin.bottom }
+    let offset = design-get(design, "page." + name + "_offset", none)
+    let offset = if offset == none { edge / 2 } else { offset * 1pt }
     // The lines take the font and pitch of the `Header` and `footer` styles
     // (design.md §8.7), as Word's do; else the document's.
-    let furniture(chosen, name) = {
-        let style = design-style(design, name)
-        let pitch = style-value(style, "line_height")
-        writer-furniture(
-            chosen, text-width, spacing: furniture-gap(settings),
-            line-height: if pitch == none { settings.line-height }
-                else { pitch },
-            font: style-face(design, style).font, design: design,
-        )
+    let style = design-style(design, if header { "Header" } else { "footer" })
+    let pitch = style-value(style, "line_height")
+    let content = writer-furniture(
+        chosen, text-width, spacing: furniture-gap(settings),
+        line-height: if pitch == none { settings.line-height } else { pitch },
+        font: style-face(design, style).font, design: design,
+    )
+    if not header and chosen.size == none {
+        content = text(size: 0.75em, content)
     }
-    let header = design-get(design, "page.header", none)
-    if header != none {
-        let chosen = if first { header.first } else { header.rest }
-        if chosen != none {
-            let offset = design-get(design, "page.header_offset", none)
-            let offset = if offset == none { margin.top * 0.3 }
-                else { offset * 1pt }
-            place(top + left, dx: margin.left, dy: offset,
-                furniture(chosen, "Header"))
-        }
-    }
-    let footer = design-get(design, "page.footer", none)
-    if footer != none {
-        let chosen = if first { footer.first } else { footer.rest }
-        if chosen != none {
-            let offset = design-get(design, "page.footer_offset", none)
-            let offset = if offset == none { margin.bottom * 0.3 }
-                else { offset * 1pt }
-            let content = if chosen.size == none {
-                text(size: 0.75em, furniture(chosen, "footer"))
-            } else { furniture(chosen, "footer") }
-            place(bottom + left, dx: margin.left, dy: -offset, content)
-        }
-    }
+    // Typst's marginal area: the margin less `header-ascent` (or
+    // `footer-descent`), counted from the page edge. The box fills it, so
+    // the offset still counts from the edge.
+    let gap = if header { page.header-ascent } else { page.footer-descent }
+    let gap = gap.ratio * edge + gap.length
+    // The inner box is as high as the page, so that the margin's height
+    // does not cap an image's (Typst fits an image into its region), and
+    // furniture taller than the margin reaches over the body (design.md
+    // §0.4, exception 37).
+    box(width: text-width, height: edge - gap, place(
+        if header { top + left } else { bottom + left },
+        dy: if header { offset } else { -offset },
+        box(height: page.height,
+            align(if header { top } else { bottom }, content)),
+    ))
 }
 
 // The marks before and after a block in the named style `style`
@@ -1216,20 +1233,33 @@
     )
 }
 
+// A declared slot takes the place of Typst's own header or footer: the
+// footer side is always set, so `layout`'s numbering "1" draws no number of
+// its own and still gives the PDF its page labels; an undeclared header is
+// left to the template, whose own header set before `writer-doc` stays. An
+// explicitly empty slot is no header or footer at all. The page background
+// image, when declared, is the page's background.
 #let furniture-layout(meta, settings, body) = {
     let design = settings.design
-    if (
-        design-get(design, "page.header", none) != none
-        or design-get(design, "page.footer", none) != none
-    ) {
+    let declared(name) = design-get(design, "page." + name, none) != none
+    let slot(name) = {
+        let spec = design-get(design, "page." + name, none)
+        if spec != none and (spec.first != none or spec.rest != none) {
+            furniture-slot(settings, name)
+        }
+    }
+    let background = if declared("background") {
+        (background: furniture-background(settings))
+    } else { (:) }
+    if declared("header") or declared("footer") {
         set page(
-            header: none, footer: none, numbering: none,
-            background: furniture-background(settings),
+            ..if declared("header") { (header: slot("header")) } else { (:) },
+            footer: slot("footer"), ..background,
         )
         paragraph-layout(meta, settings, body)
-    } else if design-get(design, "page.background", none) != none {
+    } else if declared("background") {
         // A background alone keeps the built-in header, footer and numbering.
-        set page(background: furniture-background(settings))
+        set page(..background)
         paragraph-layout(meta, settings, body)
     } else { paragraph-layout(meta, settings, body) }
 }

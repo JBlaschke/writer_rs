@@ -1082,8 +1082,9 @@ pub fn section_with(
     let right = margins.right.map(twips).unwrap_or(1440);
     let bottom = margins.bottom.map(twips).unwrap_or(1440);
     let left = margins.left.map(twips).unwrap_or(1440);
-    let header = design.page.header_offset.map(twips).unwrap_or(720);
-    let footer = design.page.footer_offset.map(twips).unwrap_or(720);
+    let (header, footer) = design.page.offsets();
+    let header = twips(header);
+    let footer = twips(footer);
     let continuous = columns.is_some_and(|columns| columns.continuous);
     let title = if first_page(design) && !continuous {
         "<w:titlePg/>"

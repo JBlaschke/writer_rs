@@ -75,5 +75,9 @@ None: the styles use existing keys.
 - Keep rules for notes and the bibliography: none were added. Typst moves a note that does not fit to the next page with its continuation separator, Word's continuation separator is the separator's paragraph (C49), and HTML's endnotes have no pages; `scripts/xfmt/word.py` does not model a note that splits (docs/dev/xfmt-harness.md). The bibliography's title is an unnumbered `Heading 1` in all three (its `keepNext` in Word), and its entries keep no lines together.
 - Blocks with their own design spaces in a note (code, tables, callouts, display math, figures, design divs) keep those spaces (D33, design.md exception 33); a div class used in a note was not measured.
 
+## From T116 (2026-11-29)
+- The `Header` and `Footer` styles are layer 0's (1em in `colors.text`, 0.75em in `colors.muted`, no font, D39) and give every header and footer line its font and line height in all three (C63). A line's bold comes from the slot's `weight`, not the style's: Word writes `w:b` from 600 up (`line_runs`, `src/docx/furniture.rs`). The face lookup from `font` plus `weight` (step 3) should reach the furniture's runs too, or say why not.
+- HTML's `ELEMENT_STYLES` (`src/html/design.rs`) does not list `Header` or `Footer`, so a div that names one takes its look in HTML, as a paragraph in that style does in Word. Decide whether they join the list when the div classes become styles.
+
 ## Before hand-off
 - The coordinator prototypes the face lookup.

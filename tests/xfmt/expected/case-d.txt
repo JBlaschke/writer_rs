@@ -14,5 +14,5 @@
   35.96   35.95   36.09   35.95   36.00  ok                 DN1 EFH → Listing 1: DP1 EFH (Caption)
   31.34   31.32   30.66   31.28   30.75  ok                 Listing 1: DP1 EFH → DQ1 EFH (SourceCode)
   44.00   44.02   44.48   44.00   44.25  ok                 DQ1 EFH → DR1 EFH (FirstParagraph)
-      -  802.12       -       -       -  -                  p1 at: 1
-xfmt result: case-d: 14 gaps checked, 0 outside tolerance; print: 14 baselines, 0 off the 0.75 pt grid, mean gap after c -0.01 pt against the PDF over 13 gaps ok
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-d: 15 gaps checked, 0 outside tolerance; print: 15 baselines, 0 off the 0.75 pt grid, mean gap after c -0.01 pt against the PDF over 13 gaps ok

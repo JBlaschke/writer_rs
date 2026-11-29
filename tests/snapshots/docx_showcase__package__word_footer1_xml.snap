@@ -3,24 +3,80 @@ source: tests/docx_showcase.rs
 expression: snapshot
 ---
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
     <w:p>
         <w:pPr>
             <w:pStyle w:val="Footer"/>
+            <w:jc w:val="center"/>
+            <w:rPr>
+                <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                <w:sz w:val="17"/>
+                <w:szCs w:val="17"/>
+            </w:rPr>
         </w:pPr>
         <w:r>
+            <w:rPr>
+                <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:color w:val="5C626D"/>
+                <w:sz w:val="17"/>
+                <w:szCs w:val="17"/>
+            </w:rPr>
             <w:fldChar w:fldCharType="begin"/>
         </w:r>
         <w:r>
+            <w:rPr>
+                <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:color w:val="5C626D"/>
+                <w:sz w:val="17"/>
+                <w:szCs w:val="17"/>
+            </w:rPr>
             <w:instrText xml:space="preserve"> PAGE </w:instrText>
         </w:r>
         <w:r>
+            <w:rPr>
+                <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:color w:val="5C626D"/>
+                <w:sz w:val="17"/>
+                <w:szCs w:val="17"/>
+            </w:rPr>
             <w:fldChar w:fldCharType="separate"/>
         </w:r>
         <w:r>
+            <w:rPr>
+                <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:color w:val="5C626D"/>
+                <w:sz w:val="17"/>
+                <w:szCs w:val="17"/>
+            </w:rPr>
             <w:t xml:space="preserve">1</w:t>
         </w:r>
         <w:r>
+            <w:rPr>
+                <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:color w:val="5C626D"/>
+                <w:sz w:val="17"/>
+                <w:szCs w:val="17"/>
+            </w:rPr>
             <w:fldChar w:fldCharType="end"/>
         </w:r>
     </w:p>

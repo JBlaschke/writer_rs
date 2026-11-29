@@ -21,7 +21,8 @@ use super::{Design, Layer, Origin, Pt};
 /// the whole palette and the links since T111; list geometry, block quotes,
 /// rules and definition lists since T112; code, callouts and the math font
 /// since T113; tables and the Compact style of their cells since T114;
-/// footnotes, their marks and the bibliography since T115.
+/// footnotes, their marks and the bibliography since T115; the page
+/// furniture, its print mode and the Header and Footer styles since T116.
 pub const APPLIED: Domains = Domains::TEXT
     .union(Domains::FONTS)
     .union(Domains::COLORS)
@@ -37,7 +38,8 @@ pub const APPLIED: Domains = Domains::TEXT
     .union(Domains::CALLOUTS)
     .union(Domains::MATH_FONT)
     .union(Domains::TABLES)
-    .union(Domains::FOOTNOTES);
+    .union(Domains::FOOTNOTES)
+    .union(Domains::PAGE_NUMBERS);
 
 /// A set of key groups of the built-in design, one bit per group.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -87,9 +89,11 @@ impl Domains {
     /// `[design.footnotes]` and the Footnote Text, Footnote Reference and
     /// Bibliography styles. Switched on by T115.
     pub const FOOTNOTES: Self = Self(1 << 15);
-    /// The page furniture: the page-number footer slot, `page.header_offset`,
-    /// `footer_offset` and `print`, which only the furniture code reads, and
-    /// the Header and Footer styles. Switched on by T116.
+    /// The page furniture: the page-number footer slot and `page.print`,
+    /// which only the furniture code reads, and the Header and Footer
+    /// styles. Layer 0 sets no offset: an unset one is half of that side's
+    /// margin ([`Page::offsets`](crate::design::Page::offsets)). Switched on
+    /// by T116.
     pub const PAGE_NUMBERS: Self = Self(1 << 16);
     /// The center, left, right, small and large div styles. Switched on by
     /// T117.

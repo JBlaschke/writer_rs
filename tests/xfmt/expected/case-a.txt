@@ -8,5 +8,5 @@
   30.26   30.25   30.25   30.25   30.00  ok                 HB2 EFH → HC1 EFH (BodyText)
   17.61   17.60   17.60   17.60   18.00  ok                 HC1 EFH → HC2 EFH (BodyText)
   30.26   30.25   30.25   30.25   30.00  ok                 HC2 EFH → HD1 EFH (BodyText)
-      -  802.12       -       -       -  -                  p1 at: 1
-xfmt result: case-a: 8 gaps checked, 0 outside tolerance; print: 8 baselines, 0 off the 0.75 pt grid, mean gap after c +0.01 pt against the PDF over 7 gaps
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-a: 9 gaps checked, 0 outside tolerance; print: 9 baselines, 0 off the 0.75 pt grid, mean gap after c +0.01 pt against the PDF over 7 gaps

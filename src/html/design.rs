@@ -13,8 +13,8 @@ use crate::assets::registry::AssetRegistry;
 use crate::config::HtmlFonts;
 use crate::design::{
     Align, BorderSide, Callouts, Case, Code, Color, Design, FontRef, Footnotes,
-    Indent, LineHeight, Pt, Raise, Style, TableWidth, Tables, defaults,
-    metrics, normalise_style_key,
+    Furniture, Indent, Line, LineHeight, Pt, Raise, Style, TableWidth, Tables,
+    defaults, metrics, normalise_style_key,
 };
 use crate::error::{Error, Result};
 
@@ -281,8 +281,8 @@ fn style_part(design: &Design, name: &str, style: &Style, part: Part) -> Style {
 
 /// The rules of the design's built-in values, before the theme's entries,
 /// so the theme's own CSS still wins over them (R13 D16): the body text,
-/// the paragraph rule and the page, each where no layer above layer 0 set
-/// its keys.
+/// the printed page's fill, the paragraph rule, the page and the page
+/// number, each where no layer above layer 0 set its keys.
 pub fn defaults_css(design: &Design) -> String {
     if !design.declared {
         return String::new();
@@ -305,9 +305,24 @@ pub fn defaults_css(design: &Design) -> String {
     if !body.is_empty() {
         let _ = writeln!(css, "body{{{}}}", body.join(";"));
     }
+    // The background fills the printed sheet too, its margins included,
+    // and prints although the reader's browser omits backgrounds (C60).
+    // The screen keeps the body's (D42).
+    if design.colors.background.is_some() {
+        css.push_str(
+            "@page{background-color:var(--w-bg)}\n\
+             @media print{html{print-color-adjust:exact;\
+             -webkit-print-color-adjust:exact}}\n",
+        );
+    }
     rules(&mut css, design, Part::Builtin);
     css.push_str(&styles_part(design, Part::Builtin));
     css.push_str(&vocabulary_part(design, Part::Builtin));
+    // Layer 0's furniture has no image, so it needs no targets and cannot
+    // fail.
+    css.push_str(
+        &furniture_part(design, Part::Builtin, None).unwrap_or_default(),
+    );
     css
 }
 
@@ -324,9 +339,9 @@ pub fn layout_css(
     rules(&mut css, design, Part::User);
     css.push_str(&styles_part(design, Part::User));
     css.push_str(&vocabulary_part(design, Part::User));
-    // Layer 0 sets no furniture or background that reaches the backends
-    // yet: these are the user's (T116 and T118 split them).
-    css.push_str(&furniture_css(design, targets)?);
+    // Layer 0's furniture is in the defaults; it sets no page background
+    // that reaches the backends yet (T118).
+    css.push_str(&furniture_part(design, Part::User, Some(targets))?);
     css.push_str(&background_css(design, targets)?);
     Ok(css)
 }
@@ -2127,6 +2142,42 @@ impl FurnitureSlot {
             Self::Footer => design.page.footer.as_ref(),
         }
     }
+
+    /// Whether only layer 0 set this slot: its print boxes may precede the
+    /// theme (D16).
+    fn is_builtin(self, design: &Design) -> bool {
+        design.is_builtin(&["page", self.name()])
+    }
+
+    /// Whether a layer above layer 0 gave this slot content of its own: a
+    /// key under it other than an empty `first` or `rest`, which only
+    /// removes a variant of layer 0's slot. Only such a slot shows on
+    /// screen (R13 D40) and may print fixed.
+    fn on_screen(self, design: &Design) -> bool {
+        design.origins.iter().any(|(key, origin)| {
+            let under =
+                key.len() >= 2 && key[0] == "page" && key[1] == self.name();
+            // A leaf at a variant is an empty table: a non-empty one has
+            // deeper leaves.
+            let trim =
+                key.len() == 3 && matches!(key[2].as_str(), "first" | "rest");
+            *origin != crate::design::Origin::Builtin && under && !trim
+        })
+    }
+
+    /// The part that holds this slot's print boxes: layer 0's while no
+    /// layer above set the slot or its offset.
+    fn part(self, design: &Design) -> Part {
+        let offset = match self {
+            Self::Header => "header_offset",
+            Self::Footer => "footer_offset",
+        };
+        if self.is_builtin(design) && !design.is_user(&["page", offset]) {
+            Part::Builtin
+        } else {
+            Part::User
+        }
+    }
 }
 
 impl FurnitureVariant {
@@ -2147,14 +2198,19 @@ impl FurnitureVariant {
     }
 }
 
-/// Escaped screen markup for one declared furniture variant.
+/// Escaped screen markup for one declared furniture variant; none for a
+/// slot whose content only layer 0 set, such as the built-in page number,
+/// which a continuous screen page has no use for (R13 D40) and print still
+/// has. The lines take the `Header` or `Footer` style's font and line
+/// height when it sets them, as the margin boxes, the PDF and Word do (D39);
+/// fixed print mode prints this markup.
 pub fn furniture_html(
     design: &Design, slot: FurnitureSlot, variant: FurnitureVariant,
     targets: &mut Targets<'_>,
 ) -> Result<String> {
     use super::emit::escape;
     use crate::design::RulePosition;
-    if !design.declared {
+    if !design.declared || !slot.on_screen(design) {
         return Ok(String::new());
     }
     let Some(furniture) =
@@ -2176,6 +2232,19 @@ pub fn furniture_html(
     }
     if let Some(color) = furniture.color {
         props.push(format!("color:{}", css_color(color)));
+    }
+    // Only what the style sets: else the body's, inherited.
+    let style = slot_style(design, slot);
+    if style.is_some_and(|style| style.font.is_some())
+        && let Some(family) = slot_family(design, style)
+    {
+        props.push(format!(
+            "font-family:{},system-ui,sans-serif",
+            css_string(&family)
+        ));
+    }
+    if let Some(height) = style.and_then(|style| style.line_height) {
+        props.push(format!("line-height:{}", css_line_height(height)));
     }
     let mut html = format!(
         "<div class=\"w-furniture w-{} w-{}-{}\" data-align=\"{}\" style=\"{}\">",
@@ -2288,121 +2357,139 @@ fn furniture_align(align: crate::design::Align) -> &'static str {
     }
 }
 
-/// Screen furniture and either print margin boxes or fixed copies.
+/// The screen furniture's layout, for the slots a layer above layer 0 set.
+const FURNITURE_GRID: &str = "\
+.w-furniture{display:grid;grid-template-columns:1fr auto;gap:0 1em}\n\
+.w-furniture[data-align=left]{text-align:left}\n\
+.w-furniture[data-align=center]{text-align:center}\n\
+.w-furniture[data-align=right]{text-align:right}\n\
+.w-furniture-lines{grid-column:1}\n\
+.w-furniture-right{grid-column:2;text-align:right}\n\
+.w-furniture-lines:has(~.w-furniture-right){text-align:left}\n\
+.w-furniture>.w-furniture-lines:only-of-type{grid-column:1/-1}\n\
+.w-furniture-image,.w-furniture-rule{grid-column:1/-1}\n\
+.w-furniture-image{justify-self:center}\n\
+.w-furniture[data-align=left] .w-furniture-image{justify-self:left}\n\
+.w-furniture[data-align=right] .w-furniture-image{justify-self:right}\n\
+.w-furniture-line{margin:0}\n\
+.w-furniture-rule{width:100%;margin:0;border-style:solid none none}\n\
+.w-furniture[data-print-copy]{display:none}\n";
+
+/// Screen furniture and either print margin boxes or fixed copies: the
+/// slots only layer 0 set, which [`defaults_css`] writes before the theme,
+/// then the others, which [`layout_css`] writes after it (R13 D16).
 pub fn furniture_css(
     design: &Design, targets: &mut Targets<'_>,
 ) -> Result<String> {
-    if !design.declared
-        || design.page.header.is_none() && design.page.footer.is_none()
-    {
+    let mut css = furniture_part(design, Part::Builtin, None)?;
+    css.push_str(&furniture_part(design, Part::User, Some(targets))?);
+    Ok(css)
+}
+
+/// The furniture CSS of the slots in `part`. A slot whose content only
+/// layer 0 set, an empty `first` or `rest` of a user's aside, has no screen
+/// markup (D40) and prints as margin boxes in either print mode; the others
+/// have their screen grid and print as `page.print` says. An image needs
+/// `targets`, which layer 0's slots, having none, do without.
+fn furniture_part(
+    design: &Design, part: Part, mut targets: Option<&mut Targets<'_>>,
+) -> Result<String> {
+    use crate::design::PrintMode;
+    if !design.declared {
         return Ok(String::new());
     }
-    let mut css = String::from(
-        ".w-furniture{display:grid;grid-template-columns:1fr auto;gap:0 1em}\n\
-         .w-furniture[data-align=left]{text-align:left}\n\
-         .w-furniture[data-align=center]{text-align:center}\n\
-         .w-furniture[data-align=right]{text-align:right}\n\
-         .w-furniture-lines{grid-column:1}\n\
-         .w-furniture-right{grid-column:2;text-align:right}\n\
-         .w-furniture>.w-furniture-lines:only-of-type{grid-column:1/-1}\n\
-         .w-furniture-image,.w-furniture-rule{grid-column:1/-1}\n\
-         .w-furniture-image{justify-self:center}\n\
-         .w-furniture[data-align=left] .w-furniture-image{justify-self:left}\n\
-         .w-furniture[data-align=right] .w-furniture-image{justify-self:right}\n\
-         .w-furniture-line{margin:0}\n\
-         .w-furniture-rule{width:100%;margin:0;border-style:solid none none}\n\
-         .w-furniture[data-print-copy]{display:none}\n",
-    );
-    match design.page.print {
-        crate::design::PrintMode::MarginBoxes => {
+    let slots: Vec<FurnitureSlot> =
+        [FurnitureSlot::Header, FurnitureSlot::Footer]
+            .into_iter()
+            .filter(|slot| {
+                slot.slot(design).is_some() && slot.part(design) == part
+            })
+            .collect();
+    let screen: Vec<FurnitureSlot> =
+        slots.iter().copied().filter(|slot| slot.on_screen(design)).collect();
+    let fixed = design.page.print == PrintMode::Fixed;
+    let mut css = String::new();
+    if !screen.is_empty() {
+        css.push_str(FURNITURE_GRID);
+        if !fixed {
             css.push_str("@media print{.w-furniture{display:none}}\n");
-            for slot in [FurnitureSlot::Header, FurnitureSlot::Footer] {
-                let Some(resolved) = slot.slot(design) else {
-                    continue;
-                };
-                for variant in [FurnitureVariant::Rest, FurnitureVariant::First]
-                {
-                    let page = if variant == FurnitureVariant::First {
-                        " :first"
-                    } else {
-                        ""
-                    };
-                    let _ = write!(css, "@page{page}{{");
-                    let mut occupied = Vec::new();
-                    if let Some(furniture) = variant.furniture(resolved) {
-                        let both = !furniture.right_lines.is_empty();
-                        let position = if both {
-                            "left"
-                        } else {
-                            furniture_align(furniture.align)
-                        };
-                        let name = box_name(slot, position);
-                        let _ = write!(
-                            css,
-                            "@{name}{{{}}}",
-                            margin_box(
-                                design, slot, furniture, &furniture.lines,
-                                true, targets
-                            )?,
-                        );
-                        occupied.push(position);
-                        if both {
-                            let name = box_name(slot, "right");
-                            let _ = write!(
-                                css,
-                                "@{name}{{{}}}",
-                                margin_box(
-                                    design, slot, furniture,
-                                    &furniture.right_lines, false, targets
-                                )?,
-                            );
-                            occupied.push("right");
-                        }
-                    }
-                    // Clear every unused box, including the default theme's
-                    // centred page number, when this slot was declared empty.
-                    for position in ["left", "center", "right"] {
-                        if !occupied.contains(&position) {
-                            let _ = write!(
-                                css,
-                                "@{}{{content:none}}",
-                                box_name(slot, position)
-                            );
-                        }
-                    }
-                    css.push_str("}\n");
-                }
-            }
         }
-        crate::design::PrintMode::Fixed => {
-            css.push_str("@media print{.w-furniture[data-print-copy]{display:grid}.w-header-rest,.w-footer-rest{position:fixed;left:0;right:0}");
-            for slot in [FurnitureSlot::Header, FurnitureSlot::Footer] {
-                if slot.slot(design).is_none() {
-                    continue;
-                }
-                let (edge, offset) = match slot {
-                    FurnitureSlot::Header => ("top", design.page.header_offset),
-                    FurnitureSlot::Footer => {
-                        ("bottom", design.page.footer_offset)
-                    }
-                };
-                let _ = write!(
-                    css,
-                    ".w-{}-rest{{{edge}:{}}}",
-                    slot.name(),
-                    css_pt(offset.unwrap_or(Pt(0.0))),
-                );
-            }
-            css.push_str("}\n");
-            if design.page.footer.is_some() {
-                css.push_str("@page{@bottom-left{content:none}@bottom-center{content:none}@bottom-right{content:none}}\n");
-            }
-            if design.page.header.is_some() {
-                css.push_str("@page{@top-left{content:none}@top-center{content:none}@top-right{content:none}}\n");
-            }
+    }
+    for &slot in &slots {
+        if !(fixed && screen.contains(&slot)) {
+            page_boxes(&mut css, design, slot, targets.as_deref_mut())?;
+        }
+    }
+    if fixed && !screen.is_empty() {
+        css.push_str("@media print{.w-furniture[data-print-copy]{display:grid}.w-header-rest,.w-footer-rest{position:fixed;left:0;right:0}");
+        let (header, footer) = design.page.offsets();
+        for &slot in &screen {
+            let (edge, offset) = match slot {
+                FurnitureSlot::Header => ("top", header),
+                FurnitureSlot::Footer => ("bottom", footer),
+            };
+            let _ = write!(
+                css,
+                ".w-{}-rest{{{edge}:{}}}",
+                slot.name(),
+                css_pt(offset),
+            );
+        }
+        css.push_str("}\n");
+        if screen.contains(&FurnitureSlot::Footer) {
+            css.push_str("@page{@bottom-left{content:none}@bottom-center{content:none}@bottom-right{content:none}}\n");
+        }
+        if screen.contains(&FurnitureSlot::Header) {
+            css.push_str("@page{@top-left{content:none}@top-center{content:none}@top-right{content:none}}\n");
         }
     }
     Ok(css)
+}
+
+/// One slot's margin boxes on the continuation pages and on the first.
+/// Every box the slot leaves unused is cleared, so that a slot declared
+/// empty removes a theme's own page number too.
+fn page_boxes(
+    css: &mut String, design: &Design, slot: FurnitureSlot,
+    mut targets: Option<&mut Targets<'_>>,
+) -> Result<()> {
+    let Some(resolved) = slot.slot(design) else {
+        return Ok(());
+    };
+    for variant in [FurnitureVariant::Rest, FurnitureVariant::First] {
+        let page = if variant == FurnitureVariant::First {
+            " :first"
+        } else {
+            ""
+        };
+        let _ = write!(css, "@page{page}{{");
+        let mut occupied = Vec::new();
+        if let Some(furniture) = variant.furniture(resolved) {
+            let url = match (&furniture.image, targets.as_deref_mut()) {
+                (Some(image), Some(targets)) => {
+                    Some(file_url(&image.path, targets)?)
+                }
+                _ => None,
+            };
+            for (position, props) in
+                margin_boxes(design, slot, furniture, url.as_deref())
+            {
+                let _ = write!(css, "@{}{{{props}}}", box_name(slot, position));
+                occupied.push(position);
+            }
+        }
+        for position in ["left", "center", "right"] {
+            if !occupied.contains(&position) {
+                let _ = write!(
+                    css,
+                    "@{}{{content:none}}",
+                    box_name(slot, position)
+                );
+            }
+        }
+        css.push_str("}\n");
+    }
+    Ok(())
 }
 
 /// The page background image behind the first sheet on screen, printed once
@@ -2469,15 +2556,148 @@ fn box_name(slot: FurnitureSlot, position: &str) -> String {
     format!("{edge}-{position}")
 }
 
-fn margin_box(
-    design: &Design, slot: FurnitureSlot, furniture: &crate::design::Furniture,
-    lines: &[crate::design::Line], image_and_rule: bool,
-    targets: &mut Targets<'_>,
-) -> Result<String> {
-    let mut props = vec![format!("content:{}", furniture_content(lines))];
-    props.push("white-space:pre-line".into());
-    if image_and_rule && let Some(image) = &furniture.image {
-        let url = file_url(&image.path, targets)?;
+/// The free space a margin box keeps on its far side, so that Chrome still
+/// anchors the content at the box's near edge: content that fills its box
+/// exactly is laid out from the top (C59).
+const BOX_SLACK: f64 = 1.0;
+
+/// The page margin at a slot's edge: the design's, else layer 0's.
+fn slot_margin(design: &Design, slot: FurnitureSlot) -> Pt {
+    let margin = &design.page.margin;
+    let builtin = &defaults::builtin().page.margin;
+    let side = match slot {
+        FurnitureSlot::Header => margin.top.or(builtin.top),
+        FurnitureSlot::Footer => margin.bottom.or(builtin.bottom),
+    };
+    side.unwrap_or(Pt(0.0))
+}
+
+/// The named style of a slot's lines, `Header` or `Footer`.
+fn slot_style(design: &Design, slot: FurnitureSlot) -> Option<&Style> {
+    let key = normalise_style_key(match slot {
+        FurnitureSlot::Header => "Header",
+        FurnitureSlot::Footer => "Footer",
+    });
+    design
+        .styles
+        .iter()
+        .find(|(name, _)| normalise_style_key(name) == key)
+        .map(|(_, style)| style)
+}
+
+/// The family of a slot's lines: its style's font, else the body's (C63),
+/// as the PDF's and Word's lines take it.
+fn slot_family(design: &Design, style: Option<&Style>) -> Option<String> {
+    let body = design.fonts.body.as_ref();
+    let font = match style.and_then(|style| style.font.as_ref()) {
+        Some(FontRef::Family(family)) => return Some(family.clone()),
+        Some(role) => design.font_for(role).or(body),
+        None => body,
+    };
+    font.map(|font| font.family.clone())
+}
+
+/// How much lower Chrome sets a line's baseline in its box than the PDF and
+/// Word do, in pt (R13 §3.2, C59). Chrome puts the baseline round(ascent) +
+/// floor(half-leading) CSS px below the box's top, from the family's `hhea`
+/// metrics; the PDF and Word at the single line's ascent, scaled down for a
+/// line tighter than a single line, or at 0.8 of an exact height. A family
+/// the bundled metrics lack takes the value without Chrome's rounding and
+/// with Calibri's metrics, which Word assumes for an unknown family too.
+fn line_shift(family: Option<&str>, size: Pt, height: LineHeight) -> f64 {
+    let size = size.0;
+    let pitch = match height {
+        LineHeight::Multiple(times) => times * size,
+        LineHeight::Exact(pitch) => pitch.0,
+    };
+    let known = family.and_then(metrics::lookup);
+    let Some(row) = known.or_else(|| metrics::lookup("calibri")) else {
+        return 0.0;
+    };
+    let word = match height {
+        LineHeight::Multiple(times) => (times / row.s).min(1.0) * row.a * size,
+        LineHeight::Exact(pitch) => 0.8 * pitch.0,
+    };
+    let chrome = if known.is_some() {
+        let px = |pt: f64| pt / 0.75;
+        let upm = f64::from(row.upm);
+        let ascent = px(f64::from(row.hhea_ascent) / upm * size).round();
+        let descent = px(-f64::from(row.hhea_descent) / upm * size).round();
+        let half = ((px(pitch) - ascent - descent) / 2.0).floor();
+        (ascent + half) * 0.75
+    } else {
+        row.a * size + (pitch - row.s * size) / 2.0
+    };
+    chrome - word
+}
+
+/// One furniture's print margin boxes (design.md §9.3) as `(position,
+/// declarations)`: one box placed by `align`, or a `left` and a `right` box
+/// when it has right lines. The image is the left box's background.
+///
+/// The boxes take the PDF's geometry. The lines have the `Header` or
+/// `Footer` style's font and line height, else the body's (C63). The PDF
+/// and Word hang a line from its font's ascent, while Chrome centres the
+/// font in the line's box and so sets the baseline [`line_shift`] lower
+/// (C59): the box's edge at the offset is the offset less that shift for a
+/// header and plus it for a footer, or the rule's centre when the rule lies
+/// on that side. A rule's padding is 0.3 em of the furniture's size, less
+/// the shift above the lines and plus it below them, less half the rule.
+/// The far margin makes both boxes as tall as the tallest column, with
+/// [`BOX_SLACK`] to spare: a footer's right column then starts beside its
+/// first line, a rule runs on across both boxes, and a rule on the far side
+/// stays 0.3 em from the lines. That margin may be negative, so furniture
+/// taller than its margin reaches over the body, as in the PDF (exception
+/// 37). The image sits where the PDF puts it, whatever the shift.
+fn margin_boxes(
+    design: &Design, slot: FurnitureSlot, furniture: &Furniture,
+    image_url: Option<&str>,
+) -> Vec<(&'static str, String)> {
+    use crate::design::RulePosition;
+    let header = slot == FurnitureSlot::Header;
+    let style = slot_style(design, slot);
+    let body = design.text.size.unwrap_or_else(defaults::text_size);
+    let size =
+        furniture.size.unwrap_or(if header { body } else { Pt(body.0 * 0.75) });
+    let height = style
+        .and_then(|style| style.line_height)
+        .or(design.text.line_height)
+        .unwrap_or(LineHeight::Multiple(1.2));
+    let family = slot_family(design, style);
+    let pitch = match height {
+        LineHeight::Multiple(times) => times * size.0,
+        LineHeight::Exact(pitch) => pitch.0,
+    };
+    let single = furniture.right_lines.is_empty();
+    let columns = if single {
+        vec![(furniture_align(furniture.align), &furniture.lines)]
+    } else {
+        vec![("left", &furniture.lines), ("right", &furniture.right_lines)]
+    };
+    let tall = |lines: &[Line]| lines.len() as f64 * pitch;
+    let tallest =
+        columns.iter().map(|(_, lines)| tall(lines)).fold(0.0, f64::max);
+    // The shift and the image's gap belong to lines: furniture without any
+    // has neither.
+    let shift = if tallest > 0.0 {
+        line_shift(family.as_deref(), size, height)
+    } else {
+        0.0
+    };
+    let em = 0.3 * size.0;
+    let rule = furniture.rule;
+    let stroke = rule.map_or(0.0, |rule| rule.width.0);
+    let above = rule.is_some_and(|rule| rule.position == RulePosition::Above);
+    let below = rule.is_some_and(|rule| rule.position == RulePosition::Below);
+    // The rule's padding on the lines' side, before any clamping.
+    let half = stroke / 2.0;
+    let over = if above { em - shift - half } else { 0.0 };
+    let under = if below { em + shift - half } else { 0.0 };
+    // The image: its declarations, and its height and gap above the lines.
+    let mut image_props = Vec::new();
+    let mut image_height = 0.0;
+    let mut gap = 0.0;
+    if let (Some(image), Some(url)) = (&furniture.image, image_url) {
         let natural = design_image_size(design, &image.path);
         // Without a width the image has its natural size, at most the text
         // width, as in Word and the PDF.
@@ -2488,93 +2708,115 @@ fn margin_box(
                     .map_or(width, |text| Pt(width.0.min(text.0))),
             )
         });
+        if let (Some(width), Some(natural)) = (width, natural) {
+            image_height = width.0 * natural.height.0 / natural.width.0;
+        }
+        // An unset gap is the paragraph spacing, as in the PDF.
+        if tallest > 0.0 {
+            gap = image
+                .gap
+                .or(design.text.paragraph_spacing)
+                .map_or(1.2 * size.0, |gap| gap.0);
+        }
         let align = furniture_align(image.align.unwrap_or(furniture.align));
-        props.push(format!(
-            "background:url({url}) no-repeat top {align}/{} auto",
+        // From the padding box's edge, where the rule or the shift lies.
+        let position = if header {
+            let top = if above { em - half } else { shift };
+            format!("{align} top {}", css_pt(Pt(top)))
+        } else {
+            let edge = if below { em - half } else { -shift };
+            format!("{align} bottom {}", css_pt(Pt(tallest + gap + edge)))
+        };
+        image_props.push(format!(
+            "background:url({url}) no-repeat {position}/{} auto",
             width.map_or_else(|| "auto".into(), css_pt),
         ));
         // A CSS background has no intrinsic width. Keep an image-only box
         // wide enough for its logo without fixing wider text to that width.
         if let Some(width) = width {
-            props.push(format!("min-width:{}", css_pt(width)));
-        }
-        if let (Some(width), Some(natural)) = (width, natural) {
-            let height = width.0 * natural.height.0 / natural.width.0;
-            let extra = furniture
-                .rule
-                .filter(|rule| {
-                    rule.position == crate::design::RulePosition::Above
-                })
-                .map_or(0.0, |_| 4.0);
-            let padding = Pt(height + extra);
-            props.push(match image.gap {
-                Some(gap) => {
-                    format!("padding-top:{}", css_pt(Pt(padding.0 + gap.0)))
-                }
-                None => format!("padding-top:calc({} + 1em)", css_pt(padding)),
-            });
+            image_props.push(format!("min-width:{}", css_pt(width)));
         }
     }
-    let size = furniture.size.map_or_else(
-        || {
-            if slot == FurnitureSlot::Footer {
-                "calc(var(--w-font-size,11pt)*0.75)".into()
-            } else {
-                "var(--w-font-size,11pt)".into()
-            }
-        },
-        css_pt,
-    );
-    let height = design
-        .text
-        .line_height
-        .map_or_else(|| "var(--w-line-height,normal)".into(), css_line_height);
-    let family = design.fonts.body.as_ref().map_or_else(
-        || "var(--w-font-body,system-ui,sans-serif)".into(),
-        |font| format!("{},system-ui,sans-serif", css_string(&font.family)),
-    );
-    props.push(format!(
-        "font:{} {}{size}/{height} {family}",
+    // The paddings above the lines (both boxes alike) and below them, where
+    // a shorter column adds what it lacks of the tallest.
+    let mut top = image_height + gap + over.max(0.0);
+    let mut bottom = under.max(0.0);
+    let total = stroke + top + tallest + bottom;
+    let (header_offset, footer_offset) = design.page.offsets();
+    let near = match (header, above, below) {
+        (true, true, _) => header_offset.0 - half,
+        (true, false, _) => header_offset.0 - shift,
+        (false, _, true) => footer_offset.0 - half,
+        (false, _, false) => footer_offset.0 + shift,
+    };
+    // A rule on the far side keeps its place, so the slack comes out of its
+    // padding there; else it lies outside the box.
+    let mut far = slot_margin(design, slot).0 - near - total;
+    if header && below {
+        bottom -= BOX_SLACK.min(bottom);
+    } else if !header && above {
+        top -= BOX_SLACK.min(top);
+    } else {
+        far -= BOX_SLACK;
+    }
+    let (edge, margins) = if header {
+        ("top", (near, far))
+    } else {
+        ("bottom", (far, near))
+    };
+    let mut font = format!(
+        "font:{} {}{}/{} ",
         furniture.weight.0,
         if furniture.italic { "italic " } else { "" },
-    ));
-    if let Some(color) = furniture.color {
-        props.push(format!("color:{}", css_color(color)));
-    }
-    let align = if furniture.right_lines.is_empty() {
-        furniture_align(furniture.align)
-    } else if image_and_rule {
-        "left"
-    } else {
-        "right"
-    };
-    props.push(format!("text-align:{align}"));
-    let (edge, offset) = if slot == FurnitureSlot::Header {
-        ("top", design.page.header_offset)
-    } else {
-        ("bottom", design.page.footer_offset)
-    };
-    props.push(format!("vertical-align:{edge}"));
-    if let Some(offset) = offset {
-        props.push(format!("margin-{edge}:{}", css_pt(offset)));
-    }
-    // Both columns need the same border so a two-column footer's rule is
-    // continuous. The image remains in the left column only.
-    if let Some(rule) = furniture.rule {
-        let side = match rule.position {
-            crate::design::RulePosition::Above => "top",
-            crate::design::RulePosition::Below => "bottom",
-        };
-        props.push(format!(
-            "border-{side}:{} solid {}",
-            css_pt(rule.width),
-            css_color(rule.color)
-        ));
-        if !(side == "top" && image_and_rule && furniture.image.is_some()) {
-            props.push(format!("padding-{side}:4pt"));
+        css_pt(size),
+        css_line_height(height),
+    );
+    match &family {
+        Some(family) => {
+            let _ = write!(font, "{},system-ui,sans-serif", css_string(family));
         }
+        None => font.push_str("var(--w-font-body,system-ui,sans-serif)"),
     }
-    Ok(props.join(";"))
+    columns
+        .into_iter()
+        .enumerate()
+        .map(|(index, (position, lines))| {
+            let mut props = vec![
+                format!("content:{}", furniture_content(lines)),
+                "white-space:pre-line".into(),
+            ];
+            if index == 0 {
+                props.extend(image_props.iter().cloned());
+            }
+            props.push(font.clone());
+            if let Some(color) = furniture.color {
+                props.push(format!("color:{}", css_color(color)));
+            }
+            props.push(format!("text-align:{position}"));
+            props.push(format!("vertical-align:{edge}"));
+            props.push(format!("margin-top:{}", css_pt(Pt(margins.0))));
+            props.push(format!("margin-bottom:{}", css_pt(Pt(margins.1))));
+            // Both boxes have the rule, so a two-column rule is continuous.
+            if let Some(rule) = rule {
+                props.push(format!(
+                    "border-{}:{} solid {}",
+                    if above { "top" } else { "bottom" },
+                    css_pt(rule.width),
+                    css_color(rule.color)
+                ));
+            }
+            let short = tallest - tall(lines);
+            for (side, padding) in [("top", top), ("bottom", bottom + short)] {
+                if padding > 0.0005 {
+                    props.push(format!(
+                        "padding-{side}:{}",
+                        css_pt(Pt(padding))
+                    ));
+                }
+            }
+            (position, props.join(";"))
+        })
+        .collect()
 }
 
 /// The paper width less the left and right margins, when the design sets
@@ -2694,7 +2936,8 @@ mod tests {
         assert!(layout.contains("@page{margin-left:22pt}"), "{layout}");
         assert!(!layout.contains("margin-top"), "{layout}");
         let defaults = defaults_css(&design);
-        let page = defaults.lines().find(|l| l.starts_with("@page")).unwrap();
+        let page =
+            defaults.lines().find(|l| l.starts_with("@page{size")).unwrap();
         assert!(page.contains("margin-top:70.866pt"), "{defaults}");
         assert!(!page.contains("margin-left"), "{defaults}");
         assert!(defaults.contains("html{font-size:"), "{defaults}");

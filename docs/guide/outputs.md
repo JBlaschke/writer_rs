@@ -53,6 +53,11 @@ has its own layout; the PDF target uses Typst for typesetting. A printed page
 keeps the design's colors and link underlines and shows a link's text only;
 `[design.links] print_url = true` appends an external link's address after it
 ([links](configuration.md#links)).
+The printed page also fills the whole sheet, margins included, with
+`colors.background` and prints the design's header and footer. Without a footer
+of your own that is the page number at the foot of every page, which the screen
+view does not show
+([page geometry](configuration.md#page-geometry-and-furniture-slots)).
 
 ## PDF
 
@@ -112,8 +117,10 @@ spacing, named styles, page geometry and header/footer parts. A named style
 that matches a built-in Word style name, such as `Heading 1` or `toc 2`,
 restyles that style in place and keeps the properties it does not set.
 First-page furniture can differ from the continuation pages, and a page
-background is a behind-text picture anchored in the header. Font files are not
-embedded; Word selects the declared family by name.
+background is a behind-text picture anchored in the header. A page color from
+`colors.background` is drawn the same way, as a page-sized picture of the
+color behind every page; white draws none.
+Font files are not embedded; Word selects the declared family by name.
 
 `[design.page] columns` sets the body in two or more columns, with the title
 block, an optional lead section and each figure across the full width. See

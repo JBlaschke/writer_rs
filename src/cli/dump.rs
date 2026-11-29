@@ -31,7 +31,12 @@ pub fn run(args: &DumpArgs, global: &GlobalArgs) -> anyhow::Result<ExitCode> {
         let design = prepared
             .design
             .view(crate::design::Domains::ALL)
-            .map(|design| pipeline::follow_pdf_paper(design, &prepared.config))
+            .map(|design| {
+                let mut design =
+                    pipeline::follow_pdf_paper(design, &prepared.config);
+                design.fill_document_keys(&prepared.document.meta);
+                design
+            })
             .map_err(|error| {
                 report_diagnostics(&diagnostics, global);
                 locate(error, input)

@@ -17,7 +17,7 @@
   41.11   41.10   41.10   41.10   41.25  ok                 QP1 EFH → QS1 EFH QS2 EFH (Compact)
   29.36   29.35   29.34   29.34   29.25  ok                 QS1 EFH QS2 EFH → QT1 EFH QT2 EFH (Compact)
   41.11   41.10   41.10   41.10   41.25  ok                 QT1 EFH QT2 EFH → QU1 EFH (FirstParagraph)
-      -  802.12       -       -       -  -                  p1 at: 1
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
   80.68   80.70       -       -   82.50  ok                 p2 top: QV1 EFH (FirstParagraph)
   43.46   43.45   43.44   43.44   43.50  ok                 QV1 EFH → Note (CalloutNote)
   22.01   22.00   22.00   22.00   21.75  ok                 Note → QW1 EFH (CalloutNote)
@@ -26,5 +26,5 @@
   50.46   50.45   50.44   50.44   50.25  ok                 QY1 EFH QY2 EFH → Note (CalloutNote)
   22.01   22.00   22.00   22.00   21.75  ok                 Note → QZ1 EFH (CalloutNote)
   43.46   43.45   43.44   43.44   43.50  ok                 QZ1 EFH → QZ2 EFH (FirstParagraph)
-      -  802.12       -       -  810.00  Pr+7.88            p2 at: 2
-xfmt result: case-q: 26 gaps checked, 1 outside tolerance; print: 26 baselines, 0 off the 0.75 pt grid, mean gap after c -0.01 pt against the PDF over 23 gaps ok
+ 800.44  800.46       -       -  800.25  ok                 p2 at: 2
+xfmt result: case-q: 27 gaps checked, 0 outside tolerance; print: 27 baselines, 0 off the 0.75 pt grid, mean gap after c -0.01 pt against the PDF over 23 gaps ok

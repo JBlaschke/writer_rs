@@ -120,19 +120,20 @@ of their own so that their lines keep a pitch (§6.2). Since T108 that holds for
 without `[design]` too. The tasks of §0.4's table bring the rest into the model; §0.4 lists the
 residuals.
 
-### 0.4 One set of defaults (M9; T102–T123; in force for the domains of T108, T109, T110, T111, T112, T113, T114, T115 and T120)
+### 0.4 One set of defaults (M9; T102–T123; in force for the domains of T108, T109, T110, T111, T112, T113, T114, T115, T116 and T120)
 **In force domain by domain.** This section records a contract change that milestone M9 makes
 (`docs/research/R13-single-source-defaults.md`). The owner signed it on 2026-11-22 (R13 decisions
 D13, the built-in design applies to every document, and D14, package `0.6.0`; T123 moved the
 package to `0.7.0` on 2026-11-23), decisions D3–D19 on 2026-11-23, D20–D26 on 2026-11-26,
-D27–D29 on 2026-11-27, D30–D35 on 2026-11-28 and D36 on 2026-11-29. T105 added the built-in
+D27–D29 on 2026-11-27, D30–D35 on 2026-11-28 and D36–D43 on 2026-11-29. T105 added the built-in
 design as layer 0 (§1.1's contract-change box); T108 (2026-11-23) applies text, fonts, colours
 and page geometry, T109 (2026-11-23) headings, the title block, abstract and contents, T110
 (2026-11-26) captions, the space around figures and every image's natural size, T111
 (2026-11-26) links, references and the full colour palette, T112 (2026-11-26) lists, block
 quotes, rules and definitions, T113 (2026-11-27) code blocks, inline code, the math font,
 callouts and notebook cells, T114 (2026-11-28) tables, T115 (2026-11-28) footnotes and the
-bibliography, and T120 (2026-11-23) the LaTeX
+bibliography, T116 (2026-11-29) the page furniture, page numbers and the page background colour,
+and T120 (2026-11-23) the LaTeX
 template's text, fonts, page, colours, language and metadata. Until the
 task named for a domain below has merged, §0.2's "Absent means unchanged" and "Unset means the
 backend's default" hold for that domain as written.
@@ -184,7 +185,7 @@ from its merge the old invariants no longer hold for them:
 | T113 | code, math, callouts, notebook cells | their exclusion from §0.3's Scope |
 | T114 | tables | the space around tables outside §0.3's Scope |
 | T115 | footnotes, bibliography (`FOOTNOTES`: `[design.footnotes]` and the styles `Footnote Text`, `Footnote Reference` and `Bibliography`) | footnotes outside §0.3's Scope; Typst's own bibliography and its back-links in the PDF; the endnotes' and references' literals in `theme.css`; open point 16 for footnotes |
-| T116 | furniture, page numbers, page background | open point 3 (a background picture in Word); §9.3's "an undeclared design renders nothing, so the template's output is unchanged" |
+| T116 | furniture, page numbers, page background (`PAGE_NUMBERS`: layer 0's footer slot, `page.print` and the `Header` and `Footer` styles; the unset offsets; `colors.background` on the printed page and in Word) | open point 3 (a background picture in Word); §9.1's built-in furniture of each backend and its "line spacing Word adds above the text"; §9.3's "an undeclared design renders nothing, so the template's output is unchanged"; §9.4's 30 % offsets |
 | T117 | div classes, weights, keep rules | open point 15 |
 | T118 | language, hyphenation, widows, inline details | the engines' own hyphenation and widow defaults |
 | T119 | HTML print | none; it decides how exception 11 is stated (R13 D18) |
@@ -909,6 +910,145 @@ does not, which T118 owns (`text.kerning`). No model or product change followed;
 `docs/dev/word-record/t115/variant.py` gained `after`, the probe that exception 32 names for
 the early page end.
 
+**Furniture, page numbers and the page background (T116, 2026-11-29; R13 §2.8 rows 5.19–5.32,
+§4.3, D6, D37–D43; the coordinator's C58–C67, all in force).** `APPLIED` gains `PAGE_NUMBERS`:
+layer 0's `[design.page.footer]` (`lines = ["{page}"]`, centred, 0.75em = 8.5 pt, `colors.muted`,
+on every page, page 1 included, D6), `page.print` (`"margin-boxes"`) and the styles `Header`
+(1em, `colors.text`) and `Footer` (0.75em, `colors.muted`), neither with a font (D39). Layer 0
+sets no offset (C66). Word, the PDF and printed HTML apply them:
+- **D37, the offsets.** An unset `header_offset` or `footer_offset` is half of that side's
+  margin in all three formats (12.5 mm under D5's 25 mm, 5 mm on a 10 mm margin); an explicit
+  offset is kept as given. It runs from the page edge to the furniture's outer line box (§9.1).
+  The Design and `writer-defaults.json` keep an unset offset `null` (C66): `Page::offsets()`
+  gives HTML and Word the effective pair, and `lib.typ`'s `furniture-slot` halves the margin
+  that `writer-doc` sets, so a template's own `margin:` moves the furniture with it. Word's
+  unset offsets were 720 twips (12.7 mm) and Typst's 30 % of the margin; at 25 mm both are now
+  709 twips (12.5 mm).
+- **D38, replacing the built-in slot.** A non-empty slot or variant from any layer above layer 0
+  replaces layer 0's slot whole (`merge.rs`'s `clear_furniture`): nothing of the built-in footer,
+  its alignment, size or colour, is inherited, so a user's footer takes the slot's own defaults
+  (§3.2: left, 0.75 of `text.size`, `colors.muted`), and a user's slot that sets only a `first`
+  variant leaves later pages without a number. Themes over themes still deep-merge, and an
+  explicitly empty slot or variant still clears: an empty `[design.page.footer]` removes the
+  number in all three. A layer that only empties a variant leaves layer 0's slot below, so a later
+  layer's slot still replaces it whole and keeps that empty variant, whichever of the two layers
+  comes first (a theme's empty `first` under a project's footer lines: the project's footer,
+  left-aligned, from page 2 on). Besides `{page}` and `{pages}`, a line's text takes the document
+  keys `{title}`, `{subtitle}`, `{author}` (every author's name, joined with ", "), `{date}` (as
+  written) and `{meta.KEY}` (§9.2; any front-matter key, the ones the frontend keeps apart, such
+  as `keywords` and `lang`, included). `Design::fill_document_keys`
+  (`src/design/document_keys.rs`) fills them once per document in the pipeline's `resolve_design`,
+  before the `{page}`/`{pages}` split, for every format, and `writer dump --design` shows the
+  filled text. Any other `{…}` stays literal. The Typst package expands only `{page}` and
+  `{pages}` (typst-dialect.md, T116's note). A document value that itself holds `{page}` becomes a
+  counter (a limit, not checked).
+- **D39 and C63, the lines' font.** A slot's lines take the `Header` or `Footer` style's font
+  and line height, else the body's (layer 0 sets neither): the PDF's `furniture-slot` as since
+  package `0.4.0`; Word's line runs (`w:rFonts`), and a paragraph-mark `rPr` and the tab run
+  before a right line at the line's size and font; HTML's margin boxes' `font`, and the screen
+  markup's (fixed print's copy among it) `font-family` and `line-height` when the style sets
+  them. With a bare tab, the style's size (the footer's 8.5 pt) set the height of each line with
+  a right column in another size: in Word's model, `examples/letter`'s 7.5 pt footer lines with
+  a right column sat 1.79 and 0.42 pt above the PDF's and its rule 2.91 pt; they are now at
+  780.26 / 790.41 and the rule at 770.59, against the PDF's 780.32 / 790.45 and 770.79, and
+  case-x4's 9 pt header and 7 pt footer, both with right columns, keep every line within 0.03 pt
+  of the PDF.
+- **D40, D42 and C60, HTML.** Screen HTML draws no slot to which no layer above layer 0 gives
+  content (`FurnitureSlot::on_screen`; `design_furniture` returns `""`): an empty `first` or
+  `rest` only trims layer 0's slot, which stays off screen. So the built-in number appears in
+  print only (exception 10); a user's slot shows on screen as before. Such a slot prints as
+  margin boxes in either print mode. The print boxes of a slot only layer 0 sets come in
+  `defaults_css`, before the theme's CSS (R13 D16); a user's, a trimmed built-in slot's among
+  them, come in `layout_css`, after it. The default
+  theme's `print.css` drops its `@page { @bottom-center { content: counter(page) } }` and its
+  unnumbered `@page :first`; a child theme that copied them keeps its own number, unnumbered first
+  page included (D16). The screen keeps `body { background-color: var(--w-bg) }` (D42); when
+  `colors.background` is set, print adds `@page { background-color: var(--w-bg) }` and
+  `print-color-adjust: exact` (C60), so the colour fills the sheet, margins included, whatever the
+  reader's "background graphics" setting.
+- **C58, the PDF.** The slots are the page's `header` and `footer` (§9.4), in place of
+  `page(background:)`: the furniture is tagged `/Artifact /Type /Pagination` (`/Subtype /Header`
+  or `/Footer`), `layout`'s `numbering: "1"` keeps the PDF's `/PageLabels`, and
+  `page(background:)` holds only a `[page.background]` image. Typst's `header-ascent` and
+  `footer-descent` keep their defaults: `furniture-slot`'s box fills the marginal area they
+  leave, so the offset still counts from the page edge, and a template's own header or footer
+  keeps Typst's default place. The footer side is always set (layer 0 declares it); an
+  undeclared header is left out, so a template's or `.typ` source's header set before
+  `writer-doc` stays. Every baseline is that of the earlier placement.
+- **C59, printed HTML.** A margin box's near edge is the offset less c for a header and plus c
+  for a footer, c being how much lower Chrome sets a baseline in its line box than the PDF and
+  Word do (`line_shift` in `src/html/design.rs`: round(ascent) + floor(half-leading) CSS px from
+  `metrics.toml`'s `hhea` values, less the line box's ascent; 1.401 pt at 8.5 pt / 1.6, 2.166 pt
+  at 11 pt / 1.6; without Chrome's rounding and with Calibri's metrics for a family the bundled
+  metrics lack). The far margin follows the slot's tallest column, with 1 pt to spare
+  (`BOX_SLACK`), and the `-left` and `-right` boxes share it, so line 1 of `right_lines` sits
+  beside line 1 of `lines` (R13 row 5.32). A rule's padding on the lines' side is 0.3em − c − w/2,
+  in place of 4pt.
+- **C61, Word's page colour.** A `colors.background` other than white is a 1×1 sRGB PNG stretched
+  over the page (`colour_run`, `solid_png` in `src/docx/furniture.rs`): an anchored picture,
+  `behindDoc`, relative to the page, at `relativeHeight` 0 under a `[page.background]` image's 1,
+  marked decorative (`adec:decorative`), in every header part the section uses. A section
+  without a header slot gets a header part for it, and `pages = "first"` gives a first part with
+  the colour and the image and a default part with the colour. White, layer 0's, needs no picture.
+  Open point 3 is resolved: the colour is applied, as a picture, since Word does not print its
+  own page colour by default.
+- **C62, Word's rule.** The rule's `w:space` is clamp(round(0.3 × size − 1 − w/2), 0, 31) points
+  in place of 1 (2 at an 11 pt header with a 0.5 pt rule), so that its centre sits 0.3em from the
+  line's box, as in the PDF and HTML (R13 row 5.28).
+- **D41 and C67, `writer check`.** `design-furniture-overflow` (warning) when a variant's image,
+  gap, lines and rule reach past its margin from its offset (exception 37; layer 0 never does);
+  `design-furniture-key` (warning) when a line names a document key the document does not set or
+  leaves empty (§10).
+- **C65, LaTeX.** The sample template keeps the article class's page number (exception 38);
+  `\pagecolor` already follows `colors.background` (T120).
+- **Out of scope.** D43: Word itself was read for T116 by a later stage (docs/dev/docx-validation.md,
+  "T116 Word record"; "Word's reading" below); the readings below are the Word model's. The DOCX's plain `PAGE` footer
+  (`reference::footer_xml`, the built-in `sectPr`'s 1440 and 720 twips, `builtin_footer` in
+  `src/docx/mod.rs`) and `lib.typ`'s `0.75em` footer fallback now serve only a design without a
+  footer slot, one built by hand, which no resolved design is (T121's candidates).
+
+Measured with `scripts/xfmt/run.py` (C64: `word.py` models Word's header and footer parts, their
+distances and line boxes, and moves the body's bottom and the notes area up when a footer reaches
+over the margin; T116's case-w, case-x, case-x2, case-x3, case-x4 and case-z), Word model / PDF /
+printed HTML, Word within 0.03 pt of the PDF and print within −0.24..+0.28: the built-in number's
+baseline at 800.44 / 800.46 / 800.25 pt under the 25 mm margins (case-a to case-x3, case-b's 10.5
+pt at 1.4 803.30 / 803.31 / 803.25), 824.52 / 824.49 / 824.25 on R12's 10 mm probes (p1 to p10)
+and 821.74 / 821.72 / 822.00 with a 1 cm bottom margin under the built-in design (case-z);
+case-x's 12 mm header, on pages 2 and 3 only, at 43.83 / 43.85 / 43.50 and its 10 mm footer's two
+lines at 793.94 / 793.94 / 794.25 and 807.54 / 807.54 / 807.75; case-x2's header rule's centre at
+54.86 / 54.92 (printed: the raster's 53.9–54.7, a 0.5 pt border drawn as one 0.75 pt pixel row);
+case-x3's line under a 40 mm image and a 3 mm gap at 80.68 / 80.70 / 81.00; case-x4's 9 pt header
+and 7 pt footer lines, right columns included, within 0.03 pt of the PDF and print within 0.25,
+its footer's rule, which reaches past the margin, at 770.58 / 770.76, and its header's rule at
+66.51 / 66.93 (exception 18: 1.45 pt rounded to `w:space="1"`). No body line moved, and the
+harness's checks outside tolerance went from 12 to 4 in the documents it had: printed HTML's page
+numbers in p5, p6, p10, case-c, case-n2 and case-q (eight rows, 1.7 to 7.9 pt off) are gone;
+case-x4's three header-rule rows are the only new ones. `colors.background` fills each page edge
+to edge in the PDF and printed HTML (a raster of both at 72 dpi: every margin and the text area
+the colour, no white pixel), and Word's header part holds the page-sized picture
+(docs/dev/xfmt-harness.md, "Page background (T116)"); `tests/typst_furniture.rs`,
+`tests/docx_furniture.rs`, `tests/html_furniture.rs` and `tests/furniture_keys.rs` check the
+slots, the offsets, the document keys and the fill.
+
+Word's reading (D43, 2026-11-29; docs/dev/docx-validation.md, "T116 Word record": 381 readings
+of case-w, case-x, case-x2, case-x3, case-x4, case-z, p10 and four probes) agreed with Word's
+model within −0.22..+0.18 pt in y and −0.30..+0.08 pt in x, Word against model and PDF: the
+built-in number on pages 1 and 2 at 800.29 against 800.44 and 800.46 (acceptance 1), 821.69
+under case-z's 1 cm margin and 824.50 on p10, 8.5 pt in 5C626D, unchanged by F9; case-x's
+12 mm header on page 2 only at 43.70 against 43.83 and 43.85 (acceptance 2), its footer lines
+at 793.90 and 807.50; case-x2's rule at 54.76 against 54.86 and 54.92, 1.00 pt higher at
+`w:space` 1, as the model measures the space; case-x3's line under the picture at 80.50
+against 80.68 and 80.70; on screen, the colour picture to all four edges of pages 1 and 2,
+under a `[page.background]` logo and the text (Word's own PDF export timed out and was not
+read); and t116-tall's body ending above its tall footer, as the model has it (exception 37).
+p10's Figure 1 stays on page 1. Two DOCX differences followed, without Word: a slot with a
+right column writes every line's paragraph `w:jc="left"` (§9.5; case-x4's HL2, which has no
+right partner, was centred, 209.71 pt from the margin against the PDF's 0.00), and Word's rule
+ends, 1.55 pt past each end of the text column, are exception 22 and in `word.py`. No baseline
+moved, and the harness's tables did not change. Still to read: case-x4's HL2 at the margin,
+examples/letter, case-x2 with a 31-twip indent on its rule's paragraph (exception 22), Word's
+PDF export of the page colour, and case-z's and case-x's page 3.
+
 The new wording of §0.2 is written in before T108's hand-off, with the old invariants kept for
 the domains not yet in `APPLIED`, except the PDF's spacing, which T108 puts under §0.3 for every
 element; T118 is the last domain switch and the list of domains then goes. (Planned for T105's
@@ -919,7 +1059,7 @@ change no default.
 
 **Spec edits at T108's hand-off** (the coordinator's, as for R12; made with T108 on
 2026-11-23, except §8.7, made with T109 on 2026-11-23, and §9.1 and §9.3, which describe T116's
-domains): §0.2 as above; §0.3's
+domains, made with T116 on 2026-11-29): §0.2 as above; §0.3's
 declared-design sentence and Scope paragraph; §1.1 (the built-in layer, below the theme chain;
 T105's box already describes it); §3 (the view, em lengths, font sizes rounded to 0.5 pt if R13
 D19 is accepted; T105's box describes the view and em lengths); §6.1
@@ -989,9 +1129,17 @@ names; R13 §5 gives the reasons and the measurements.
    22.40).
 8. **Overline in Word**: Word has no run property for it (R13 §5 item 8).
 9. **Per-line overrides in HTML margin boxes**: one string and one font per box; per-line
-   weights need `print = "fixed"` (§9.3; R13 §5 item 9).
+   weights need `print = "fixed"` (§9.3; R13 §5 item 9). Fixed mode has limits of its own
+   (T116): its repeated `rest` furniture is a `position: fixed` box, which Chrome places in the
+   page area, so its offset counts from the `@page` margin's inner edge rather than the paper's
+   edge; it prints on page 1 as well, beside the `first` variant printed in flow; and its
+   placeholders print as `1`. A slot with no content from a layer above layer 0, the built-in
+   page number even with one variant emptied, prints as margin boxes in either mode.
 10. **Screen has no pages**: no page numbers, page margins, furniture positions or contents page
-    numbers on screen; Chrome's print has no `target-counter()` (R13 §5 item 10).
+    numbers on screen; Chrome's print has no `target-counter()` (R13 §5 item 10). Since T116
+    (D40) screen HTML draws no slot to which no layer above layer 0 gives content: the built-in
+    page number, even with one variant emptied, is printed and not shown on screen, where a
+    user's slot still shows, its `{page}` and `{pages}` as `1`.
 11. **HTML line edges.** CSS centres the font in the line box (§0.3, "Agreement"), so each
     style's baselines sit a constant c off Word's. A paint-time shift per style removes c in
     screen layout if R13 D18 says so (T119); printed HTML keeps Chrome's 0.75 pt grid either way
@@ -1037,7 +1185,10 @@ names; R13 §5 gives the reasons and the measurements.
     offset's own spread (1.24–1.40 pt read); the text, at `w:ind`, is where they put it. Layer
     0's quote: a 13.75 pt gap is `w:space="12"`, its stroke's inner edge about 0.36 pt from
     theirs and its outer edge about 0.45 pt (they were 1.64 and 1.54 pt off at `w:space="14"`).
-    A right border stands 1.44 pt out, against the left's 1.41 (Word's second reading).
+    A right border stands 1.44 pt out, against the left's 1.41 (Word's second reading). A
+    header's or footer's rule (T116, C62) rounds the same way: case-x4's 9 pt header with a
+    0.5 pt rule wants 1.45 pt, `w:space="1"`, and its centre lies 0.42 pt above the PDF's in
+    Word's model (66.51 against 66.93); at 11 pt (case-x2) 2.05 pt rounds to 2, 0.06 pt off.
 19. **The task box's font** (T112, D25). The body fonts have no ☐ or ☒: Word names Segoe UI
     Symbol (at 4/5 of the text size, which a Mac without it substitutes), the PDF sets both
     boxes in one font, the design's mono font, else the bundled DejaVu Sans Mono, which has ☐,
@@ -1048,9 +1199,15 @@ names; R13 §5 gives the reasons and the measurements.
     an `L` in an `L` around the items (`tests/typst_lists.rs`).
 21. **LaTeX's lists, quotes and rules** (T112, C6) keep the article class's look; the LaTeX
     template reads no `[design.lists]` and no quote or rule style.
-22. **The rule's left end in Word** (T112, C8). Word starts the rule's top border 1.24 to
+22. **A rule's ends in Word** (T112, C8; T116). Word starts the rule's top border 1.24 to
     1.36 pt left of the margin (docs/dev/docx-validation.md, T112's record, both readings),
-    where HTML and the PDF start it at the margin; writer leaves it.
+    where HTML and the PDF start it at the margin. It draws a header's or footer's rule 1.55 pt
+    past each end of the text column ("T116 Word record": all fourteen ends of case-x2's and
+    case-x4's rules at −1.55 and 455.15 pt, against the PDF's 0.00 and 453.54 on the 453.60 pt
+    text), which `scripts/xfmt/word.py` models (each furniture rule's `x` and `length`). writer
+    leaves both. A 31-twip `w:ind` on each side of the rule's paragraph may bring the furniture's
+    ends to the column's (Word's model: 0.00 to 453.60); `docs/dev/word-record/t116/variant.py`
+    `ruleind 31` builds it for a later reading.
 23. **A callout's bar ends in Word** (T113, C21). Word draws a paragraph's left border through
     its spacing: from its space before less the previous paragraph's space after (none when
     that is larger) to the end of its own whole space after, whatever the next paragraph's
@@ -1249,6 +1406,23 @@ names; R13 §5 gives the reasons and the measurements.
     body over the limit (a raise of 0.25 × 0.9 = 0.225 em against 0.894 × (0.9 − 0.65) = 0.2235 em),
     and layer 0 fits only because 9.9 rounds to 10.0 pt and 7.15 to 7.0.
 
+37. **Furniture taller than its margin** (T116, D41). When a header's or footer's image, gap,
+    lines and rule reach from its offset past the margin, Word moves the body's edge to make
+    room: it starts the body below such a header and ends it, notes area included, above such a
+    footer (R12 §8; T114's Word record, where p10's 9 pt `PAGE` footer, at the 720 twips of the
+    time under a 1 cm margin, reached 19.8 pt over it and sent Figure 1 to page 2). The PDF and
+    printed HTML keep the body where the margin puts it and draw the furniture over it (HTML's
+    far margin may be negative, §9.3). `writer check` warns (`design-furniture-overflow`, §10) per
+    slot and variant, from `Page::offsets` and the `Header` or `Footer` style's line height.
+    Layer 0 alone never does: at half the margin the built-in number's line (8.5 pt at 1.6, 13.6
+    pt) fits any bottom margin of 27.2 pt (9.6 mm) or more; under case-z's 1 cm margin its line
+    box's top is at 814.12 pt against the margin's 813.54, and p10's (R12's 1.35) at 816.25, so
+    neither moves a body line. `scripts/xfmt/word.py` models Word's move (C64).
+38. **LaTeX's page number** (T116, C65). The sample LaTeX template keeps the article class's
+    page number (`plain`: centred at the foot, the body's size, every page) and ignores
+    `[design.page] header`, `footer` and their offsets; its page colour already follows
+    `colors.background` (`\pagecolor`, T120).
+
 **Colour literals that stay** (T111, T113; T121's allowlist, checked by
 `tests/palette_literals.rs`): the syntax theme, `assets/typst/writer-doc/writer.tmTheme`
 (InspiredGitHub, one file for the three formats; T113, C16), and LaTeX's highlighting colours;
@@ -1258,7 +1432,7 @@ colours (`src/notebook/ansi.rs`, `notebook.css`); HTML's dark-mode tokens and da
 Word's `auto` as fallbacks for an unset colour; `white` under a callout's tint and an error
 output's in the PDF when `colors.background` is unset, and `callout.typ`'s earlier box (a
 `lighten(94%)` tint and a kind-coloured title) for an explicit design without `[design.callout]`;
-`src/design/resolve.rs`'s black furniture-rule fallback (T116); and `template.typ`'s example
+`src/design/resolve.rs`'s black furniture-rule fallback (for a design without `colors.accent` or `text`, which layer 0 never leaves; T116 kept it); and `template.typ`'s example
 heading colour (line 36). Word's `styles.xml` names no colour since T113: the token looks come
 from the theme (C18) and the callouts have no fill. Since T114 the table rules are
 `[design.table] rule_color` in every format (the text's colour at layer 0; `theme.css` keeps no
@@ -1370,7 +1544,10 @@ Path-valued keys (§1.3) are absolutised **per source before merging**, exactly 
 or a list (lists **replace**: a child theme that sets `fonts.body.files` replaces the parent's file
 list, and `lines` of a furniture table replaces the parent's lines). A key set to TOML's absent is
 not expressible; to *unset* a parent's furniture slot set it to an empty table (`[design.page.footer]`
-alone), which declares an empty slot (§9.1). The merged map is validated and resolved once (§3);
+alone), which declares an empty slot (§9.1). Layer 0's slots are the exception to the deep merge
+(T116, D38): a non-empty slot or variant from any layer above layer 0 replaces layer 0's slot whole
+(`clear_furniture` in `src/design/merge.rs`), while a slot that a theme sets and a child theme or
+the document sets again still merges key by key. The merged map is validated and resolved once (§3);
 an error names the key path (`design.text.size`) and, for theme sources, the file and line
 (`ThemeManifest::line_of_key`).
 
@@ -1433,7 +1610,8 @@ text       = "#242424"         # body text
 accent     = "#a96d4b"         # rules in furniture, HTML --w-accent
 muted      = "#575757"         # HTML --w-muted; furniture text defaults to it in footers (§9.1)
 link       = "#a96d4b"         # links and resolved references (T111, D20): HTML --w-link; PDF `show link`, `show ref`; DOCX Hyperlink style
-background = "#ffffff"         # HTML --w-bg; PDF page fill; DOCX: not applied (open point 3)
+background = "#ffffff"         # HTML --w-bg, and the printed page's fill; PDF page fill; DOCX: a page-sized picture behind
+                               # each page unless white (T116, C61; §9.6)
 border     = "#c8c9c3"         # HTML --w-border (T109); DOCX Block Text, Horizontal Rule and Cell Output borders (T111); PDF Block Text and Horizontal Rule (T112)
 code_bg    = "#f2f1ec"         # T111: HTML --w-code-bg; code blocks' and inline code's fill in every format (T113)
 highlight  = "#fff0b3"         # T111: highlighted code lines and inline highlights (HTML --w-code-highlight)
@@ -1446,11 +1624,14 @@ callout    = { note = "#326b9a", tip = "#2c7758", important = "#7954a1",
 [design.page]
 paper         = "a4"           # Paper; unset above layer 0 → `[pdf] paper` (default "a4"), in every backend (T108)
 margin        = { top = "50mm", right = "22mm", bottom = "38mm", left = "22mm" }
-                               # one Length (all sides) or a table of optional sides; an unset side keeps the backend default
-                               # (HTML: theme @page; PDF 2.5cm; DOCX 1in)
-header_offset = "17mm"         # Length from the top edge to the top of the header furniture; default unset (DOCX 0.5in; PDF: header-ascent)
-footer_offset = "10mm"         # Length from the bottom edge to the bottom of the footer furniture; default unset (DOCX 0.5in)
-print         = "margin-boxes" # HTML print furniture mode: "margin-boxes" (default) | "fixed" (§9.3)
+                               # one Length (all sides) or a table of optional sides; an unset side is the layer below's,
+                               # 25mm at layer 0 (T108)
+header_offset = "17mm"         # Length from the top edge to the top of the header furniture's first line box; default unset:
+                               # half the top margin in every backend (T116, D37; `Page::offsets`)
+footer_offset = "10mm"         # Length from the bottom edge to the bottom of the footer furniture's last line box; default
+                               # unset: half the bottom margin in every backend (T116, D37)
+print         = "margin-boxes" # HTML print furniture mode: "margin-boxes" (default) | "fixed" (§9.3); a slot only layer 0
+                               # sets prints as margin boxes in either mode (T116)
 columns       = 2              # column count 1–16, or { count = 2, gap = Length, start = "body" | "after-rule" }; default unset:
                                # one column. Word only (§7.5): gap default 0.5in; start "body" (default) = after the title block,
                                # "after-rule" = after the body's first top-level `---`. HTML and PDF do not apply it
@@ -1461,11 +1642,13 @@ image = { src = "assets/cover.jpg", fit = "cover", align = "center" }
                                # fit default "cover"; align default "center": one or two of top, bottom, left, right, center
 pages = "first"                # "first" (default): page 1 only, the cover case | "all": every page
 
-[design.page.header]           # a furniture table (§9.1); declaring it replaces the backend's built-in header, if any
+[design.page.header]           # a furniture table (§9.1); layer 0 sets none; above layer 0 a non-empty table replaces
+                               # layer 0's slot whole (T116, D38) and an empty one removes the slot
 image       = "assets/logo.png"            # path, or { src = "…", width = Length, align = Align, gap = Length }; default none
                                # gap: space between the image and the lines; default text.paragraph_spacing, else the
                                # backend's paragraph spacing (HTML 1em, PDF writer-doc's spacing, DOCX document defaults) — §9.1
 lines       = ["Generative Biology Institute"]   # strings, or { text = "…", weight, italic, size, color }; default []
+                               # placeholders: {page}, {pages}, {title}, {subtitle}, {author}, {date}, {meta.KEY} (§9.2)
 right_lines = []               # lines set flush right beside `lines` (§9.1); default []
 rule        = false            # bool, or { position = "above" | "below", color = Color, width = Length }
                                # true = accent colour, "0.5pt", below for headers, above for footers
@@ -1476,7 +1659,8 @@ weight      = "semibold"       # Weight; default normal
 italic      = false            # default false
 [design.page.header.first]     # the same keys: page 1 only; absent → page 1 uses the table above
 [design.page.header.rest]      # the same keys: pages 2…; absent → they use the table above
-[design.page.footer]           # same shape as header, with .first / .rest
+[design.page.footer]           # same shape as header, with .first / .rest; layer 0: lines = ["{page}"], align = "center",
+                               # size = "0.75em", color = "muted", on every page (T116, D6); replaced and removed as the header
 [design.page.footer.first]
 [design.page.footer.rest]
 
@@ -1710,6 +1894,11 @@ None` for the page classes it covers), which still *declares* the slot (§9.1).
   when neither is set (backend text colour).
 - `rule = true` → `Rule { position: Below (header) | Above (footer), color: colors.accent else
   colors.text else #000000, width: 0.5pt }`.
+- These defaults apply to a slot a layer above layer 0 declares too: since T116 (D38) it replaces
+  layer 0's footer whole, so a user's footer is left-aligned in 0.75 × `text.size` and
+  `colors.muted` unless it says otherwise, not layer 0's centred `{page}`. `header_offset` and
+  `footer_offset` take no default here: they stay unset, and each backend uses half of that
+  side's margin (C66).
 - `image = "path"` → `FurnitureImage { path, width: None, align: None, gap }`; a `None` width means
   the image's natural size (§4.5), no wider than the text, in every backend (T110; HTML a
   `width` in pt, Typst the JSON's `natural_width`, §6.1, DOCX the extent), `align: None` → the
@@ -1789,6 +1978,12 @@ Prints §3.3 with `PathMode::Real` as pretty JSON (`serde_json::to_string_pretty
 newline, or `null` when no design is declared. Conflicts with the other dump flags like `--context`
 does; respects `--config` and front matter; never writes outputs. `writer dump --context` shows the
 same object under `theme.design` (§5.5).
+
+> **Since T116 (2026-11-29; D38, C66).** The furniture's lines show the document keys filled in
+> (`Design::fill_document_keys`, §9.2), as every backend gets them: `"{title}"` prints as the
+> document's title, a missing key as nothing, and `{page}` and `{pages}` stay. An unset
+> `header_offset` or `footer_offset` stays `null`: the effective value, half of that side's margin
+> (`Page::offsets`), is not shown.
 
 ### 4.2 `writer eject theme <DIR> [--design <INPUT>]` (cli.md `eject`, T80)
 Without `--design`: unchanged behaviour (the built-in theme is copied), plus `theme.toml` gains the
@@ -1949,7 +2144,9 @@ colours too.
 `defaults_css` first writes the body rule, `body { background-color: var(--w-bg); color:
 var(--w-text); font-family: var(--w-font-body); font-size: var(--w-font-size); line-height:
 var(--w-line-height) }`, each declaration when its key is set, so a theme that names none of the
-tokens still sets its text in the design's font, size and colours (T108). Then both functions
+tokens still sets its text in the design's font, size and colours (T108), and, when
+`colors.background` is set, the printed page's fill, `@page { background-color: var(--w-bg) }`
+with `print-color-adjust: exact` (§9.6; T116, C60). Then both functions
 write the rules below, each its part of them (§5.1): `defaults_css` the rules whose keys only
 layer 0 sets, `layout_css` the rest, followed by items 3–5, which are always the user's.
 
@@ -2010,7 +2207,9 @@ In this order, each part only when its keys are set:
 3. Named styles (§8.3), the rules of one style after the other in `BTreeMap` order, then the
    vocabulary rules (§8.8; T99). The rule for an empty table cell (§8.8) is always written, so
    the block is never empty for a declared design.
-4. Furniture (§9.3): screen rules, then the `@page` margin-box or `fixed` rules.
+4. Furniture (§9.3): screen rules, then the `@page` margin-box or `fixed` rules. Since T116 the
+   margin boxes of a slot that only layer 0 sets, the built-in page number, are `defaults_css`'s
+   and come before the theme; a slot a layer above sets is `layout_css`'s.
 5. Page background (§9.6): the `body::before` screen band, then its `@media print` box.
 
 ### 5.4 Escape hatch
@@ -2075,13 +2274,13 @@ design, which wins over the built-in design (typst-dialect.md §4.2's middle run
 | `colors.muted`, `colors.highlight`, `colors.code_bg` | a listing's line numbers, its highlighted lines and every code block's and inline code's fill (T111; every block since T113, through `[design.code] background`) |
 | `colors.callout.<kind>` | the callout's bar, `other` for a kind outside the five (T111), and its tint when `[design.callout] fill` is above 0 (T113) |
 | `colors.error` with `colors.background` | a stderr or error output's 1.5 pt left rule on a 7% `color.mix` tint (T113, C23) |
-| `colors.background` | `set page(fill: rgb(C))` |
+| `colors.background` | `set page(fill: rgb(C))`, under the furniture and a `[page.background]` image (T116) |
 | `page.paper` | `paper` default (`auto` → `pdf.paper` argument → design → built-in, which is `writer-config.paper`) |
 | `page.margin.*` | `set page(margin: (top:, right:, bottom:, left:))`, an unset side takes the built-in design's |
-| `page.header`, `page.footer` | §9.4; a declared slot sets `page(header: none, footer: none, numbering: none)` and places the furniture through `page(background:)` |
-| `page.background` | §9.6; `page(background:)` places the image at the page origin before the furniture, on page 1 or on every page; a background without a declared slot leaves `numbering: "1"` and the built-in header and footer alone |
+| `page.header`, `page.footer` | §9.4; since T116 (C58) a declared slot is `page(header:)` or `page(footer:)`, filling the marginal area Typst's default `header-ascent` and `footer-descent` leave; an empty one is `none`, an undeclared header is left to the template; `numbering: "1"` stays for the PDF's page labels and draws nothing beside them; layer 0's footer is the built-in page number |
+| `page.background` | §9.6; `page(background:)` places the image at the page origin, under the header and footer, on page 1 or on every page; a background without a declared slot leaves `numbering: "1"` and the built-in header and footer alone (only a template's own design can lack a footer slot since T116) |
 | `styles.*` | §8.4 (`writer-div`, for divs) and §8.7 (show-set rules on writer's own elements for the names of §8.1's vocabulary; package `0.4.0`) |
-| `colors.accent`, `colors.muted`, `fonts.*.files`, `header_offset`, `footer_offset`, `print` | read by furniture (§9.4) or not used by Typst (`files`: §6.5; `print`: HTML only) |
+| `colors.accent`, `colors.muted`, `fonts.*.files`, `header_offset`, `footer_offset`, `print` | read by furniture (§9.4; an unset offset is half of `writer-doc`'s margin on that side, T116) or not used by Typst (`files`: §6.5; `print`: HTML only) |
 
 The package exposes `writer-design` (the decoded input, else `writer-builtin`) and `writer-builtin`
 for templates and documents.
@@ -2346,6 +2545,7 @@ the generator rewrites these elements of the asset's XML (docx-output.md §2.2�
 | `colors.highlight` | a highlighted code line's paragraph shading and side borders: a full-width bar (T113) |
 | `colors.callout.<kind>` | Callout (`other`) and Callout Note … Callout Caution left borders, `w:sz` from `[design.callout] border_width` (T111, T113); no fill unless `[design.callout] fill` is above 0, a tint over `colors.background` (C24) |
 | `colors.accent`, `page.*` | not applied to styles (accent is used by furniture, §9.5; page: §7.2) |
+| `colors.background` | not applied to styles; a page-sized picture in the header parts unless white (T116, C61; §9.6) |
 | `styles.*` | appended as `w:style` definitions, §8.5; a §2.3 paragraph name restyles that built-in definition in place (§8.1, T92) |
 
 Edits are made on the parsed asset with `docx::xml` helpers, not with string replacement, and keep
@@ -2356,13 +2556,17 @@ design, an undeclared one's from layer 0 (T111). `set_lang` is unchanged. Append
 ### 7.2 Section properties and parts (no reference document)
 The built-in `sectPr` (docx-output.md §6.3) is generated from the design: `pgSz` from `page.paper`
 (else `[pdf] paper`; §6.3's table, anything else A4); `pgMar` `top/right/bottom/left` from
-`page.margin` in twips (unset sides 1440), `header` = `header_offset` twips (unset 720), `footer` =
-`footer_offset` twips (unset 720), `gutter` 0; `w:titlePg` when a declared slot's `first` and `rest`
+`page.margin` in twips (unset sides 1440), `header` and `footer` from `Page::offsets()` in twips
+(an unset offset is half of that side's margin since T116, D37: 709 at layer 0's 25 mm; 720 until
+then), `gutter` 0; `w:titlePg` when a declared slot's `first` and `rest`
 differ or `page.background.pages` is `first` (§9.6); `headerReference`/`footerReference` for the
 generated parts of §9.5 and §9.6 (`type="first"` for the first-page part when `titlePg`,
 `type="default"` for the rest). The built-in page-number footer
 (`word/footer{k}.xml` with the `PAGE` field) is written only when **no** footer slot is declared;
-a declared footer slot replaces it (an empty one removes it). `DocxOptions` gains `design: &Design`.
+a declared footer slot replaces it (an empty one removes it). Since T116 layer 0 declares the footer
+slot, so a resolved design always takes the §9.5 path (the page number is a `PAGE` field in a
+generated footer part) and the plain footer serves only a design built by hand (T121). A header part
+is generated for `colors.background` when no header slot exists (§9.6). `DocxOptions` gains `design: &Design`.
 
 ### 7.3 With a reference document (`[docx] reference_doc`): what wins
 | part | reference present | reference absent |
@@ -3008,31 +3212,64 @@ inline code, prompt, equation or callout spacing, size, padding, colour or borde
 ### 9.1 Model
 A **slot** is `page.header` or `page.footer`; a slot has a **first-page** and a **rest** furniture
 (§2.2, §3.1). A furniture lays out, top to bottom: the image (when any), the lines (`lines` as a
-left column and `right_lines` as a right column when the latter is non-empty; otherwise one column
-aligned by `align`), and the rule at its `position` (above everything for `above`, below for
+left column and `right_lines` as a right column when the latter is non-empty, whatever `align`
+says, in every format (Word since T116's Word reading, §9.5; screen HTML's grid since T116's
+review, `.w-furniture-lines:has(~.w-furniture-right)`, §9.3); otherwise one column aligned by
+`align`), and the rule at its `position` (above everything for `above`, below for
 `below`). The image's `gap` (§2.2; the paragraph spacing by default, §3.2) is the vertical space
-between its bottom edge and the top of the first line's box (T90). That box starts at the cap
+between its bottom edge and the top of the first line's box (T90). That box started at the cap
 height in Typst up to package `0.4.0`, at the ascender plus half the leading in HTML, and in Word
-below the image line's descent and the line spacing Word adds above the text. The same value
+below the image line's descent and the line spacing Word then added above the text. The same value
 therefore looked larger in HTML and larger again in Word: in the §11 letter the line's capitals
 sat 0, 1.1 and 1.5 mm below the gap's end (PDF, HTML screen, Word's own PDF export; measured
 4 Nov 2026, after the image paragraph took single line spacing, §9.5; Word's was 3.4 mm before).
 From package `0.5.0` the PDF's box is §0.3's line box, which starts at the font's ascent as
 Word's does, so its capitals sit about 1.2 mm below the gap's end (computed, not measured:
 Source Sans 3 at 11 pt and 1.35 has 10.68 pt of its box above the baseline and capitals
-7.26 pt tall). Line text is plain
+7.26 pt tall). Since T116 printed HTML's margin boxes take out the half-leading by which Chrome
+sets a line lower in its box (§9.3, C59), so the gap ends at the same line box in all three: case-x3's
+line under a 40 mm image and a 3 mm gap reads 80.68 / 80.70 / 81.00 pt from the page top in Word's
+model, the PDF and printed HTML (T116). Line text is plain
 text with §9.2 placeholders; no inline markup (open point 6). Lines
-inherit the furniture's `size`, `color`, `weight`, `italic` unless they set their own. The
-furniture's width is the text width (page width − left − right margin); the header's top edge is at
-`header_offset` from the page top, the footer's bottom edge at `footer_offset` from the page bottom
-(backends that cannot honour an offset exactly say so below). Declaring a slot replaces the
-backend's built-in furniture for that slot (Typst's `numbering: "1"` footer, DOCX's `PAGE` footer,
-the default theme's `@bottom-center { content: counter(page) }`), including with an empty furniture.
+inherit the furniture's `size`, `color`, `weight`, `italic` unless they set their own; their font
+and line height are the `Header` or `Footer` style's, else the body's, in every backend (T116, D39,
+C63). The furniture's width is the text width (page width − left − right margin); the header's top
+edge (its first line box's top, or its image's or rule's) is at `header_offset` from the page top,
+the footer's bottom edge at `footer_offset` from the page bottom (backends that cannot honour an
+offset exactly say so below). An unset offset is half of that side's margin in every backend (T116,
+D37; `Page::offsets`). Furniture taller than the room its offset leaves inside the margin moves
+Word's body and lies over the PDF's and HTML's (exception 37).
+
+**Built-in furniture** (T116). Layer 0 declares the footer slot: `{page}`, centred, at 0.75em
+(8.5 pt) in `colors.muted`, on every page, page 1 included (D6). Word, the PDF and printed HTML
+draw it alike; screen HTML leaves it out (D40, exception 10). Until T116 each backend had furniture
+of its own (Typst's `numbering: "1"` footer, DOCX's `PAGE` footer, the default theme's
+`@bottom-center { content: counter(page) }` with page 1 unnumbered), which a declared slot
+replaced; a resolved design no longer reaches them. A non-empty slot or variant from a layer above
+layer 0 replaces layer 0's slot whole (D38): its alignment, size and colour are §3.2's defaults, not
+layer 0's. An empty furniture removes a slot, the built-in number included.
 The page background of §9.6 is not a slot: it is painted behind both slots and declares nothing.
 
 ### 9.2 Placeholders
 `{page}` and `{pages}` inside a line's text become the current page number and the page count.
-`segments` splits a line into `Text`/`Page`/`Pages`; any other `{…}` is literal text. Backends:
+`segments` splits a line into `Text`/`Page`/`Pages`; any other `{…}` is literal text.
+
+**Document keys** (T116, D38, C67). `{title}`, `{subtitle}`, `{author}`, `{date}` and `{meta.KEY}`
+become the document's front matter as plain text, in every format and on screen as in print:
+`{author}` every author's name in source order, joined with ", "; `{date}` as written; `{meta.KEY}`
+any front-matter key by its top-level name: the fields the frontend keeps apart (`title`,
+`subtitle`, `date`, `description`, `lang`, `author`/`authors` as `{author}`, `keywords` joined with
+", ", and `abstract`, whose blocks print nothing) and every other key (`DocMeta.vars`), a string,
+number or boolean as text and an array of those joined with ", ", anything else or a missing key
+nothing. `Design::fill_document_keys`
+(`src/design/document_keys.rs`) fills them once per document in the pipeline's `resolve_design`,
+before `segments` splits the line, so each backend sees only text and `{page}`/`{pages}`; a
+document value that holds `{page}` therefore becomes a counter. Other braces stay literal (`{Title}`,
+`{meta}`, `{meta.}`). `writer check` warns (`design-furniture-key`, §10) when a line names a key
+the document does not set or leaves empty. The Typst package expands only `{page}` and `{pages}`:
+a template that calls `writer-doc` with a design of its own gets the document keys literally.
+
+Placeholders `{page}` and `{pages}` in each backend: Backends:
 HTML print → `counter(page)` / `counter(pages)` in the `content:` string list; HTML screen → `1` /
 `1` (one continuous page); DOCX → `PAGE` / `NUMPAGES` fields through `docx::xml::formatted_field`
 (cached result `1`; the begin, instruction, separator and end runs carry the line's run properties,
@@ -3055,42 +3292,82 @@ because Word formats a recomputed result like the field's runs, not like its cac
 image's `margin-bottom`, its `gap` or `1em` when unset; the image is registered as an asset).
 The default theme's `document.html` (T86's one asset change) calls
 `{{ design_furniture("header", "first") }}` before `html.main` and `{{ design_furniture("footer",
-"first") }}` after it; an undeclared design renders nothing, so the template's output is unchanged.
-Screen CSS in `layout_css`: `.w-furniture { display: grid; grid-template-columns: 1fr auto; gap: 0 1em; … }`,
-`.w-furniture[data-align=…]`, `.w-furniture-line { margin: 0; }`, and `@media print { .w-furniture
-{ display: none; } }` so the print path below owns printing. Themes may style or hide the classes.
+"first") }}` after it. A slot to which no layer above layer 0 gives content renders nothing (T116,
+D40; `FurnitureSlot::on_screen`): the built-in page number has no place on one continuous page, so
+a document without furniture of its own gets no screen furniture, as before T116, and an empty
+`first` or `rest` of the user's only trims layer 0's slot, which stays off screen. The outer `div`
+takes the `Header` or `Footer` style's `font-family` and `line-height` when the style sets them,
+else inherits the body's, as the margin boxes, the PDF and Word do (D39). Screen CSS in
+`layout_css`, written only when a layer above layer 0 gives a slot content (`FURNITURE_GRID`): `.w-furniture { display: grid; grid-template-columns: 1fr auto;
+gap: 0 1em; … }`, `.w-furniture[data-align=…]`, `.w-furniture-lines:has(~.w-furniture-right) {
+text-align: left; }` (the left column is flush left beside a right column, whatever `align` says,
+§9.1), `.w-furniture-line { margin: 0; }`, and `@media
+print { .w-furniture { display: none; } }` so the print path below owns printing. Themes may style
+or hide the classes.
 
 **Print, `print = "margin-boxes"` (default).** For each slot and page class, a margin-box rule:
-`@page :first { @top-center { … } }` for `first` and `@page { @top-center { … } }` for `rest`; an
-empty furniture writes `content: none` so the theme's own margin-box rule does not show through.
+`@page :first { @top-center { … } }` for `first` and `@page { @top-center { … } }` for `rest`; each
+box of the slot's edge that the furniture leaves unused writes `content: none`, so the theme's own
+margin-box rule does not show through (an empty furniture clears all three).
 The box is `@top-left` / `@top-center` / `@top-right` by `align` (`@bottom-*` for the footer); with
 `right_lines` the left lines go to `-left` and the right lines to `-right` regardless of `align`.
-Each box: `content: "line 1\A line 2" counter(page) "…"` (segments concatenated; `\A` between
-lines; `white-space: pre-line`), `font: <weight> <italic> <size>/<line-height> <family>`, `color`,
-`text-align`, `vertical-align: top` plus `margin-top: <header_offset>` for top boxes and
-`vertical-align: bottom` plus `margin-bottom: <footer_offset>` for bottom boxes; no `width` (margin
-boxes size themselves from their content). The image becomes `background: url(…)
-no-repeat top center / <width> auto` with `padding-top: <image height + gap>` (height from the image's
-natural size and the width, read with `natural_size` (§4.5; a missing `width` is the natural one, no wider than the text, T110);
-`calc(<height> + 1em)` when the gap is unset), the rule a
-`border-top`/`border-bottom: <width> solid <color>` with `padding` to separate it. Per-line
+Each box (`margin_boxes`): `content: "line 1\A line 2" counter(page) "…"` (segments concatenated;
+`\A` between lines; `white-space: pre-line`), `font: <weight> <italic> <size>/<line-height>
+<family>` with the `Header` or `Footer` style's family and line height, else the body's (T116,
+C63), `color`, `text-align`, and `vertical-align: top` for top boxes, `bottom` for bottom boxes; no
+`width` (margin boxes size themselves from their content). Since T116 (C59) the margins put the
+lines where the PDF puts them. The near margin (`margin-top` of a top box, `margin-bottom` of a
+bottom one) is the offset less c for a header and plus c for a footer, c being how much lower
+Chrome sets a baseline in its line box than the PDF and Word do (`line_shift`: the `hhea` ascent
+and descent of `metrics.toml` rounded to CSS px as Chrome rounds them; 1.401 pt at 8.5 pt / 1.6,
+2.166 pt at 11 pt / 1.6), or the offset less half the rule's width when the rule lies on that side.
+The far margin is the rest of the page margin: less the tallest column's lines, the image, its gap
+and the rule with their paddings, and 1 pt to spare (`BOX_SLACK`; a box its content fills exactly
+is laid out from the top), the same in a `-left` and a `-right` box, so that their first lines sit
+side by side (R13 row 5.32). It may be negative: furniture taller than its margin then reaches over
+the body (exception 37). The image becomes the first box's `background: url(…) no-repeat <align>
+top <y> / <width> auto` (`bottom <y>` in a footer) with `min-width: <width>` and `padding-top:
+<image height + gap>` (height from the image's natural size and the width, read with
+`natural_size` (§4.5; a missing `width` is the natural one, no wider than the text, T110); an unset
+gap is `text.paragraph_spacing`). The rule is a `border-top`/`border-bottom: <width> solid <color>`
+on both boxes, so that a two-column rule runs on, with `padding` 0.3em − c − w/2 between it and
+the lines below it and 0.3em + c − w/2 between the lines and a rule below them (T86's 4pt until
+T116). Per-line
 weight/colour cannot be expressed in one `content:` string: lines whose own `weight`, `italic`,
 `size` or `color` differ from the furniture's are rendered with the furniture's values in margin
 boxes (documented limitation; `fixed` mode honours them). The margins of `@page` come from §5.3
-item 2, so the boxes have room; the reference engine is Chromium's print (presenter's).
+item 2, so the boxes have room; the reference engine is Chromium's print (presenter's). The boxes
+of a slot only layer 0 sets (`FurnitureSlot::part`: no layer above sets the slot or its offset)
+come in `defaults_css`, before the theme's CSS (R13 D16), so a theme's own margin-box rules win
+over the built-in page number; the others, a built-in slot a user trimmed among them, come in
+`layout_css`, after it (T116).
 
 **Print, `print = "fixed"`.** No margin boxes; the screen furniture of the **`rest`** variant is
 also printed with `position: fixed; left: 0; right: 0; top: <header_offset>` (`bottom:
 <footer_offset>`), which Chromium repeats on every printed page, and the `first` variant prints
-once in flow. Placeholders print as `1`. Choose it for furniture with images per line or mixed
-weights; choose margin boxes (default) for page numbers and distinct first pages.
+once in flow. Placeholders print as `1`. The printed copy is the screen markup, so it takes the
+`Header` or `Footer` style's font and line height as the screen does. Choose it for furniture with
+images per line or mixed weights; choose margin boxes (default) for page numbers and distinct
+first pages. Its limits (exception 9; T116): a fixed box lies in the page area, so its offset
+counts from the `@page` margin's inner edge, not the paper's edge, and the `rest` copy prints on
+page 1 too, beside the `first` variant. The margin boxes of a side whose slot prints fixed are
+cleared (`content: none`); a slot with no content from a layer above layer 0, the built-in page
+number, trimmed or not, prints as margin boxes in this mode too.
 
 ### 9.4 Typst (`writer-doc`, `writer-furniture` in `lib.typ`; T88)
-A declared slot sets `page(header: none, footer: none, numbering: none)` and
-`page(background: context { … })` places both slots (the way the §11 letter's hand-written
-`letterhead.typ` does, which keeps offsets exact):
+Since T116 (C58) a declared slot is the page's own `header` or `footer` (`furniture-layout`),
+under Typst's default `header-ascent` and `footer-descent`: `furniture-slot`'s box fills the
+marginal area they leave, from the page edge, so the offset still counts from the edge and a
+template's own header or footer keeps Typst's default place. The footer side is always set (layer
+0 declares it); an explicitly empty slot is `none`, and an undeclared header is left out, so a
+template's or `.typ` source's own header set before `writer-doc` stays. `layout`'s `numbering:
+"1"` stays: beside explicit marginals Typst draws no number of its own, the PDF keeps its
+`/PageLabels`, and the furniture is tagged `/Artifact /Type /Pagination` (`/Subtype /Header` or
+`/Footer`). Until T116 a declared slot set `page(header: none,
+footer: none, numbering: none)` and `page(background: context { … })` placed both slots, the way
+the §11 letter's hand-written `letterhead.typ` does; every baseline is where that placement put it.
 ```typst
-#let writer-furniture(spec, text-width, spacing: 1.2em, line-height: none) = {
+#let writer-furniture(spec, text-width, spacing: 1.2em, line-height: none, font: none, design: (:)) = context {
     // spec: the §3.3 furniture dictionary; returns content: optional rule above,
     // block(below: gap, image(spec.image.path, width:)) with gap = spec.image.gap * 1pt or
     // `spacing` when null, width = spec.image.width, else calc.min(natural_width, text width)
@@ -3101,23 +3378,26 @@ A declared slot sets `page(header: none, footer: none, numbering: none)` and
     // furniture's own size and font (package `0.5.0`; a `design:` argument carries the
     // design whose `lines` table holds that font's metrics).
 }
-#set page(background: context {
-    // the design's paragraph spacing, else an explicit `writer-doc(spacing:)`, else 1.2em
-    let gap = furniture-gap(settings)
-    let first = counter(page).get().first() == 1
-    let header = if first { design.page.header.first } else { design.page.header.rest }
-    if header != none {
-        place(top + left, dx: margin.left, dy: header-offset,
-              block(width: text-width,
-                    writer-furniture(header, text-width, spacing: gap, line-height: settings.line-height)))
-    }
-    let footer = …
-    if footer != none {
-        place(bottom + left, dx: margin.left, dy: -footer-offset,
-              block(width: text-width,
-                    writer-furniture(footer, text-width, spacing: gap, line-height: settings.line-height)))
-    }
-})
+#let furniture-slot(settings, name) = context {
+    // the variant for this page: `first` on page 1, else `rest`; none → no header or footer
+    let margin = furniture-margin(settings)          // the margins writer-doc set
+    let edge = if header { margin.top } else { margin.bottom }
+    let offset = if offset == none { edge / 2 } else { offset * 1pt }   // T116, D37
+    let content = writer-furniture(chosen, text-width, spacing: furniture-gap(settings),
+        line-height: <the Header / footer style's, else settings.line-height>,
+        font: <that style's font>, design: design)
+    // a box filling Typst's marginal area (the margin less `header-ascent` or
+    // `footer-descent`, from the edge); inside it a page-high box hangs from the offset, so the
+    // margin caps neither an image nor furniture taller than the margin (exception 37)
+    let gap = if header { page.header-ascent } else { page.footer-descent }
+    let gap = gap.ratio * edge + gap.length
+    box(width: text-width, height: edge - gap, place(if header { top + left } else { bottom + left },
+        dy: if header { offset } else { -offset },
+        box(height: page.height, align(if header { top } else { bottom }, content))))
+}
+#set page(..if declared("header") { (header: slot("header")) } else { (:) },  // else the template's
+          footer: slot("footer"),
+          background: furniture-background(settings))   // only with a [page.background] image
 ```
 From package `0.4.0`, `writer-furniture` also takes `font: none`, and the header slot's lines take
 the `font` and `line_height` of a design style named `Header`, the footer slot's those of
@@ -3133,8 +3413,16 @@ line's box (§9.1; an unset gap stays the paragraph spacing, else `1.2em` of the
 text). `writer-furniture` sets `block(above: 0pt, below: 0pt)` inside itself, so the body's
 block spacing does not reach its parts.
 
-An unset `header_offset` is 30 % of the top margin (Typst's own `header-ascent` default, expressed
-as an offset from the edge); an unset `footer_offset` is 30 % of the bottom margin.
+An unset `header_offset` is half of the top margin and an unset `footer_offset` half of the bottom
+margin (T116, D37), as in HTML and Word; `furniture-slot` halves the margin `writer-doc` sets, so a
+template's own `margin:` moves the furniture with it. Until T116 they were 30 % of the margin
+(Typst's own `header-ascent` default, expressed as an offset from the edge). The built-in design
+(`writer-defaults.json`) declares layer 0's footer, so a template that calls `writer-doc` without
+writer's input numbers its pages as writer does; with a design that has no footer slot (a
+template's own), `furniture-layout` leaves Typst's own header and footer, and `numbering: "1"`
+draws Typst's own number, centred at the text's size. A footer variant without a `size` (one the
+resolver did not build, which always sets it) takes `0.75em` in `furniture-slot` (T121's
+candidate).
 Rules: `line(length: 100%, stroke: width * 1pt + rgb(color))`; `{page}`/`{pages}` per §9.2; `align`
 → `align(..)` inside the block. Rules occupy a separate block with a 0.3em
 clearance from adjacent text. Image paths are the virtual `/__assets/…` paths
@@ -3157,10 +3445,12 @@ defaults (`text.paragraph_spacing` after, `text.line_height`, a body-size paragr
 lines away from them: `w:spacing w:before="0"`, `w:contextualSpacing w:val="0"` (a style with
 space keys sets it, §8.5, which would drop the image's gap before a line of the same style) and a
 one-point paragraph mark, `w:rPr/w:sz w:val="2"`. Part body, in order:
-- rule `above`: a paragraph with `w:pPr/w:pBdr/w:top w:val="single" w:sz="<eighths>" w:space="1" w:color="rrggbb"`,
+- rule `above`: a paragraph with `w:pPr/w:pBdr/w:top w:val="single" w:sz="<eighths>" w:space="<pt>" w:color="rrggbb"`,
   `w:spacing w:after="0" w:line="20" w:lineRule="exact"` and a `w:sz w:val="2"` empty run (the
-  reference document's own construction: a one-point paragraph, so the rule sits `w:space` from
-  the adjacent line as it does in the PDF and HTML);
+  reference document's own construction: a one-point paragraph). `w:space` is clamp(round(0.3 ×
+  size − 1 − w/2), 0, 31) points for the furniture's `size` and the rule's width w (T116, C62; 1
+  until then), so that the stroke's centre lies 0.3em from the adjacent line's box, as in the PDF
+  and HTML: case-x2's header rule at 54.86 pt in Word's model against the PDF's 54.92;
 - image: a paragraph (`w:jc` from the image's or furniture's align; `w:spacing w:after` from the
   image's resolved `gap`, else the document defaults' `w:after`, and `w:line="240"
   w:lineRule="auto"`, so the line is as high as the picture) with an inline drawing in a
@@ -3173,7 +3463,10 @@ one-point paragraph mark, `w:rPr/w:sz w:val="2"`. Part body, in order:
   by extension as docx-output.md §4.16 does for figures);
 - lines: one `w:p` per line of `lines`, `w:pStyle` Header / Footer (`ensure`d; `footer` is a §2.3
   name, `Header` is a custom style based on Body Text unless the design, §8.1, or a reference defines it),
-  `w:jc` from `align`. The definitions writer generates, `footer` with §7.1's edits and the custom
+  `w:jc` from `align`, or `left` on every line's paragraph when `right_lines` is non-empty: the
+  lines are then a left column whatever `align` says, as in the PDF and HTML (§9.1; T116's Word
+  record found case-x4's second header line, which has no right partner, centred by the
+  header's default `center`, 209.71 pt from the margin against the PDF's 0.00). The definitions writer generates, `footer` with §7.1's edits and the custom
   `Header`, carry `w:spacing w:before="0" w:after="0"`. Without it the lines would be a paragraph
   apart: `footer`, based on Normal, would inherit `text.paragraph_spacing` from the document
   defaults, and `Header` would inherit Body Text's spacing. With it they are a line apart,
@@ -3182,15 +3475,23 @@ one-point paragraph mark, `w:rPr/w:sz w:val="2"`. Part body, in order:
   (§8.5), and a reference's definition wins entirely (§7.3). In the §11 letter, Word put the
   footer lines 8.75 mm apart before. Now they are 3.57 mm apart with Source Sans 3 readable and
   4.2 mm with the Calibri assumption of §7.4, against 3.2 mm in the PDF and 3.57 mm in HTML
-  (measured 4 Nov 2026); with `right_lines`, line *i* of `lines` is followed by `<w:r><w:tab/></w:r>`
-  and the runs of line *i* of `right_lines`, with `w:pPr/w:tabs/w:tab w:val="right" w:pos="<text
-  width twips>"` (the reference document's layout); extra right lines get paragraphs of their own
-  with the tab only. Runs carry `w:rFonts` (furniture font = body font when set), `w:sz`, `w:color`,
-  `w:b`, `w:i` from the line's resolved values; `{page}`/`{pages}` are `PAGE`/`NUMPAGES` fields
-  whose every run carries those properties (§9.2);
+  (measured 4 Nov 2026); with `right_lines`, line *i* of `lines` is followed by a tab run
+  `<w:r><w:rPr>…</w:rPr><w:tab/></w:r>` and the runs of line *i* of `right_lines`, with
+  `w:pPr/w:tabs/w:tab w:val="right" w:pos="<text width twips>"` (the reference document's layout);
+  extra right lines get paragraphs of their own with the tab only. Runs carry `w:rFonts` (the
+  `Header` or `Footer` style's font, else the body's, T116, C63), `w:sz`, `w:color`, `w:b`, `w:i`
+  from the line's resolved values, and each line's paragraph a mark `w:rPr` with the same font and
+  the largest size on the line, which the tab run carries too, so that the style's own size (the
+  footer's 8.5 pt) does not set the pitch of lines in another size (C63);
+  `{page}`/`{pages}` are `PAGE`/`NUMPAGES` fields whose every run carries those properties (§9.2).
+  Layer 0's `Header` style is written only when a header slot exists (T116);
 - rule `below`: as above with `w:pBdr/w:bottom`.
-`sectPr` references and offsets: §7.2. With a reference document whose `sectPr` references parts,
-nothing is generated (§7.3).
+`sectPr` references and offsets: §7.2 (an unset offset is half of that side's margin since T116,
+`Page::offsets`). The header and footer distances are Word's own `w:header` and `w:footer`, which
+Word measures to the part's first line box and from its last, as the PDF and HTML now place them
+(R13 rows 5.20–5.22: case-x's header at 43.83 pt in Word's model against the PDF's 43.85). Word
+moves the body's edge when a part reaches over its margin (exception 37). With a reference
+document whose `sectPr` references parts, nothing is generated (§7.3).
 
 ### 9.6 Page background (`page.background`; T91)
 **Model.** `page.background.image` is one image drawn at the page origin at the full page size,
@@ -3204,8 +3505,27 @@ follows §1.3 and is a build input (§12); `referenced_files` and `register_imag
 `design-image-missing`, `eject theme --design` and the Typst World treat it like a furniture image.
 An empty `[design.page.background]` table removes an inherited background (as an empty slot does)
 and resolves to `None`; a non-empty table must name an image. Nothing else changes: a background
-declares no slot, so Typst keeps `numbering: "1"` and DOCX keeps the `PAGE` footer unless a slot
-says otherwise.
+declares no slot, so the slots stay as the layers set them (layer 0's page number since T116;
+until then Typst kept `numbering: "1"` and DOCX the `PAGE` footer unless a slot said otherwise).
+
+**Page colour** (`colors.background`; T116, C60, C61, D42). The colour fills each page edge to
+edge, under the image above and the furniture, in all three formats. The PDF: `set page(fill:)`
+(§6.2). Printed HTML: `defaults_css` adds `@page{background-color:var(--w-bg)}` and `@media
+print{html{print-color-adjust:exact;-webkit-print-color-adjust:exact}}`, so Chrome paints the
+sheet, margins and margin boxes included, whatever the reader's "background graphics" setting; the
+screen keeps `body`'s `background-color: var(--w-bg)` (D42). Word: the colour, unless it is white
+(layer 0's, the paper's), is a 1×1 sRGB PNG (`solid_png`: 8-bit RGB, `sRGB` chunk, 82 bytes)
+anchored behind the page as the image below is, at `relativeHeight="0"` under the image's `1`,
+stretched to the page (`a:stretch`, the page size in EMU) and marked decorative
+(`adec:decorative` in `wp:docPr`'s `a:extLst`), so it needs no alt text (`colour_run`). It goes in
+every header part the section references; a section without a header slot gets a header part for
+it, holding the colour (and the image) in one paragraph of Word's minimum exact line, and
+`pages = "first"` gives a first part with the colour and the image and a default part with the
+colour. `w:background` is not used: it needs `w:displayBackgroundShape` and Word leaves it out of
+print by default (open point 3). A reference document with a `sectPr` of its own gets no colour, as
+it gets no furniture (§7.3). Measured once (docs/dev/xfmt-harness.md, "Page background (T116)"):
+at 72 dpi every pixel of the PDF's and the printed HTML's margins and text area is the colour or a
+glyph, none white.
 
 **HTML** (`background_css`, `layout_css` item 5). Pure CSS on `body::before`, so every template
 gets it without a helper call. Screen: `content:""; display:block; height:<paper height>;
@@ -3236,7 +3556,8 @@ footer and numbering stay.
 **DOCX** (`background_run` and `with_anchor` in `src/docx/furniture.rs`). The picture is an
 anchored drawing in the header part, the way Word stores a "behind text" picture: one run with
 `<w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="0"
-behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1">`, `wp:simplePos 0 0`, `wp:positionH`
+behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1">` (`relativeHeight="1"` since T116,
+over the page colour's 0), `wp:simplePos 0 0`, `wp:positionH`
 and `wp:positionV` `relativeFrom="page"` with `wp:posOffset` 0 (`contain`: the aligned offset),
 `wp:extent` the page size in EMU (`pgSz` twips × 635; `contain`: the fitted size), `wp:effectExtent`
 0, `wp:wrapNone`, `wp:docPr` (`Ids.doc_pr`) and the §9.5 picture body, with `a:srcRect` cropping
@@ -3262,6 +3583,8 @@ references parts, nothing is generated (§7.3).
 | `design-font-family` | warning | `check --target pdf`: a declared family (with no files) is not in the World's font book after §6.5 (`FontBook::contains_family` queried with a lower-case family name, matching Typst font selection) |
 | `design-style-unused` | warning | a `[design.styles]` name that no `Div` of the document selects (§8.2) and that writer's own paragraphs do not select (`docx::styles::writer_selects`: a docx-output.md §2.3 paragraph name or `Header`, §8.1); evaluated on the resolved IR |
 | `design-shadowed` | note | per target: a `[docx] reference_doc` whose `sectPr` or style names override design keys (names the parts: "page setup", "styles: Recipient, Date", "header/footer"); a `[pdf] template` that does not import `@writer/doc` while a design is declared |
+| `design-furniture-key` | warning | T116 (C67): a header or footer line names a document key (`{title}`, `{subtitle}`, `{author}`, `{date}`, `{meta.KEY}`) that the document does not set or leaves empty, so it prints nothing; once per key and variant (`page.footer` where both variants are one, else `page.footer.first` / `.rest`), read from the slots before the pipeline fills the keys (`Design::view(APPLIED)`) |
+| `design-furniture-overflow` | warning | T116 (D41, exception 37): a header or footer variant reaches past its margin from its offset (`Page::offsets`): the image (its width's height, else its natural height), the image's gap when lines follow, the lines at the `Header`/`Footer` style's line height (else `text.line_height`), the taller of the two columns, and a rule's 0.3 em plus its width. Word moves the body's edge; the PDF and HTML draw over the body. Layer 0 alone never triggers it |
 Config errors of §4.4 fail `check` and `build` alike. `check` without `--target` runs the
 target-specific rows for every configured target.
 
@@ -3433,8 +3756,10 @@ so an edit elsewhere keeps the Libraries.
 2. **Dark-mode colours.** Recommended: later, as `[design.colors.dark]` emitted inside
    `@media (prefers-color-scheme: dark)` in `tokens_css`; until then the theme's dark block wins
    (§5.2) and a light-only design sets `color-scheme: light` in its CSS.
-3. **`colors.background` in DOCX.** Recommended: not applied (`w:background` needs
-   `w:displayBackgroundShape` in settings and prints oddly); HTML and PDF apply it.
+3. **`colors.background` in DOCX.** Resolved (2026-11-29, T116, C61): applied, as a 1×1 sRGB
+   picture stretched behind each page from the header parts (§9.6), not as `w:background`, which
+   needs `w:displayBackgroundShape` in settings and which Word leaves out of print by default.
+   White, layer 0's, writes nothing.
 4. **Last-paragraph margin inside a styled div (HTML).** Resolved (2026-11-21, §8.3; T99): a
    style that sets `space_after` gets `>:last-child{margin-bottom:0}`, one that sets
    `space_before` gets `>:first-child{margin-top:0}`, so a set space is the whole space at that

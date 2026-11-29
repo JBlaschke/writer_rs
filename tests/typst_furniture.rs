@@ -224,7 +224,7 @@ fn delegating_template_has_furniture_and_replacement_template_is_reported() {
 }
 
 #[test]
-fn unset_offsets_use_thirty_percent_of_the_matching_margin() {
+fn unset_offsets_use_half_the_matching_margin() {
     let directory = tempfile::tempdir().unwrap();
     std::fs::write(directory.path().join("logo.svg"),
         "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><rect width='10' height='10'/></svg>",
@@ -245,12 +245,17 @@ fn unset_offsets_use_thirty_percent_of_the_matching_margin() {
     images
         .sort_by(|(left, _), (right, _)| left.y.partial_cmp(&right.y).unwrap());
     assert_eq!(images.len(), 2);
-    let offset = 12.0 * 72.0 / 25.4;
-    assert!((images[0].0.y.to_pt() - offset).abs() < 1.0);
+    // R13 D37: half of the 40 mm margin.
+    let offset = 20.0 * 72.0 / 25.4;
+    assert!(
+        (images[0].0.y.to_pt() - offset).abs() < 0.01,
+        "header top {:?}, expected {offset}",
+        images[0].0
+    );
     let bottom = images[1].0.y.to_pt() + 10.0 * 72.0 / 25.4;
     let expected = document.pages()[0].frame.height().to_pt() - offset;
     assert!(
-        (bottom - expected).abs() < 1.0,
+        (bottom - expected).abs() < 0.01,
         "footer bottom {bottom}, expected {expected}"
     );
 }
@@ -624,4 +629,218 @@ fn page_background_fills_the_first_page_or_every_page() {
             );
         }
     }
+}
+
+/// The baseline of the first text run that `marker` matches exactly.
+fn baseline(frame: &Frame, marker: &str) -> f64 {
+    fn find(frame: &Frame, transform: Transform, marker: &str) -> Option<f64> {
+        for (position, item) in frame.items() {
+            let transform = transform
+                .pre_concat(Transform::translate(position.x, position.y));
+            match item {
+                FrameItem::Group(group) => {
+                    let transform = transform.pre_concat(group.transform);
+                    if let Some(found) = find(&group.frame, transform, marker) {
+                        return Some(found);
+                    }
+                }
+                FrameItem::Text(run) if run.text.as_str() == marker => {
+                    return Some(Point::zero().transform(transform).y.to_pt());
+                }
+                _ => {}
+            }
+        }
+        None
+    }
+    find(frame, Transform::identity(), marker)
+        .unwrap_or_else(|| panic!("no run {marker:?}"))
+}
+
+#[test]
+fn unset_offsets_on_a_ten_millimetre_margin_are_five_millimetres() {
+    let directory = tempfile::tempdir().unwrap();
+    let header = "[design.page.header]\nlines = ['HEADLINE']\n";
+    let mut baselines = Vec::new();
+    // R13 D37: unset offsets are half of each margin, so they equal 5 mm
+    // given explicitly; the built-in page number (layer 0's footer) and a
+    // user's header move with half of a margin's change.
+    for page in [
+        "margin = '10mm'\n",
+        "margin = '10mm'\nheader_offset = '5mm'\nfooter_offset = '5mm'\n",
+        "margin = '25mm'\n",
+    ] {
+        std::fs::write(
+            directory.path().join("writer.toml"),
+            format!(
+                "[pdf]\nsystem_fonts = false\n[design.page]\n{page}{header}"
+            ),
+        )
+        .unwrap();
+        let document = compile(directory.path(), "Body.\n");
+        let frame = &document.pages()[0].frame;
+        baselines.push((baseline(frame, "HEADLINE"), baseline(frame, "1")));
+    }
+    let [unset, explicit, wide] = baselines[..] else {
+        unreachable!()
+    };
+    assert!(
+        (unset.0 - explicit.0).abs() < 0.001
+            && (unset.1 - explicit.1).abs() < 0.001,
+        "unset {unset:?}, explicit 5 mm {explicit:?}"
+    );
+    let half = (25.0 - 10.0) / 2.0 * 72.0 / 25.4;
+    assert!(
+        (wide.0 - unset.0 - half).abs() < 0.001
+            && (unset.1 - wide.1 - half).abs() < 0.001,
+        "10 mm {unset:?}, 25 mm {wide:?}, expected a move of {half}"
+    );
+}
+
+/// A template's own header set before `writer-doc` stays, since the design
+/// declares no header, and its own footer set after it keeps Typst's
+/// default place in the margin: writer's slots leave `header-ascent` and
+/// `footer-descent` as they are. Both baselines are where they were before
+/// layer 0 declared a footer (11 pt on 25 mm margins).
+#[test]
+fn a_templates_own_header_and_footer_keep_their_place() {
+    let directory = tempfile::tempdir().unwrap();
+    std::fs::write(
+        directory.path().join("writer.toml"),
+        "[pdf]\nsystem_fonts = false\ntemplate = 'template.typ'\n",
+    )
+    .unwrap();
+    std::fs::write(
+        directory.path().join("template.typ"),
+        format!(
+            concat!(
+                "#import \"@writer/doc:{}\" as base\n",
+                "#let writer-doc(..args, body) = {{\n",
+                "    set page(header: align(right)[HEADMARK])\n",
+                "    show: base.writer-doc.with(..args)\n",
+                "    set page(footer: align(center)[FOOTMARK])\n",
+                "    body\n",
+                "}}\n",
+            ),
+            writer::typst::WRITER_DOC_VERSION,
+        ),
+    )
+    .unwrap();
+    let document = compile(directory.path(), "Body.\n");
+    let frame = &document.pages()[0].frame;
+    let head = baseline(frame, "HEADMARK");
+    assert!((head - 41.84).abs() < 0.01, "header {head}");
+    let foot = baseline(frame, "FOOTMARK");
+    assert!((foot - 802.12).abs() < 0.01, "footer {foot}");
+}
+
+/// The PDF of `content` under `writer.toml`'s design, as writer builds it.
+fn pdf(root: &Path, content: &str) -> Vec<u8> {
+    let input = root.join("document.md");
+    std::fs::write(&input, content).unwrap();
+    let report = pipeline::build_targets(
+        &BuildOptions::new(&input),
+        &[Target::Pdf],
+        &mut WorldSlot::new(),
+    );
+    assert!(report.prepared.is_ok());
+    for result in &report.targets {
+        assert!(result.written.is_ok(), "{:?}", result.written);
+    }
+    std::fs::read(root.join("dist/document.pdf")).unwrap()
+}
+
+/// The PDF's Flate streams, inflated.
+fn streams(pdf: &[u8]) -> String {
+    use std::io::Read;
+    let find = |haystack: &[u8], needle: &[u8]| {
+        haystack.windows(needle.len()).position(|window| window == needle)
+    };
+    let mut found = String::new();
+    let mut at = 0;
+    while let Some(start) = find(&pdf[at..], b"stream\n").map(|i| at + i + 7) {
+        let Some(end) = find(&pdf[start..], b"endstream").map(|i| start + i)
+        else {
+            break;
+        };
+        let mut text = Vec::new();
+        let mut decoder = flate2::read::ZlibDecoder::new(&pdf[start..end]);
+        if decoder.read_to_end(&mut text).is_ok() {
+            found.push_str(&String::from_utf8_lossy(&text));
+        }
+        at = end + b"endstream".len();
+    }
+    found
+}
+
+#[test]
+fn slots_are_pagination_artifacts_and_the_pdf_keeps_its_page_labels() {
+    let directory = tempfile::tempdir().unwrap();
+    let config = directory.path().join("writer.toml");
+    let two_pages = "Body one.\n\n:::pagebreak\n:::\n\nBody two.\n";
+    // C58: the slots are the page's header and footer, so a reader skips
+    // them as page furniture, and the numbering gives the page labels.
+    std::fs::write(
+        &config,
+        "[pdf]\nsystem_fonts = false\n[design.page.header]\nlines = ['HEAD']\n",
+    )
+    .unwrap();
+    let bytes = pdf(directory.path(), two_pages);
+    let content = streams(&bytes);
+    assert_eq!(
+        content.matches("/Subtype/Footer/Type/Pagination").count(),
+        2,
+        "{content}"
+    );
+    assert_eq!(content.matches("/Subtype/Header/Type/Pagination").count(), 2);
+    assert!(!content.contains("/Type/Background"), "{content}");
+    assert!(bytes.windows(11).any(|window| window == b"/PageLabels"));
+    // An explicitly empty footer draws nothing; the labels stay.
+    std::fs::write(
+        &config,
+        "[pdf]\nsystem_fonts = false\n[design.page.footer]\n",
+    )
+    .unwrap();
+    let bytes = pdf(directory.path(), two_pages);
+    assert!(!streams(&bytes).contains("/Subtype/Footer/Type/Pagination"));
+    assert!(bytes.windows(11).any(|window| window == b"/PageLabels"));
+}
+
+#[test]
+fn colors_background_fills_every_page_under_the_page_number() {
+    let directory = tempfile::tempdir().unwrap();
+    std::fs::write(
+        directory.path().join("writer.toml"),
+        "[pdf]\nsystem_fonts = false\n[design.colors]\nbackground = '#fdf6e3'\n",
+    )
+    .unwrap();
+    let two_pages = "Body one.\n\n:::pagebreak\n:::\n\nBody two.\n";
+    let document = compile(directory.path(), two_pages);
+    assert_eq!(document.pages().len(), 2);
+    for page in document.pages() {
+        let typst::foundations::Smart::Custom(Some(Paint::Solid(fill))) =
+            &page.fill
+        else {
+            panic!("page fill {:?}", page.fill)
+        };
+        assert_eq!(fill.to_hex().as_str(), "#fdf6e3");
+        assert!(text(&page.frame).contains(&page.number.to_string()));
+    }
+    // The PDF paints the whole A4 page in it, page by page.
+    let content = streams(&pdf(directory.path(), two_pages));
+    let rectangle = regex::Regex::new(
+        r"([\d.]+) ([\d.]+) ([\d.]+) scn 0 0 m 595.2756 0 l 595.2756 841.8898 l",
+    )
+    .unwrap();
+    let fills: Vec<String> = rectangle
+        .captures_iter(&content)
+        .map(|caps| {
+            (1..=3)
+                .map(|i| {
+                    let value: f64 = caps[i].parse().unwrap();
+                    format!("{:02x}", (value * 255.0).round() as u8)
+                })
+                .collect()
+        })
+        .collect();
+    assert_eq!(fills, ["fdf6e3", "fdf6e3"], "{content}");
 }

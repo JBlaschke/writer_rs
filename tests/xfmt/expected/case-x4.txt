@@ -1,0 +1,29 @@
+== case-x4
+   Word     PDF  screen   scr+c   print  verdict            line
+  43.50   43.48       -       -   43.50  ok                 p1 at: HL1 EFH HQ1 EFH
+  57.90   57.88       -       -   57.75  ok                 p1 at: HL2 EFH
+  80.68   80.70       -       -   82.50  ok                 p1 top: WA1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 WA1 EFH → WB1 EFH (BodyText)
+ 779.09  779.12       -       -  779.25  ok                 p1 at: FL1 EFH FQ1 EFH
+ 790.30  790.32       -       -  790.50  ok                 p1 at: FQ2 EFH
+ 801.50  801.52       -       -  801.75  ok                 p1 at: FQ3 EFH 1
+  43.50   43.48       -       -   43.50  ok                 p2 at: HL1 EFH HQ1 EFH
+  57.90   57.88       -       -   57.75  ok                 p2 at: HL2 EFH
+  80.68   80.70       -       -   82.50  ok                 p2 top: WC1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 WC1 EFH → WD1 EFH (BodyText)
+ 779.09  779.12       -       -  779.25  ok                 p2 at: FL1 EFH FQ1 EFH
+ 790.30  790.32       -       -  790.50  ok                 p2 at: FQ2 EFH
+ 801.50  801.52       -       -  801.75  ok                 p2 at: FQ3 EFH 2
+  43.50   43.48       -       -   43.50  ok                 p3 at: HL1 EFH HQ1 EFH
+  57.90   57.88       -       -   57.75  ok                 p3 at: HL2 EFH
+  80.68   80.70       -       -   82.50  ok                 p3 top: WE1 EFH (FirstParagraph)
+ 779.09  779.12       -       -  779.25  ok                 p3 at: FL1 EFH FQ1 EFH
+ 790.30  790.32       -       -  790.50  ok                 p3 at: FQ2 EFH
+ 801.50  801.52       -       -  801.75  ok                 p3 at: FQ3 EFH 3
+  66.51   66.93       -       -       -  W-0.42             p1 header rule: y (PDF 0.50 #366b76, Word 0.50 366B76)
+ 770.58  770.76       -       -       -  ok                 p1 footer rule: y (PDF 0.50 #366b76, Word 0.50 366B76)
+  66.51   66.93       -       -       -  W-0.42             p2 header rule: y (PDF 0.50 #366b76, Word 0.50 366B76)
+ 770.58  770.76       -       -       -  ok                 p2 footer rule: y (PDF 0.50 #366b76, Word 0.50 366B76)
+  66.51   66.93       -       -       -  W-0.42             p3 header rule: y (PDF 0.50 #366b76, Word 0.50 366B76)
+ 770.58  770.76       -       -       -  ok                 p3 footer rule: y (PDF 0.50 #366b76, Word 0.50 366B76)
+xfmt result: case-x4: 26 gaps checked, 3 outside tolerance; print: 20 baselines, 0 off the 0.75 pt grid, mean gap after c -0.25 pt against the PDF over 2 gaps

@@ -1,0 +1,13 @@
+== case-x2
+   Word     PDF  screen   scr+c   print  verdict            line
+  43.83   43.85       -       -   43.50  ok                 p1 at: HR1 EFH
+ 123.23  123.22       -       -  125.25  ok                 p1 top: WA1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 WA1 EFH → WB1 EFH (BodyText)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+  43.83   43.85       -       -   43.50  ok                 p2 at: HR1 EFH
+ 123.23  123.22       -       -  125.25  ok                 p2 top: WC1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 WC1 EFH → WD1 EFH (BodyText)
+ 800.44  800.46       -       -  800.25  ok                 p2 at: 2
+  54.86   54.92       -       -       -  ok                 p1 header rule: y (PDF 0.50 #366b76, Word 0.50 366B76)
+  54.86   54.92       -       -       -  ok                 p2 header rule: y (PDF 0.50 #366b76, Word 0.50 366B76)
+xfmt result: case-x2: 10 gaps checked, 0 outside tolerance; print: 8 baselines, 0 off the 0.75 pt grid, mean gap after c -0.25 pt against the PDF over 2 gaps

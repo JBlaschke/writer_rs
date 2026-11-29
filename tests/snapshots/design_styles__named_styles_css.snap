@@ -27,6 +27,8 @@ expression: "writer::html::design::styles_css(&prepared.design)"
 [data-style="Figure"]{margin-top:1.75rem;margin-bottom:1.75rem}
 [data-style="Figure"]>:first-child{margin-top:0}
 [data-style="Figure"]>:last-child{margin-bottom:0}
+[data-style="Footer"]{font-size:0.7727rem;color:var(--w-muted)}
+[data-style="Header"]{font-size:1rem;color:var(--w-text)}
 [data-style="Heading 1"]{font-family:var(--w-font-heading);font-size:1.8636rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:3.7273rem;margin-bottom:1.2114rem;break-after:avoid}
 [data-style="Heading 1"]>:first-child{margin-top:0}
 [data-style="Heading 1"]>:last-child{margin-bottom:0}

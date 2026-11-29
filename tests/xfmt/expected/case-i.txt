@@ -13,5 +13,5 @@
   30.26   30.25   30.25   30.25   30.00  ok                 IJ1 EFH → IK1 EFH (BlockText)
   89.85   89.84   88.09   89.83   87.75  ok                 IK1 EFH → IL1 EFH (Heading1)
   30.47   30.46   32.19   30.45   32.25  ok                 IL1 EFH → IM1 EFH (FirstParagraph)
-      -  802.12       -       -       -  -                  p1 at: 1
-xfmt result: case-i: 13 gaps checked, 0 outside tolerance; print: 13 baselines, 0 off the 0.75 pt grid, mean gap after c -0.03 pt against the PDF over 12 gaps ok
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-i: 14 gaps checked, 0 outside tolerance; print: 14 baselines, 0 off the 0.75 pt grid, mean gap after c -0.03 pt against the PDF over 12 gaps ok

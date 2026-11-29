@@ -17,5 +17,5 @@
   29.97   29.98   30.59   29.93   30.75  ok                 HX1 EFH → HZ1 EFH (Heading1)
   26.59   26.61   26.19   26.61   26.25  ok                 HZ1 EFH → HZ2 EFH (Heading2)
   19.08   19.06   18.83   19.08   18.75  ok                 HZ2 EFH → HZZ1 EFH (FirstParagraph)
-      -  832.73       -       -       -  -                  p1 at: 1
-xfmt result: p2: 17 gaps checked, 0 outside tolerance; print: 17 baselines, 0 off the 0.75 pt grid, mean gap after c -0.01 pt against the PDF over 16 gaps ok
+ 824.52  824.49       -       -  824.25  ok                 p1 at: 1
+xfmt result: p2: 18 gaps checked, 0 outside tolerance; print: 18 baselines, 0 off the 0.75 pt grid, mean gap after c -0.01 pt against the PDF over 16 gaps ok
