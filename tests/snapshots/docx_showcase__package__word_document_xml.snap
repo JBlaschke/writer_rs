@@ -1,5 +1,6 @@
 ---
 source: tests/docx_showcase.rs
+assertion_line: 356
 expression: snapshot
 ---
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -4058,10 +4059,11 @@ expression: snapshot
             <w:pPr>
                 <w:pStyle w:val="Bibliography"/>
                 <w:tabs>
-                    <w:tab w:val="left" w:pos="720"/>
+                    <w:tab w:val="left" w:pos="420"/>
                 </w:tabs>
-                <w:ind w:left="720" w:hanging="720"/>
+                <w:ind w:left="420" w:hanging="420"/>
             </w:pPr>
+            <w:bookmarkStart w:id="20" w:name="_1ad63c85a2c52ee60a0f2b738d03070982ece19"/>
             <w:r>
                 <w:t xml:space="preserve">[1]</w:t>
             </w:r>
@@ -4081,6 +4083,7 @@ expression: snapshot
             <w:r>
                 <w:t xml:space="preserve">. This entry uses Bibliography.</w:t>
             </w:r>
+            <w:bookmarkEnd w:id="20"/>
         </w:p>
         <w:p>
             <w:pPr>

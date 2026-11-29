@@ -383,10 +383,11 @@ fn bibliography_has_named_target_prefix_tabs_rich_runs_and_notes() {
         paragraphs.iter().find(|p| p.contains("Second title.")).unwrap();
     assert!(first.contains("<w:b/>"));
     assert!(first.contains("w:pStyle w:val=\"Bibliography\""));
-    assert!(first.contains("w:tab w:val=\"left\" w:pos=\"720\""));
-    assert!(first.contains("w:ind w:left=\"720\" w:hanging=\"720\""));
+    // The label column is layer 0's hanging indent, 2em of 10.5 pt (C50).
+    assert!(first.contains("w:tab w:val=\"left\" w:pos=\"420\""));
+    assert!(first.contains("w:ind w:left=\"420\" w:hanging=\"420\""));
     assert!(second.contains("<w:i/>"));
-    assert!(second.contains("w:ind w:left=\"720\" w:hanging=\"720\""));
+    assert!(second.contains("w:ind w:left=\"420\" w:hanging=\"420\""));
     assert!(!second.contains("<w:tabs>"));
     assert_eq!(xml.matches("<w:footnoteReference ").count(), 1);
     assert!(

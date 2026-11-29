@@ -61,6 +61,10 @@ Set at hand-off: `hyphenate`, `widows`, `orphans`, `kerning`, `ligatures` (R13 �
 - R13 gives no value for superscripts and subscripts; settle them with the owner before
   hand-off.
 
+## From T115 (2026-11-28)
+- The citation locale: writer renders citations and the bibliography with its own CSL engine for all three formats, and the PDF shows that text (`writer-cite`, `writer-bib-entry`, lib.typ). The PDF sets `[references] locale` on both through the package's `citation-locale` state; the bibliography's title is `reference-section-title`, else `Term::Bibliography` in the document's language (`lang`), in all three (`src/typst/emit.rs` `bibliography`, html-output.md §1.12, docx-output.md §4.14). Typst's own `#bibliography` and its `cite` text no longer reach a document's PDF; `.typ` inputs, fragments and `writer-doc.with(bibliography:)` keep them (design.md exception 31).
+- Superscripts: the footnote marks are `Footnote Reference` (0.75em, 8.5 pt at layer 0), raised by the body font's superscript offset in the PDF (`super(typographic: false)`, 3.85 pt above 11 pt text, 3.50 above a 10 pt note), by `w:position` in Word (`NOTE_RAISE` 0.35em: 4.0 and 3.5 pt) and by `vertical-align: super` in HTML (4.42 pt measured); no line grows in any of them. T118's superscript and subscript sizes and raises should take the same route or say why not.
+
 ## Before hand-off
 - T103's widow reading in.
 - The coordinator names the files for direction, the inline model and the author's

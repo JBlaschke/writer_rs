@@ -9,6 +9,15 @@ not run.
   the line's runs, and puts min(1, L) of the ascent above the baseline.
   `atLeast` is modelled only where the pitch does not exceed the natural
   height (T103 measures the rest).
+- A run raised by `w:position` (a footnote's mark or number) lifts its
+  line at an `auto` or `atLeast` rule: the box reaches at least the raise
+  plus the run's A * size above the baseline, and its part below stays.
+  T115's Word record read +1.74..+1.94 pt on the pitch into an 11 pt line
+  holding an 8.5 pt mark raised 4 pt (this gives 1.77) and +2.09..+2.29
+  pt into a 10 pt note's first line, its 8.5 pt number raised 3.5 pt
+  (2.16); `w:noSpaceRaiseLower` changes nothing. A lowered run and
+  `w:vertAlign` are not modelled (Word grows a line holding a superscript
+  too, unevenly: T115's case-t-sup).
 - Between two paragraphs the larger of the upper one's space after and the
   lower one's space before holds; `w:contextualSpacing` drops a space
   between two paragraphs of one style.
@@ -62,9 +71,53 @@ not run.
 - Any other drawing, an equation or a frame has no modelled height: the
   lines after it get positions relative to each other again only, until
   the next page starts.
+- Footnotes (T115, `word/footnotes.xml`) stand at the foot of the page of
+  their reference, in the order of their references, numbered 1, 2, ...
+  in the body's order. A page's notes area is the separator footnote's
+  paragraphs (`w:type="separator"`) followed by each note's paragraphs,
+  laid out as one run as in a table cell: each paragraph's space before
+  (the separator's first included), the larger of two spaces between
+  paragraphs, line boxes and borders. It ends on the bottom margin with
+  the last paragraph's space after kept above it (T103, N3), so its top
+  is the bottom margin less its height, and the body's lines must end
+  above that top: a line whose own notes would not fit with it moves to
+  the next page with them. A note's number (`w:footnoteRef`) and a
+  reference (`w:footnoteReference`) count as text, so that a note's first
+  line reads as the PDF's (`1NA1 EFH`); their size does not enter the
+  line's box, their raise lifts it (above). Word applies no character
+  spacing (`w:spacing`) on the number's run (T115's Word record), so a
+  note's text starts right after its number: `text_x` on a note's first
+  line, the line's start plus the number's advance, when `measure` gives
+  it. A separator paragraph's top or bottom border gives the page's rule:
+  its centre's height, its length (the text width less the paragraph's
+  side indents), its width and its colour. Word draws footnotes.xml's
+  separators only where settings.xml names them (`w:footnotePr`); without
+  that it draws its own 2-inch line, 0.4 pt in the text's colour, with
+  the first note's space before kept below it (T115's Word record), which
+  the model does not lay out: its rule is footnotes.xml's.
+- A note that does not fit whole below its reference splits, as in Word
+  and the PDF (T115's Word record, t115-split): the reference's line stays
+  on its page when it fits there with at least the note's first line,
+  the page takes as many of the note's lines as fit and no more body
+  lines, and the rest of the note opens the next page's notes area, under
+  the continuation separator footnote (`w:type="continuationSeparator"`,
+  else the separator) and without its paragraph's space before. Only the
+  last note a line references splits; widow control is not modelled, and
+  a rest taller than its page is not split again. A note that holds a
+  table, a drawing, an equation or a frame, or a note referenced from a
+  table, is not modelled: its page's notes area is then taken as empty.
+- Each line also has its start (`x`, pt from the text area's left edge):
+  the paragraph's left indent, plus its first-line indent or less its
+  hanging indent on the paragraph's first line. On a first line with a
+  tab, `label` is the text before the first tab and `tab_x` the stop the
+  tab reaches, when `measure` gives the label's width: the first custom
+  stop (`w:tabs`) or the hanging indent beyond the label's end, else the
+  next default stop (`w:defaultTabStop`) beyond it and beyond the last
+  custom stop. Tab alignments other than left are not modelled.
 
 Fonts: s and A of each family come from `metrics`, a dict family (lower
 case) -> (s, A)."""
+import re
 import zipfile
 import xml.etree.ElementTree as ET
 
@@ -115,8 +168,19 @@ class Props:
         self.frame = False
         self.border_top = 0.0
         self.border_bottom = 0.0
+        # Each border side's (space, width, colour), the space and width
+        # in pt: what the page's footnote rule is read from.
+        self.rules = {}
+        # Indents in twips: left, right, and the first line's (negative:
+        # a hanging indent); custom tab stops in twips.
+        self.left = 0
+        self.right = 0
+        self.first = 0
+        self.tabs = ()
         self.size = 20
         self.family = None
+        # A run's raise (`w:position`), in half points.
+        self.position = 0
 
     def copy(self):
         other = Props()
@@ -149,6 +213,40 @@ class Props:
             self.border_bottom = border(
                 borders.find(W + "bottom"), self.border_bottom
             )
+            for name in ("top", "bottom"):
+                side = borders.find(W + name)
+                if side is None:
+                    continue
+                self.rules = dict(self.rules)
+                if attr(side, "val") in ("nil", "none"):
+                    self.rules.pop(name, None)
+                else:
+                    self.rules[name] = (
+                        int(attr(side, "space") or 0),
+                        int(attr(side, "sz") or 0) / 8,
+                        attr(side, "color") or "auto",
+                    )
+        indent = ppr.find(W + "ind")
+        if indent is not None:
+            for name, keys in (("left", "left start"), ("right", "right end")):
+                for key in keys.split():
+                    if attr(indent, key) is not None:
+                        setattr(self, name, int(attr(indent, key)))
+                        break
+            if attr(indent, "hanging") is not None:
+                self.first = -int(attr(indent, "hanging"))
+            elif attr(indent, "firstLine") is not None:
+                self.first = int(attr(indent, "firstLine"))
+        tabs = ppr.find(W + "tabs")
+        if tabs is not None:
+            stops = set(self.tabs)
+            for tab in tabs.findall(W + "tab"):
+                position = int(attr(tab, "pos") or 0)
+                if attr(tab, "val") == "clear":
+                    stops.discard(position)
+                elif attr(tab, "val") != "bar":
+                    stops.add(position)
+            self.tabs = tuple(sorted(stops))
 
     def apply_rpr(self, rpr):
         if rpr is None:
@@ -156,6 +254,9 @@ class Props:
         size = attr(rpr.find(W + "sz"), "val")
         if size is not None:
             self.size = int(size)
+        position = attr(rpr.find(W + "position"), "val")
+        if position is not None:
+            self.position = int(position)
         fonts = rpr.find(W + "rFonts")
         family = attr(fonts, "ascii") or attr(fonts, "hAnsi")
         if family:
@@ -321,10 +422,30 @@ def picture(paragraph):
     return int(extent.get("cy")) * EMU
 
 
-def paragraph_lines(paragraph, styles, numbering=None):
+def squash(text):
+    return re.sub(r"\s+", "", text)
+
+
+def new_line():
+    return {
+        "text": "", "fonts": [], "page_break": False, "pieces": [],
+        "refs": [], "raised": []
+    }
+
+
+def paragraph_lines(paragraph, styles, numbering=None, notes=None, own=None):
     """The paragraph's properties and its lines: each a dict with `text`,
-    `fonts` (family, size in pt) and `page_break` (a forced break follows
-    the line)."""
+    `fonts` (family, size in pt), `page_break` (a forced break follows
+    the line), `pieces` (its texts with their fonts, a tab as "\t"),
+    `refs` (the footnotes it references: each the note's id and where its
+    number starts in the line's text without spaces) and `raised` (its
+    runs raised by `w:position`: family, size and raise in pt, and where
+    the run starts in the line's text without spaces).
+
+    `notes` maps a footnote's id to the number its reference shows, `own`
+    is the number of the footnote the paragraph is in (its `w:footnoteRef`
+    shows it): text whose font is not in `fonts`, so that only its raise
+    changes the line's box."""
     ppr = paragraph.find(W + "pPr")
     sid = attr(ppr.find(W + "pStyle"), "val") if ppr is not None else None
     props = styles.paragraph(sid)
@@ -335,7 +456,7 @@ def paragraph_lines(paragraph, styles, numbering=None):
     opaque = any(
         next(paragraph.iter(tag), None) is not None for tag in OPAQUE
     )
-    lines = [{"text": "", "fonts": [], "page_break": False}]
+    lines = [new_line()]
     for run in paragraph.iter(W + "r"):
         rprops = props.copy()
         rpr = run.find(W + "rPr")
@@ -343,21 +464,43 @@ def paragraph_lines(paragraph, styles, numbering=None):
             styles.character(rprops, attr(rpr.find(W + "rStyle"), "val"))
             rprops.apply_rpr(rpr)
         font = (rprops.family, rprops.size / 2)
+        raise_ = rprops.position / 2
         for item in run:
             line = lines[-1]
+            # A raised run's family, size, raise and place in the line.
+            lift = (*font, raise_, len(squash(line["text"])))
             if item.tag == W + "t":
                 line["text"] += item.text or ""
                 line["fonts"].append(font)
+                line["pieces"].append((item.text or "", font))
+                if raise_ > 0:
+                    line["raised"].append(lift)
             elif item.tag in (W + "tab", W + "noBreakHyphen", W + "sym"):
-                line["text"] += " " if item.tag == W + "tab" else "-"
+                tab = item.tag == W + "tab"
+                line["text"] += " " if tab else "-"
                 line["fonts"].append(font)
+                line["pieces"].append(("\t" if tab else "-", font))
             elif item.tag in (W + "br", W + "cr"):
                 line["fonts"].append(font)
                 kind = attr(item, "type")
                 if kind == "page":
                     line["page_break"] = True
                 if kind != "column":
-                    lines.append({"text": "", "fonts": [], "page_break": False})
+                    lines.append(new_line())
+            elif item.tag == W + "footnoteReference" and notes is not None:
+                number = notes.get(attr(item, "id"))
+                if number is not None:
+                    at = len(squash(line["text"]))
+                    line["refs"].append((attr(item, "id"), at))
+                    line["text"] += number
+                    line["pieces"].append((number, font))
+                    if raise_ > 0:
+                        line["raised"].append(lift)
+            elif item.tag == W + "footnoteRef" and own is not None:
+                line["text"] += own
+                line["pieces"].append((own, font))
+                if raise_ > 0:
+                    line["raised"].append(lift)
     lines[-1]["fonts"].append((mark.family, mark.size / 2))
     number = numbered(paragraph, styles, sid)
     if number is not None:
@@ -369,17 +512,20 @@ def paragraph_lines(paragraph, styles, numbering=None):
     if len(lines) > 1 and not lines[-1]["text"].strip():
         tail = lines.pop()
         lines[-1]["fonts"].extend(tail["fonts"])
+        end = len(squash(lines[-1]["text"]))
+        lines[-1]["raised"].extend(run[:3] + (end,) for run in tail["raised"])
     return props, lines, opaque
 
 
-def box(props, fonts, metrics):
+def box(props, fonts, metrics, raised=()):
     """(above, below) the baseline in pt, or None where the model has none
     (a font whose metrics are unknown, or `atLeast` above the natural
-    height)."""
+    height). `raised` are the line's raised runs (family, size, raise),
+    each reaching its raise plus its ascent above the baseline."""
     if props.line is not None and props.rule == "exact":
         pitch = props.line * TWIP
         return 0.8 * pitch, 0.2 * pitch
-    ascent = descent = 0.0
+    ascent = descent = lifted = 0.0
     for family, size in fonts:
         known = metrics.get((family or "").lower())
         if known is None:
@@ -387,14 +533,19 @@ def box(props, fonts, metrics):
         single, above = known
         ascent = max(ascent, above * size)
         descent = max(descent, (single - above) * size)
+    for family, size, raise_, *_ in raised:
+        known = metrics.get((family or "").lower())
+        if known is None:
+            return None
+        lifted = max(lifted, raise_ + known[1] * size)
     natural = ascent + descent
     if props.line is None or props.rule == "auto":
         multiple = (props.line or 240) / 240
         top = min(1.0, multiple) * ascent
-        return top, multiple * natural - top
+        return max(top, lifted), multiple * natural - top
     pitch = props.line * TWIP
     if pitch <= natural:
-        return ascent, descent
+        return max(ascent, lifted), descent
     return None
 
 
@@ -530,19 +681,22 @@ class TableFormat:
         return borders, cell_margins, align
 
 
-def cell_lines(tc, styles, numbering, metrics, cell_margins):
+def cell_lines(tc, styles, numbering, metrics, cell_margins, notes=None):
     """A cell's lines, each a dict with `y` (its baseline below the top of
     the cell), `above`, `below`, `text` and `style`, and the cell's height:
     its margins, its paragraphs' spaces and line boxes, the larger of two
     spaces between paragraphs, as in the body; None where the model has no
-    layout for it."""
+    layout for it. A footnote reference shows its number (`notes`), but
+    the note is not placed."""
     lines = []
     y = cell_margins["top"]
     last = None
     for paragraph in blocks(tc):
         if paragraph.tag != W + "p":
             return None
-        props, found, opaque = paragraph_lines(paragraph, styles, numbering)
+        props, found, opaque = paragraph_lines(
+            paragraph, styles, numbering, notes
+        )
         if opaque or props.frame:
             return None
         ppr = paragraph.find(W + "pPr")
@@ -558,7 +712,7 @@ def cell_lines(tc, styles, numbering, metrics, cell_margins):
             space = max(after, space)
         space += props.border_top
         for line in found:
-            edges = box(props, line["fonts"], metrics)
+            edges = box(props, line["fonts"], metrics, line["raised"])
             if edges is None:
                 return None
             y += space + edges[0]
@@ -615,7 +769,7 @@ def join_cells(cells):
     return {"lines": joined, "fit": fit, "height": height}
 
 
-def table_rows(tbl, styles, numbering, metrics):
+def table_rows(tbl, styles, numbering, metrics, notes=None):
     """A table's rows and the rule below it (pt), or None where the model
     has no layout for it (a nested table, a drawing, an equation or a
     frame in a cell, a row of set height, a font without metrics). Each row
@@ -635,7 +789,9 @@ def table_rows(tbl, styles, numbering, metrics):
         bottoms = []
         for tc in blocks(row, (W + "tc",)):
             borders, cell_margins, align = table.cell(tc, index, len(rows))
-            found = cell_lines(tc, styles, numbering, metrics, cell_margins)
+            found = cell_lines(
+                tc, styles, numbering, metrics, cell_margins, notes
+            )
             if found is None:
                 return None
             cells.append((found, align))
@@ -662,15 +818,223 @@ def table_rows(tbl, styles, numbering, metrics):
     return laid, max(edge) if edge else table.borders.get("bottom", 0.0)
 
 
-def model(path, metrics, wrap=None):
+def starts(props, first):
+    """Where a line of a paragraph of `props` starts, in pt from the text
+    area's left edge: the left indent, with the first-line or hanging
+    indent on the paragraph's first line."""
+    return (props.left + (props.first if first else 0)) * TWIP
+
+
+def tab_stop(position, props, default):
+    """The stop, in pt from the text area's left edge, that a tab after
+    text ending at `position` reaches: the nearest beyond it of the custom
+    stops, the hanging indent's stop at the left indent and the default
+    stops (every `default` twips) beyond the last custom stop."""
+    stops = [stop * TWIP for stop in props.tabs]
+    found = [stop for stop in stops if stop > position + 0.01]
+    if props.first < 0 and props.left * TWIP > position + 0.01:
+        found.append(props.left * TWIP)
+    step = default * TWIP
+    if step > 0:
+        last = max(stops + [position])
+        found.append(step * (int(last / step + 1e-6) + 1))
+    return min(found) if found else None
+
+
+def label_of(line, props, measure, default):
+    """The text before a paragraph's first tab on its first line and the
+    stop that tab reaches, or (None, None): without a tab, without
+    `measure` or where it has no width for the text."""
+    texts = [text for text, _ in line["pieces"]]
+    if measure is None or "\t" not in texts:
+        return None, None
+    width = measure(line["pieces"][:texts.index("\t")])
+    if width is None:
+        return None, None
+    label = " ".join("".join(texts[:texts.index("\t")]).split())
+    return label, tab_stop(starts(props, True) + width, props, default)
+
+
+def parts_of(line, wrap):
+    """A line's texts after `wrap` (one or more), each with the ids of
+    the footnotes referenced in it and its raised runs (family, size,
+    raise)."""
+    text = " ".join(line["text"].split())
+    parts = (wrap(text) if wrap else None) or [text]
+    found = []
+    start = 0
+    for index, part in enumerate(parts):
+        end = start + len(squash(part))
+        last = index == len(parts) - 1
+        found.append((
+            part,
+            [note for note, at in line["refs"] if within(at, start, end, last)],
+            [
+                run[:3] for run in line["raised"]
+                if within(run[3], start, end, last)
+            ],
+        ))
+        start = end
+    return found
+
+
+def within(at, start, end, last):
+    """Whether the place `at` of a line's squashed text falls in its part
+    from `start` to `end`, the last part taking whatever follows."""
+    return start <= at and (at < end or last)
+
+
+def note_stack(
+            separator, notes, styles, numbering, metrics, text_width,
+            wrap=None, measure=None
+        ):
+    """A page's notes area: (lines, rule, height), or None where the model
+    has no layout for it (a note that holds a table, a drawing, an equation
+    or a frame, a font without metrics, a note not in footnotes.xml).
+
+    `notes` are the page's notes in order, each (id, its `w:footnote`, its
+    number, skip, take): the note's lines from its `skip`th on (those
+    before stand on earlier pages), `take` of them or, for None, all. The
+    separator's paragraphs (`separator`, a `w:footnote`, or None) and the
+    notes' are laid out as in a table cell: each paragraph's space before,
+    the larger of two spaces between paragraphs, borders and line boxes;
+    `height` adds the last paragraph's space after. A part that goes on
+    from an earlier page has no space before of its own, and a part cut
+    short ends at its last line. Each line is a dict with `note` (its id),
+    `y` (its baseline below the area's top), `above`, `lift` (what its
+    raised runs add to `above`), `below`, `text`, `style` and `x`, and on
+    a note's first line `text_x`, where its text
+    starts after the number (with `measure`, else None); the separator's
+    lines are left out. `rule`, from the first border (top or bottom) of a
+    separator paragraph, is a dict with `y` (its centre below the area's
+    top), `x`, `length`, `width` and `color`, or None."""
+    paragraphs = []
+    if separator is not None:
+        paragraphs += [
+            (block, None, None, 0, None) for block in blocks(separator)
+        ]
+    for note, element, number, skip, take in notes:
+        if element is None:
+            return None
+        paragraphs += [
+            (block, note, number, skip, take) for block in blocks(element)
+        ]
+    lines = []
+    rule = None
+    y = 0.0
+    last = None
+    counts = {}
+    cut = False
+    for paragraph, note, number, skip, take in paragraphs:
+        if paragraph.tag != W + "p":
+            return None
+        props, found, opaque = paragraph_lines(
+            paragraph, styles, numbering, own=number
+        )
+        if opaque or props.frame:
+            return None
+        ppr = paragraph.find(W + "pPr")
+        sid = attr(ppr.find(W + "pStyle"), "val") if ppr is not None else None
+        sid = sid or styles.default
+        space = props.before * TWIP
+        if last is not None:
+            after = last[0].after * TWIP
+            if props.contextual and last[1] == sid:
+                space = 0.0
+            if last[0].contextual and last[1] == sid:
+                after = 0.0
+            space = max(after, space)
+        edge = {
+            "x": props.left * TWIP,
+            "length": text_width - (props.left + props.right) * TWIP,
+        }
+        if note is None and rule is None and "top" in props.rules:
+            _, width, color = props.rules["top"]
+            rule = dict(edge, y=y + space + width / 2, width=width, color=color)
+        space += props.border_top
+        first = True
+        shown = dropped = False
+        for line in found:
+            for part, _, raised in parts_of(line, wrap):
+                index = counts.get(note, 0)
+                counts[note] = index + 1
+                if note is not None and (
+                    index < skip
+                    or (take is not None and index >= skip + take)
+                ):
+                    dropped = dropped or index >= skip
+                    first = False
+                    continue
+                if note is not None and index == skip > 0:
+                    # Gone on from an earlier page: no space before.
+                    space = last[0].after * TWIP if last else 0.0
+                edges = box(props, line["fonts"], metrics, raised)
+                plain = box(props, line["fonts"], metrics)
+                if edges is None or plain is None:
+                    return None
+                y += space + edges[0]
+                if note is not None:
+                    end = number_end(line, number, measure)
+                    lines.append({
+                        "note": note, "y": y, "above": edges[0],
+                        "lift": edges[0] - plain[0],
+                        "below": edges[1], "text": part, "style": sid,
+                        "x": starts(props, first),
+                        "text_x": (
+                            starts(props, True) + end
+                            if index == 0 and end is not None else None
+                        ),
+                    })
+                y += edges[1]
+                space = 0.0
+                first = False
+                shown = True
+        if note is not None and not shown:
+            continue
+        if note is None and rule is None and "bottom" in props.rules:
+            gap, width, color = props.rules["bottom"]
+            rule = dict(edge, y=y + gap + width / 2, width=width, color=color)
+        cut = dropped
+        if not dropped:
+            y += props.border_bottom
+        last = (props, sid)
+    if last is None:
+        return None
+    return lines, rule, y + (0.0 if cut else last[0].after * TWIP)
+
+
+def number_end(line, number, measure):
+    """The advance of a note's number at the start of its first line, with
+    no character spacing (Word applies none, T115's Word record); None
+    without `measure`, where it has no width, or where the line does not
+    start with the number."""
+    pieces = line["pieces"]
+    if measure is None or not pieces or pieces[0][0] != number:
+        return None
+    return measure(pieces[:1])
+
+
+def model(path, metrics, wrap=None, measure=None):
     """Word's lines for the DOCX at `path`: (page geometry, lines), each line
     a dict with `text`, `style`, `page`, `segment`, `y` (pt, from the page
     top when `anchored`, else relative within the segment), `above` (pt of
-    the box above the baseline) and `first` (first line on its page).
+    the box above the baseline), `first` (first line on its page), `note`
+    (the footnote it belongs to, else None) and, but on a table's lines,
+    `x` (pt from the text area's left edge) and `lift` (the part of
+    `above` that raised runs add). A note's first line also has `text_x`
+    (`note_stack`). A body paragraph's lines also
+    have `para` (its index in the body) and `para_first` (its first line),
+    and `label` and `tab_x` (on its first line, its text before its first
+    tab and the stop the tab reaches, else None).
+    The geometry's `rules` are the footnote separators' rules, each a dict
+    with `page`, `y` (pt from the page top), `x`, `length`, `width` and
+    `color`.
 
     The model does not break text into lines. `wrap(text)`, when given,
     returns the texts of the lines a line of `text` takes (from another
     format's layout), else None for one line; each gets the same box.
+    `measure(pieces)` gives the width in pt of a list of (text, (family,
+    size in pt)), or None; without it labels have no tab stop.
 
     A line is `first` when no line with text, picture or table row stands
     above it on its page: an empty paragraph (a separator before a table
@@ -686,18 +1050,109 @@ def model(path, metrics, wrap=None):
         if "word/numbering.xml" in names:
             xml = archive.read("word/numbering.xml")
         numbering = Numbering(xml)
+        footnotes = None
+        if "word/footnotes.xml" in names:
+            footnotes = ET.fromstring(archive.read("word/footnotes.xml"))
+        settings = None
+        if "word/settings.xml" in names:
+            settings = ET.fromstring(archive.read("word/settings.xml"))
+    separators = {}
+    notes = {}
+    listed = footnotes.findall(W + "footnote") if footnotes is not None else []
+    for note in listed:
+        kind = attr(note, "type")
+        if kind in ("separator", "continuationSeparator"):
+            separators[kind] = note
+        elif kind in (None, "normal"):
+            notes[attr(note, "id")] = note
+    separator = separators.get("separator")
+    continued = separators.get("continuationSeparator", separator)
+    default_tab = attr(
+        settings.find(W + "defaultTabStop") if settings is not None else None,
+        "val"
+    )
+    default_tab = int(default_tab or 720)
+    # Footnotes are numbered in the order of their first references.
+    numbers = {}
+    for reference in document.iter(W + "footnoteReference"):
+        if attr(reference, "id") not in numbers:
+            numbers[attr(reference, "id")] = str(len(numbers) + 1)
     page = section(document)
+    page["rules"] = []
     bottom = page["height"] - page["bottom"]
     result = []
+    # A page's notes: `notes` its own, whole but for `cut` (the last of
+    # them and the lines of it the page takes), after `carry` (a note gone
+    # on from the page before and the lines of it placed there); a page
+    # with a cut note is `full` and takes no more body lines.
     state = {
         "page": 1, "segment": 0, "y": page["top"], "anchored": True,
-        "fresh": True, "start": True, "blank": True
+        "fresh": True, "start": True, "blank": True, "notes": [],
+        "carry": None, "cut": None, "full": False
     }
+    stacks = {}
+
+    def stack(ids, cut=None):
+        """The notes area of the page's carried note and the notes `ids`,
+        the last cut to `cut`'s lines (`note_stack`), or None."""
+        key = (state["carry"], tuple(ids), cut)
+        if not ids and state["carry"] is None:
+            return None
+        if key not in stacks:
+            entries = []
+            if state["carry"] is not None:
+                note, skip = state["carry"]
+                entries.append(
+                    (note, notes.get(note), numbers[note], skip, None)
+                )
+            for note in ids:
+                take = cut[1] if cut and cut[0] == note else None
+                entries.append((note, notes.get(note), numbers[note], 0, take))
+            stacks[key] = note_stack(
+                continued if state["carry"] else separator, entries,
+                styles, numbering, metrics, page["text_width"], wrap, measure
+            )
+        return stacks[key]
+
+    def with_notes(refs):
+        """The page's notes with the notes `refs` added after them."""
+        ids = list(state["notes"])
+        for note in refs:
+            if note not in ids:
+                ids.append(note)
+        return ids
+
+    def flush():
+        """Places the page's notes at its foot."""
+        found = stack(state["notes"], state["cut"])
+        state["notes"] = []
+        if found is None:
+            return
+        lines, rule, height = found
+        top = bottom - height
+        segment = state["segment"]
+        if not state["anchored"]:
+            segment = ("notes", state["page"])
+        for line in lines:
+            result.append({
+                "text": line["text"], "style": line["style"],
+                "page": state["page"], "segment": segment,
+                "y": top + line["y"], "above": line["above"],
+                "lift": line["lift"], "anchored": True, "first": False,
+                "note": line["note"], "x": line["x"],
+                "text_x": line["text_x"],
+            })
+        if rule is not None:
+            page["rules"].append(
+                dict(rule, page=state["page"], y=top + rule["y"])
+            )
 
     def new_page():
+        flush()
         state.update(
             page=state["page"] + 1, segment=state["segment"] + 1,
-            y=page["top"], anchored=True, fresh=True, blank=True
+            y=page["top"], anchored=True, fresh=True, blank=True,
+            carry=state["cut"], cut=None, full=False
         )
 
     def lose():
@@ -706,34 +1161,66 @@ def model(path, metrics, wrap=None):
             blank=False
         )
 
-    def crosses(y):
-        """Whether a box ending at `y` starts a new page."""
+    def crosses(y, refs=()):
+        """Whether a box ending at `y`, whose line references the notes
+        `refs`, starts a new page: the page is full, or the box ends below
+        the bottom margin less the page's notes area with those notes."""
+        found = stack(with_notes(refs))
+        limit = bottom - (found[2] if found else 0.0)
         return (
             state["anchored"] and not state["fresh"]
-            and y > bottom + 0.01
+            and (state["full"] or y > limit + 0.01)
         )
 
-    def record(text, sid, y, above):
-        result.append({
-            "text": text, "style": sid, "page": state["page"],
-            "segment": state["segment"], "y": y, "above": above,
-            "anchored": state["anchored"],
-            "first": state["fresh"] or state["blank"],
-        })
+    def split(y, refs):
+        """The cut (note, lines) that keeps a box ending at `y`, whose
+        line references the notes `refs`, on the page: the last of them,
+        new on the page, gives the page as many of its lines as fit, one
+        at least; or None."""
+        ids = with_notes(refs)
+        if state["full"] or not ids or ids[-1] in state["notes"]:
+            return None
+        whole = stack(ids)
+        if whole is None:
+            return None
+        count = sum(line["note"] == ids[-1] for line in whole[0])
+        for take in range(count - 1, 0, -1):
+            found = stack(ids, (ids[-1], take))
+            if found is not None and y <= bottom - found[2] + 0.01:
+                return ids[-1], take
+        return None
 
-    def place(text, edges, sid, below, space, keep=True, top=0.0):
+    def record(text, sid, y, above, info=None):
+        result.append(dict(
+            info or {}, text=text, style=sid, page=state["page"],
+            segment=state["segment"], y=y, above=above,
+            anchored=state["anchored"],
+            first=state["fresh"] or state["blank"], note=None,
+        ))
+
+    def place(
+                text, edges, sid, below, space, keep=True, top=0.0, refs=(),
+                info=None
+            ):
         """Places one line; returns the part of its box below the
         baseline. A line not kept (a picture's) only takes its space.
         `top` is the part of `below` that is the paragraph's own top
         border, which a line moved to a new page keeps, as at a forced
-        break."""
+        break. `refs` are the notes the line references, which go to the
+        foot of its page; `info` goes into its record."""
         above, down = edges
         y = state["y"] + below + space + above
-        if crosses(y + down):
-            new_page()
-            y = state["y"] + top + above
+        cut = None
+        if crosses(y + down, refs):
+            cut = split(y + down, refs)
+            if cut is None:
+                new_page()
+                y = state["y"] + top + above
         if keep:
-            record(text, sid, y, above)
+            record(text, sid, y, above, info)
+        state["notes"] = with_notes(refs)
+        if cut is not None:
+            state.update(cut=cut, full=True)
         blank = state["blank"] and keep and not text.strip()
         state.update(y=y, fresh=False, start=False, blank=blank)
         return down
@@ -768,16 +1255,18 @@ def model(path, metrics, wrap=None):
 
     last = None
     body = document.find(W + "body")
-    for paragraph in blocks(body):
+    for para, paragraph in enumerate(blocks(body)):
         if paragraph.tag == W + "tbl":
-            layout = table_rows(paragraph, styles, numbering, metrics)
+            layout = table_rows(paragraph, styles, numbering, metrics, numbers)
             if layout is None:
                 lose()
                 last = None
             else:
                 last = place_table(*layout, last)
             continue
-        props, lines, opaque = paragraph_lines(paragraph, styles, numbering)
+        props, lines, opaque = paragraph_lines(
+            paragraph, styles, numbering, numbers
+        )
         if props.frame:
             continue
         height = picture(paragraph)
@@ -805,7 +1294,7 @@ def model(path, metrics, wrap=None):
             space = below = 0.0
         below += props.border_top
         top = props.border_top
-        for line in lines:
+        for number, line in enumerate(lines):
             if height is not None:
                 edges = picture_box(props, line["fonts"], metrics, height)
                 if edges is None:
@@ -816,20 +1305,38 @@ def model(path, metrics, wrap=None):
                     space = 0.0
                 top = 0.0
                 continue
-            edges = box(props, line["fonts"], metrics)
-            if edges is None:
+            plain = box(props, line["fonts"], metrics)
+            if box(props, line["fonts"], metrics, line["raised"]) is None:
                 lose()
                 below = space = top = 0.0
                 continue
-            text = " ".join(line["text"].split())
-            for part in (wrap(text) if wrap else None) or [text]:
-                below = place(part, edges, sid, below, space, top=top)
+            label = tab_x = None
+            if number == 0:
+                label, tab_x = label_of(line, props, measure, default_tab)
+            parts = parts_of(line, wrap)
+            for index, (part, refs, raised) in enumerate(parts):
+                edges = box(props, line["fonts"], metrics, raised)
+                first = number == 0 and index == 0
+                info = {
+                    "lift": edges[0] - plain[0],
+                    "x": starts(props, first), "para": para,
+                    "para_first": first, "label": label if first else None,
+                    "tab_x": tab_x if first else None,
+                }
+                below = place(
+                    part, edges, sid, below, space, top=top, refs=refs,
+                    info=info
+                )
                 space = top = 0.0
             if line["page_break"]:
                 new_page()
                 below = 0.0
         below += props.border_bottom
         last = (props, sid, below) if not state["fresh"] else None
+    # A note cut on the last page goes on on a page of its own.
+    if state["cut"] is not None:
+        new_page()
+    flush()
     return page, result
 
 

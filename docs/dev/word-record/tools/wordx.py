@@ -22,9 +22,10 @@ retried.
       page; with --chars also every character's x of the first paragraph
       whose text starts with that tag (fonts are read after the captures,
       below). <out dir>/name holds the copy's name.
-  wordx.py shoot <out dir> [--captures N] [--step K] [--right]
+  wordx.py shoot <out dir> [--captures N] [--step K] [--right] [--skip S]
       Captures the copy's window (screencapture -l, the window only) at the
-      top of the document and after each K small scrolls further down:
+      top of the document (with --skip, S small scrolls below it: T115's
+      fourth page) and after each K small scrolls further down:
       c0.png, c1.png, ...; with --right also r0.png, r1.png, ... scrolled
       fully right at the same height (T113: a box's right edge, read from
       the page's right edge); writes params.json (zoom, scale, step).
@@ -32,12 +33,18 @@ retried.
       After the captures: the font of each paragraph's first character,
       of every character of the paragraphs starting with a prefix, and
       the ribbon's font box with a character selected (sel.png; T113).
+  wordx.py links <out dir>
+      After the captures (T115): Word's hyperlinks (count; each one's sub
+      address, address, text to display, range and that range's font
+      colour and underline), the bookmarks the DOCX's w:hyperlink anchors
+      name (whether Word has each, and its start) and the fields' codes,
+      each query in its own `try`, nothing clicked; into word.json.
   wordx.py close <out dir>
       Closes the copy by its exact name without saving and deletes it and
       its lock file.
   wordx.py read <in.docx> <out dir> [options]
-      open, shoot, fonts (with any of its options) and close in turn;
-      close runs whatever happens.
+      open, shoot, fonts (with any of its options), links (with --links)
+      and close in turn; close runs whatever happens.
 
 Every osascript call first checks that Word is running (`pgrep -x`), so
 that no call launches it, and none follows a timeout, -609, -600 or -1712
@@ -458,6 +465,12 @@ def do_shoot(out, options):
         name=quoted(name), move="set vertical percent scrolled of w to 0"
     ))
     osascript(SCROLL.format(name=quoted(name), move="small scroll w up 400"))
+    skip = int(options.get("--skip", 0))
+    if skip:
+        osascript(SCROLL.format(
+            name=quoted(name), move=f"small scroll w down {skip}"
+        ))
+        time.sleep(0.5)
     right = "--right" in sys.argv
     for index in range(count):
         if index:
@@ -475,13 +488,182 @@ def do_shoot(out, options):
             time.sleep(0.5)
     params = {
         "zoom": info["zoom"], "scale": info["scale"], "step": step,
-        "count": count, "right": right,
+        "count": count, "right": right, "skip": skip,
     }
     (out / "params.json").write_text(json.dumps(params))
     print(
         f"{count} captures, {step} small scrolls apart, zoom "
         f"{info['zoom']} %, scale {info['scale']}"
     )
+
+
+LINKS = """
+tell application "Microsoft Word"
+    set d to document "{name}"
+    set acc to ""
+    set n to 0
+    try
+        set n to count of hyperlink objects of d
+        set acc to acc & "count{sep}" & n & linefeed
+    on error msg
+        set acc to acc & "count{sep}ERR " & msg & linefeed
+    end try
+    repeat with i from 1 to n
+        set h to hyperlink object i of d
+        set txt to "link{sep}" & i
+        try
+            set txt to txt & "{sep}" & (sub address of h)
+        on error msg
+            set txt to txt & "{sep}ERR " & msg
+        end try
+        try
+            set txt to txt & "{sep}" & (address of h)
+        on error msg
+            set txt to txt & "{sep}ERR " & msg
+        end try
+        try
+            set txt to txt & "{sep}" & (text to display of h)
+        on error msg
+            set txt to txt & "{sep}ERR " & msg
+        end try
+        set r to missing value
+        try
+            set r to text object of h
+            set txt to txt & "{sep}" & (start of content of r) & "{sep}" ¬
+                & (end of content of r)
+        on error msg
+            set txt to txt & "{sep}ERR " & msg & "{sep}"
+        end try
+        try
+            set c to color of font object of r
+            set txt to txt & "{sep}" & (item 1 of c) & "," & (item 2 of c) ¬
+                & "," & (item 3 of c)
+        on error msg
+            set txt to txt & "{sep}ERR " & msg
+        end try
+        try
+            set txt to txt & "{sep}" ¬
+                & ((underline of font object of r) as string)
+        on error msg
+            set txt to txt & "{sep}ERR " & msg
+        end try
+        set acc to acc & txt & linefeed
+    end repeat
+    try
+        set acc to acc & "bookmarks{sep}" & (count of bookmarks of d) & linefeed
+    on error msg
+        set acc to acc & "bookmarks{sep}ERR " & msg & linefeed
+    end try
+    repeat with b in {{{marks}}}
+        set nm to contents of b
+        set txt to "mark{sep}" & nm
+        try
+            set txt to txt & "{sep}" & (exists bookmark nm of d)
+        on error msg
+            set txt to txt & "{sep}ERR " & msg
+        end try
+        try
+            set m to bookmark nm of d
+            set txt to txt & "{sep}" & (start of bookmark of m) & "{sep}" ¬
+                & (end of bookmark of m)
+        on error msg
+            set txt to txt & "{sep}ERR " & msg
+        end try
+        set acc to acc & txt & linefeed
+    end repeat
+    set f to 0
+    try
+        set f to count of fields of d
+        set acc to acc & "fields{sep}" & f & linefeed
+    on error msg
+        set acc to acc & "fields{sep}ERR " & msg & linefeed
+    end try
+    repeat with i from 1 to f
+        try
+            set acc to acc & "field{sep}" & i & "{sep}" ¬
+                & (content of field code of field i of d) & linefeed
+        on error msg
+            set acc to acc & "field{sep}" & i & "{sep}ERR " & msg & linefeed
+        end try
+    end repeat
+    return acc
+end tell
+"""
+
+FONTAT = """
+tell application "Microsoft Word"
+    set d to document "{name}"
+    set acc to ""
+    repeat with s in {{{offsets}}}
+        set txt to "at{sep}" & s
+        try
+            set r to create range d start s end (s + 1)
+            set c to color of font object of r
+            set txt to txt & "{sep}" & (item 1 of c) & "," & (item 2 of c) ¬
+                & "," & (item 3 of c)
+            set txt to txt & "{sep}" ¬
+                & ((underline of font object of r) as string)
+        on error msg
+            set txt to txt & "{sep}ERR " & msg
+        end try
+        set acc to acc & txt & linefeed
+    end repeat
+    return acc
+end tell
+"""
+
+
+def anchors_of(docx):
+    """The w:hyperlink anchors of the DOCX's body, in order, and its
+    bookmarks' names."""
+    with zipfile.ZipFile(docx) as archive:
+        xml = archive.read("word/document.xml").decode("utf-8")
+    anchors = re.findall(r'<w:hyperlink [^>]*w:anchor="([^"]+)"', xml)
+    marks = re.findall(r'<w:bookmarkStart [^>]*w:name="([^"]+)"', xml)
+    return anchors, marks
+
+
+def do_links(out):
+    """Word's hyperlinks, the bookmarks they name and the fields (T115),
+    read without clicking: into word.json's `links`."""
+    name = (out / "name").read_text().strip()
+    info = json.loads((out / "word.json").read_text())
+    anchors, marks = anchors_of(info["source"])
+    wanted = list(dict.fromkeys(anchors + marks))
+    answer = osascript(LINKS.format(
+        name=quoted(name), sep=SEP,
+        marks=", ".join(f'"{quoted(mark)}"' for mark in wanted)
+    ), timeout=300)
+    rows = [row.split(SEP) for row in answer.splitlines() if row.strip()]
+    links = [row[1:] for row in rows if row[0] == "link"]
+    # The font at each paragraph's first character, for the text colour
+    # the citations should keep.
+    starts = [paragraph["start"] for paragraph in info["paragraphs"]]
+    fonts = osascript(FONTAT.format(
+        name=quoted(name), sep=SEP,
+        offsets=", ".join(str(start) for start in starts)
+    ), timeout=240)
+    info["links"] = {
+        "anchors": anchors, "marks": marks,
+        "count": next((row[1] for row in rows if row[0] == "count"), None),
+        "links": links,
+        "bookmarks": next(
+            (row[1] for row in rows if row[0] == "bookmarks"), None
+        ),
+        "found": [row[1:] for row in rows if row[0] == "mark"],
+        "fields": next((row[1] for row in rows if row[0] == "fields"), None),
+        "codes": [row[1:] for row in rows if row[0] == "field"],
+        "paragraph_fonts": [
+            row.split(SEP)[1:] for row in fonts.splitlines() if row.strip()
+        ],
+    }
+    (out / "word.json").write_text(json.dumps(
+        info, indent=1, ensure_ascii=False
+    ))
+    for row in rows:
+        print(" | ".join(row))
+    for row in info["links"]["paragraph_fonts"]:
+        print("paragraph font", " | ".join(row))
 
 
 def do_close(out):
@@ -522,6 +704,8 @@ def main():
             do_close(pathlib.Path(args[0]))
         elif command == "fonts":
             do_fonts(pathlib.Path(args[0]), options)
+        elif command == "links":
+            do_links(pathlib.Path(args[0]))
         elif command == "read":
             out = pathlib.Path(args[1])
             out.mkdir(parents=True, exist_ok=True)
@@ -530,6 +714,8 @@ def main():
                 do_shoot(out, options)
                 if {"--fonts", "--charfonts", "--select"} & set(sys.argv):
                     do_fonts(out, options)
+                if "--links" in sys.argv:
+                    do_links(out)
             finally:
                 if (out / "name").exists():
                     do_close(out)

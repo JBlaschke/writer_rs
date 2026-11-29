@@ -412,8 +412,17 @@ fn finish_parts(
         xml::CT_SETTINGS,
     );
     if has_notes || !emitter.notes.is_empty() {
+        // Word sets a section's notes in its columns.
+        let width = emitter
+            .layout
+            .columns
+            .as_ref()
+            .map_or(emitter.layout.text_width_twips, |columns| {
+                columns.column_width_twips
+            });
+        let separator = footnotes::separator(emitter.design, width);
         let notes = format!(
-            "{}<w:footnotes{namespaces}><w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>{}</w:footnotes>",
+            "{}<w:footnotes{namespaces}><w:footnote w:type=\"separator\" w:id=\"-1\">{separator}</w:footnote><w:footnote w:type=\"continuationSeparator\" w:id=\"0\">{separator}</w:footnote>{}</w:footnotes>",
             xml::XML_HEAD,
             emitter.notes,
         );
@@ -1254,6 +1263,8 @@ pub mod xml {
         pub strike: bool,
         /// Text colour value.
         pub color: Option<String>,
+        /// Space added after each character, in twentieths of a point.
+        pub spacing: Option<i32>,
         /// Baseline offset in half-points.
         pub position: Option<i32>,
         /// Single underline.
@@ -1289,6 +1300,9 @@ pub mod xml {
             flag(&mut props, "w:smallCaps", self.small_caps);
             flag(&mut props, "w:strike", self.strike);
             val(&mut props, "w:color", self.color.as_deref());
+            if let Some(spacing) = self.spacing {
+                val(&mut props, "w:spacing", Some(&spacing.to_string()));
+            }
             if let Some(position) = self.position {
                 val(&mut props, "w:position", Some(&position.to_string()));
             }
@@ -1568,6 +1582,7 @@ mod tests {
             small_caps: true,
             strike: true,
             color: Some("ABCDEF".into()),
+            spacing: Some(10),
             position: Some(-3),
             underline: true,
             shading: Some("<w:shd/>".into()),
@@ -1579,8 +1594,8 @@ mod tests {
             children(&run.to_xml()),
             [
                 "w:rStyle", "w:rFonts", "w:b", "w:bCs", "w:i", "w:iCs",
-                "w:smallCaps", "w:strike", "w:color", "w:position", "w:sz",
-                "w:szCs", "w:u", "w:shd", "w:vertAlign",
+                "w:smallCaps", "w:strike", "w:color", "w:spacing",
+                "w:position", "w:sz", "w:szCs", "w:u", "w:shd", "w:vertAlign",
             ]
         );
         let table = TableProps {

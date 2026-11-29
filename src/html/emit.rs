@@ -9,6 +9,7 @@ use serde::Serialize;
 use super::highlight::{SyntaxChoice, code_lines, resolve_syntax};
 use crate::assets::natural_size::{asset_natural_size, design_dpi};
 use crate::assets::registry::AssetRegistry;
+use crate::cite::render::{holds_link, item_key};
 use crate::config::{Config, Toc};
 use crate::error::{Diagnostic, Diagnostics};
 use crate::ir::{
@@ -487,6 +488,20 @@ impl<'d> Emitter<'d, '_, '_> {
             }
             Inline::LineBreak => "<br>\n".into(),
             Inline::SoftBreak => " ".into(),
+            // One item of a rendered citation: a link to its entry (D34),
+            // or its text alone where it cannot link.
+            Inline::Span { attrs, inlines } if item_key(attrs).is_some() => {
+                match self.cited_entry(attrs, inlines) {
+                    Some(key) => self.anchor(
+                        format!(
+                            "<a href=\"#ref-{}\" role=\"doc-biblioref\">",
+                            escape(key)
+                        ),
+                        inlines,
+                    ),
+                    None => self.inlines(inlines),
+                }
+            }
             Inline::Span { attrs, inlines } => format!(
                 "{}{}</span>",
                 self.tag("span", attrs, &[], &[], &[], None, true),
@@ -577,6 +592,20 @@ impl<'d> Emitter<'d, '_, '_> {
             "<span class=\"{class}\" data-cites=\"{}\">{content}</span>",
             escape(&keys.join(" "))
         )
+    }
+
+    /// The key of the entry a cited item's span links to (D34): the item's
+    /// own, where the bibliography has an entry for it and the span neither
+    /// sits in a link nor holds one, as Word's does (an `<a>` cannot hold
+    /// another).
+    fn cited_entry<'a>(
+        &self, attrs: &'a Attrs, inlines: &[Inline],
+    ) -> Option<&'a str> {
+        let key = item_key(attrs)?;
+        let bibliography = self.document.resolved.bibliography.as_ref()?;
+        let listed = bibliography.entries.iter().any(|entry| entry.key == key);
+        (listed && self.anchor_depth == 0 && !holds_link(inlines))
+            .then_some(key)
     }
 
     fn wrap(&mut self, tag: &str, inlines: &'d [Inline]) -> String {
@@ -1674,8 +1703,18 @@ impl<'d> Emitter<'d, '_, '_> {
                     )
                 ));
             } else {
-                out.push_str(&self.blocks(body.blocks));
-                out.push_str(&format!("<p>{backs}</p>\n"));
+                let mut html = self.blocks(body.blocks);
+                // A quote that ends in a paragraph takes the back-links at
+                // the end of that paragraph, so that they open no line of
+                // their own: two notes stay the shared gap apart (C51).
+                let end = ends_in_quoted_paragraph(body.blocks)
+                    .then(|| html.rfind("</p>\n"))
+                    .flatten();
+                match end {
+                    Some(at) => html.insert_str(at, &format!(" {backs}")),
+                    None => html.push_str(&format!("<p>{backs}</p>\n")),
+                }
+                out.push_str(&html);
             }
             out.push_str("</li>\n");
         }
@@ -1683,6 +1722,18 @@ impl<'d> Emitter<'d, '_, '_> {
         self.current_span = None;
         out.push_str("</ol>\n</section>\n");
         out
+    }
+}
+
+/// Whether `blocks` end in a quote whose last block, through any quotes
+/// nested in it, is a paragraph.
+fn ends_in_quoted_paragraph(blocks: &[Block]) -> bool {
+    match blocks.last() {
+        Some(Block::BlockQuote { blocks, .. }) => {
+            matches!(blocks.last(), Some(Block::Paragraph { .. }))
+                || ends_in_quoted_paragraph(blocks)
+        }
+        _ => false,
     }
 }
 

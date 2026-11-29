@@ -35,7 +35,7 @@ See #link(<results-and-discussion>)[the results];.
 
 A label group @fig-a, #ref(<fig-b>);.
 
-Citations #cite(<doe2020>, form: "prose") #cite(<lee2019>, form: "prose", supplement: [p. 12]), #cite(<knuth1984>, form: "year"), and see @doe2020.
+Citations #writer-cite[#cite(<doe2020>, form: "prose") #cite(<lee2019>, form: "prose", supplement: [p. 12])][#link(label("ref-doe2020"))[J. Doe and J. Smith \[1\]]<writer-plain>, #link(label("ref-lee2019"))[A. Lee, B. Kim, and C. Chen \[2, p. 12\]]<writer-plain>], #writer-cite[#cite(<knuth1984>, form: "year")][#link(label("ref-knuth1984"))[1984]<writer-plain>], and #writer-cite[see @doe2020][see #link(label("ref-doe2020"))[\[1\]]<writer-plain>];.
 
 Write \@literal for an at sign and keep the dot after #ref(<x>);.
 
@@ -47,4 +47,8 @@ Write \@literal for an at sign and keep the dot after #ref(<x>);.
 
 === A reserved label <fn-1>
 
-#bibliography(("/__writer/bib/0/refs.bib",), style: "ieee")
+#writer-bibliography(sources: ("/__writer/bib/0/refs.bib",), style: "ieee", title: [Bibliography])[
+  #writer-bib-entry("doe2020", prefix: [\[1\]])[J. Doe and J. Smith, “A Study of Things,” _Journal of Stuff_, vol. 12, no. 3, pp. 45–67, 2020, doi: #link("https://doi.org/10.1000/xyz123")[10.1000/xyz123];.]
+  #writer-bib-entry("lee2019", prefix: [\[2\]])[A. Lee, B. Kim, and C. Chen, “Fast Widgets,” in _Proceedings of the Widget Conference_, ACM,  2019, pp. 1–10. \[Online\].  Available: #link("https://example.org/widgets")]
+  #writer-bib-entry("knuth1984", prefix: [\[3\]])[D. E. Knuth, _The TeXbook_. Reading, MA: Addison-Wesley, 1984.]
+]

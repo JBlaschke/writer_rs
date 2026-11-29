@@ -60,11 +60,24 @@ def lines(pdf):
     below. A span joins a line when they overlap vertically by at least half
     the smaller one's height, so that a superscript or a subscript joins its
     line; the line's baseline is that of its largest span."""
-    rows = []
+    return [
+        (
+            row["page"], row["y"], row["left"], row["size"], row["font"],
+            row["text"]
+        )
+        for row in rows(pdf)
+    ]
+
+
+def rows(pdf):
+    """`lines`'s lines as dicts with `page`, `y`, `left`, `size`, `font`,
+    `text` and `parts`: the line's spans, (left, right, size, text) from
+    left to right."""
+    found = []
     ordered = sorted(spans(pdf), key=lambda span: (span[0], span[1], span[2]))
     for page, y, left, right, size, font, text in ordered:
         top, bottom = y - 0.75 * size, y + 0.25 * size
-        row = rows[-1] if rows else None
+        row = found[-1] if found else None
         if row is not None and row["page"] == page:
             overlap = min(bottom, row["bottom"]) - max(top, row["top"])
             if overlap >= 0.5 * min(size, row["size"]):
@@ -74,12 +87,12 @@ def lines(pdf):
                         size=size, y=y, font=font, top=top, bottom=bottom
                     )
                 continue
-        rows.append({
+        found.append({
             "page": page, "y": y, "size": size, "font": font, "top": top,
             "bottom": bottom, "parts": [(left, right, size, text)],
         })
     result = []
-    for row in rows:
+    for row in found:
         parts = sorted(row["parts"])
         text = ""
         end = None
@@ -88,11 +101,14 @@ def lines(pdf):
                 text += " "
             text += piece
             end = right if end is None else max(end, right)
-        result.append((
-            row["page"], row["y"], parts[0][0], row["size"], row["font"],
-            " ".join(text.split())
-        ))
-    return sorted(result, key=lambda line: (line[0], line[1], line[2]))
+        result.append({
+            "page": row["page"], "y": row["y"], "left": parts[0][0],
+            "size": row["size"], "font": row["font"],
+            "text": " ".join(text.split()), "parts": parts,
+        })
+    return sorted(
+        result, key=lambda line: (line["page"], line["y"], line["left"])
+    )
 
 
 def show(rows):

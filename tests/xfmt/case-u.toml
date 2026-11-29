@@ -1,0 +1,24 @@
+# T115's probe (u): a bibliography in the default style (IEEE), the
+# built-in design, no [design]. Only what the harness needs.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = true
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[references]
+bibliography = ["case-u.bib"]

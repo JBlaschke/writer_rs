@@ -677,6 +677,44 @@ pub(super) fn bibliography<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> bool {
         );
         return false;
     };
+    // Native bibliography accepts strings relative to its own call site; the
+    // package-only W-TYP-PATH-STRING warning does not apply here.
+    if !sources(ctx, expr) {
+        return false;
+    }
+    if let Some(expr) = args.named("style") {
+        style(ctx, expr);
+    }
+    true
+}
+
+/// `writer-bibliography(sources: .., style: .., title: ..)[entries]`, the
+/// bibliography writer's emitter writes as content (typst-dialect.md §5.6,
+/// C46): its sources and style are read as `bibliography`'s; its title and
+/// entries are writer's rendering of them and are not read.
+pub(super) fn writer_bibliography<'a>(
+    ctx: &mut Context<'a>, args: &Args<'a>,
+) -> bool {
+    let Some(expr) = args.named("sources") else {
+        ctx.error(
+            "E-TYP-ARG-INVALID",
+            "writer-bibliography requires literal sources",
+            args.node,
+        );
+        return false;
+    };
+    if !sources(ctx, expr) {
+        return false;
+    }
+    if let Some(expr) = args.named("style") {
+        style(ctx, expr);
+    }
+    true
+}
+
+/// Reads a bibliography's sources, a path or an array of paths, into the
+/// configuration; reports anything else.
+fn sources<'a>(ctx: &mut Context<'a>, expr: ast::Expr<'a>) -> bool {
     let value = match ctx.literal(expr) {
         Ok(value) if path_values(&value).is_some() => value,
         Ok(_) => {
@@ -692,8 +730,6 @@ pub(super) fn bibliography<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> bool {
             return false;
         }
     };
-    // Native bibliography accepts strings relative to its own call site; the
-    // package-only W-TYP-PATH-STRING warning does not apply here.
     let sources = path_values(&value).expect("validated above");
     ctx.meta.vars.insert(
         "bibliography".into(),
@@ -701,27 +737,28 @@ pub(super) fn bibliography<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> bool {
     );
     ctx.config.references.bibliography =
         sources.into_iter().map(std::path::PathBuf::from).collect();
-    if let Some(expr) = args.named("style") {
-        match ctx.literal(expr) {
-            Ok(Literal::Str(value) | Literal::Path(value)) => {
-                ctx.meta
-                    .vars
-                    .insert("cite_style".into(), Value::String(value.clone()));
-                ctx.meta.vars.remove("csl");
-                ctx.config.references.style = value;
-            }
-            Ok(Literal::Auto) => {}
-            Ok(_) => ctx.error(
-                "E-TYP-ARG-INVALID",
-                "bibliography style must be a literal string or path",
-                expr.to_untyped(),
-            ),
-            Err(error) => {
-                error.report(ctx, expr.to_untyped(), "E-TYP-ARG-INVALID")
-            }
-        }
-    }
     true
+}
+
+/// Reads a bibliography's style, a name or a CSL path, into the
+/// configuration.
+fn style<'a>(ctx: &mut Context<'a>, expr: ast::Expr<'a>) {
+    match ctx.literal(expr) {
+        Ok(Literal::Str(value) | Literal::Path(value)) => {
+            ctx.meta
+                .vars
+                .insert("cite_style".into(), Value::String(value.clone()));
+            ctx.meta.vars.remove("csl");
+            ctx.config.references.style = value;
+        }
+        Ok(Literal::Auto) => {}
+        Ok(_) => ctx.error(
+            "E-TYP-ARG-INVALID",
+            "bibliography style must be a literal string or path",
+            expr.to_untyped(),
+        ),
+        Err(error) => error.report(ctx, expr.to_untyped(), "E-TYP-ARG-INVALID"),
+    }
 }
 
 #[cfg(test)]

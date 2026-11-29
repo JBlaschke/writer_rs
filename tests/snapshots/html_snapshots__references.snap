@@ -26,7 +26,7 @@ expression: stable_asset_ids(&emitted.main)
 <figcaption><span class="caption-label">Figure 3:</span> Second figure</figcaption>
 </figure>
 <p>A label group <a class="ref" href="#fig-a">Figure 2</a>, <a class="ref" href="#fig-b">Figure 3</a>.</p>
-<p>Citations <span class="citation" data-cites="doe2020 lee2019">J. Doe and J. Smith [1], A. Lee, B. Kim, and C. Chen [2, p. 12]</span>, <span class="citation" data-cites="knuth1984">1984</span>, and <span class="citation" data-cites="doe2020">see [1]</span>.</p>
+<p>Citations <span class="citation" data-cites="doe2020 lee2019"><a href="#ref-doe2020" role="doc-biblioref">J. Doe and J. Smith [1]</a>, <a href="#ref-lee2019" role="doc-biblioref">A. Lee, B. Kim, and C. Chen [2, p. 12]</a></span>, <span class="citation" data-cites="knuth1984"><a href="#ref-knuth1984" role="doc-biblioref">1984</a></span>, and <span class="citation" data-cites="doe2020">see <a href="#ref-doe2020" role="doc-biblioref">[1]</a></span>.</p>
 <p>Write @literal for an at sign and keep the dot after <a class="ref" href="#x">Section 1.1.1</a>.</p>
 <h3 id="x"><span class="number">1.1.1</span> A trailing punctuation target</h3>
 <h3 id="sec-duplicate"><span class="number">1.1.2</span> A duplicate label</h3>

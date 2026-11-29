@@ -3,6 +3,7 @@
 use crate::ir::plain_text;
 use crate::resolve::{BIBLIOGRAPHY_ANCHOR, Term, anchor, term};
 
+use super::design::{design_style, style_or_builtin, twips};
 use super::{Emitter, StyleKind, xml};
 
 impl Emitter<'_> {
@@ -102,27 +103,52 @@ impl Emitter<'_> {
         self.text_run(&self.bibliography_title());
         self.end_bookmark(bookmark);
         self.end_paragraph();
+        // The label column is the hanging indent (C47, C50): a label sits
+        // at the left indent and the text at the hanging indent, which a
+        // label wider than the column pushes to the next default tab stop.
+        // An author-date style hangs its entries without labels; any other
+        // unlabelled entry is flush.
+        let indent = |style: Option<&crate::design::Style>| {
+            style.and_then(|style| style.indent).unwrap_or_default()
+        };
+        let own = indent(design_style(self.design, "bibliography"));
+        let indent = indent(style_or_builtin(self.design, "bibliography"));
+        let left = indent.left.map_or(0, twips);
+        let hanging = indent.hanging.map_or(0, twips);
+        // A flush entry undoes the hanging indent of the design's style.
+        let hung = own.hanging.is_some_and(|hanging| twips(hanging) > 0);
         for entry in &bibliography.entries {
             let style =
                 self.styles.ensure("Bibliography", StyleKind::Paragraph);
             let prefixed = entry.prefix.is_some();
+            let column = left + hanging;
+            let ind = if prefixed || bibliography.hanging_indent {
+                Some(format!(
+                    "<w:ind w:left=\"{column}\" w:hanging=\"{hanging}\"/>"
+                ))
+            } else {
+                hung.then(|| {
+                    format!("<w:ind w:left=\"{left}\" w:hanging=\"0\"/>")
+                })
+            };
             self.start_paragraph(xml::ParaProps {
                 style: Some(style),
-                tabs: if prefixed {
-                    vec!["<w:tab w:val=\"left\" w:pos=\"720\"/>".into()]
+                tabs: if prefixed && hanging > 0 {
+                    vec![format!("<w:tab w:val=\"left\" w:pos=\"{column}\"/>")]
                 } else {
                     Vec::new()
                 },
-                ind: (prefixed || bibliography.hanging_indent).then(|| {
-                    "<w:ind w:left=\"720\" w:hanging=\"720\"/>".into()
-                }),
+                ind,
                 ..Default::default()
             });
+            // The entry a citation of it links to (D34).
+            let bookmark = self.start_entry_bookmark(&entry.key);
             if let Some(prefix) = &entry.prefix {
                 self.inlines(prefix, &xml::RunProps::default());
                 self.buffer().push_str("<w:r><w:tab/></w:r>");
             }
             self.inlines(&entry.inlines, &xml::RunProps::default());
+            self.end_bookmark(bookmark);
             self.end_paragraph();
         }
     }

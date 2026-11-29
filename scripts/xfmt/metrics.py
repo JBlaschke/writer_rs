@@ -133,11 +133,10 @@ def styled(path):
     return bool(STYLED.search(os.path.basename(path)))
 
 
-def lookup(names, dirs=()):
-    """s and A for each family in `names` (lower case): from the first font
-    file of that family under `dirs` and then FONT_DIRS, preferring a file
-    whose name marks no weight or style; else from KNOWN. Families found
-    nowhere are left out."""
+def files(names, dirs=()):
+    """The font file of each family in `names` (lower case): the first file
+    of that family under `dirs` and then FONT_DIRS, preferring a file whose
+    name marks no weight or style. Families found nowhere are left out."""
     wanted = {name.lower() for name in names}
     found = {}
     for root in [*dirs, *FONT_DIRS]:
@@ -145,9 +144,9 @@ def lookup(names, dirs=()):
         if not wanted - found.keys() or not os.path.isdir(root):
             continue
         paths = []
-        for folder, _, files in os.walk(root):
+        for folder, _, names_here in os.walk(root):
             paths += [
-                os.path.join(folder, name) for name in files
+                os.path.join(folder, name) for name in names_here
                 if name.lower().endswith((".ttf", ".otf", ".ttc"))
             ]
         paths.sort(key=lambda path: (styled(path), path))
@@ -157,11 +156,85 @@ def lookup(names, dirs=()):
             except (OSError, struct.error):
                 continue
             if name in wanted and name not in found:
-                metrics = read(path)
-                found[name] = (metrics["single"], metrics["ascent"])
+                found[name] = path
+    return found
+
+
+def lookup(names, dirs=()):
+    """s and A for each family in `names` (lower case): from its font file
+    (`files`), else from KNOWN. Families found nowhere are left out."""
+    wanted = {name.lower() for name in names}
+    found = {}
+    for name, path in files(wanted, dirs).items():
+        metrics = read(path)
+        found[name] = (metrics["single"], metrics["ascent"])
     for name in wanted - found.keys():
         if name in KNOWN:
             found[name] = KNOWN[name]
+    return found
+
+
+def advances(path, index=0):
+    """Each character's advance width in em, {character: em}, from the
+    Unicode cmap (format 12, else format 4) and the hmtx table of face
+    `index` in the font file at `path`. Kerning is left out."""
+    data = open(path, "rb").read()
+    start = 0
+    if data[:4] == b"ttcf":
+        start = struct.unpack(">I", data[12 + 4 * index:16 + 4 * index])[0]
+    table = tables(data, start)
+    units = struct.unpack(">H", data[table["head"][0] + 18:][:2])[0]
+    count = struct.unpack(">H", data[table["hhea"][0] + 34:][:2])[0]
+    hmtx = table["hmtx"][0]
+
+    def advance(glyph):
+        at = hmtx + 4 * min(glyph, count - 1)
+        return struct.unpack(">H", data[at:at + 2])[0] / units
+
+    base = table["cmap"][0]
+    subtables = {}
+    for number in range(struct.unpack(">H", data[base + 2:base + 4])[0]):
+        platform, encoding, offset = struct.unpack(
+            ">HHI", data[base + 4 + 8 * number:base + 12 + 8 * number]
+        )
+        kind = struct.unpack(">H", data[base + offset:base + offset + 2])[0]
+        if platform == 0 or (platform == 3 and encoding in (1, 10)):
+            subtables.setdefault(kind, base + offset)
+    found = {}
+    if 12 in subtables:
+        at = subtables[12]
+        groups = struct.unpack(">I", data[at + 12:at + 16])[0]
+        for number in range(groups):
+            first, last, glyph = struct.unpack(
+                ">III", data[at + 16 + 12 * number:at + 28 + 12 * number]
+            )
+            for code in range(first, min(last, 0x2FFFF) + 1):
+                found[chr(code)] = advance(glyph + code - first)
+    elif 4 in subtables:
+        at = subtables[4]
+        segments = struct.unpack(">H", data[at + 6:at + 8])[0] // 2
+
+        def word(array, number):
+            # endCode, then a reserved word, startCode, idDelta and
+            # idRangeOffset, each `segments` words long.
+            where = at + 14 + 2 * segments * array + 2 * number
+            where += 2 if array else 0
+            return struct.unpack(">H", data[where:where + 2])[0], where
+
+        for number in range(segments):
+            last = word(0, number)[0]
+            first = word(1, number)[0]
+            delta = word(2, number)[0]
+            offset, where = word(3, number)
+            for code in range(first, last + 1):
+                if code == 0xFFFF:
+                    continue
+                glyph = (code + delta) & 0xFFFF
+                if offset:
+                    at_glyph = where + offset + 2 * (code - first)
+                    glyph = struct.unpack(">H", data[at_glyph:at_glyph + 2])[0]
+                    glyph = (glyph + delta) & 0xFFFF if glyph else 0
+                found[chr(code)] = advance(glyph)
     return found
 
 

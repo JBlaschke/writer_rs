@@ -14,18 +14,22 @@ expression: stable_source
 
 = Notes and citations <notes-and-citations>
 
-A regular note#footnote[An ordinary footnote with _emphasis_.]<writer-fn-ordinary> precedes a note citation @doe2020.
+A regular note#footnote[An ordinary footnote with _emphasis_.]<writer-fn-ordinary> precedes a note citation #writer-cite[@doe2020][#footnote[Jane Doe and John Smith, “A Study of Things,” _Journal of Stuff_ 12, no. 3 (2020): 45–67, #link("https://doi.org/10.1000/xyz123");.]];.
 
-A second note citation @knuth1984[p. 12].
+A second note citation #writer-cite[@knuth1984[p. 12]][#footnote[#link(label("ref-knuth1984"))[Donald E. Knuth, _The TeXbook_ (Addison-Wesley, 1984), p. 12]<writer-plain>.]];.
 
 The ordinary note is repeated#footnote(<writer-fn-ordinary>);.
 
-A parent note contains another citation#footnote[Parent note text with a nested note citation @lee2019.]<writer-fn-parent>.
+A parent note contains another citation#footnote[Parent note text with a nested note citation #writer-cite[@lee2019][#footnote[Alice Lee et al., “Fast Widgets,” in “Proceedings of the Widget Conference,” special issue, _Proceedings of the Widget Conference_, 2019, 1–10, #link("https://example.org/widgets");.]];.]<writer-fn-parent>.
 
-A grouped note citation @doe2020 @lee2019.
+A grouped note citation #writer-cite[@doe2020 @lee2019][#footnote[#link(label("ref-doe2020"))[Doe and Smith, “A Study of Things”]<writer-plain>; #link(label("ref-lee2019"))[Lee et al., “Fast Widgets”]<writer-plain>.]];.
 
-Prose in a note style #cite(<doe2020>, form: "prose") retains the engine\'s output.
+Prose in a note style #writer-cite[#cite(<doe2020>, form: "prose")][#link(label("ref-doe2020"))[Doe and Smith (“A Study of Things.”]<writer-plain>] retains the engine\'s output.
 
-Hidden #cite(<lee2019>, form: none) adds no note.
+Hidden #writer-cite[#cite(<lee2019>, form: none)][] adds no note.
 
-#bibliography(("/__writer/bib/0/refs.bib",), style: "chicago-notes")
+#writer-bibliography(sources: ("/__writer/bib/0/refs.bib",), style: "chicago-notes", title: [Bibliography])[
+  #writer-bib-entry("doe2020", hanging: true)[Doe, Jane, and John Smith. “A Study of Things.” _Journal of Stuff_ 12, no. 3 (2020): 45–67. #link("https://doi.org/10.1000/xyz123");.]
+  #writer-bib-entry("knuth1984", hanging: true)[Knuth, Donald E. _The TeXbook_. Addison-Wesley, 1984.]
+  #writer-bib-entry("lee2019", hanging: true)[Lee, Alice, Bob Kim, and Carol Chen. “Fast Widgets.” In “Proceedings of the Widget Conference.” Special issue, _Proceedings of the Widget Conference_, 2019, 1–10. #link("https://example.org/widgets");.]
+]

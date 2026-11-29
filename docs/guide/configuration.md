@@ -550,6 +550,33 @@ source gives are kept, and a table whose given widths add up to less than
 the text width is that wide. A table with a caption is a figure and takes
 `Figure`'s spaces instead of `space_before` and `space_after`.
 
+### Footnotes
+
+| Key | Type / unit | Default and effect |
+|---|---|---|
+| `footnotes.separator.length` | Percentage of the text width | `33%`: the rule above the notes |
+| `footnotes.separator.width` | Length; em of `text.size` | `0.5pt`: the rule's thickness |
+| `footnotes.separator.color` | Color | `border`: the rule's color |
+| `footnotes.gap` | Length; em of `text.size` | `0.5em`: between the rule and the first note, between two notes, and between the paragraphs, lists and quotes of one note |
+| `footnotes.clearance` | Length; em of `text.size` | `1em`: between the text above the notes and the rule |
+
+A note's text takes the `Footnote Text` style, 0.9em of the body, and its
+number starts 1em of that size in from the text's edge while its later lines
+start at the edge (`indent = { first_line = "1em" }`). An `indent` without
+`first_line`, such as `indent = "0pt"`, puts the number at the edge; a left
+or right indent moves the whole note, and `align` aligns it. The mark in the
+text and the note's own number take `Footnote Reference`, 0.75em of the
+body, in the text's color. Each bibliography entry takes `Bibliography`:
+0.95em of the body, 0.75em of its own size between entries, and a hanging
+indent of 2em of its own size (`indent = { hanging = "2em" }`), which is
+also the column a numbered style's labels sit in.
+
+HTML has no pages, so its notes are collected at the end of the document,
+numbered, with a link back to each mark; their size, spacing, rule and marks
+are the same as in the PDF and Word. Each cited item links to its entry in
+the bibliography in all three formats, in the text's color and without an
+underline.
+
 ### Page geometry and furniture slots
 
 | Key | Type / unit | Default and effect |
@@ -716,6 +743,9 @@ names to the elements listed below.
 | A notebook cell's `In [n]:` and `Out [n]:` lines | `Cell Prompt` |
 | Callouts and their titles | `Callout`, `Callout Title` |
 | Display equations | `Equation` (`space_before`, `space_after`) |
+| The text of footnotes (its `border`, `fill` and `padding` restyle Word only) | `Footnote Text` |
+| Footnote marks in the text and a note's own number | `Footnote Reference` |
+| Bibliography entries | `Bibliography` |
 
 `space_before` and `space_after` are spaces between line boxes ([body
 text](#body-text)), in all three outputs: a heading with `space_before =
@@ -742,8 +772,8 @@ A font name that ends in a weight, such as `Source Sans 3 SemiBold`, selects
 that face in both outputs: Word by the name, the PDF as the family `Source
 Sans 3` at weight 600.
 
-These names restyle Word only: `Body Text`, `First Paragraph`, `List Item`,
-`Footnote Text`, `Bibliography` and `Captioned Figure`. writer's built-in design declares every name in
+These names restyle Word only: `Body Text`, `First Paragraph`, `List Item`
+and `Captioned Figure`. writer's built-in design declares every name in
 the table, so its rules reach every document. In a Typst
 template, a rule for one of these elements written before `show:
 base.writer-doc.with(..args)` loses to the design's; write it after that
@@ -775,7 +805,7 @@ Text` separates body paragraphs in Word.
 | `styles.<Name>.frame` | Frame table | Unset: the div stays in the text flow; Word only, see [frames](#frames-in-word) |
 | `styles.<Name>.case` | `upper` or `smallcaps` | Unset: the text as written |
 | `styles.<Name>.letter_spacing` | Signed length; em of the style's size | Unset: the font's spacing |
-| `styles.<Name>.indent` | Length, or `{ left, right }` | Unset: none; indents the paragraphs from the text edges |
+| `styles.<Name>.indent` | Length, or `{ left, right, first_line, hanging }`; em of the style's size | Unset: none; one length indents the paragraphs from both text edges; `first_line` starts each paragraph's first line further in, `hanging` its later lines; a style sets at most one of these two above zero |
 | `styles.<Name>.border` | `{ side, width, color, gap }` | Unset: none; `side` is `top`, `bottom`, `left`, `right` or `all` (default), `width` 0.75 pt by default, `color` the text's by default, `gap` the space between border and text; on the left or right the text starts after the indent, the line's width and the gap, in every output (Word holds the gap in whole points, less the 1.4 pt Word adds beside a left or right line) |
 | `styles.<Name>.fill` | Color | Unset: none; the background behind the paragraphs |
 | `styles.<Name>.padding` | `{ top, right, bottom, left }` lengths | Unset: none; space inside the border and fill |

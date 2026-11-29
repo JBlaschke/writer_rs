@@ -1,8 +1,13 @@
 // Normal builds never evaluate the oracle calls in numbering.typ.
 #let oracle-on = sys.inputs.at("writer-oracle", default: "0") == "1"
 
+// Notes' labels and the bibliography's heading (`<refs>`, T115) are writer's
+// anchors, not document labels.
 #let oracle(kind, it, number) = {
-    if it.has("label") and not str(it.label).starts-with("writer-fn-") {
+    let anchor = it.has("label") and (
+        str(it.label).starts-with("writer-fn-") or str(it.label) == "refs"
+    )
+    if it.has("label") and not anchor {
         [#metadata((kind: kind, label: str(it.label), number: number))#label(
             "writer-oracle-" + str(it.label)
         )]

@@ -1,5 +1,6 @@
 ---
 source: tests/docx_showcase.rs
+assertion_line: 356
 expression: snapshot
 ---
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -101,6 +102,20 @@ expression: snapshot
         <w:rPr>
             <w:sz w:val="22"/>
             <w:szCs w:val="22"/>
+        </w:rPr>
+    </w:style>
+    <w:style w:styleId="Bibliography" w:type="paragraph">
+        <w:name w:val="Bibliography"/>
+        <w:basedOn w:val="Normal"/>
+        <w:next w:val="Bibliography"/>
+        <w:qFormat/>
+        <w:pPr>
+            <w:spacing w:after="158"/>
+            <w:ind w:hanging="420" w:left="420"/>
+        </w:pPr>
+        <w:rPr>
+            <w:sz w:val="21"/>
+            <w:szCs w:val="21"/>
         </w:rPr>
     </w:style>
     <w:style w:styleId="BlockText" w:type="paragraph">
@@ -235,6 +250,29 @@ expression: snapshot
             <w:spacing w:before="385" w:after="385" w:line="240" w:lineRule="auto"/>
             <w:jc w:val="center"/>
         </w:pPr>
+    </w:style>
+    <w:style w:styleId="FootnoteReference" w:type="character">
+        <w:name w:val="Footnote Reference"/>
+        <w:basedOn w:val="BodyTextChar"/>
+        <w:qFormat/>
+        <w:rPr>
+            <w:position w:val="8"/>
+            <w:sz w:val="17"/>
+            <w:szCs w:val="17"/>
+        </w:rPr>
+    </w:style>
+    <w:style w:styleId="FootnoteText" w:type="paragraph">
+        <w:name w:val="Footnote Text"/>
+        <w:basedOn w:val="Normal"/>
+        <w:next w:val="FootnoteText"/>
+        <w:qFormat/>
+        <w:pPr>
+            <w:spacing w:before="110" w:after="0"/>
+        </w:pPr>
+        <w:rPr>
+            <w:sz w:val="20"/>
+            <w:szCs w:val="20"/>
+        </w:rPr>
     </w:style>
     <w:style w:styleId="Heading1Char" w:type="character">
         <w:name w:val="Heading 1 Char"/>
@@ -754,13 +792,6 @@ expression: snapshot
             <w:u w:val="single"/>
         </w:rPr>
     </w:style>
-    <w:style w:styleId="FootnoteReference" w:type="character">
-        <w:name w:val="Footnote Reference"/>
-        <w:basedOn w:val="BodyTextChar"/>
-        <w:rPr>
-            <w:vertAlign w:val="superscript"/>
-        </w:rPr>
-    </w:style>
     <w:style w:customStyle="1" w:styleId="ListItem" w:type="paragraph">
         <w:name w:val="List Item"/>
         <w:basedOn w:val="BodyText"/>
@@ -1031,33 +1062,19 @@ expression: snapshot
         <w:name w:val="Cell Output"/>
         <w:basedOn w:val="SourceCode"/>
     </w:style>
-    <w:style w:styleId="Bibliography" w:type="paragraph">
-        <w:name w:val="Bibliography"/>
-        <w:basedOn w:val="Normal"/>
-        <w:next w:val="Bibliography"/>
-        <w:pPr>
-            <w:spacing w:after="120" w:before="0"/>
-        </w:pPr>
-    </w:style>
-    <w:style w:styleId="FootnoteText" w:type="paragraph">
-        <w:name w:val="Footnote Text"/>
-        <w:basedOn w:val="Normal"/>
-        <w:next w:val="FootnoteText"/>
-        <w:pPr>
-            <w:spacing w:after="60" w:before="0"/>
-        </w:pPr>
-        <w:rPr>
-            <w:sz w:val="18"/>
-            <w:szCs w:val="18"/>
-        </w:rPr>
-    </w:style>
     <w:style w:styleId="FootnoteBlockText" w:type="paragraph">
         <w:name w:val="Footnote Block Text"/>
         <w:basedOn w:val="FootnoteText"/>
         <w:next w:val="FootnoteText"/>
         <w:pPr>
-            <w:ind w:left="480" w:right="480"/>
+            <w:pBdr>
+                <w:left w:color="C8C9C3" w:space="12" w:sz="12" w:val="single"/>
+            </w:pBdr>
+            <w:ind w:left="305" w:right="0"/>
         </w:pPr>
+        <w:rPr>
+            <w:color w:val="5C626D"/>
+        </w:rPr>
     </w:style>
     <w:style w:styleId="Footer" w:type="paragraph">
         <w:name w:val="footer"/>

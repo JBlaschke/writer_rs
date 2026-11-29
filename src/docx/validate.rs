@@ -795,17 +795,14 @@ impl Validation {
                     errors.push("invalid or duplicate footnote id".into());
                 }
             }
-            for (id, kind, child) in [
-                (-1, "separator", "w:separator"),
-                (0, "continuationSeparator", "w:continuationSeparator"),
-            ] {
-                if !definitions.get(&Some(id)).is_some_and(|node| {
-                    node.attr("w:type") == Some(kind)
-                        && node
-                            .descendants()
-                            .iter()
-                            .any(|node| node.name == child)
-                }) {
+            // Writer's separators are a paragraph of their own (C49), so
+            // the type and id tell them, not a w:separator run.
+            for (id, kind) in [(-1, "separator"), (0, "continuationSeparator")]
+            {
+                if !definitions
+                    .get(&Some(id))
+                    .is_some_and(|node| node.attr("w:type") == Some(kind))
+                {
                     errors.push(format!("footnote {id} must be {kind}"));
                 }
             }
@@ -1438,10 +1435,13 @@ mod tests {
         let notes = root(
             "w:footnotes",
             concat!(
-                "<w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/>",
-                "</w:r></w:p></w:footnote>",
-                "<w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:r>",
-                "<w:continuationSeparator/></w:r></w:p></w:footnote>",
+                "<w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:pPr><w:pBdr>",
+                "<w:bottom w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"C8C9C3\"/>",
+                "</w:pBdr><w:spacing w:before=\"196\" w:after=\"110\" w:line=\"14\" ",
+                "w:lineRule=\"exact\"/><w:ind w:right=\"6078\"/></w:pPr></w:p></w:footnote>",
+                "<w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:pPr>",
+                "<w:spacing w:before=\"196\" w:after=\"110\" w:line=\"14\" ",
+                "w:lineRule=\"exact\"/></w:pPr></w:p></w:footnote>",
                 "<w:footnote w:id=\"1\"><w:p><w:r><w:t>Note</w:t></w:r></w:p></w:footnote>"
             ),
         );
@@ -1894,6 +1894,12 @@ mod tests {
             "word/footnotes.xml",
             "w:type=\"separator\"",
             "w:type=\"continuationSeparator\"",
+        );
+        fails(
+            "V12",
+            "word/footnotes.xml",
+            "w:type=\"continuationSeparator\" w:id=\"0\"",
+            "w:type=\"continuationSeparator\" w:id=\"2\"",
         );
         fails(
             "V12",

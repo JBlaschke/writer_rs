@@ -1436,13 +1436,15 @@ fn metadata_and_bibliography_arguments_use_the_frozen_order_and_shapes() {
     assert!(emitted.text.contains("keywords: (\"one\",)"), "{}", emitted.text);
     assert!(emitted.text.contains(r"title: [Title \#1]"));
     assert!(emitted.text.contains("#outline(depth: 2, title: \"Map\")"));
-    assert!(emitted.text.contains(
-        "#bibliography((\"refs.bib\",), style: \"ieee\", title: \"Sources\")"
-    ));
+    // writer's own bibliography (T115, C46), titled by the document.
+    assert!(emitted.text.contains(concat!(
+        "#writer-bibliography(sources: (\"refs.bib\",), style: \"ieee\", ",
+        "title: [Sources])["
+    )));
     assert!(!emitted.text.contains("@preview/mitex"));
     doc.resolved.bibliography = None;
     let empty = emit(&doc, &AssetRegistry::new(), &opts).unwrap();
-    assert!(!empty.text.contains("#bibliography("));
+    assert!(!empty.text.contains("bibliography("));
 }
 
 // T32 addition to the existing tests/typst_emit.rs, whose T30 tests remain.

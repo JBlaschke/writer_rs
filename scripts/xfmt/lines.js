@@ -7,9 +7,16 @@
 // gives its font, read from a probe element with the same font. Each
 // line also reports the offset of its block's first baseline below the
 // block's content top: Chrome's place for the baseline in the first line
-// box, from which run.py derives the residual c (R13 §3.2).
+// box, from which run.py derives the residual c (R13 §3.2). Its left end
+// and each part's (a text fragment's left, right and text) are in CSS px
+// from the measured element's left content edge; `note` marks a line of
+// the endnotes (T115).
 (root => {
     const scope = document.querySelector(root) ?? document.body;
+    const scopeStyle = getComputedStyle(scope);
+    const edge = scope.getBoundingClientRect().left
+        + parseFloat(scopeStyle.borderLeftWidth)
+        + parseFloat(scopeStyle.paddingLeft);
     const host = document.createElement("div");
     host.style.cssText =
         "position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap";
@@ -194,12 +201,18 @@
             }
         }
         const block = main.block;
+        const parts = line.parts.map(part => [
+            part.left - edge, part.right - edge, part.text
+        ]);
         return {
             baseline: main.baseline, text: text.trim(), size: main.size,
             offset: firsts.get(block),
             block: block.tagName.toLowerCase(),
             style: block.closest("[data-style]")?.dataset.style ?? null,
-            className: block.className || null
+            className: block.className || null,
+            left: Math.min(...line.parts.map(part => part.left)) - edge,
+            parts,
+            note: block.closest('[role="doc-endnotes"]') !== null
         };
     });
     return rows;

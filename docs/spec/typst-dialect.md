@@ -166,6 +166,8 @@ only). A required argument missing or of the wrong shape is `E-TYP-ARG-INVALID`;
 | `ref(<l>, form:, supplement:)` | `Ref { form: Normal \| Page }` | |
 | `pagebreak(..)` / `line(..)` or `writer-rule()` / `outline(depth:)` / `linebreak()` | `PageBreak` / `ThematicBreak` / `Toc { depth }` (default: effective `document.toc` depth, else 3) / `LineBreak` (§2.2) | *weak, to, length, title, indent*; `writer-rule` is writer's own call for a thematic break (§5; T112) |
 | `bibliography(sources, style:)` | `Bibliography`; `sources` (`Str`, `path(Str)`, array) → `vars.bibliography`, `style` → `vars.cite_style` (§3) | *title, full* |
+| `writer-cite[source][rendered]` | the inlines of `source` (`@key`, `#cite(..)`, with prefix and suffix text), read as above | writer's own citation (§5.6; T115, C46): `rendered` is writer's text and is not read; exactly two positional arguments |
+| `writer-bibliography(sources:, style:, title:)[entries]` | `Bibliography`; `sources` and `style` as `bibliography`'s | writer's own bibliography (§5.6; T115, C46) · *title*; the entries (`writer-bib-entry(key, prefix:, hanging:)[..]`, which alone maps to nothing) are writer's rendering and are not read |
 | `callout(kind:, title:)[body]` | `Callout { kind (default "note"), title, blocks }` | |
 | `mi(src)` / `mitex(src, numbering:)` | `Inline::Math` / `Block::Math` with `dialect: Latex`; `src` a `Raw` (its text) or `Str`, minus a leading copy of `macros_as_newcommands(&macros_from_config(&config.math.katex_options))` of the effective config (math.md §6); `numbering: none` → class `unnumbered` | |
 | `listing(numbered:, start:, highlight:, plain:)[raw]` | `CodeBlock` with class `numbered`/`plain`, pairs `start`, `highlight` | |
@@ -242,6 +244,7 @@ the chain) → `E-TYP-INCLUDE-CYCLE`; nesting deeper than 8 → `E-TYP-INCLUDE-D
 | `W-TYP-LABEL-ORPHAN`, `-LABEL-IGNORED` · `W-TYP-TABLE-CELL` | warning | §2.3 · table cell content is not one paragraph |
 | `W-TYP-PACKAGE-VERSION` · `W-TYP-PATH-STRING` | warning | imported `@writer/doc`/`@preview/mitex` version ≠ embedded · a `str` where the package needs `path(..)` (§3) |
 | `W-TYP-DUPLICATE-BLOCK` · `W-TYP-TEMPLATE-IGNORED` | warning | `toc`/`bibliography` given to `writer-doc` and also placed explicitly (the PDF shows both) · `[pdf] template` set for a `.typ` input (T52) |
+| `W-TYP-RAW-CITE` | warning | `writer check`, PDF and Typst targets: raw Typst in Markdown or a notebook cites (a `cite` call, or `@key` naming no label) and no raw Typst places a `#bibliography`; writer's bibliography is its own content, not Typst's (§5.6, T115) |
 
 `unresolved-reference`, `duplicate-label`, `ambiguous-label`, `unnumbered-target` and
 `unknown-citation-key` are resolve's, raised on this frontend's `Ref`/`Cite` shapes exactly as for
@@ -536,7 +539,7 @@ pub struct EmitOptions<'a> {
     pub config: &'a Config,
     pub assets: AssetPaths,
     pub template: Option<String>,     // import path of a BYO template (§4.6), e.g. "/__writer/template/my.typ"
-    pub bibliography: Vec<String>,    // paths as written into `#bibliography(..)`
+    pub bibliography: Vec<String>,    // paths as written into `#writer-bibliography(sources:)` (T115; `#bibliography(..)` before)
     pub style: String,                // its `style:` (a style name, or a path string)
     pub footnote_prefix: String,      // "" for documents; "<8 hex of blake3(root-relative path)>-" for includes (§6.4)
     pub fragment: bool,               // an unresolved §6.4 include: no `#show` rule, §5.6's fragment rules
@@ -614,7 +617,7 @@ spaces, final newline.
 | `Div` | `#metadata(none) <id>` when labelled (§5.6), then its blocks (ir.md §1) |
 | `Raw` | `typst`: text verbatim; other formats skipped (`check` reports `raw-skipped`) |
 | `ThematicBreak` / `PageBreak` / `Toc` | `#writer-rule()` / `#pagebreak()` / `#outline(depth: N)`, plus `title: "<meta.vars["toc-title"]>"` (§5.2 string) when that is a string. `writer-rule()` (package `0.7.0`, T112; `#line(length: 100%)` until then) draws the design's `Horizontal Rule`: an empty block whose top border is the line, in `colors.border`, with the style's spaces (design.md §0.4, §8.7), followed by `metadata((writer-below: "Horizontal Rule"))`, from which a list carries the space below out of an item (design.md §0.4 M4); `writer-div` ends in the same mark with its style |
-| `Bibliography` | `#bibliography(("p1", "p2"), style: "ieee")` from `EmitOptions`, only when `resolved.bibliography` is `Some` (references.md §4.9, §6); `title: "<meta.vars["reference-section-title"]>"` when that is a string, else `title: [<term Bibliography>]` under a citation locale (references.md §3) |
+| `Bibliography` | since T115 (C46) `#writer-bibliography(sources: ("p1", "p2"), style: "ieee", title: [..])[` one `#writer-bib-entry("KEY", prefix: [..])[..]` per entry `]` (§5.6), only when `resolved.bibliography` is `Some` (references.md §4.9, §6); the title is `meta.vars["reference-section-title"]` when that is a string, else the term Bibliography in the document's language. Until T115: `#bibliography(("p1", "p2"), style: "ieee")` from `EmitOptions` with that title |
 | `Cell` | `#code-cell(index: 3, count: 2, lang: "python", prompts: true, kinds: ("stdout", "result"), input: [` fence `])[` output blocks `]`…; `prompts: true` under `[notebook] show_prompts`; `kinds` one per output (a stream's name, `"error"`, `"display"`, `"result"`) when outputs are shown (T113); `input: none` when `!show_input`; no outputs when `!show_output`; each output = `CellOutput::pick("typst")` |
 
 > **Contract change (coordinator, 2026-11-01):** the `Div` row becomes: no id, classes or
@@ -672,6 +675,26 @@ without a caption gets `caption: []`, so `writer-doc` shows its label as Word an
   placeholder `Span` (class `unresolved-reference`) and a `Span` with class `unresolved` are
   written the same way, §5.5); fragments are not resolved (§6.4) and write every `Ref` and `Cite`
   syntactically (`@t`, `@key`, `#cite(..)`) for typst to resolve in the whole document.
+- A resolved `Cite` in a document (T115, C46, D34) is `#writer-cite[source][rendered]`: `source`
+  is the syntactic form below, never shown and read back by the frontend (§2.4); `rendered` is
+  `ResolvedCite.inlines`, in which each cited item's span (class `csl-item`, `key`) is
+  `#link(label("ref-KEY"))[..]<writer-plain>`, a link to its entry in the text colour. A document's
+  `Bibliography` is `#writer-bibliography(sources: (..), style: "..", title: [..])[..]` (the
+  sources and style it was rendered from, as the export names them; the title the document's
+  `reference-section-title`, else the term in its language) holding one
+  `#writer-bib-entry("KEY", prefix: [..])[..]` per entry (`hanging: true` for an unlabelled
+  entry of a hanging style), which the package lays out in the `Bibliography` style: an
+  unnumbered `Heading 1` labelled `<refs>`, each entry a paragraph labelled `ref-KEY`, its label in
+  a column as wide as the style's hanging indent or as the label when that is wider. PDFs and
+  exports therefore hold no `#bibliography`: raw Typst that cites must place its own
+  (`W-TYP-RAW-CITE`, §2.8). Fragments write every `Cite` syntactically, as below, and `.typ`
+  inputs and `writer-doc.with(bibliography:)` keep Typst's own bibliography. A paragraph that is
+  one `writer-cite` is followed by `#h(0pt)` like a lone link (`only_a_link`; a note of one
+  citation needs none). An item is linked only when the bibliography lists its key, and neither
+  inside a `#link` nor around one (a note style's item that holds a DOI or URL link, an item in a
+  link's text; `cite::render::holds_link`): such an item is written as its inlines, unlinked, as
+  HTML and Word write it, since Typst would keep only the inner link. A collapsed range links
+  its visible items only.
 - `Cite`, per sub-group (references.md §5.4: one starts at each item with a prefix and ends after
   each item with a suffix), sub-groups separated by one space: prefix markup + one space, the items'
   calls separated by single spaces (one typst group, R5 §3.2: `@key` / `@key[locator]` for
@@ -1120,6 +1143,14 @@ directory → exit 2, nothing written. `eject typst-template FILE` writes `templ
 >
 > **2026-11-23:** the package version is `0.7.0` (§4.2): exports import `@writer/doc:0.7.0` and
 > `eject typst-package DIR` writes `DIR/writer/doc/0.7.0/`; nothing else changes.
+>
+> **2026-11-28 (T115, C54):** an export's bibliography is writer's own (§5.6): the main file
+> holds `#writer-bibliography(..)` with writer's rendered entries and no `#bibliography`. The
+> bibliography and `.csl` copies stay in `<stem>_assets/`, and `writer-bibliography`'s `sources:`
+> and `style:` name them, so `--to typst` reads them back as `Bibliography` with
+> `vars.bibliography` and `vars.cite_style` (§2.4). Typst itself no longer reads them, and raw
+> Typst in the export that cites (a `cite` call, or `@key` naming no label) must place its own
+> `#bibliography`; `writer check` reports `W-TYP-RAW-CITE` when it does not (§2.8).
 
 ## 11. Verified API hints
 

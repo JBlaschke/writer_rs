@@ -45,10 +45,12 @@ fn builtin(rules: &[Rule], selector: &str, name: &str, value: &str) {
 
 /// Classes writer emits as hooks whose look is the built-in design's alone:
 /// every output is a code block in `Source Code` (C13), a stream or error
-/// one in the error frame (C23), whatever its kind.
+/// one in the error frame (C23), whatever its kind; the bibliography's
+/// section holds entries in `Bibliography` (T115).
 const HOOKS: &[&str] = &[
     "output-stream", "stdout", "stderr", "output-display", "output-result",
-    "output-text", "output-stream-stdout", "output-json",
+    "output-text", "output-stream-stdout", "output-json", "references",
+    "csl-bib-body",
 ];
 
 #[test]
@@ -329,20 +331,56 @@ fn lists_and_toc_have_no_markers() {
 
 #[test]
 fn bibliography_hangs_and_aligns() {
+    // The built-in design's Bibliography (T115, C47): its hanging indent,
+    // 2em of 10.5 pt = 21 pt = 1.9091rem of 11 pt, is also the label
+    // column; the theme keeps no literal of its own.
     let rules = rules(&css());
-    base(&rules, ".hanging-indent .csl-entry", "padding-left", "2em");
-    base(&rules, ".hanging-indent .csl-entry", "text-indent", "-2em");
-    base(&rules, ".csl-left-margin", "float", "left");
-    base(&rules, ".csl-left-margin", "min-width", "2em");
-    base(&rules, ".csl-right-inline", "margin-left", "2em");
+    let column = "1.9091rem";
+    builtin(&rules, ".hanging-indent .csl-entry", "padding-left", column);
+    builtin(&rules, ".hanging-indent .csl-entry", "text-indent", "-1.9091rem");
+    builtin(&rules, ".csl-left-margin", "float", "left");
+    builtin(&rules, ".csl-left-margin", "min-width", column);
+    builtin(&rules, ".csl-right-inline", "margin-left", column);
+    builtin(&rules, ".csl-entry", "font-size", "0.9545rem");
+    builtin(&rules, ".csl-entry", "margin-bottom", "0.7159rem");
+    builtin(&rules, ".csl-entry::after", "clear", "both");
+    for selector in [".csl-entry", ".csl-left-margin", ".references"] {
+        assert!(decl(&rules, "", selector, "min-width").is_none());
+        assert!(decl(&rules, "", selector, "margin-bottom").is_none());
+    }
 }
 
 #[test]
 fn bibliography_prefixes_do_not_stack_hanging_indents() {
     let rules = rules(&css());
-    base(&rules, ".hanging-indent .csl-left-margin", "margin-left", "-2em");
-    base(&rules, ".hanging-indent .csl-left-margin", "text-indent", "0");
-    base(&rules, ".hanging-indent .csl-right-inline", "margin-left", "0");
+    let left = ".hanging-indent .csl-left-margin";
+    builtin(&rules, left, "margin-left", "-1.9091rem");
+    builtin(&rules, ".csl-left-margin", "text-indent", "0");
+    builtin(&rules, ".csl-right-inline", "text-indent", "0");
+    builtin(&rules, ".hanging-indent .csl-right-inline", "margin-left", "0");
+}
+
+#[test]
+fn endnotes_and_marks_come_from_the_design() {
+    // Footnote Text, Footnote Reference and [design.footnotes] (T115, C45,
+    // C51, D33): 10 pt notes 5.5 pt apart under a third-wide 0.5 pt rule,
+    // 8.5 pt marks that grow no line; the theme keeps the back-link's
+    // nowrap alone.
+    let rules = rules(&css());
+    builtin(&rules, ".footnotes", "font-size", "0.9091rem");
+    builtin(&rules, ".footnote-ref", "font-size", "0.7727rem");
+    let hr = ".footnotes>hr";
+    builtin(&rules, hr, "width", "33%");
+    builtin(&rules, hr, "border-top", "0.5pt solid var(--w-border)");
+    builtin(&rules, hr, "margin-top", "1rem");
+    builtin(&rules, hr, "margin-bottom", "0.5rem");
+    builtin(&rules, ".footnotes>ol>li+li", "margin-top", "0.5rem");
+    builtin(&rules, ".footnotes>ol>li>:last-child", "margin-bottom", "0");
+    base(&rules, ".footnote-back", "white-space", "nowrap");
+    for selector in [".footnotes", ".footnote-ref"] {
+        assert!(decl(&rules, "", selector, "font-size").is_none());
+        assert!(decl(&rules, "", selector, "margin-top").is_none());
+    }
 }
 
 #[test]

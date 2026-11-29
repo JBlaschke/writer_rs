@@ -1,6 +1,7 @@
 //! Inline content to Word runs (docx-output.md §4.2).
 //! Owner: T40.
 
+use crate::cite::render::{holds_link, item_key};
 use crate::ir::{Attrs, Inline, RefForm};
 use crate::resolve::{Term, anchor, term};
 
@@ -174,6 +175,20 @@ impl Emitter<'_> {
         &mut self, inlines: &[Inline], attrs: &Attrs, props: &xml::RunProps,
         pending: &mut PendingRun,
     ) {
+        if let Some(name) = self.cited_entry(attrs, inlines) {
+            // A cited item links to its entry in the text's own look (D34).
+            pending.flush(self);
+            self.buffer().push_str(&format!(
+                "<w:hyperlink w:anchor=\"{}\" w:history=\"1\">",
+                xml::escape(&name),
+            ));
+            self.hyperlinked(|emitter| {
+                emitter.inline_sequence(inlines, props, pending);
+                pending.flush(emitter);
+            });
+            self.buffer().push_str("</w:hyperlink>");
+            return;
+        }
         if attrs.id.is_some() {
             pending.flush(self);
         }
@@ -239,8 +254,10 @@ impl Emitter<'_> {
                 props.style =
                     Some(self.styles.ensure("Hyperlink", StyleKind::Character));
             }
-            self.inline_sequence(inlines, &props, pending);
-            pending.flush(self);
+            self.hyperlinked(|emitter| {
+                emitter.inline_sequence(inlines, &props, pending);
+                pending.flush(emitter);
+            });
             self.buffer().push_str("</w:hyperlink>");
         } else {
             self.inline_sequence(inlines, props, pending);
@@ -278,13 +295,15 @@ impl Emitter<'_> {
         let mut props = props.clone();
         props.style =
             Some(self.styles.ensure("Hyperlink", StyleKind::Character));
-        if *form == RefForm::Page {
-            let supplement = supplement.as_deref();
-            self.page_reference(supplement, &anchor, &props, pending);
-        } else {
-            self.inline_sequence(&reference.text, &props, pending);
-        }
-        pending.flush(self);
+        self.hyperlinked(|emitter| {
+            if *form == RefForm::Page {
+                let supplement = supplement.as_deref();
+                emitter.page_reference(supplement, &anchor, &props, pending);
+            } else {
+                emitter.inline_sequence(&reference.text, &props, pending);
+            }
+            pending.flush(emitter);
+        });
         self.buffer().push_str("</w:hyperlink>");
     }
 
@@ -331,6 +350,24 @@ impl Emitter<'_> {
             let props = self.unresolved(props);
             pending.text(self, &format!("[?{keys}]"), &props);
         }
+    }
+
+    /// Writes runs inside a `w:hyperlink` that `write` does not open.
+    fn hyperlinked(&mut self, write: impl FnOnce(&mut Self)) {
+        let outer = std::mem::replace(&mut self.content.in_hyperlink, true);
+        write(self);
+        self.content.in_hyperlink = outer;
+    }
+
+    /// The bookmark the span of a cited item links to (D34): its entry's,
+    /// while the document writes the entry, and the span is neither inside
+    /// a link nor holds one, since Word cannot nest them.
+    fn cited_entry(&self, attrs: &Attrs, inlines: &[Inline]) -> Option<String> {
+        let key = item_key(attrs)?;
+        if self.content.in_hyperlink || holds_link(inlines) {
+            return None;
+        }
+        self.entry_bookmark(key)
     }
 
     /// An unresolved reference or citation: `colors.error`, underlined

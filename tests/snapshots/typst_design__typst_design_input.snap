@@ -245,7 +245,9 @@ expression: snapshot
       "frame": null,
       "indent": {
         "left": 38.5,
-        "right": 38.5
+        "right": 38.5,
+        "first_line": null,
+        "hanging": null
       }
     },
     "Abstract Title": {
@@ -278,6 +280,26 @@ expression: snapshot
       "keep_with_next": false,
       "frame": null
     },
+    "Bibliography": {
+      "font": null,
+      "size": 10.5,
+      "line_height": null,
+      "color": null,
+      "weight": null,
+      "italic": null,
+      "align": null,
+      "space_before": null,
+      "space_after": 7.875,
+      "keep_together": false,
+      "keep_with_next": false,
+      "frame": null,
+      "indent": {
+        "left": null,
+        "right": null,
+        "first_line": null,
+        "hanging": 21.0
+      }
+    },
     "Block Text": {
       "font": null,
       "size": null,
@@ -293,7 +315,9 @@ expression: snapshot
       "frame": null,
       "indent": {
         "left": 0.0,
-        "right": 0.0
+        "right": 0.0,
+        "first_line": null,
+        "hanging": null
       },
       "border": {
         "side": "left",
@@ -415,7 +439,9 @@ expression: snapshot
       "frame": null,
       "indent": {
         "left": 16.5,
-        "right": null
+        "right": null,
+        "first_line": null,
+        "hanging": null
       }
     },
     "Definition Term": {
@@ -459,6 +485,40 @@ expression: snapshot
       "keep_together": false,
       "keep_with_next": false,
       "frame": null
+    },
+    "Footnote Reference": {
+      "font": null,
+      "size": 8.5,
+      "line_height": null,
+      "color": null,
+      "weight": null,
+      "italic": null,
+      "align": null,
+      "space_before": null,
+      "space_after": null,
+      "keep_together": false,
+      "keep_with_next": false,
+      "frame": null
+    },
+    "Footnote Text": {
+      "font": null,
+      "size": 10.0,
+      "line_height": null,
+      "color": null,
+      "weight": null,
+      "italic": null,
+      "align": null,
+      "space_before": null,
+      "space_after": null,
+      "keep_together": false,
+      "keep_with_next": false,
+      "frame": null,
+      "indent": {
+        "left": null,
+        "right": null,
+        "first_line": 10.0,
+        "hanging": null
+      }
     },
     "Heading 1": {
       "font": "heading",
@@ -753,7 +813,9 @@ expression: snapshot
       "frame": null,
       "indent": {
         "left": 0.0,
-        "right": null
+        "right": null,
+        "first_line": null,
+        "hanging": null
       }
     },
     "toc 2": {
@@ -771,7 +833,9 @@ expression: snapshot
       "frame": null,
       "indent": {
         "left": 13.2,
-        "right": null
+        "right": null,
+        "first_line": null,
+        "hanging": null
       }
     },
     "toc 3": {
@@ -789,7 +853,9 @@ expression: snapshot
       "frame": null,
       "indent": {
         "left": 26.4,
-        "right": null
+        "right": null,
+        "first_line": null,
+        "hanging": null
       }
     },
     "toc 4": {
@@ -807,7 +873,9 @@ expression: snapshot
       "frame": null,
       "indent": {
         "left": 39.6,
-        "right": null
+        "right": null,
+        "first_line": null,
+        "hanging": null
       }
     },
     "toc 5": {
@@ -825,7 +893,9 @@ expression: snapshot
       "frame": null,
       "indent": {
         "left": 52.8,
-        "right": null
+        "right": null,
+        "first_line": null,
+        "hanging": null
       }
     },
     "toc 6": {
@@ -843,7 +913,9 @@ expression: snapshot
       "frame": null,
       "indent": {
         "left": 66.0,
-        "right": null
+        "right": null,
+        "first_line": null,
+        "hanging": null
       }
     }
   },
@@ -897,6 +969,15 @@ expression: snapshot
   },
   "image": {
     "dpi": 96.0
+  },
+  "footnotes": {
+    "separator": {
+      "length": 0.33,
+      "width": 0.5,
+      "color": "#c8c9c3"
+    },
+    "gap": 5.5,
+    "clearance": 11.0
   },
   "links": {
     "underline": true,

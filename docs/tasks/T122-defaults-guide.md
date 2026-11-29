@@ -45,5 +45,8 @@ None: documentation.
   (`\bT(?:[0-9]{2}|[0-9][A-Z])\b`, :486) catches only T00–T99 and T1A-style IDs, so T102–T122
   pass it: write no T-number there (criterion 4 checks).
 
+## From T115 (2026-11-28)
+- docs/guide/configuration.md has a "Footnotes" section (`[design.footnotes]` and the `Footnote Text`, `Footnote Reference` and `Bibliography` styles) and the indent keys `first_line` and `hanging`. The exceptions to list in user terms: HTML's notes stay endnotes with back-links, though their size, spacing and rule are shared; a numbered label wider than the column (`[100]`) jumps to Word's next tab stop; raw Typst that cites places its own bibliography (`writer check` warns); `.typ` sources keep Typst's bibliography; Word's note rule takes the first section's width; code, tables and callouts in a note keep their own spaces; LaTeX keeps its own notes and bibliography.
+
 ## Before hand-off
 - The coordinator lists the pages.

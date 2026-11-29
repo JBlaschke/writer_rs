@@ -6,7 +6,7 @@ use crate::design::{BackgroundPages, Color, Design, LineHeight, Pt, defaults};
 
 use super::lines::WordLines;
 use super::validate::{XmlNode, parse_xml};
-use super::xml::{PPR, Props, RPR, escape};
+use super::xml::{PPR, Props, RPR, STYLE, escape};
 
 /// Converts points to twentieths of a point.
 pub fn twips(pt: Pt) -> u32 {
@@ -518,6 +518,118 @@ fn paint_style(style: &mut XmlNode, design: &Design) {
         paint_table(style, design);
     }
     paint_code(style, &name, design);
+    paint_notes(style, &name, design);
+}
+
+/// The design's style `key`, a [`crate::design::normalise_style_key`].
+pub(crate) fn design_style<'a>(
+    design: &'a Design, key: &str,
+) -> Option<&'a crate::design::Style> {
+    design
+        .styles
+        .iter()
+        .find(|(name, _)| crate::design::normalise_style_key(name) == key)
+        .map(|(_, style)| style)
+}
+
+/// The design's style `key`, else layer 0's, so that a design built
+/// without layer 0 still gives writer's built-in styles the looks they
+/// take from it (T115).
+pub(crate) fn style_or_builtin<'a>(
+    design: &'a Design, key: &str,
+) -> Option<&'a crate::design::Style> {
+    design_style(design, key).or_else(|| design_style(defaults::builtin(), key))
+}
+
+/// How far the PDF raises a note marker, as a fraction of the size of the
+/// text around it (C45): Libertinus Serif's OS/2 `ySuperscriptYOffset`,
+/// 350/1000, which Typst's superscript takes from the body font. The PDF
+/// read on 2026-11-28 raises the body's marker 3.85 pt above an 11 pt line
+/// and a note's own number 3.50 pt above a 10 pt one. Another body font's
+/// offset differs, and Word's raise does not follow it.
+const NOTE_RAISE: f64 = 0.35;
+
+/// A note marker's raise (`w:position`, half-points) above text of size
+/// `size`.
+pub(crate) fn note_raise(size: Pt) -> i32 {
+    (size.0 * NOTE_RAISE * 2.0).round() as i32
+}
+
+/// The size of a note's text: Footnote Text's, else the body's.
+pub(crate) fn note_size(design: &Design) -> Pt {
+    style_or_builtin(design, "footnotetext")
+        .and_then(|style| style.size)
+        .or(design.text.size)
+        .unwrap_or_else(defaults::text_size)
+}
+
+/// Writes `[design.footnotes]` and the note styles' looks into writer's
+/// built-in styles (T115); the asset holds none of them. Footnote Text has
+/// the gap above each paragraph of a note and none below, so two notes and
+/// two paragraphs of one note are the gap apart (D33, C49). Footnote
+/// Reference has its size and the PDF's raise in place of Word's
+/// superscript (C45), and the text colour (C44). Footnote Block Text has
+/// Block Text's bar, side indents and colour at the note's size (C52).
+fn paint_notes(style: &mut XmlNode, name: &str, design: &Design) {
+    let builtin = defaults::builtin();
+    match name {
+        "footnote text" => {
+            let gap = design.footnotes.gap.or(builtin.footnotes.gap);
+            let before = gap.map_or(0, twips).to_string();
+            let spacing = descend(style, &["w:pPr", "w:spacing"]);
+            set_attrs(spacing, &[("w:before", &before), ("w:after", "0")]);
+        }
+        "footnote reference" => {
+            let size = style_or_builtin(design, "footnotereference")
+                .and_then(|style| style.size);
+            let body = design.text.size.unwrap_or_else(defaults::text_size);
+            let raise = note_raise(body).to_string();
+            let rpr = descend(style, &["w:rPr"]);
+            rpr.children.retain(|node| node.name != "w:vertAlign");
+            set_attrs(descend(rpr, &["w:position"]), &[("w:val", &raise)]);
+            if let Some(size) = size {
+                for tag in ["w:sz", "w:szCs"] {
+                    let value = half_points(size).to_string();
+                    set_attrs(descend(rpr, &[tag]), &[("w:val", &value)]);
+                }
+            }
+        }
+        "footnote block text" => {
+            let Some(quote) = style_or_builtin(design, "blocktext") else {
+                return;
+            };
+            let ppr = descend(style, &["w:pPr"]);
+            ppr.children
+                .retain(|node| node.name != "w:pBdr" && node.name != "w:ind");
+            if let Some(border) = &quote.border {
+                for (tag, attrs) in border_lines(border, quote.padding) {
+                    let side = descend(ppr, &["w:pBdr", tag]);
+                    for (key, value) in attrs {
+                        side.attrs.insert(key.to_owned(), value);
+                    }
+                }
+            }
+            let mut ind = BTreeMap::new();
+            if let Some(indent) = quote.indent {
+                for (key, side) in
+                    [("w:left", indent.left), ("w:right", indent.right)]
+                {
+                    if let Some(side) = side {
+                        ind.insert(key.to_owned(), twips(side).to_string());
+                    }
+                }
+            }
+            border_box(quote, &mut ind);
+            if !ind.is_empty() {
+                descend(ppr, &["w:ind"]).attrs.extend(ind);
+            }
+            if let Some(color) = quote.color {
+                let node = descend(style, &["w:rPr", "w:color"]);
+                set_attrs(node, &[("w:val", &hex(color))]);
+            }
+        }
+        _ => {}
+    }
 }
 
 /// Writes `[design.table]` into writer's Table style (T114): the outer
@@ -755,9 +867,8 @@ fn set_attrs(node: &mut XmlNode, attrs: &[(&str, &str)]) {
     }
 }
 
-/// The element at `path` below `node`, appending any that is missing. The
-/// run properties are reordered when written; the asset holds every other
-/// element a [`PALETTE`] path names.
+/// The element at `path` below `node`, inserting any that is missing in
+/// schema order below a style and its paragraph and run properties.
 fn descend<'a>(node: &'a mut XmlNode, path: &[&str]) -> &'a mut XmlNode {
     path.iter().fold(node, |node, name| {
         let index = match node.children.iter().position(|n| n.name == *name) {
@@ -768,6 +879,7 @@ fn descend<'a>(node: &'a mut XmlNode, path: &[&str]) -> &'a mut XmlNode {
                 let order = match node.name.as_str() {
                     "w:rPr" => RPR,
                     "w:pPr" => PPR,
+                    "w:style" => STYLE,
                     _ => &[],
                 };
                 let rank = |name: &str| order.iter().position(|&n| n == name);
@@ -1019,7 +1131,7 @@ pub fn style_xml(
     ids: &super::styles::StyleTable,
 ) -> String {
     use super::styles::StyleKind;
-    use super::xml::{NS_W, STYLE};
+    use super::xml::NS_W;
     use crate::design::{Align, FontRef};
     // A §2.3 character name (Verbatim Char, Callout Title) has only run
     // properties.
@@ -1155,6 +1267,11 @@ pub fn style_xml(
                     attrs.insert(key.into(), twips(side).to_string());
                 }
             }
+            // A note's first line is its first paragraph's alone, which
+            // the emitter indents (D32).
+            let note = super::styles::vocabulary_paragraph(name)
+                == Some("Footnote Text");
+            line_indent(&indent, !note, &mut attrs);
         }
         border_box(style, &mut attrs);
         if !attrs.is_empty() {
@@ -1305,6 +1422,46 @@ fn border_gap(
     border.gap.or(padding).unwrap_or(Pt(0.0))
 }
 
+/// A style's first-line or hanging indent (C47) on `attrs`, its `w:ind`
+/// attributes so far: `w:firstLine`, or `w:hanging` with the left indent
+/// moved in by it, since Word's `w:left` is where the lines after the
+/// first start and `hanging` is measured from the left indent. A zero
+/// hanging gives way to a first-line indent set beside it.
+/// `first_line` is false where the style's first-line indent is not
+/// written on the style.
+fn line_indent(
+    indent: &crate::design::Indent, first_line: bool,
+    attrs: &mut BTreeMap<String, String>,
+) {
+    let hanging = indent.hanging.map(twips);
+    let first = indent.first_line.filter(|_| first_line).map(twips);
+    let value = |attrs: &BTreeMap<String, String>, key: &str| {
+        attrs.get(key).and_then(|value| value.parse::<i64>().ok())
+    };
+    // Where the first line starts with no first-line indent.
+    let left = match indent.left {
+        Some(left) => Some(i64::from(twips(left))),
+        None => value(attrs, "w:left")
+            .map(|left| left - value(attrs, "w:hanging").unwrap_or(0)),
+    };
+    match (first, hanging) {
+        (_, Some(hanging)) if hanging > 0 || first.is_none() => {
+            let left = left.unwrap_or(0) + i64::from(hanging);
+            attrs.remove("w:firstLine");
+            attrs.insert("w:left".into(), left.to_string());
+            attrs.insert("w:hanging".into(), hanging.to_string());
+        }
+        (Some(first), _) => {
+            attrs.remove("w:hanging");
+            if let Some(left) = left {
+                attrs.insert("w:left".into(), left.to_string());
+            }
+            attrs.insert("w:firstLine".into(), first.to_string());
+        }
+        _ => {}
+    }
+}
+
 /// HTML's border box on a bordered left or right side (D26): the indent,
 /// then the stroke, then the gap, then the text. Word's `w:ind` is where
 /// the text starts and Word draws the stroke `w:space` outside it, so the
@@ -1378,9 +1535,21 @@ const WORD_BORDER_OFFSET: Pt = Pt(1.4);
 pub(crate) fn paragraph_border(
     border: &crate::design::Border, padding: Option<crate::design::Margin>,
 ) -> String {
+    let lines = border_lines(border, padding)
+        .into_iter()
+        .map(|(tag, attrs)| property(tag, &attrs))
+        .collect::<String>();
+    format!("<w:pBdr>{lines}</w:pBdr>")
+}
+
+/// The lines of [`paragraph_border`]: each bordered side's tag and
+/// attributes, in schema order.
+fn border_lines(
+    border: &crate::design::Border, padding: Option<crate::design::Margin>,
+) -> Vec<(&'static str, Vec<(&'static str, String)>)> {
     use crate::design::BorderSide;
     let width = border_width(border);
-    let mut lines = String::new();
+    let mut lines = Vec::new();
     for &(tag, side) in border_sides(border) {
         let gap = border_gap(border, padding, side);
         let space = match side {
@@ -1389,18 +1558,15 @@ pub(crate) fn paragraph_border(
             }
             _ => gap.0,
         };
-        let mut attrs = vec![
+        let attrs = vec![
             ("w:val", "single".to_string()),
             ("w:sz", eighths(width).clamp(2, 96).to_string()),
             ("w:space", (space.round().clamp(0.0, 31.0) as u32).to_string()),
+            ("w:color", border.color.map(hex).unwrap_or_else(|| "auto".into())),
         ];
-        attrs.push((
-            "w:color",
-            border.color.map(hex).unwrap_or_else(|| "auto".into()),
-        ));
-        lines.push_str(&property(tag, &attrs));
+        lines.push((tag, attrs));
     }
-    format!("<w:pBdr>{lines}</w:pBdr>")
+    lines
 }
 
 /// A div style's frame (design.md §8.6): placed between the margins,

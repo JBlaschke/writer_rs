@@ -1,36 +1,53 @@
 ---
 source: tests/docx_snapshots.rs
+assertion_line: 224
 expression: snapshot
 ---
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:footnotes xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
     <w:footnote w:type="separator" w:id="-1">
         <w:p>
-            <w:r>
-                <w:separator/>
-            </w:r>
+            <w:pPr>
+                <w:pBdr>
+                    <w:bottom w:val="single" w:sz="4" w:space="0" w:color="C8C9C3"/>
+                </w:pBdr>
+                <w:spacing w:before="196" w:after="110" w:line="14" w:lineRule="exact"/>
+                <w:ind w:right="6047"/>
+                <w:rPr>
+                    <w:sz w:val="2"/>
+                    <w:szCs w:val="2"/>
+                </w:rPr>
+            </w:pPr>
         </w:p>
     </w:footnote>
     <w:footnote w:type="continuationSeparator" w:id="0">
         <w:p>
-            <w:r>
-                <w:continuationSeparator/>
-            </w:r>
+            <w:pPr>
+                <w:pBdr>
+                    <w:bottom w:val="single" w:sz="4" w:space="0" w:color="C8C9C3"/>
+                </w:pBdr>
+                <w:spacing w:before="196" w:after="110" w:line="14" w:lineRule="exact"/>
+                <w:ind w:right="6047"/>
+                <w:rPr>
+                    <w:sz w:val="2"/>
+                    <w:szCs w:val="2"/>
+                </w:rPr>
+            </w:pPr>
         </w:p>
     </w:footnote>
     <w:footnote w:id="1">
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="FootnoteText"/>
+                <w:ind w:firstLine="200"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="FootnoteReference"/>
+                    <w:spacing w:val="10"/>
+                    <w:position w:val="7"/>
                 </w:rPr>
                 <w:footnoteRef/>
-            </w:r>
-            <w:r>
-                <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:t xml:space="preserve">A note in a bibliography entry.</w:t>

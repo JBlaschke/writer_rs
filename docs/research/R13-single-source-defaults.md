@@ -1076,6 +1076,18 @@ gap and separator are still shared:
   T98 (R12 §3, §4.2 and §5.3), with `set footnote.entry(gap: note-gap)`,
   which keeps two notes no closer than plain Typst has them. T115 starts
   from that and sets the note gap from the design.
+- **As built (T115, 2026-11-28).** The PDF as above, with the note
+  number 1em in (D32) and a note's paragraphs, lists and quotes the gap
+  apart (D33). Word's separator and continuation separator are one
+  paragraph in footnotes.xml with a *bottom* border (C49): a 14-twip
+  exact line whose border sits clearance − 14 twips − the stroke below
+  the space before, and the gap as its space after; HTML's `.footnotes >
+  hr` takes the same width, colour, clearance and gap (design.md §0.4,
+  "Footnotes and bibliography"). Word's reading (2026-11-28) found that
+  Word draws its own 144 pt separator in place of that paragraph, since
+  settings.xml does not name it (design.md exception 32), grows the
+  lines that hold a mark or a note's number (exception 36) and skips the
+  number run's 0.05 em (exception 35).
 
 ## 4. Proposed single-source design
 
@@ -1262,8 +1274,8 @@ to 0.5 pt (D19) and spaces taken from the rounded size.
 | Block quote | left border 1.5pt in border colour, 1.25em gap, muted, no right inset; before 0, after P | 13.75 pt gap | HTML |
 | Rule | 0.75pt, border colour, full width, 2em above and below | 22 pt | HTML |
 | Table | three rules 1.5/0.75pt in text colour, bold header, inset x 0.65em, y 0.5em (`Compact`'s before and after), left; width (D9) | 7.15 pt; 5.5 pt | HTML |
-| Footnotes | page foot in paged output; 0.9em; separator 33 % of the width, 0.5pt, border colour; marker 0.75em in link colour | 10 pt; 8.5 pt marker | – |
-| Bibliography | 0.95em; 0.75em between entries; 2em label column and hanging indent | 10.5 pt; 7.88 pt; 21 pt | HTML |
+| Footnotes | page foot in paged output; 0.9em; separator 33 % of the width, 0.5pt, border colour; marker 0.75em in the text colour (T115's C44: signed D20, markers are not recoloured, supersedes "in link colour"); note number 1em in (D32); a note's paragraphs the gap apart (D33) | 10 pt; 8.5 pt marker; 10 pt | – |
+| Bibliography | 0.95em; 0.75em between entries; 2em label column and hanging indent (one value, `indent.hanging`, T115's C47); citations link to their entries (D34) | 10.5 pt; 7.88 pt; 21 pt | HTML |
 | Links, cross-references | link colour, underlined (0.06em at a 0.15em offset); print_url false (D11) | 0.66 pt at 1.65 pt | HTML |
 | Superscript, subscript | 0.75em; raise 0.35em, lower 0.15em; no line growth | 8.5 pt | – |
 | Image | 96 dpi default, max width 100 %, centred | – | – |
@@ -1291,8 +1303,8 @@ D1 and D2):
 
 The others are D13–D15 (§4.6), D16 (§4.1), D17 (§3.4, M4), D18
 (§3.2), D19 (§3.4, M9), D20–D23 (§2.7, T111), D24–D26 (§2.4, §3.4
-M11, T112), D27–D29 (§3.4 M7, rows 0.2 and 3.38, T113) and D30–D31
-(§3.4 M10, T114).
+M11, T112), D27–D29 (§3.4 M7, rows 0.2 and 3.38, T113), D30–D31
+(§3.4 M10, T114) and D32–D35 (§3.4 M12, rows 4.23–4.42, T115).
 
 **Signed 2026-11-23** (the owner; D13 and D14 on 2026-11-22):
 - As proposed: D3 1.6, D4 1.15em, D5 25 mm on every side in every
@@ -1389,6 +1401,28 @@ M11, T112), D27–D29 (§3.4 M7, rows 0.2 and 3.38, T113) and D30–D31
   rows all are bold and the header rule lies under the last.
 - The owner allowed scripting Word to read T114's tables (a later stage
   of the task).
+
+**Signed 2026-11-28** (the owner; T115):
+- D32, the note number is indented 1em in the PDF and Word: a
+  footnote's number sits 1em of the note size (10 pt at layer 0) in from
+  the text's left edge, as Typst's footnote entry has it; the note's
+  later lines and later paragraphs start at the left edge. The PDF
+  writes `footnote.entry`'s indent from the design in points; Word gives
+  a note's first paragraph `w:ind w:firstLine` 200 twips and its later
+  paragraphs none. HTML's endnotes keep their numbered list (exception
+  1). The value is layer 0's `[design.styles."Footnote Text"]
+  indent.first_line = "1em"`.
+- D33, paragraphs inside one note are the note gap apart
+  (`[design.footnotes] gap`, 5.5 pt at layer 0), as two notes are, in
+  all three formats; a paragraph and a list or quote in a note too.
+  Blocks with their own design spaces (code, tables, callouts, display
+  math, figures) keep theirs (not measured in notes).
+- D34, citations link to their bibliography entries in all three
+  formats, each cited item its own link, in the text colour with no
+  underline (D20); the PDF drops Typst's entry → citation back-links
+  (HTML and Word have none).
+- D35, Word is read for T115 (the owner allowed scripting Word, as for
+  T103 and T112–T114; a later stage of the task).
 
 ### 4.4 design.md §0.2 rewritten (proposed wording)
 

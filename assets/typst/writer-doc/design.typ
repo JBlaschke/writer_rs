@@ -165,6 +165,23 @@
     )
 }
 
+// A style name's normalised key (design.md §8.1): its ASCII letters and
+// digits in lower case, so `Heading-1` names `heading 1`.
+#let style-key(name) = lower(name.replace(regex("[^A-Za-z0-9]"), ""))
+
+// The design's style of this name, compared by normalised key, or `none`.
+#let design-style(design, name) = {
+    let wanted = style-key(name)
+    for (declared, spec) in design-get(design, "styles", (:)) {
+        if style-key(declared) == wanted { return spec }
+    }
+    none
+}
+
+#let style-value(spec, key) = {
+    if spec == none { none } else { spec.at(key, default: none) }
+}
+
 // The document's line and paragraph model (design.md §6.2) from
 // `writer-doc`'s settings: the pitch of its lines, the body's line box and
 // the gap between two paragraphs' line boxes. An explicit `leading` or
@@ -174,9 +191,11 @@
 // Typst's measure for what `paragraph-layout` leaves outside the line boxes:
 // `leading`, Typst's leading for this pitch (in ems unless the pitch is
 // exact), which a display equation puts between its rows, and `note-gap`,
-// what is left between two footnotes of the `0.5em` that Typst keeps from
-// one note's last baseline to the next note's cap height once the note's
-// line box, at `0.85em`, has taken its part. Needs context.
+// the space between two notes' line boxes: `[design.footnotes] gap` (T115,
+// C48), else what is left of the `0.5em` that Typst keeps from one note's
+// last baseline to the next note's cap height once the note's line box, at
+// `Footnote Text`'s size (Typst's `0.85em` without one), has taken its
+// part. Needs context.
 #let spacing-model(settings) = {
     let cap = cap-height((:))
     let pitch = if settings.leading == auto { settings.line-height } else {
@@ -194,12 +213,53 @@
     let leading = if height <= cap { 0pt }
         else if exact { height - cap / text.size * 1em }
         else { (height - cap) / text.size * 1em }
-    let note = if exact { height - 0.85 * cap } else { 0.85 * (height - cap) }
+    let note-size = style-value(
+        design-style(settings.design, "Footnote Text"), "size"
+    )
+    let scale = if note-size == none { 0.85 }
+        else { note-size * 1pt / text.size }
+    let note = if exact { height - scale * cap } else { scale * (height - cap) }
+    let declared = design-get(settings.design, "footnotes.gap", none)
     (
         pitch: pitch, gap: gap, leading: leading,
-        note-gap: calc.max(0pt, 0.5em.to-absolute() - note),
+        note-gap: if declared != none { declared * 1pt }
+            else { calc.max(0pt, 0.5em.to-absolute() - note) },
         edges: line-edges(settings.design, pitch, (:)),
     )
+}
+
+// The arguments of `footnote.entry` from the design (R13 §3.4 M12; T115,
+// C48): `gap` between the separator and the first note and between two
+// notes; `[design.footnotes]`'s clearance above the separator and the
+// separator itself, a line of its length (a fraction of the column), width
+// and colour; and `Footnote Text`'s first-line indent as the indent before
+// each note's number (D32). They are written in points, as an em would
+// resolve at the page's own size. A key the design leaves out keeps Typst's.
+#let footnote-entry(design, gap) = {
+    let opts = (gap: gap)
+    let clearance = design-get(design, "footnotes.clearance", none)
+    if clearance != none { opts.insert("clearance", clearance * 1pt) }
+    let rule = design-get(design, "footnotes.separator", none)
+    if rule != none {
+        let length = rule.at("length", default: none)
+        let width = rule.at("width", default: none)
+        let colour = rule.at("color", default: none)
+        let thickness = if width == none { 0.05em } else { width * 1pt }
+        let stroke = (thickness: thickness)
+        if colour != none { stroke.insert("paint", rgb(colour)) }
+        opts.insert("separator", line(
+            length: if length == none { 30% } else { length * 100% },
+            stroke: stroke,
+        ))
+    }
+    // An indent without a first-line indent puts the number at the edge,
+    // as Word does; a design without the key keeps Typst's.
+    let indent = style-value(design-style(design, "Footnote Text"), "indent")
+    if type(indent) == dictionary {
+        let first = indent.at("first_line", default: none)
+        opts.insert("indent", if first == none { 0pt } else { first * 1pt })
+    }
+    opts
 }
 
 // A block without height that carries `below` as its space below. Typst
@@ -252,23 +312,6 @@
                 + children.slice(at + 1).join()
         )
     } else if kind in (page, pagebreak) { body } else { mark + body }
-}
-
-// A style name's normalised key (design.md §8.1): its ASCII letters and
-// digits in lower case, so `Heading-1` names `heading 1`.
-#let style-key(name) = lower(name.replace(regex("[^A-Za-z0-9]"), ""))
-
-// The design's style of this name, compared by normalised key, or `none`.
-#let design-style(design, name) = {
-    let wanted = style-key(name)
-    for (declared, spec) in design-get(design, "styles", (:)) {
-        if style-key(declared) == wanted { return spec }
-    }
-    none
-}
-
-#let style-value(spec, key) = {
-    if spec == none { none } else { spec.at(key, default: none) }
 }
 
 // `top` laid over `base`, key by key: what Word's `basedOn` does for a
@@ -406,7 +449,10 @@
 // `apply-rules`' show-set rules (design.md §8.7). A style that sets its own
 // `line_height` or font gets its own line box; `pitch` is the pitch it
 // inherits otherwise. The spaces are plain block spacing between line boxes,
-// so the larger of two adjacent spaces holds. Needs context.
+// so the larger of two adjacent spaces holds. A first-line indent indents
+// every paragraph's first line, the first after a heading too, as Word's
+// and HTML's do; a hanging indent every line but the first (T115, C47).
+// Needs context.
 #let style-rules(design, spec, pitch) = {
     let face = style-text(design, spec)
     let own = style-value(spec, "line_height")
@@ -416,6 +462,15 @@
     let align = style-value(spec, "align")
     let par = (:)
     if align != none { par.insert("justify", align == "justify") }
+    let indent = style-value(spec, "indent")
+    if type(indent) == dictionary {
+        let first = indent.at("first_line", default: none)
+        let hanging = indent.at("hanging", default: none)
+        if first != none {
+            par.insert("first-line-indent", (amount: first * 1pt, all: true))
+        }
+        if hanging != none { par.insert("hanging-indent", hanging * 1pt) }
+    }
     let block = (:)
     let before = style-value(spec, "space_before")
     let after = style-value(spec, "space_after")

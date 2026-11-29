@@ -253,16 +253,24 @@ align        = "left"
 space_before = "0.5em"
 space_after  = "0.5em"
 
-# FOOTNOTES (T115): footnotes and the bibliography. R13's 2em label column
-# and hanging indent need a first-line indent, which the schema lacks; a
-# left indent alone would move every entry right, so there is none (T115).
+# FOOTNOTES (T115): footnotes, their marks and the bibliography. A note's
+# number sits 1em of the note's size in from the text's edge, its later lines
+# at the edge (D32). Footnote Reference sizes the mark in the body and the
+# note's own number (C45); it keeps the text colour (D20). The bibliography's
+# label column and its hanging indent are one value, 2em of its own size
+# (C47); an author-date style without labels keeps the hanging indent alone.
 
 [design.styles."Footnote Text"]
-size = "0.9em"
+size   = "0.9em"
+indent = { first_line = "1em" }
+
+[design.styles."Footnote Reference"]
+size = "0.75em"
 
 [design.styles.Bibliography]
 size        = "0.95em"
 space_after = "0.75em"
+indent      = { hanging = "2em" }
 
 # PAGE_NUMBERS (T116): Word's furniture paragraph styles.
 

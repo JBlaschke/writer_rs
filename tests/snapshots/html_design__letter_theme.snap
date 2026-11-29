@@ -28,7 +28,7 @@ body{background-color:var(--w-bg);color:var(--w-text);font-family:var(--w-font-b
 :where([data-writer-document]) .unresolved,:where([data-writer-document]) .unresolved-reference{color:var(--w-error);text-decoration-line:underline;text-decoration-style:solid;text-decoration-skip-ink:none;text-decoration-thickness:0.05em;text-underline-offset:0.025em}
 :where([data-writer-document]) .toc a{color:var(--w-text);text-decoration-line:none}
 :where([data-writer-document]) .toc .unresolved,:where([data-writer-document]) .toc .unresolved-reference{color:inherit;text-decoration-line:none}
-:where([data-writer-document]) .footnote-ref a,:where([data-writer-document]) .footnote-back{color:inherit;text-decoration-line:none}
+:where([data-writer-document]) .footnote-ref a,:where([data-writer-document]) .footnote-back,:where([data-writer-document]) a[role="doc-biblioref"]{color:inherit;text-decoration-line:none}
 :where([data-writer-document]) .author-email{text-decoration-line:none}
 [data-style="Abstract"]{margin-left:3.5rem;margin-right:3.5rem}
 [data-style="Abstract Title"]{font-size:0.8636rem;font-weight:700;text-transform:uppercase;letter-spacing:0.0691rem;margin-top:0}
@@ -169,6 +169,19 @@ body{background-color:var(--w-bg);color:var(--w-text);font-family:var(--w-font-b
 :where([data-writer-document]) th,:where([data-writer-document]) thead td{font-weight:700}
 :where([data-writer-document]) li:has(>p)>table{margin-top:1.5rem}
 :where([data-writer-document]) .output>table:first-child{margin-top:0}
+:where([data-writer-document]) .footnotes{font-size:0.9091rem}
+:where([data-writer-document]) .footnote-ref{font-size:0.7727rem}
+:where([data-writer-document]) .footnote-ref,:where([data-writer-document]) .footnote-back{line-height:0}
+:where([data-writer-document]) .footnotes>hr{margin-inline:0 auto;border:0;width:33%;border-top:0.5pt solid var(--w-border);margin-top:1rem;margin-bottom:0.5rem}
+:where([data-writer-document]) .footnotes>ol>li+li,:where([data-writer-document]) .footnotes>ol>li>:is(p,ul,ol,dl,blockquote)+:is(p,ul,ol,dl,blockquote),:where([data-writer-document]) .footnotes>ol>li li:has(>p)+li,:where([data-writer-document]) .footnotes>ol>li li:has(>p)>:is(p,ul,ol,dl,blockquote)+:is(p,ul,ol,dl,blockquote),:where([data-writer-document]) .footnotes>ol>li blockquote>:is(p,ul,ol,dl,blockquote)+:is(p,ul,ol,dl,blockquote){margin-top:0.5rem}
+:where([data-writer-document]) .footnotes>ol>li>:last-child,:where([data-writer-document]) .footnotes>ol>li>:is(p,ul,ol,dl,blockquote):has(+:is(p,ul,ol,dl,blockquote)),:where([data-writer-document]) .footnotes>ol>li li:has(>p)>:is(p,ul,ol,dl,blockquote),:where([data-writer-document]) .footnotes>ol>li blockquote>:is(p,ul,ol,dl,blockquote):has(+:is(p,ul,ol,dl,blockquote)){margin-bottom:0}
+:where([data-writer-document]) .csl-entry{font-size:0.9545rem;margin-bottom:0.7159rem}
+:where([data-writer-document]) .csl-entry::after{content:"";display:block;clear:both}
+:where([data-writer-document]) .csl-left-margin{float:left;text-indent:0;min-width:1.9091rem}
+:where([data-writer-document]) .csl-right-inline{text-indent:0;margin-left:1.9091rem}
+:where([data-writer-document]) .hanging-indent .csl-entry{padding-left:1.9091rem;text-indent:-1.9091rem}
+:where([data-writer-document]) .hanging-indent .csl-left-margin{margin-left:-1.9091rem}
+:where([data-writer-document]) .hanging-indent .csl-right-inline{margin-left:0}
 :where([data-writer-document]) td:empty::before,:where([data-writer-document]) th:empty::before{content:"\200b"}
 :where([data-writer-document]) .title{font-family:var(--w-font-heading);font-size:2.4091rem;line-height:1.25;font-weight:700;text-align:center;margin-top:0;margin-bottom:0.9636rem}
 :where([data-writer-document]) p.subtitle{font-family:var(--w-font-heading);font-size:1.1818rem;color:var(--w-muted);text-align:center;margin-top:0;margin-bottom:1.4773rem}
@@ -327,20 +340,14 @@ span.overline { text-decoration: overline; }
 /* The contents' title and entries are the design's (TOC Heading, toc N). */
 .toc ol { list-style: none; margin: 0; }
 .toc a { text-decoration: none; }
-.footnotes { margin-top: 3em; font-size: .9em; }
-.footnote-ref { font-size: .75em; line-height: 0; }
-.footnote-ref a, .footnote-back { text-decoration: none; }
+
+/* The endnotes' size, line height, separator and gaps, the note marks and
+   the bibliography's entries, label column and hanging indent are the
+   design's (Footnote Text, Footnote Reference, Bibliography and
+   [design.footnotes]; T115). A back-link keeps its count on its line, and
+   numbers in references keep one width. */
 .footnote-back { white-space: nowrap; }
 .citation, .ref { font-variant-numeric: tabular-nums; }
-.references { margin-top: 2.5em; }
-.csl-bib-body { font-size: .95em; }
-.csl-entry { margin-bottom: .75em; }
-.csl-entry::after { content: ""; display: block; clear: both; }
-.hanging-indent .csl-entry { padding-left: 2em; text-indent: -2em; }
-.csl-left-margin { float: left; min-width: 2em; }
-.csl-right-inline { margin-left: 2em; text-indent: 0; }
-.hanging-indent .csl-left-margin { margin-left: -2em; text-indent: 0; }
-.hanging-indent .csl-right-inline { margin-left: 0; }
 .smallcaps { font-variant: small-caps; }
 
 @media (max-width: 40rem) {

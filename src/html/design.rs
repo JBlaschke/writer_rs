@@ -12,8 +12,9 @@ use crate::assets::natural_size::design_image_size;
 use crate::assets::registry::AssetRegistry;
 use crate::config::HtmlFonts;
 use crate::design::{
-    Align, BorderSide, Callouts, Case, Code, Color, Design, FontRef,
-    LineHeight, Pt, Style, TableWidth, Tables, metrics, normalise_style_key,
+    Align, BorderSide, Callouts, Case, Code, Color, Design, FontRef, Footnotes,
+    Indent, LineHeight, Pt, Style, TableWidth, Tables, defaults, metrics,
+    normalise_style_key,
 };
 use crate::error::{Error, Result};
 
@@ -527,12 +528,17 @@ fn list_rules(css: &mut String, design: &Design, part: Part) {
     }
 }
 
+/// A cited item's link to its bibliography entry (D34), which the emitter
+/// writes for each item of a citation, a note style's included.
+const CITATION_LINK: &str = "a[role=\"doc-biblioref\"]";
+
 /// Links and resolved references in `colors.link`, unresolved ones in
 /// `colors.error`, each underlined while `[design.links] underline` is on
 /// (R13 D20, D21); the contents entries in the text colour, the footnote
-/// marks in their own colour and the title block's email in the title
-/// block's, none of them underlined (D20, D23); and the URL after a printed
-/// link while `print_url` is on (D11).
+/// marks, the back-links and the cited items' links in their own colour
+/// (C44, D34) and the title block's email in the title block's, none of
+/// them underlined (D20, D23); and the URL after a printed link while
+/// `print_url` is on (D11).
 ///
 /// The colours and the exceptions are layer 0's and always sit before the
 /// theme: the tokens carry a user's colours, the exceptions beat `a` and
@@ -581,7 +587,7 @@ fn link_rules(css: &mut String, design: &Design, part: Part) {
             );
             push_rule(
                 css,
-                &[".footnote-ref a", ".footnote-back"],
+                &[".footnote-ref a", ".footnote-back", CITATION_LINK],
                 &plain("inherit"),
             );
             push_rule(
@@ -831,17 +837,19 @@ fn space_declarations(
     declarations
 }
 
-/// A style's indents, border, fill and padding as declarations: the indents
-/// as margins outside the border, and the border's gap as the padding on its
-/// side, as Word's `w:space` is (design.md §8.3).
+/// A style's indents, border, fill and padding as declarations: the left
+/// and right indents as margins outside the border, the border's gap as the
+/// padding on its side, as Word's `w:space` is (design.md §8.3), and the
+/// first-line indent as `text-indent`; a hanging indent pads the left side
+/// by its width and pulls each first line back by as much (C47). These are
+/// for an element that is a paragraph itself; a container's paragraphs take
+/// the last two (`container_indent`).
 fn box_declarations(style: &Style, units: Units) -> Vec<String> {
     let mut declarations = Vec::new();
-    if let Some(indent) = style.indent {
-        for (side, value) in [("left", indent.left), ("right", indent.right)] {
-            if let Some(value) = value {
-                declarations
-                    .push(format!("margin-{side}:{}", units.len(value)));
-            }
+    let indent = style.indent.unwrap_or_default();
+    for (side, value) in [("left", indent.left), ("right", indent.right)] {
+        if let Some(value) = value {
+            declarations.push(format!("margin-{side}:{}", units.len(value)));
         }
     }
     let mut padding = style.padding.unwrap_or_default();
@@ -870,6 +878,12 @@ fn box_declarations(style: &Style, units: Units) -> Vec<String> {
             }
         }
     }
+    let mut text_indent = indent.first_line.map(|first| units.len(first));
+    if let Some(hanging) = indent.hanging.filter(|hanging| hanging.0 > 0.0) {
+        let left = padding.left.unwrap_or(Pt(0.0));
+        padding.left = Some(Pt(left.0 + hanging.0));
+        text_indent = Some(format!("-{}", units.len(hanging)));
+    }
     for (side, value) in [
         ("top", padding.top),
         ("right", padding.right),
@@ -880,10 +894,35 @@ fn box_declarations(style: &Style, units: Units) -> Vec<String> {
             declarations.push(format!("padding-{side}:{}", units.len(value)));
         }
     }
+    if let Some(indent) = text_indent {
+        declarations.push(format!("text-indent:{indent}"));
+    }
     if let Some(fill) = style.fill {
         declarations.push(format!("background-color:{}", units.color(fill)));
     }
     declarations
+}
+
+/// `style` without its first-line and hanging indents, for an element that
+/// holds paragraphs, and those indents as the declarations of its own
+/// paragraphs (`>p`). CSS inherits `text-indent`, which would indent the
+/// first line of a list or a code block in the element too, where Word and
+/// the PDF indent only the style's paragraphs (C47).
+fn container_indent(style: &Style, units: Units) -> (Style, Vec<String>) {
+    let Some(indent) = style.indent else {
+        return (style.clone(), Vec::new());
+    };
+    let own = Indent {
+        first_line: indent.first_line,
+        hanging: indent.hanging,
+        ..Indent::default()
+    };
+    let paragraphs = box_declarations(
+        &Style { indent: Some(own), ..Style::default() },
+        units,
+    );
+    let rest = Indent { first_line: None, hanging: None, ..indent };
+    (Style { indent: Some(rest), ..style.clone() }, paragraphs)
 }
 
 /// Every key a style sets on a block of its own (design.md §8.3): the text
@@ -921,12 +960,18 @@ fn styles_part(design: &Design, part: Part) -> String {
             continue;
         }
         let style = &style_part(design, name, style, part);
+        let (style, paragraphs) = &container_indent(style, units);
         let declarations = block_declarations(style, units);
-        if declarations.is_empty() {
+        if declarations.is_empty() && paragraphs.is_empty() {
             continue;
         }
         let selector = format!("[data-style={}]", css_string(name));
-        let _ = writeln!(css, "{selector}{{{}}}", declarations.join(";"));
+        if !declarations.is_empty() {
+            let _ = writeln!(css, "{selector}{{{}}}", declarations.join(";"));
+        }
+        if !paragraphs.is_empty() {
+            let _ = writeln!(css, "{selector}>p{{{}}}", paragraphs.join(";"));
+        }
         if style.align.is_some() {
             let _ = writeln!(css, "{selector} p{{text-align:inherit}}");
         }
@@ -1092,6 +1137,8 @@ fn vocabulary_part(design: &Design, part: Part) -> String {
         push_rule(&mut css, &["th", "td"], &declarations);
     }
     table_rules(&mut css, design, part);
+    note_rules(&mut css, design, part, &style);
+    bibliography_rules(&mut css, design, part, &style);
     // An empty cell holds one line, as every cell does in Word.
     if part == Part::Builtin {
         push_rule(
@@ -1191,7 +1238,15 @@ fn quote_rules(
         if part == Part::Builtin && selector == "hr" {
             push_rule(css, &["hr"], &["border:0".into()]);
         }
+        // A quote and a description hold paragraphs: theirs take the
+        // style's first-line or hanging indent.
+        let (style, paragraphs) = if matches!(selector, "blockquote" | "dd") {
+            container_indent(&style, units)
+        } else {
+            (style, Vec::new())
+        };
         push_rule(css, &[selector], &block_declarations(&style, units));
+        push_rule(css, &[&format!("{selector}>p")], &paragraphs);
         if part == Part::Builtin && selector == "blockquote" {
             push_rule(
                 css,
@@ -1208,12 +1263,13 @@ fn quote_rules(
 }
 
 /// The vocabulary styles HTML applies to its own elements and not to a div
-/// that names them (C13): code, inline code, prompts, equations and
-/// callouts. A div of one of these names keeps the element's look only when
-/// it is that element.
-const ELEMENT_STYLES: [&str; 6] = [
+/// that names them (C13): code, inline code, prompts, equations, callouts,
+/// the endnotes, their marks and the bibliography's entries (C51). A div of
+/// one of these names keeps the element's look only when it is that
+/// element.
+const ELEMENT_STYLES: [&str; 9] = [
     "Source Code", "Verbatim Char", "Cell Prompt", "Equation", "Callout",
-    "Callout Title",
+    "Callout Title", "Footnote Text", "Footnote Reference", "Bibliography",
 ];
 
 /// Code, inline code, notebook cells and display equations in their
@@ -1443,7 +1499,12 @@ fn callout_rules(
     }
     let mut declarations = Vec::new();
     if let Some(callout_style) = style("Callout") {
+        let (callout_style, paragraphs) =
+            container_indent(&callout_style, units);
         declarations.extend(block_declarations(&callout_style, units));
+        // The title is a paragraph of the callout, as in Word, where its
+        // style is a character style; `:where` lets its own rule win.
+        push_rule(css, &[":where(.callout)>p"], &paragraphs);
     }
     let width = callout.border_width.unwrap_or(Pt(0.0));
     if let Some(padding) = callout.padding.filter(|_| ours("padding")) {
@@ -1604,6 +1665,195 @@ fn table_rules(css: &mut String, design: &Design, part: Part) {
     }
 }
 
+/// The blocks of an endnote that stand the note gap apart (D33): its
+/// paragraphs, lists and quotes. Code, tables, callouts, equations and
+/// figures keep their own spaces.
+const NOTE_BLOCKS: &str = ":is(p,ul,ol,dl,blockquote)";
+
+/// The endnotes and their marks for the keys `part` holds (R13 §3.4 M12;
+/// T115, C45, C51, D33). HTML's notes stay a numbered list after the body,
+/// with back-links (design.md §0.4 exception 1), in `Footnote Text`'s text
+/// keys on the body's line height; the separator above them is
+/// `[design.footnotes]`'s, `length` of the text width from the left, `width`
+/// thick in `color`, `clearance` above it and `gap` below; two notes are
+/// `gap` apart, and so are a note's paragraphs, lists and quotes, and the
+/// blocks of a quote in a note (D33, C52). The separator is a border, which
+/// forced colours keep and Chrome draws at least a whole pixel thick
+/// (exception 27). The marks in the body take `Footnote Reference`'s text
+/// keys, and neither they nor the back-links grow a line (C45); both keep
+/// the text colour (`link_rules`, C44).
+fn note_rules(
+    css: &mut String, design: &Design, part: Part,
+    style: &dyn Fn(&str) -> Option<Style>,
+) {
+    let units = Units::of(design);
+    let notes = &design.footnotes;
+    let ours = |keys: &[&str]| {
+        let paths: Vec<[&str; 3]> =
+            keys.iter().map(|key| ["footnotes", "separator", *key]).collect();
+        let paths: Vec<&[&str]> = paths.iter().map(|path| &path[..]).collect();
+        Part::of(design, &paths) == part
+    };
+    let text = style("Footnote Text");
+    let mark = style("Footnote Reference");
+    // Where the design governs notes at all.
+    let governs =
+        text.is_some() || mark.is_some() || *notes != Footnotes::default();
+    if let Some(text) = text {
+        push_rule(css, &[".footnotes"], &text_declarations(&text, units));
+        // Its left and right indents move each note, as in Word and the
+        // PDF; its first-line indent places the number there (D32), which
+        // HTML's numbered list keeps in its own column (exception 1).
+        let indent = text.indent.unwrap_or_default();
+        let mut sides = Vec::new();
+        for (side, value) in [("left", indent.left), ("right", indent.right)] {
+            if let Some(value) = value {
+                sides.push(format!("margin-{side}:{}", units.len(value)));
+            }
+        }
+        push_rule(css, &[".footnotes>ol>li"], &sides);
+    }
+    if let Some(mark) = mark {
+        let mark = Style { line_height: None, ..mark };
+        push_rule(css, &[".footnote-ref"], &text_declarations(&mark, units));
+    }
+    if part == Part::Builtin && governs {
+        push_rule(
+            css,
+            &[".footnote-ref", ".footnote-back"],
+            &["line-height:0".into()],
+        );
+    }
+    let mut rule = Vec::new();
+    if let Some(separator) = notes.separator {
+        if part == Part::Builtin {
+            rule.push("margin-inline:0 auto".to_string());
+            rule.push("border:0".to_string());
+        }
+        if let Some(length) = separator.length.filter(|_| ours(&["length"])) {
+            rule.push(format!("width:{}%", number(length * 100.0)));
+        }
+        if ours(&["width", "color"]) {
+            // A design without layer 0's key takes layer 0's, as Word does.
+            let builtin =
+                defaults::builtin().footnotes.separator.unwrap_or_default();
+            if let Some(width) = separator.width.or(builtin.width) {
+                let colour = separator.color.or(builtin.color).map_or_else(
+                    || "currentColor".into(),
+                    |colour| units.color(colour),
+                );
+                rule.push(format!(
+                    "border-top:{} solid {colour}",
+                    css_pt(width)
+                ));
+            }
+        }
+    }
+    let key = |name: &str| Part::of(design, &[&["footnotes", name]]) == part;
+    if let Some(clearance) = notes.clearance.filter(|_| key("clearance")) {
+        rule.push(format!("margin-top:{}", units.len(clearance)));
+    }
+    let gap = notes.gap.filter(|_| key("gap")).map(|gap| units.len(gap));
+    if let Some(gap) = &gap {
+        rule.push(format!("margin-bottom:{gap}"));
+    }
+    push_rule(css, &[".footnotes>hr"], &rule);
+    let blocks = format!(".footnotes>ol>li>{NOTE_BLOCKS}");
+    // A loose list's item, one with paragraphs, and the blocks after its
+    // first paragraph are paragraphs of the note too, where the body's
+    // stand P apart; a tight list's items stay S apart. So are the blocks
+    // of a quote in a note (C52), as in the PDF and Word.
+    let loose = ".footnotes>ol>li li:has(>p)";
+    let quoted = format!(".footnotes>ol>li blockquote>{NOTE_BLOCKS}");
+    if let Some(gap) = gap {
+        push_rule(
+            css,
+            &[
+                ".footnotes>ol>li+li",
+                &format!("{blocks}+{NOTE_BLOCKS}"),
+                &format!("{loose}+li"),
+                &format!("{loose}>{NOTE_BLOCKS}+{NOTE_BLOCKS}"),
+                &format!("{quoted}+{NOTE_BLOCKS}"),
+            ],
+            &[format!("margin-top:{gap}")],
+        );
+    }
+    // The gap is the whole space between two notes and between two blocks
+    // of one: the margin below a note's last block, and below a paragraph,
+    // list or quote that another follows, in the note or in its quote,
+    // gives way to it.
+    if part == Part::Builtin && notes.gap.is_some() {
+        push_rule(
+            css,
+            &[
+                ".footnotes>ol>li>:last-child",
+                &format!("{blocks}:has(+{NOTE_BLOCKS})"),
+                &format!("{loose}>{NOTE_BLOCKS}"),
+                &format!("{quoted}:has(+{NOTE_BLOCKS})"),
+            ],
+            &["margin-bottom:0".into()],
+        );
+    }
+}
+
+/// The bibliography's entries for the keys `part` holds (R13 §4.3; T115,
+/// C47, C51): `Bibliography`'s keys on each entry, whose hanging indent is
+/// also the label column of a numeric style. A label sits in that column,
+/// or runs as wide as it is where it is wider, and the entry's text and its
+/// later lines start at the column; an author-date style's entries hang by
+/// the indent alone, and one that does not hang stays flush.
+fn bibliography_rules(
+    css: &mut String, design: &Design, part: Part,
+    style: &dyn Fn(&str) -> Option<Style>,
+) {
+    let units = Units::of(design);
+    let Some(entry) = style("Bibliography") else {
+        return;
+    };
+    let column = entry.indent.and_then(|indent| indent.hanging);
+    let indent = entry.indent.map(|indent| Indent { hanging: None, ..indent });
+    let declarations = block_declarations(&Style { indent, ..entry }, units);
+    push_rule(css, &[".csl-entry"], &declarations);
+    let column =
+        column.filter(|column| column.0 > 0.0).map(|column| units.len(column));
+    let (mut label, mut text) = (Vec::new(), Vec::new());
+    if part == Part::Builtin {
+        push_rule(
+            css,
+            &[".csl-entry::after"],
+            &["content:\"\";display:block;clear:both".into()],
+        );
+        label.push("float:left".to_string());
+        label.push("text-indent:0".to_string());
+        text.push("text-indent:0".to_string());
+    }
+    if let Some(column) = &column {
+        label.push(format!("min-width:{column}"));
+        text.push(format!("margin-left:{column}"));
+    }
+    push_rule(css, &[".csl-left-margin"], &label);
+    push_rule(css, &[".csl-right-inline"], &text);
+    if let Some(column) = column {
+        push_rule(
+            css,
+            &[".hanging-indent .csl-entry"],
+            &[format!("padding-left:{column};text-indent:-{column}")],
+        );
+        push_rule(
+            css,
+            &[".hanging-indent .csl-left-margin"],
+            &[format!("margin-left:-{column}")],
+        );
+    }
+    if part == Part::Builtin {
+        push_rule(
+            css,
+            &[".hanging-indent .csl-right-inline"],
+            &["margin-left:0".into()],
+        );
+    }
+}
+
 /// The left indent of the contents entries at `level`, as the design sets
 /// it, whichever layer set it.
 fn style_indent(design: &Design, level: usize) -> Option<Pt> {
@@ -1666,11 +1916,16 @@ fn title_block_rules(
     );
     // The abstract's title sits inside the abstract's indent, as Word's
     // `Abstract Title` is based on `Abstract`.
+    let (abstract_style, paragraphs) =
+        container_indent(&part_style("Abstract"), units);
     push_rule(
         css,
         &["section.abstract"],
-        &block_declarations(&part_style("Abstract"), units),
+        &block_declarations(&abstract_style, units),
     );
+    // `:where` lets `Abstract Title`'s own indent win over the one it
+    // inherits.
+    push_rule(css, &[":where(section.abstract)>p"], &paragraphs);
     push_rule(
         css,
         &[".abstract-title"],

@@ -1,0 +1,30 @@
+---
+lang: en-GB
+---
+
+TA1 EFH EFH EFH EFH EFH[^1]
+
+TB1 EFH EFH EFH EFH EFH[^2]
+
+TC1 EFH EFH EFH EFH EFH[^3]
+
+TD1 EFH EFH EFH EFH EFH[^4]
+
+TE1 EFH EFH EFH EFH EFH^[NF1 EFH]
+
+TF1 EFH
+
+[^1]: NA1 EFH
+
+[^2]: NB1 EFH\
+NB2 EFH
+
+[^3]: NC1 EFH
+
+    ND1 EFH
+
+[^4]: NE1 EFH
+
+    > NQ1 EFH
+    >
+    > NQ2 EFH

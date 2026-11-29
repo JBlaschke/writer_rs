@@ -56,6 +56,9 @@ that Chrome uses, besides s and A.
   `USE_TYPO_METRICS` is set. Source Sans 3's hhea and typo metrics agree (1024/−400), its win
   metrics do not (934/288) (R13 §3.2).
 
+## From T115 (2026-11-28)
+- Footnote Text (10 pt) and Bibliography (10.5 pt) have their own c. Screen gaps that cross a style change carry the difference: case-u's Heading 1 → first entry is 32.19 pt on screen and 30.00 after c against the PDF's 30.01, its last paragraph → Bibliography heading 65.34 on screen and 67.09 after c (`tests/xfmt/expected/case-u.txt`); gaps within one style (note → note 21.48, entry → entry 24.66) need no shift. Printed notes sit on the 0.75 pt grid (21.00 or 21.75 for the PDF's 21.50), and printed bibliography text starts 0.37 pt left of the design's x (20.63 for 21.00), like every printed line.
+
 ## Before hand-off
 - D18 decided (state c per style as exception 11, or generate the shift).
 - The coordinator generates c per style from §3.2's probe and checks it on a screen with two

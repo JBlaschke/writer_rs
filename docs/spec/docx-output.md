@@ -222,12 +222,12 @@ No `asciiTheme`/`hAnsiTheme`/`eastAsiaTheme`/`cstheme`/`themeColor`/`themeShade`
 | Date | Date | p | Title | BodyText | — | | sp 0/240; Calibri, sz 22 |
 | Abstract Title | AbstractTitle | p | Normal | Abstract | — | ✓ | keepNext, jc center, sp 240/60; b bCs, sz 20 |
 | Abstract | Abstract | p | Normal | BodyText | — | ✓ | ind left 720 right 720, sp 60/120; sz 20 |
-| Bibliography | Bibliography | p | Normal | Bibliography | — | | sp 0/120 |
+| Bibliography | Bibliography | p | Normal | Bibliography | — | | sp 0/120 (the design's since T115: sz 21, sp after 158 from `[design.styles.Bibliography]` 0.95em and 0.75em, the line inherited; its `indent.hanging`, 420 twips, is each entry's direct `w:ind` and label tab, §4.14) |
 | heading 1 … heading 6 | Heading1 … Heading6 | p | Normal | BodyText | Heading*N*Char | | keepNext keepLines, outlineLvl N−1, sp 360/120, 280/80, 240/60, 200/40 (4–6); b bCs (3–6); font H (1–2) else Calibri; sz 36, 30, 26, 24, 22, 22; uiPriority 9, qFormat |
 | Title Char, Subtitle Char, Heading 1 Char … Heading 6 Char | TitleChar, SubtitleChar, Heading1Char … | c | Default Paragraph Font | — | the paragraph style | | the paragraph style's rPr |
 | Block Text | BlockText | p | BodyText | BodyText | — | | pBdr left single sz 18 space 8 color `border`; color `muted` (the design's since T112: sz 12 space 12, the 13.75 pt gap less Word's 1.4 pt border offset in whole points, ind left 305 right 0, design.md §0.4 D26) |
-| Footnote Text | FootnoteText | p | Normal | FootnoteText | — | | sp 0/60; sz 18 szCs 18 |
-| Footnote Block Text | FootnoteBlockText | p | FootnoteText | FootnoteText | — | | ind left 480 right 480 |
+| Footnote Text | FootnoteText | p | Normal | FootnoteText | — | | sp 0/60; sz 18 szCs 18 (the design's since T115, C49: sz 20 from 0.9em, sp before 110 = `[design.footnotes] gap`, after 0, no `w:line`; its `indent.first_line` is the first paragraph's direct `w:firstLine`, §4.8) |
+| Footnote Block Text | FootnoteBlockText | p | FootnoteText | FootnoteText | — | | ind left 480 right 480 (the design's since T115, C52: Block Text's border, colour and side indents at Footnote Text's size) |
 | Definition Term | DefinitionTerm | p | Normal | Definition | — | ✓ | keepNext keepLines, sp 0/0; b bCs |
 | Definition | Definition | p | Normal | — | — | ✓ | ind left 360, sp before 0 (the design's since T112: ind left 330, sp before 55) |
 | Caption | Caption | p | Normal | — | — | | — (the design's since T110, design.md §8.5; until then sp 60/120; i iCs, sz 20, color 59636E) |
@@ -241,7 +241,7 @@ No `asciiTheme`/`hAnsiTheme`/`eastAsiaTheme`/`cstheme`/`themeColor`/`themeShade`
 | Body Text Char | BodyTextChar | c | DefaultParagraphFont | — | BodyText | | — |
 | Verbatim Char | VerbatimChar | c | DefaultParagraphFont | — | — | ✓ | font M, sz 20 szCs 20, shd clear (the design's: fill `[design.code] background`, T113 C15; no padding, square; Word shades the line's tallest ascent to its deepest descent, Libertinus Serif 11 pt's on a body line, not the run's own: case-l's LH1 400.60..413.20 against DejaVu Sans Mono 10 pt's 401.12..412.76, T113's Word record) |
 | Section Number | SectionNumber | c | BodyTextChar | — | — | ✓ | — |
-| Footnote Reference | FootnoteReference | c | BodyTextChar | — | — | | vertAlign superscript |
+| Footnote Reference | FootnoteReference | c | BodyTextChar | — | — | | vertAlign superscript (the design's since T115, C45: sz 17 from 0.75em and a `w:position` raise, 8 half points at 11 pt, in place of `vertAlign`, which would shrink the run again; no colour, C44) |
 | Hyperlink | Hyperlink | c | BodyTextChar | — | — | | color `link`, u single while `links.underline` |
 | Normal Table | TableNormal | t | — | — | — | | default, semiHidden, unhideWhenUsed, uiPriority 99; tblInd 0 dxa; tblCellMar top 0, left 108, bottom 0, right 108 (dxa; kept by T114: an equation's numbered frame, §4.10, and a `custom-style` table use it) |
 | Table | Table | t | TableNormal | — | — | | qFormat; until T114 tblBorders top + bottom single sz 8 color `text`; tblStylePr firstRow: rPr b bCs, tcPr tcBorders bottom single sz 4 color `text`, vAlign bottom. Since T114 the asset holds the name alone and `paint_table` (src/docx/design.rs) writes `[design.table]` (`TableLook`, src/docx/tables.rs; layer 0's where the design sets none): tblBorders top + bottom single sz 12 (`rules.outer` 1.5 pt) color `rule_color` (`text`), tblCellMar top 0, left 143, bottom 0, right 143 (`inset_x` 0.65em; the y inset is Compact's spaces), tblStylePr firstRow: rPr b bCs (`header_weight` 600 and up), tcPr tcBorders bottom single sz 6 (`rules.header` 0.75 pt), shd clear of `header_fill` when set; no vAlign (C32: header cells top-aligned) |
@@ -560,6 +560,26 @@ targets, has its reference run wrapped in a bookmark: `resolve::anchor(label)`, 
 run in rStyle Footnote Reference holding the target's id (target = the `Inline::Footnote` with the
 same `number`; `\f` keeps that style when Word updates the field). Images and links in notes use `footnotes.xml.rels`.
 
+> **Contract change (T115, 2026-11-28; R13 §3.4 M12, D32, D33, C45, C49, C52; `footnotes::separator`).** The
+> separator and the continuation separator are one paragraph each, of the same `w:pPr`, in place of the
+> `w:separator` and `w:continuationSeparator` runs: a bottom border of `[design.footnotes] separator`'s width
+> (`w:sz` in eighths, 4 at layer 0) and colour (`C8C9C3`, `colors.border`), `w:space` 0; `w:before` = twips of
+> `clearance` − 14 − twips of the stroke (196) and `w:after` = twips of `gap` (110); an exact 14-twip line (Word's
+> least) with a one-point mark (`w:rPr` `w:sz` 2); and `w:ind w:right` = the text width − `length` of it, from the
+> first section's text width or its column width (6078 at layer 0 on A4 with 25 mm margins; later sections keep it,
+> design.md exception 32). Word draws these paragraphs only where settings.xml's `w:footnotePr` names footnotes −1
+> and 0, which V19 forbids (pandoc's convention): without it Word draws its own 144 pt separator (T115's Word
+> reading, exception 32); V19 stays until a reading shows that Word then draws footnotes.xml's. The note's first paragraph starts with `<w:r><w:rPr><w:rStyle w:val="{Footnote
+> Reference}"/><w:spacing w:val="10"/><w:position w:val="7"/></w:rPr><w:footnoteRef/></w:r>` and no space run:
+> the PDF's 0.05 em after the number as character spacing, which Word does not apply on a `w:footnoteRef` run (T115's
+> Word reading: the text starts at the number's own advance; design.md exception 35), raised as the PDF raises a
+> note's number (`design::note_raise`, 3.5 pt at a 10 pt note; Word grows the line by it, exception 36); it carries Footnote Text's `indent.first_line` as a direct `<w:ind w:firstLine="200"/>` (D32; the note's
+> later paragraphs have none). A note's paragraphs are Footnote Text's `w:before` (the gap) apart (D33); a tight list
+> in a note has its items List Item's space apart (`w:before` 55, `w:after` 0 on each item after the first, so the
+> paragraph before and after the list keeps the gap), a loose list's items the gap; a quote is Footnote Block Text.
+> After a note that ends in a table (§4.12's separator paragraph, `w:before` 0), the next note's first paragraph has
+> `w:before` = gap − 14.
+
 ### 4.9 Bookmarks, internal links, references, citations (T40; caption bookmarks T41, equation T42)
 Bookmark names: labels → `resolve::anchor(label)` (references.md §1.4 is its only definition; of
 labels sharing an anchor, resolve's `anchor-collision`, only the first in document order gets a
@@ -586,6 +606,14 @@ and, while `links.underline`, `<w:u w:val="single"/>` (T111, R13 D21). `Cite` wi
 `resolved: Some(c)`: the runs of `c.inlines`; a note citation's `Inline::Footnote` inside them is an
 ordinary footnote (§4.8); `c.note` is not read and the emitter never makes footnotes of its own
 (references.md §5.5). `resolved: None` → text `[?{key1}; {key2}]`, the placeholder's text.
+
+> **Contract change (T115, 2026-11-28; D34).** Each cited item of `c.inlines` (a `csl-item` span,
+> `cite::render::item_key`) is its own `<w:hyperlink w:anchor="{entry_anchor(key)}" w:history="1">` around its runs,
+> in the citation's own look (no Hyperlink style: a citation keeps its look, D20), with the affixes and delimiters
+> outside it. `entry_anchor(key)` = `resolve::anchor("ref-" + key)`, the bookmark around the runs of that entry's
+> paragraph (§4.14), one per entry the document writes. An item whose key has no entry, an item inside a link and an
+> item that holds a link or a resolved reference is written unlinked (Word cannot nest `w:hyperlink`;
+> `cite::render::holds_link`), as HTML and the PDF do. V09 holds: every anchor names an entry's bookmark.
 
 ### 4.10 Figures (T41, `src/docx/{fields,images}.rs`)
 | kind | layout |
@@ -731,6 +759,14 @@ target of `Resolved.toc`'s entry and of `#refs` links; references.md §6) around
 `<w:r><w:tab/></w:r>`, entry runs, pPr
 `<w:tabs><w:tab w:val="left" w:pos="720"/></w:tabs><w:ind w:left="720" w:hanging="720"/>`; else
 entry runs, plus that `w:ind` when `b.hanging_indent`. Links are external hyperlinks. `None` → nothing.
+
+> **Contract change (T115, 2026-11-28; C47, C50, D34).** The label column and the hanging indent are the
+> Bibliography style's `indent.hanging` (H, 420 twips at layer 0) over its `indent.left` (L, 0): a labelled entry has
+> `<w:tabs><w:tab w:val="left" w:pos="{L+H}"/></w:tabs><w:ind w:left="{L+H}" w:hanging="{H}"/>` (no tab stop when H
+> is 0), an unlabelled entry of a hanging (author-date) style the same `w:ind` without the tab, and any other entry
+> none, or `<w:ind w:left="{L}" w:hanging="0"/>` when a declared Bibliography hangs, so it stays flush. A label wider
+> than H (`[100]` at layer 0) pushes the text to Word's next default tab stop (design.md exception 29). Each entry's
+> runs, prefix included, sit in the bookmark `entry_anchor(key)` that its citations link to (§4.9).
 
 ### 4.15 Math (T42, `src/docx/math.rs`)
 Once per document: `macros = math::latex_source::macros_from_config(&config.math.katex_options)`,
@@ -980,8 +1016,9 @@ numbering, settings. **V07** one body-level `w:sectPr`, last in `w:body`. **V08*
 id within a part, ids unique across parts, names unique, ≤ 40 chars of `[A-Za-z0-9_]`. **V09** every
 `w:hyperlink/@w:anchor` and `REF`/`PAGEREF`/`NOTEREF` target is a bookmark. **V10** field chars
 balanced per part (begin, optional separate, end; nesting allowed). **V11** `wp:docPr/@id` unique
-across parts. **V12** footnotes -1/0 are separator/continuationSeparator; each `footnoteReference`
-id ≥ 1 exists and is referenced once. **V13** used numIds have a `w:num`, each `w:num` an
+across parts. **V12** footnotes -1/0 are separator/continuationSeparator (by `w:type` and `w:id`: since T115 their
+paragraph holds a border, not the `w:separator` child); each `footnoteReference` id ≥ 1 exists and is
+referenced once. **V13** used numIds have a `w:num`, each `w:num` an
 abstractNum, no duplicate ids, `ilvl` 0–8. **V14** pStyle/rStyle/tblStyle values are styleIds of that
 type; styleIds unique; basedOn/next/link resolve; one default per type. **V15** each `w:tc` ends with
 `w:p`; gridSpans per row sum to the `gridCol` count; `vMerge` continue only below restart/continue.

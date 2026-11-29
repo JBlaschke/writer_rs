@@ -284,18 +284,30 @@ fn style(
     })
 }
 
-/// One length for both sides, or a table with `left` and `right`.
+/// One length for both sides, or a table with `left`, `right`, `first_line`
+/// and `hanging`. A paragraph cannot have both a first-line and a hanging
+/// indent, since Word holds one of them.
 fn indent(value: &Value, path: &str, em: Pt) -> Result<Indent> {
     if let Value::String(text) = value {
         let both = Some(context(parse::parse_length_em(text, em), path)?);
-        return Ok(Indent { left: both, right: both });
+        return Ok(Indent { left: both, right: both, ..Indent::default() });
     }
     let map = object(value, path)?;
-    keys(map, path, &["left", "right"])?;
-    Ok(Indent {
+    keys(map, path, &["left", "right", "first_line", "hanging"])?;
+    let indent = Indent {
         left: length(map, "left", path, em)?,
         right: length(map, "right", path, em)?,
-    })
+        first_line: length(map, "first_line", path, em)?,
+        hanging: length(map, "hanging", path, em)?,
+    };
+    let set = |length: Option<Pt>| length.is_some_and(|length| length.0 > 0.0);
+    if set(indent.first_line) && set(indent.hanging) {
+        return bad(
+            path,
+            "first_line and hanging cannot both be set; set one to \"0pt\"",
+        );
+    }
+    Ok(indent)
 }
 
 fn border(

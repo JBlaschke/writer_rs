@@ -279,7 +279,8 @@ else top-level. Inlines in anchor context (§1.1); no number span when `number` 
   §4.3 document order (abstract first; a footnote's blocks at its first reference), not in emission order; a
   `Footnote` or `FootnoteRef` with `number: None` (never after resolve) writes nothing.
 - `footnotes` fragment, items in number order, the backlinks (`↩︎` = U+21A9 U+FE0E) of every reference appended to the
-  last `<p>` of the item (or as a new `<p>` when the last block is not a paragraph), separated by one space:
+  last `<p>` of the item, or of the quote (through nested quotes) the item ends in when that ends in a paragraph
+  (since T115), or as a new `<p>` when the last block is neither, separated by one space:
 ```html
 <section class="footnotes" role="doc-endnotes">
 <hr>
@@ -291,9 +292,29 @@ else top-level. Inlines in anchor context (§1.1); no number span when `number` 
 </section>
 ```
   The k-th backlink (k ≥ 2) shows `↩︎<sup>k</sup>`. Abstract footnotes come first (markdown-dialect.md §2.2).
+  Since T115 (2026-11-28; design.md §0.4 "Footnotes and bibliography", exception 1) the endnotes' look is the
+  design's (`note_rules`, design.md §5.3): `.footnotes` takes `Footnote Text`'s size on the body's line height,
+  `.footnotes>hr` is `[design.footnotes] separator` (its `length` of the text width from the left, a `border-top` of
+  its `width` in its `color`, `clearance` above and `gap` below), two notes are `gap` apart, and so are a note's
+  paragraphs, lists and quotes, those of a quote in a note and a loose list's items (D33, C52; code, tables, callouts,
+  equations and figures keep their own spaces). `Footnote Text`'s `align` is `.footnotes`' `text-align`, and its
+  `indent.left` and `indent.right` are margins on `.footnotes>ol>li`; its first-line indent, the number's place in
+  Word and the PDF (D32), is not HTML's, whose numbers keep the list's column. `.footnote-ref` takes `Footnote
+  Reference`'s size; neither it nor a back-link grows a line (`line-height:0`), and both keep the text colour (C44).
+  A note that ends in a quote takes its back-links in the quote's last paragraph, so that the next note is the gap
+  below its last line; a note that ends in a list, code, a table or a rule still gets them in a `<p>` of their own,
+  whose line adds to the space below that note (exception 1).
 
 ### 1.12 Citations, bibliography, references
-- `Inline::Cite`: `<span class="citation" data-cites="K1 K2">INL</span>` (item keys, one space); `resolved: None`
+- `Inline::Cite`: `<span class="citation" data-cites="K1 K2">INL</span>` (item keys, one space). Since T115 (D34)
+  each cited item in `INL` (a `csl-item` span of `src/cite/render.rs`, `item_key`) is its own link to its entry,
+  `<a href="#ref-K1" role="doc-biblioref">…</a>`, with the affixes and delimiters outside it, as Pandoc's
+  `link-citations` writes it: `(<a href="#ref-doe2020" role="doc-biblioref">Doe &amp; Smith, 2020</a>; <a
+  href="#ref-lee2019" role="doc-biblioref">Lee et al., 2019</a>)`. An item is linked only when the bibliography
+  lists its key, and never inside a link or around one (a note style's item that holds a DOI or URL link, an item
+  that a link holds): HTML cannot nest links, so such an item is written unlinked, as in Word and the PDF
+  (`cite::render::holds_link`). A collapsed range links only its visible items ("1–4" links 1 and 4). The entries
+  link nowhere back. `resolved: None`
   (unresolved IR only; resolve replaces a failing cite by references.md §4.7's `Span.unresolved-reference`) →
   `<span class="citation unresolved" data-cites="K1 K2">[?K1; K2]</span>`, the text of that placeholder. Note-class
   footnotes are made by resolve (references.md owns footnote numbers); the emitter never makes footnotes.
@@ -307,6 +328,10 @@ else top-level. Inlines in anchor context (§1.1); no number span when `number` 
   `hanging-indent` only when `hanging_indent`; the level-1 heading is always written (references.md §4.8 lists it in
   `resolved.toc` with anchor `refs`), its text `meta.vars["reference-section-title"]` when a string, else
   `term(&lang, Term::Bibliography)`; without `prefix` an entry is `<div id class="csl-entry">INL</div>`.
+  Since T115 the entries' look is the design's `Bibliography` style (`bibliography_rules`, design.md §5.3): its
+  size and space below on `.csl-entry`, and its `indent.hanging` as the label column (`.csl-left-margin` floats left
+  with that `min-width`, `.csl-right-inline` starts there, a wider label pushes the text right of it) and as the
+  hanging indent under `.hanging-indent` (C47). `.references` and `.csl-bib-body` are hooks with no theme rule.
 - `Inline::Ref`: `<a class="ref" href="#ANCHOR">TEXT</a>` (`resolved.text` in anchor context; `ANCHOR` =
   `resolved.anchor`, the label verbatim); empty anchor → `<span class="ref">TEXT</span>`; unresolved →
   `<span class="ref unresolved">[?TARGET]</span>`. `RefForm` changes nothing; `Page` renders as Normal, which
@@ -755,7 +780,8 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 > continuous underline whose thickness and offset are the body font's post metrics in em (`from-font` for a font
 > without them), `.unresolved, .unresolved-reference` in `--w-error` with the same underline, `.toc a` in
 > `--w-text` without one, `.toc .unresolved, .toc .unresolved-reference` and `.footnote-ref a, .footnote-back`
-> inheriting their colour without one, and `.author-email` without one, in the title block's colour. The colours
+> inheriting their colour without one (since T115 also the citation links, `a[role="doc-biblioref"]`, D34, which
+> a note style places outside `.citation` too), and `.author-email` without one, in the title block's colour. The colours
 > and the exceptions are always the built-in part's; only the line moves after the theme when a layer above layer 0
 > sets `links.underline`. `theme.css` drops its `a` offset and thickness and its wavy `.unresolved` rule and keeps
 > `a:hover` and `a:focus-visible` (`--w-accent`), and keeps `a` in `--w-link` and `.toc a` in `--w-text` as
@@ -800,6 +826,15 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 > (C36). `theme.css` drops its `table`, `thead`, `tfoot, tbody + tbody`, `th, td` and `th` rules and its
 > `tabular-nums` (C34), and keeps `th > :last-child, td > :last-child { margin-bottom: 0 }`, the `.align-*` classes
 > and `.kind-table` (T121 sweeps what is left).
+
+> **Contract change (T115, 2026-11-28; R13 §3.4 M12, D32–D34, C44, C45, C47, C51).** Footnotes and the bibliography
+> are the design's (§1.11, §1.12; design.md §5.3 `note_rules` and `bibliography_rules`): `Footnote Text` →
+> `.footnotes`, `Footnote Reference` → `.footnote-ref` and `Bibliography` → `.csl-entry` join the vocabulary and write
+> no `[data-style]` rule. `theme.css` drops its `.footnotes` margin and size, its `.footnote-ref` and `.footnote-ref a,
+> .footnote-back` rules, the `.references` margin, the `.csl-bib-body` size and the `.csl-entry`, `.hanging-indent`,
+> `.csl-left-margin` and `.csl-right-inline` literals (the design's built-in part writes their structure), and keeps `.footnote-back { white-space: nowrap }` and `.citation, .ref {
+> font-variant-numeric: tabular-nums }` as structure. The endnotes stay after the body with their back-links
+> (design.md exception 1); the marker's raise is the browser's `vertical-align: super`.
 
 ## 8. Diagnostics
 | code | level | raised by | when |

@@ -939,3 +939,138 @@ python3 $R/t114/read.py $R/t114/readings.json --date 2026-11-28 \
   t114-153111-t114-probe.docx), read, closed by its name without saving
   and deleted, under T113's stop rule (wordx.py). No call stopped; Word
   stayed running throughout.
+
+## T115 Word record
+
+T115 (footnotes and the bibliography in writer's built-in design: the
+note marks, the separator, the note numbers and their text, D33's
+paragraphs and a quote in a note, the bibliography's label column and
+hanging indent, and the citations' links) was read in Word on
+2026-11-28 (Word 16.115.2, macOS 26.7 (25G229)):
+docs/dev/docx-validation.md's "T115 Word record" lists the readings and
+flags; t115/readings.json holds every one (1196) next to its
+prediction. t115-foot.md, t115-split.md and t115-bib.md (with
+t115-bib.toml and t115-bib.bib) are the task's scratch probes. These
+inputs are built, not committed:
+
+| File | Source | Design | What it probes | Task |
+|---|---|---|---|---|
+| case-t.docx | tests/xfmt/case-t.md, case-t.toml | built-in | five marks, a two-paragraph note (D33), a quote in a note (C52), the separator | T115 |
+| case-t2.docx | tests/xfmt/case-t2.md, case-t2.toml | built-in | notes holding a bullet list nested to a second level and a numbered list, each followed by a paragraph | T115 |
+| case-u.docx | tests/xfmt/case-u.md, case-u.toml, case-u.bib | built-in | an IEEE bibliography of 11 entries ([3]'s title wraps), citations with a locator | T115 |
+| case-v.docx | tests/xfmt/case-v.md, case-v.toml, case-v.bib | built-in | an author-date (apa) bibliography of 4 entries (Vc's title wraps) | T115 |
+| t115-foot.docx | t115/t115-foot.md, tests/xfmt/case-t.toml | built-in | page 1: notes that fill the foot; page 2: thirteen one-line notes numbered 10 to 22 | T115 |
+| t115-split.docx | t115/t115-split.md, tests/xfmt/case-t.toml | built-in | a 28-line note that does not fit below its reference: the continued note and the continuation separator | T115 |
+| t115-bib.docx | t115/t115-bib.md, t115-bib.toml, t115-bib.bib | built-in | an IEEE bibliography of 101 entries: [100] and [101], wider than the label column (exception 29), [100]'s title wrapping | T115 |
+| case-t-raise.docx | case-t.docx through t115/variant.py `compat` | built-in | `w:noSpaceRaiseLower` in `w:compat` | T115 |
+| case-t-sup.docx | case-t.docx through t115/variant.py `superscript 26` | built-in | the marks as `w:vertAlign` superscript at 13 pt, no `w:position` | T115 |
+| case-t-fnpr.docx | case-t.docx through t115/variant.py `footnotepr` | built-in | settings.xml's `w:footnotePr` naming separators −1 and 0 (opened, not captured) | T115 |
+
+```sh
+cargo build --release
+S=$TMPDIR/t115read
+R=docs/dev/word-record
+python3 scripts/xfmt/run.py --out $S/xfmt case-t case-t2 case-u case-v
+python3 scripts/xfmt/run.py --out $S/xfmt-foot --doc $R/t115/t115-foot.md \
+    --config tests/xfmt/case-t.toml
+python3 scripts/xfmt/run.py --out $S/xfmt-split \
+    --doc $R/t115/t115-split.md --config tests/xfmt/case-t.toml
+python3 scripts/xfmt/run.py --out $S/xfmt-bib --doc $R/t115/t115-bib.md \
+    --config $R/t115/t115-bib.toml
+mkdir -p $S/variant
+python3 $R/t115/variant.py $S/xfmt/case-t/case-t.docx \
+    $S/variant/case-t-raise.docx compat
+python3 $R/t115/variant.py $S/xfmt/case-t/case-t.docx \
+    $S/variant/case-t-sup.docx superscript 26
+F="Libertinus Serif,DejaVu Sans Mono"
+python3 $R/tools/wordx.py read $S/xfmt/case-t/case-t.docx $S/read-t \
+    --families "$F" --tag t115 --zoom 500 --captures 9 --step 8 --fonts
+# the same, without --fonts, for case-t2 (read-t2, 9 captures), case-u
+# (read-u, 7, --links), case-v (read-v, 5, --links), t115-foot
+# (read-foot, 19), t115-split (read-split, 19), t115-bib (read-bib, 8,
+# --skip 213: its fourth page), case-t-raise (read-raise, 9) and
+# case-t-sup (read-sup, 9); then
+python3 $R/t115/read.py $R/t115/readings.json --date 2026-11-28 \
+    case-t $S/read-t $S/xfmt/case-t case-t2 $S/read-t2 $S/xfmt/case-t2 \
+    case-u $S/read-u $S/xfmt/case-u case-v $S/read-v $S/xfmt/case-v \
+    t115-foot $S/read-foot $S/xfmt-foot/t115-foot \
+    t115-split $S/read-split $S/xfmt-split/t115-split \
+    t115-bib $S/read-bib $S/xfmt-bib/t115-bib \
+    case-t-raise $S/read-raise $S/xfmt/case-t \
+    case-t-sup $S/read-sup $S/xfmt/case-t
+```
+
+- **The display** was 2× (wordx.py's `scale`): 500 % gives 0.1 pt per
+  pixel, and Word draws text and lines on whole screen points of
+  0.2 pt. Word showed its dark page, the separator and the quote's bar
+  drawn light.
+- **The fonts.** `--families` embeds Libertinus Serif and DejaVu Sans
+  Mono under families of their own, as in T113 and T114; no math font
+  was embedded. Word draws the embedded family's italic (the
+  bibliography's titles) synthesised from the embedded Regular, as it
+  draws the bold (T114): the italic runs set at Regular's advances (a
+  P after an italic title reads −0.17..−0.26 against its place at
+  Regular's advances, about 1.8 pt left at the Italic's) and a later
+  line's B with Regular's side bearing and bottom. read.py therefore
+  measures along a line with Regular's advances. Ink heights carry no
+  bloat: a T's stem 7.16 pt tall (the font's 7.183), an N's 6.51
+  (6.47).
+- **Captures at the document's end.** Word stops scrolling at the
+  document's end, so the last capture moves less than the step: case-t,
+  case-t2, case-t-raise and case-t-sup's c8 274 px, t115-split's c17
+  162 px and c18 0 px. read.py places each capture by the overlap with
+  the one before it (`check_scroll`: the best shift near the step, and
+  over the whole range when that fails) and records the moves.
+- **The systematic x.** Text reads 0.17–0.27 pt left of the model's
+  margin in every document (Word's 70.75 pt against the DOCX's 70.85,
+  with the page outline's convention); x readings are not corrected
+  for it, and the flags allow for it.
+- **t115/model.py** (new) gathers one built document's predictions
+  through run.py: Word's model (scripts/xfmt/word.py's `word_lines` and
+  its rules), the PDF's lines, spans and rules (scripts/xfmt/strokes.py)
+  and HTML's screen lines. Run on its own, it prints the model's lines
+  beside the PDF's, to plan the captures.
+- **t115/variant.py** (new) writes a variant of a built DOCX:
+  `compat` adds a compatibility option (by default
+  `w:noSpaceRaiseLower`), `superscript` gives the Footnote Reference
+  style `w:vertAlign` superscript in place of its `w:position`, and
+  `footnotepr` adds settings.xml's `w:footnotePr` naming the separator
+  footnotes, which writer does not emit (V19). Added after the reading
+  (2026-11-29), for the next one: `raise <reference> <number>` sets the
+  marks' and the note numbers' `w:position` (the growth's remedy a; 4
+  and 2 by Word's model at the defaults' sizes), `exact <twips> [<note
+  twips>]` sets the document defaults' line, and Footnote Text's, to an
+  exact height (remedy b), and `numgap <hex> <twips>` drops the number
+  run's `w:spacing` and puts a run holding the character U+<hex> with
+  that spacing after each note's number (candidates for the 0.05 em
+  gap: `200B 10`, `200A 5`, `20 -40`); design.md exceptions 35 and 36.
+- **t115/read.py** (new) reads the captures: body baselines and marks
+  (size and raise from the digits' ink against the line's baseline),
+  note lines per page (bands of ink below the separator, each line's
+  baseline and start from its first N or M's stem, a first line's
+  number from its digits), the separator (its row band's centre,
+  thickness, ends and screen colour), a quote's bar in a note, the
+  bibliography (a P's stem or an initial A's foot for an entry's
+  baseline, the first ink for its start, a B's foot for a later line)
+  and the links from wordx.py's `links`. Its docstring lists each
+  reading and its prediction. A page whose foot the captures do not
+  reach (t115-foot's page 3) is counted, not read.
+- **tools/wordx.py** gains `links` (and `read --links`): Word's
+  hyperlinks with each one's sub address, text, range, font colour and
+  underline, the bookmarks the DOCX's anchors name (whether Word has
+  each, and where it starts) and the field codes, each query in its own
+  `try`, nothing clicked. `shoot --skip S` starts the captures S small
+  scrolls below the document's top (t115-bib's page 4).
+- **Copies and cleanup.** Each copy was opened alone under a name
+  starting t115- (t115-222433-case-t.docx, t115-222512-case-t2.docx,
+  t115-222529-case-u.docx, whose links query failed and which was read
+  again as t115-222602-case-u.docx, t115-222623-case-v.docx,
+  t115-222637-t115-foot.docx, t115-222723-t115-split.docx,
+  t115-222817-t115-bib.docx, t115-223244-case-t-raise.docx,
+  t115-223343-case-t-sup.docx, t115-225711-case-t-fnpr.docx), read,
+  closed by its name without saving and deleted, under T113's stop rule
+  (wordx.py). t115-225711-case-t-fnpr.docx was opened, but its capture
+  failed ("could not create image from window": the display had gone to
+  sleep and the screen was locked); it was closed by its name, Word
+  confirmed it no longer open, its copy was gone, and it was not tried
+  again. Word stayed running throughout.

@@ -157,5 +157,106 @@ fn the_sources_name_only_allowed_colours() {
             }
         }
     }
-    assert_eq!(found, ALLOWED.map(str::to_owned).into());
+    assert_eq!(found, BTreeSet::from(ALLOWED.map(str::to_owned)));
+}
+
+/// The Word parts of a build of `body` with `files` beside it, under
+/// `config`: `word/styles.xml` and `word/footnotes.xml`.
+fn word_parts(config: &str, body: &str, files: &[(&str, &str)]) -> [String; 2] {
+    use std::io::{Cursor, Read};
+
+    use writer::docx::{DocxOptions, Picture, Renderer};
+    use writer::error::{Error, Result};
+    use writer::ir::MathDialect;
+    use writer::pipeline::{self, BuildOptions};
+
+    struct NoRenderer;
+    impl Renderer for NoRenderer {
+        fn equation(
+            &mut self, _: &str, _: MathDialect, _: bool,
+        ) -> Result<Picture> {
+            Err(Error::Other("no equations here".into()))
+        }
+        fn image(
+            &mut self, _: &[u8], _: &str, _: Option<f64>,
+        ) -> Result<Picture> {
+            Err(Error::Other("no images here".into()))
+        }
+        fn typst_mathml(&mut self, _: &str, _: bool) -> Result<String> {
+            Err(Error::Other("no Typst math here".into()))
+        }
+    }
+
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("writer.toml"), config).unwrap();
+    for (name, contents) in files {
+        std::fs::write(dir.path().join(name), contents).unwrap();
+    }
+    let input = dir.path().join("doc.md");
+    std::fs::write(&input, body).unwrap();
+    let prepared = pipeline::prepare(&BuildOptions::new(input)).unwrap();
+    let output = writer::docx::write(
+        &prepared.document,
+        &prepared.assets,
+        &mut NoRenderer,
+        &DocxOptions {
+            design: &prepared.design,
+            config: &prepared.config,
+            reference: None,
+            source_date_epoch: Some("0".into()),
+            all_styles: true,
+        },
+    )
+    .unwrap();
+    let mut archive = zip::ZipArchive::new(Cursor::new(&output.bytes)).unwrap();
+    ["word/styles.xml", "word/footnotes.xml"].map(|name| {
+        let mut xml = String::new();
+        archive.by_name(name).unwrap().read_to_string(&mut xml).unwrap();
+        xml
+    })
+}
+
+/// The footnotes and the styles of the notes and the bibliography take
+/// their colours from the palette (T115): with every token of layer 0's
+/// palette replaced, `footnotes.xml` and `styles.xml` name none of layer
+/// 0's colours, and the separator is the design's border colour (C49).
+#[test]
+fn word_notes_name_only_the_design_s_colours() {
+    let palette = read("src/design/defaults/colors.toml");
+    let token = Regex::new(r##"^(\w+)\s*=\s*"#([0-9a-f]{6})""##).unwrap();
+    let mut config = String::new();
+    let mut layer = BTreeSet::new();
+    for (index, line) in palette.lines().enumerate() {
+        if line.starts_with('[') {
+            config.push_str(line);
+            config.push('\n');
+        } else if let Some(found) = token.captures(line) {
+            layer.insert(found[2].to_ascii_uppercase());
+            config.push_str(&format!("{} = \"#0a{index:02}b0\"\n", &found[1]));
+        }
+    }
+    let colours =
+        Regex::new(r#"w:(?:color|fill|val)="([0-9A-Fa-f]{6})""#).unwrap();
+    let body = concat!(
+        "Text[^1] [@a].\n\n",
+        "[^1]: Note.\n\n    > A quote in a note.\n\n",
+        "::: bibliography\n:::\n",
+    );
+    let config = format!(
+        "{config}\n[markdown]\nreferences = true\n\n[references]\nbibliography = [\"refs.bib\"]\n"
+    );
+    let bib = "@book{a, author = {A, Anne}, title = {T}, year = {2001}}\n";
+    let [styles, footnotes] = word_parts(&config, body, &[("refs.bib", bib)]);
+    for (name, xml) in [("styles.xml", &styles), ("footnotes.xml", &footnotes)]
+    {
+        let found: Vec<_> = colours
+            .captures_iter(xml)
+            .map(|found| found[1].to_ascii_uppercase())
+            .filter(|colour| layer.contains(colour))
+            .collect();
+        assert_eq!(found, Vec::<String>::new(), "{name}");
+    }
+    let border =
+        palette.lines().position(|line| line.starts_with("border")).unwrap();
+    assert!(footnotes.contains(&format!("w:color=\"0A{border:02}B0\"")));
 }

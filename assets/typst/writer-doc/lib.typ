@@ -1078,6 +1078,67 @@
     body
 }
 
+// Footnotes (design.md §6.2; R13 §3.4 M12; T115, C45, C48, D32, D33): a
+// note in `Footnote Text`'s keys on the body's line box, the design's gap
+// between the separator and the first note, between two notes and between
+// two paragraphs of one note, or a paragraph and a list or quote in it;
+// `[design.footnotes]`'s separator and clearance; the number `Footnote
+// Text`'s first-line indent in from the text's edge (`footnote-entry`), and
+// the whole note within its left and right indents, aligned and justified
+// as the style asks, as in Word. The mark in the body and the note's own
+// number take `Footnote Reference`'s size, raised by the font's superscript
+// offset instead of set in its superscript glyphs, so that neither grows a
+// line, in the text colour (D20, C44). A superscript in the note's text
+// keeps the body's typographic look, as in Word and HTML: the rule finds
+// the number by the structure Typst 0.15 gives an entry (a superscript
+// around a direct link), which needs checking again on a Typst bump.
+// Typst's own show-set rule for an entry, 0.85em and a leading of 0.5em,
+// yields only to show-set rules on it.
+#let note-layout(design, model, body) = {
+    let gap = model.note-gap
+    let spec = design-style(design, "Footnote Text")
+    let note = style-rules(design, spec, model.pitch)
+    let mark = style-value(design-style(design, "Footnote Reference"), "size")
+    let raised = if mark == none { (:) }
+        else { (typographic: false, size: mark * 1pt) }
+    let sides = style-value(spec, "indent")
+    let side(key) = {
+        let value = if type(sides) == dictionary {
+            sides.at(key, default: none)
+        }
+        if value == none { 0pt } else { value * 1pt }
+    }
+    let (left, right) = (side("left"), side("right"))
+    // The first-line indent is the entry's indent before the number (D32).
+    let justify = note.par.pairs().filter(((key, _)) => key == "justify")
+    set footnote.entry(..footnote-entry(design, gap))
+    show footnote.entry: set text(..note.text)
+    show footnote.entry: set par(..justify.to-dict())
+    show footnote.entry: set align(..note.align)
+    show footnote.entry: set par(spacing: gap)
+    show footnote.entry: set block(below: gap)
+    // A loose list's items are paragraphs of the note: the gap apart too,
+    // where the body's are P (`paragraph-layout`); a tight list's stay S.
+    show footnote.entry: it => {
+        show quote.where(block: true): set block(below: gap)
+        show list.where(tight: false): set list(spacing: gap)
+        show enum.where(tight: false): set enum(spacing: gap)
+        show list.where(tight: false): set par(spacing: gap)
+        show enum.where(tight: false): set par(spacing: gap)
+        // The number alone; the label keeps the rule off its own output.
+        show super: sup => {
+            let number = repr(sup.body.func()) == "direct-link"
+            let done = sup.at("label", default: none) == <writer-note-number>
+            if raised == (:) or not number or done { sup }
+            else [#super(..raised, sup.body)<writer-note-number>]
+        }
+        if left == 0pt and right == 0pt { it }
+        else { pad(left: left, right: right, it) }
+    }
+    show footnote: set super(..raised)
+    body
+}
+
 // Lines and paragraphs (design.md §6.2). Every line is a line box as Word
 // and HTML lay it out, with no leading between two of them, and every space
 // is a block's, so that the larger of two adjacent spaces holds; explicit
@@ -1108,7 +1169,7 @@
     // to the next note of which the box holds a part. A display equation
     // puts the leading between its rows: it keeps Typst's for this pitch.
     show footnote.entry: set par(leading: 0pt)
-    set footnote.entry(gap: model.note-gap)
+    show: note-layout.with(settings.design, model)
     show math.equation.where(block: true): set par(leading: model.leading)
     // A display equation has `Equation`'s spaces above and below (R13 §4.3,
     // 1.5em; C27), around the box of its ink, and never breaks (Typst's
@@ -1187,6 +1248,65 @@
     } else { body }
 }
 
+// Citations and the bibliography as writer's own content (T115, C46, D34):
+// writer renders both with its own CSL engine, as for HTML and Word, and the
+// PDF shows that text instead of Typst's `cite` and `bibliography`. The
+// citation locale (`cite-locale`, through `citation-locale`) is set on
+// both; the bibliography's title keeps the document's language. Fragments,
+// `.typ` sources and `writer-doc`'s `bibliography:` argument keep Typst's
+// own.
+#let citation-locale = state("writer-cite-locale", none)
+
+// A citation: `source` is how the document wrote it (`@key`, `#cite(..)`),
+// which only writer reads back (typst-dialect.md §5.6) and which is never
+// shown, as a citation needs Typst's own bibliography; `rendered` is
+// writer's text, in which each cited item links to its entry in the text
+// colour (`<writer-plain>`, D20).
+#let writer-cite(source, rendered) = context {
+    let locale = citation-locale.get()
+    if locale == none { rendered } else { text(..locale, rendered) }
+}
+
+// One bibliography entry, a paragraph in `Bibliography`'s style labelled
+// `ref-KEY` for the citations' links, HTML's id. With a `prefix`, the label
+// of a numeric style, the label sits in a column as wide as the style's
+// hanging indent, or as the label when that is wider, and the text's later
+// lines hang at the indent (C47); an entry without a label hangs only where
+// the style asks for it (`hanging`), else stays flush. Needs the design of
+// `writer-doc`, as `writer-div` does.
+#let writer-bib-entry(key, prefix: none, hanging: false, body) = {
+    let entry = context {
+        let design = design-state.get()
+        if design == none { design = writer-design }
+        let indent = style-value(design-style(design, "Bibliography"), "indent")
+        let column = if type(indent) == dictionary {
+            indent.at("hanging", default: none)
+        }
+        let column = if column == none { 0pt } else { column * 1pt }
+        let locale = citation-locale.get()
+        set text(..locale) if locale != none
+        let anchor = [#metadata(none)#label("ref-" + key)]
+        if prefix != none {
+            let width = calc.max(column, measure(prefix).width)
+            par(hanging-indent: column)[#anchor#box(width: width, prefix)#body]
+        } else {
+            par(hanging-indent: if hanging { column } else { 0pt })[
+                #anchor#body
+            ]
+        }
+    }
+    writer-div(style: "Bibliography", entry)
+}
+
+// The bibliography: its title as an unnumbered `Heading 1`, labelled
+// `<refs>` as HTML's section is and listed in the contents, then its
+// entries (`writer-bib-entry`). `sources` and `style` are what writer
+// rendered the entries from; only writer reads them back.
+#let writer-bibliography(sources: (), style: none, title: none, body) = {
+    if title != none [#heading(level: 1, numbering: none, title)<refs>]
+    body
+}
+
 #let design-layout(meta, settings, body) = {
     show link: it => writer-link(settings, it)
     // A citation is a reference without an element: it keeps its look.
@@ -1220,6 +1340,7 @@
     show std.math.equation: set text(font: settings.math-font)
     show raw: set text(font: settings.mono-font)
     design-state.update(settings.design)
+    citation-locale.update(settings.cite-locale)
     if settings.heading-font != none {
         show heading: set text(font: settings.heading-font)
         design-layout(meta, settings, body)

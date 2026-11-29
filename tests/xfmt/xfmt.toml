@@ -205,3 +205,32 @@ config = "case-r.toml"
 [[doc]]
 source = "case-s.md"
 config = "case-s.toml"
+
+# T115's probes. (t): footnotes at the page foot: one-line notes, a note
+# of two lines (a line break), a note of two paragraphs, an inline note
+# and a note that holds a quote; HTML's endnotes follow the body
+# (exception 1), so only their lines among themselves are compared.
+[[doc]]
+source = "case-t.md"
+config = "case-t.toml"
+
+# (t2): lists in footnotes (D33): a tight list with a nested item between
+# two paragraphs of a note, its items S apart and the paragraphs the note
+# gap from it, and a loose ordered list, whose items are the gap apart.
+[[doc]]
+source = "case-t2.md"
+config = "case-t2.toml"
+
+# (u): an IEEE bibliography of eleven entries, so that labels reach [10],
+# one of them two lines long; cited as a group, with a prefix and a
+# locator, and bare. The x rows compare the label's and the text's start
+# and the second line's.
+[[doc]]
+source = "case-u.md"
+config = "case-u.toml"
+
+# (v): an APA bibliography: an author-date style, with a hanging indent
+# and no label; one entry is two lines long.
+[[doc]]
+source = "case-v.md"
+config = "case-v.toml"

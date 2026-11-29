@@ -1086,6 +1086,36 @@ fn footnote_backlinks_for_nonparagraph_end_and_unnumbered_notes() {
 }
 
 #[test]
+fn a_note_that_ends_in_a_quote_takes_its_back_link_in_the_quote() {
+    // C51: the back-link opens no line of its own, so that the note ends on
+    // the quote's last line and the next note is the gap below it.
+    let quote = |blocks| Block::BlockQuote { blocks, span: None };
+    let doc = document(vec![Block::paragraph(vec![
+        note(1, vec![paragraph("N"), quote(vec![paragraph("Q")])]),
+        note(2, vec![quote(vec![quote(vec![paragraph("R")])])]),
+    ])]);
+    let (emitted, _) = render(&doc, &Config::default(), false);
+    let back = |id| {
+        format!(
+            "<a class=\"footnote-back\" href=\"#{id}\" role=\"doc-backlink\">↩︎</a>"
+        )
+    };
+    assert!(
+        emitted.footnotes.contains(&format!(
+            "<p>Q {}</p>\n</blockquote>\n</li>",
+            back("fnref-1")
+        )),
+        "{}",
+        emitted.footnotes
+    );
+    assert!(emitted.footnotes.contains(&format!(
+        "<p>R {}</p>\n</blockquote>\n</blockquote>\n</li>",
+        back("fnref-2")
+    )));
+    assert!(!emitted.footnotes.contains("<p><a class=\"footnote-back\""));
+}
+
+#[test]
 fn nested_anchors_and_toc_ids() {
     let nested = Inline::Link {
         inlines: vec![

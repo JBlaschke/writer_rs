@@ -1,0 +1,26 @@
+# T115's probe (v): a bibliography in an author-date style (APA), whose
+# entries have a hanging indent and no label, the built-in design, no
+# [design]. Only what the harness needs.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = true
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[references]
+bibliography = ["case-v.bib"]
+style = "apa"

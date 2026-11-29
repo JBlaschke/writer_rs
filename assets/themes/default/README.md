@@ -46,8 +46,13 @@ are in `rem` of it. Code blocks, inline code, cell prompts, equations and
 callouts are the design's too (`Source Code`, `Verbatim Char`, `Cell Prompt`,
 `Equation`, `Callout`, `Callout Title`, `[design.code]` and
 `[design.callout]`): the theme keeps only their layout, such as a wide code
-block's scrolling and the equation's row. Equation images are sized in `em`
-of the text around them.
+block's scrolling and the equation's row. Footnotes and the bibliography are
+the design's too (`Footnote Text`, `Footnote Reference`, `Bibliography` and
+`[design.footnotes]`): the endnotes' size, rule and gaps, the marks in the
+text, and each entry's size, spacing, label column and hanging indent. The
+theme keeps only a back-link's `nowrap` and the tabular numerals of
+citations and cross-references. Equation images are sized in `em` of the
+text around them.
 
 | token | default | dark | purpose |
 |---|---|---|---|
@@ -144,18 +149,23 @@ styles without changing the document structure.
 - `.toc` — Table of contents without list markers; shown in print without
   page numbers.
 - `.toc-title` — TOC heading.
-- `.references` — Bibliography section spacing.
-- `.csl-bib-body` — Bibliography text size.
-- `.hanging-indent` — Hanging bibliography entries.
-- `.references-title` — Bibliography heading.
-- `.csl-entry` — One bibliography entry.
-- `.csl-left-margin` — Left-hand bibliography prefix.
-- `.csl-right-inline` — Bibliography text beside its prefix.
+- `.references` — Bibliography section, headed by `.references-title`.
+- `.csl-bib-body` — Bibliography entries.
+- `.hanging-indent` — Entries that hang by the design's `Bibliography`
+  indent.
+- `.references-title` — Bibliography heading, styled as the design's
+  `Heading 1`.
+- `.csl-entry` — One bibliography entry; its size, spacing and hanging
+  indent are the design's `Bibliography` style.
+- `.csl-left-margin` — Bibliography label in the design's label column.
+- `.csl-right-inline` — Bibliography text beside its label.
 - `.citation` — Citation with tabular numerals.
 - `.unresolved` — Error colour and the link underline (from the design).
 - `.ref` — Cross-reference with tabular numerals.
-- `.footnotes` — Smaller endnote section.
-- `.footnote-ref` — Raised footnote link.
+- `.footnotes` — Endnote section; its size, rule and gaps are the design's
+  (`Footnote Text`, `[design.footnotes]`).
+- `.footnote-ref` — Raised footnote mark at the design's
+  `Footnote Reference` size, in the text colour.
 - `.footnote-back` — Compact backlink to a footnote's source.
 - `.smallcaps` — Small capitals.
 - `.cell` — Notebook cell; positioning context, spaced by the design.

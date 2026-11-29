@@ -36,6 +36,7 @@ pub(super) fn is_block<'a>(ctx: &Context<'a>, call: ast::FuncCall<'a>) -> bool {
         | "bibliography" | "v" | "heading" | "callout" | "mitex"
         | "listing" | "code-cell" | "include-notebook" | "writer-div"
         | "writer-rule" | "writer-table" | "std.layout" => true,
+        "writer-bibliography" | "writer-bib-entry" => true,
         "quote" | "raw" | "math.equation" => call.args().items().any(|arg| {
             matches!(arg, ast::Arg::Named(named)
                 if named.name().as_str() == "block" &&
@@ -65,7 +66,8 @@ pub(super) fn call<'a>(
         | "overline" | "highlight" | "writer-div" | "writer-unresolved" => {
             Some(1)
         }
-        "link" => Some(2),
+        "writer-bibliography" | "writer-bib-entry" => Some(1),
+        "link" | "writer-cite" => Some(2),
         _ => None,
     };
     if let Some(limit) = limit
@@ -153,6 +155,26 @@ pub(super) fn call<'a>(
                 Nodes::Ignored
             }
         }
+        // writer's own citation and bibliography (C46): the citation's
+        // source half and the bibliography's sources and style are read;
+        // the rendered text, the title and the entries are writer's.
+        "writer-cite" => {
+            args.check_named(ctx, &[], &[]);
+            required(ctx, &args, 0, "source")
+                .and_then(|expr| inlines(ctx, expr))
+                .map_or(Nodes::Ignored, Nodes::Inlines)
+        }
+        "writer-bibliography" => {
+            args.check_named(ctx, &["sources", "style"], &["title"]);
+            if metadata::writer_bibliography(ctx, &args) {
+                Nodes::Blocks(vec![Block::Bibliography {
+                    span: Some(ctx.span(args.node)),
+                }])
+            } else {
+                Nodes::Ignored
+            }
+        }
+        "writer-bib-entry" => Nodes::Ignored,
         "callout" => callout(ctx, &args),
         "writer-div" => writer_div(ctx, &args),
         "mi" | "mitex" => latex(ctx, &args, name == "mitex"),

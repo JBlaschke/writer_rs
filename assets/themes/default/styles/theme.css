@@ -142,20 +142,14 @@ span.overline { text-decoration: overline; }
 /* The contents' title and entries are the design's (TOC Heading, toc N). */
 .toc ol { list-style: none; margin: 0; }
 .toc a { text-decoration: none; }
-.footnotes { margin-top: 3em; font-size: .9em; }
-.footnote-ref { font-size: .75em; line-height: 0; }
-.footnote-ref a, .footnote-back { text-decoration: none; }
+
+/* The endnotes' size, line height, separator and gaps, the note marks and
+   the bibliography's entries, label column and hanging indent are the
+   design's (Footnote Text, Footnote Reference, Bibliography and
+   [design.footnotes]; T115). A back-link keeps its count on its line, and
+   numbers in references keep one width. */
 .footnote-back { white-space: nowrap; }
 .citation, .ref { font-variant-numeric: tabular-nums; }
-.references { margin-top: 2.5em; }
-.csl-bib-body { font-size: .95em; }
-.csl-entry { margin-bottom: .75em; }
-.csl-entry::after { content: ""; display: block; clear: both; }
-.hanging-indent .csl-entry { padding-left: 2em; text-indent: -2em; }
-.csl-left-margin { float: left; min-width: 2em; }
-.csl-right-inline { margin-left: 2em; text-indent: 0; }
-.hanging-indent .csl-left-margin { margin-left: -2em; text-indent: 0; }
-.hanging-indent .csl-right-inline { margin-left: 0; }
 .smallcaps { font-variant: small-caps; }
 
 @media (max-width: 40rem) {

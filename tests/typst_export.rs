@@ -521,7 +521,9 @@ fn bibliography_csl_template_and_attachment_collisions_compile_from_exact_copies
  {
     let source = project(concat!(
         "---\ntitle: PORTABLE-TITLE\n---\n\n# Resources\n\n",
-        "[@alpha; @beta].\n\n```{=typst}\n#cite(<alpha>) #cite(<beta>)\n```\n",
+        // writer's bibliography is its own content (T115, C46), so a raw
+        // Typst `#cite` would need its own `#bibliography` (C54).
+        "[@alpha; @beta].\n",
     ));
     let first =
         b"@book{alpha, author={Writer, A.}, title={ALPHA-BOOK}, year={2026}}\n";

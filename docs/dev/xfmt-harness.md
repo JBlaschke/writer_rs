@@ -62,7 +62,11 @@ For each document of `tests/xfmt/xfmt.toml`:
 2. **PDF.** Ghostscript's `txtwrite` at 7200 dpi gives each span's baseline
    in 0.01 pt (`baselines.py`). At 720 dpi, odd multiples of 0.75 pt fall on
    half units. Spans that overlap vertically form one line, so a footnote
-   mark or a subscript stays with its line.
+   mark or a subscript stays with its line. Each line keeps its spans'
+   left ends (a bibliography entry's label is a span of its own), and
+   `strokes.py` reads the horizontal strokes of the PDF's content streams
+   (their y, ends, width and colour), from which the table takes the
+   footnote separator (T115).
 3. **HTML on screen.** One headless Chrome loads the HTML with the
    document's media emulated and a viewport as wide as the DOCX's text
    width (`cdp-print.mjs`). `lines.js` reads each line box's baseline. Each
@@ -75,6 +79,9 @@ For each document of `tests/xfmt/xfmt.toml`:
    half of each rule lies inside the cell's box but not in its
    `borderTopWidth`, and `vertical-align` moves the content within the box
    (T114; before, a cell's c came out 0.37 to 0.75 pt too large).
+   Each line also has its left end and its text fragments' (in px from
+   the measured element's content edge) and whether it lies in the
+   endnotes (`role="doc-endnotes"`, T115).
 4. **HTML printed.** The same Chrome then clears the emulation and prints
    the page with `Page.printToPDF`, so the print always has print media,
    whatever the screen layout used. Ghostscript reads the baselines as for
@@ -94,6 +101,58 @@ For each document of `tests/xfmt/xfmt.toml`:
    counts in that line's height. `contextualSpacing` applies. The first
    block on a page keeps its space before only at the start of the
    document. Forced and natural page breaks apply. Word is not run.
+
+   Footnotes (T115) stand at the foot of the page of their reference,
+   numbered 1, 2, … in the order of the references in the body
+   (`word/footnotes.xml`). A page's notes area is the separator footnote's
+   paragraphs followed by the page's notes' paragraphs, in reference
+   order, laid out as one run as in a table cell: each paragraph's space
+   before (the separator's first included), the larger of two spaces
+   between paragraphs, borders and line boxes. It ends on the bottom
+   margin with the last paragraph's space after kept above it (T103's
+   N3), and the body's bottom moves up by its height: a line whose notes
+   would not fit with it goes to the next page with them, unless the
+   last note it references, new on the page, can be split (T115's Word
+   record, where Word and the PDF split t115-split's note): the line
+   then stays with as many of that note's lines as fit, one at least,
+   the page takes no more body lines, and the rest opens the next page's
+   notes area under the continuation separator footnote (else the
+   separator), with no space before. A note's number (`w:footnoteRef`)
+   and a reference's (`w:footnoteReference`) are text, so a note's
+   first line reads as the PDF's `1NA1 EFH`, but they add no font to
+   the line's box.
+
+   A run raised by `w:position` (a mark, a note's number, raised text)
+   grows its line, as Word does (T115's Word record): the box above the
+   baseline reaches at least the run's raise plus its ascent, the box
+   below is unchanged. At writer's defaults that is 1.77 pt on a body
+   line with a mark and 2.16 on a note's numbered line (Word read
+   +1.74..+1.94 and +2.09..+2.29). Each line records the growth as
+   `lift`. `w:vertAlign` is not modelled. A note's first line also has
+   `text_x`, where its text starts: the line's start plus the number's
+   advance, since Word applies no character spacing on the number's run.
+   The separator paragraph's top or bottom border gives the page's rule:
+   its centre's y (the line box's bottom, the border's `w:space` and half
+   its width, for a bottom border), its length (the text width less the
+   paragraph's side indents), its width and its colour. This gives
+   T103's note readings N1 to N4, D24 and D25 as predicted there (within
+   0.01 pt), within 0.23 pt of Word's, and C49's separator design the
+   numbers T115 measured against: a note
+   pitch of 16.0075 pt, 21.5075 between notes, the rule's centre 10.75
+   below the notes area's top. Word itself draws footnotes.xml's
+   separator only where settings.xml's `w:footnotePr` names it, which
+   writer does not write, and otherwise its own, 144 pt long (T115's
+   Word record, design.md exception 32); the model keeps footnotes.xml's.
+
+   Each line also has its start, in pt from the text area's left edge:
+   the left indent, with the first-line or hanging indent (`w:ind`) on a
+   paragraph's first line. A first line with a tab has a label (its text
+   before the tab) and the stop that tab reaches: the nearest beyond the
+   label's end of the custom stops (`w:tabs`), the hanging indent's stop
+   at the left indent, and the default stops (`w:defaultTabStop` of
+   `word/settings.xml`, 720 twips without it) beyond the last custom
+   stop. The label's width is the sum of its characters' advances in the
+   font's file (`metrics.advances`, no kerning).
 
    Tables (T114) are laid out row by row, and nothing collapses at a
    table's edges: the paragraph above keeps its whole space after and the
@@ -128,14 +187,18 @@ Word's single line s and ascent A per font come from the build's
 folder, `vendor/typst-assets/files/fonts`, the system font folders and
 Word's own fonts), else from a short list in `metrics.py`.
 
-Lines are matched across the formats by their text. The key drops a code
-line's number before a probe's label (`1 LD1 EFH`: Word and the PDF set the
-number as text, HTML in `::before`, which the screen layout does not read;
-T113), a list marker, a task's box (☐, ☑ or ☒, after a marker or in its place: HTML's box
-is a checkbox, not text), a contents leader with its page number, and
-spaces, and folds the case: a style's `case` changes the PDF's text (`upper(..)`), where Word's
-`w:caps` and CSS's `text-transform` keep the source's. The first 16
-characters of what is left are matched in order with `difflib`.
+Lines are matched across the formats by their text. The key drops an
+endnote's link back (`↩︎`, HTML's; a line that is only the link back is
+left out), a code line's number before a probe's label (`1 LD1 EFH`: Word
+and the PDF set the number as text, HTML in `::before`, which the screen
+layout does not read; T113) and a footnote's number (`1NA1 EFH` in the
+PDF, `1 NA1 EFH` in Word, HTML's list marker; T115), a list marker, a
+task's box (☐, ☑ or ☒, after a marker or in its place: HTML's box is a
+checkbox, not text), a contents leader with its page number, and spaces,
+and folds the case: a style's `case` changes the PDF's text
+(`upper(..)`), where Word's `w:caps` and CSS's `text-transform` keep the
+source's. The first 16 characters of what is left are matched in order
+with `difflib`.
 
 ## The table
 
@@ -157,6 +220,40 @@ layout. Values are in pt.
 - **`pN at:`** is a PDF line that neither Word nor the screen layout has,
   such as a page number in the footer, measured from the page top. It
   takes no part in the gaps around it.
+- **`pN rule: y`** and **`pN rule: length`** come before page N's first
+  footnote: the footnote separator's centre from the page top and its
+  length, in Word's model and the PDF (the nearest stroke above the
+  first note and below the line before it that is not a rectangle's
+  edge), compared within 0.3 pt. The y row's label gives the rules'
+  widths and colours, which are not compared.
+- **`x: A (label)`**, **`(text)`**, **`(start)`** and
+  **`(continuation)`** follow a line of Word's `Bibliography` style:
+  where the line starts, in pt from the text area's left edge, on an
+  entry's first line with a label (`label`) or without one (`start`) or
+  on a further line (`continuation`), and where the text after the label
+  starts (`text`: the left end of the first part after the parts that
+  make Word's label). The PDF's and the print's are measured from the
+  design's left page margin, the screen's from the document element's
+  content edge; Word's are the model's. Word's and the screen's are
+  compared with the PDF's within 0.3 pt (`W`, `H`), the print's within
+  0.5 pt (`Pr`; the print's lines start 0.37 pt left of the design's
+  70.866 pt margin, likely Chrome's margin rounded to 94 px).
+- **`x: A (number)`** and **`(text)`** follow a note's first line (T115):
+  where its number starts and where the text after the number starts
+  (the left end of the first part after the number's digits), from the
+  text area's left edge, Word's model against the PDF's only (HTML's
+  numbers are its list's markers). Word's text x is the number's own
+  advance after it, the PDF's 0.05 em more (design.md exception 35).
+
+The gap from the body's last line to a page's first footnote is compared
+between Word and the PDF only: HTML's endnotes follow the body
+(exception 1), so the row's screen, scr+c and print columns stay empty.
+The gaps between note lines are compared in every column, the endnotes'
+lines among themselves, and a note line is not checked for its printed
+page. Lines are matched in order, so where notes stand on more than one
+page, the screen and print columns lose either a page's notes or the
+body after them (HTML puts every endnote after the whole body); T115's
+probes keep their notes on one page.
 
 Columns:
 
@@ -169,7 +266,9 @@ Columns:
   block's first baseline below the block's content top, minus the space
   Word puts above that baseline (R13 §3.2). Two fonts at the same line
   height can give different c, so the gap after correction is screen minus
-  (c of B minus c of A). It is empty for a line Word does not have.
+  (c of B minus c of A). Word's space above leaves out what a raised run
+  adds to it (`lift`, above), which is Word's alone. It is empty for a
+  line Word does not have.
 - **print**: Chrome's gap in its printed PDF. Chrome prints on a 0.75 pt
   grid, so a gap here is within about 0.75 pt of the screen gap.
 
@@ -184,11 +283,12 @@ compared, else each fault:
 - `Pr page N`: the printed HTML puts this line on another page than the PDF
   does, relative to the lines before.
 
-The `xfmt result` line gives the number of rows compared and the number of
-checks outside tolerance. It then gives the number of printed baselines off
-the 0.75 pt grid by more than 0.01 pt; each one gets an `off grid:` line
-above it. Last comes the mean of (print gap minus the change in c minus the
-PDF gap). It is `ok` within 0.1 pt over at least 8 gaps, else `outside`.
+The `xfmt result` line gives the number of rows compared (rule and x rows
+included) and the number of checks outside tolerance. It then gives the
+number of printed baselines off the 0.75 pt grid by more than 0.01 pt;
+each one gets an `off grid:` line above it. Last comes the mean of
+(print gap minus the change in c minus the PDF gap). It is `ok` within
+0.1 pt over at least 8 gaps, else `outside`.
 
 The checks outside tolerance are every row with a fault, every printed
 baseline off the grid, and the printed mean when it is `outside`: all the
@@ -234,7 +334,21 @@ only reads it.
   can come earlier than the model's.
 - **`atLeast` line heights** are used only when the height is at most the
   natural one; otherwise the line gets no Word value.
-- **Notes, headers and footers** are not modelled. Word ends the body
+- **Footnotes** are modelled as above, but only the last note a line
+  references splits, widow control is not applied to a split, a note's
+  rest is not split again, and a note that holds a table, a drawing, an
+  equation or a frame leaves its page without a notes area; a note
+  referenced from a table cell shows its number there but is not placed.
+  Footnote marks (a reference's and a note's own number) count as text
+  but add no font to a line's box; their raise grows the line (above).
+  Word's own separator, which Word draws in place of footnotes.xml's
+  without `w:footnotePr` (144 pt, the first note's space before kept
+  below it), is not modelled: with it Word's first note line stands
+  22.00 pt below the rule's centre against footnotes.xml's 14.69, so
+  case-t's and case-t2's rule rows stand 5.24 and 5.11 pt below Word's
+  reading (their note lines agree), and t115-split's page 1 holds one
+  note line less in Word (21) than in the model (22).
+- **Headers and footers** are not modelled. Word ends the body
   above a footer that reaches over the bottom margin, which the model's
   page bottom (`w:pgMar`'s) does not know: p10's 9 pt footer at 720
   twips from the page's edge, under a 1 cm margin, has its top near
@@ -424,6 +538,22 @@ keep their size. Word's are its XML by construction (`tests/docx_lists.rs`).
   part of a `Compact` line above its baseline) is 0.37 pt larger than a
   paragraph's; the gaps below it agree.
 
+- `case-t.md` to `case-v.md`: T115's probes, the built-in design, no
+  `[design]`, each on one page. (t) has footnotes: three one-line notes,
+  a note of two lines (a line break), a note of two paragraphs, a note
+  that holds a block quote of two paragraphs and ends with it, and an
+  inline note (`^[…]`). (u) has an IEEE
+  bibliography (`case-u.bib`) of eleven entries, so that its labels reach
+  `[10]`, one of them two lines long, cited as a group, with a prefix and
+  a locator, and bare, placed by a `::: bibliography` div between
+  paragraphs. (v) has an APA bibliography (`[references] style =
+  "apa"`): a hanging indent and no label, one entry two lines long.
+  `case-t2.md`, T115's integration probe, has lists in notes: a note
+  whose paragraph is followed by a tight list with a nested item and then
+  a paragraph, and a note that holds a loose ordered list (D33: a tight
+  list's items stay List Item's space apart, a loose list's take the
+  note's gap, and the paragraphs around a list keep the gap).
+
 Each document's table is kept in `tests/xfmt/expected/<name>.txt`. The
 tables were recorded with writer at ead21e88 and Chrome 157.0.8103.79 on
 macOS, again with T108's built-in design, again with T109's, and with
@@ -448,11 +578,16 @@ under the same Chrome (case-p to case-r added; p7, p10 and case-d
 recorded again: only their table rows changed, which Word's model now
 places and which agree in every format, and with them p10's page-2 top
 row, which the model now reaches; no page break moved), and with
-T114's review fixes (case-s added; no other table moved): 30 tables, 636
-lines in all. 504 rows are compared, and 12 checks are outside
-tolerance, all rows: printed HTML's first line after the forced page
+T114's review fixes (case-s added; no other table moved), and with
+T115's integration stage under the same Chrome (case-t, case-t2, case-u
+and case-v added; no other table moved), and with T115's review fixes
+(case-t recorded again: its quote in a note has two paragraphs, which
+HTML now puts the note gap apart, and the note after it is the gap
+below, its back-link in the quote's last paragraph; no other table
+moved): 34 tables, 739 lines in all. 591 rows are compared, and 12 are
+outside tolerance: printed HTML's first line after the forced page
 breaks of p5 and p6, its page numbers in p5, p6, p10, case-c, case-n2
-and case-q, case-s's top row in print (above), and p10's figure caption
+and case-q, case-s's top row in print (above) and p10's figure caption
 on screen (below).
 p10's theme sets `text.screen_scale = 1`, so that its screen layout is
 not 12/11 larger than the PDF (D8). These are the differences M9 sets out
@@ -479,9 +614,14 @@ committing it.
 `scripts/xfmt/test_word.py` checks Word's table model on DOCX it builds
 (rules, header rows, two tables, cells of two lines, empty cells,
 `w:vAlign`, `w:tblLook`, tables the model leaves opaque, a row moved to
-the next page) and on T103's documents in `docs/dev/word-record`, against
-the gaps predicted there and Word's readings. It needs Python only, and
-neither CI nor `cargo test` runs it. From the repository root:
+the next page), its footnotes (the stack from the bottom margin with the
+last space after kept, the larger of two spaces between notes, the
+separator's rule, the body ending above the notes area, the numbers in
+reference order, C49's design) and its labels and tab stops, and on
+T103's documents in `docs/dev/word-record` (the table readings and the
+note readings N1 to N4, D24 and D25), against the gaps predicted there
+and Word's readings. It needs Python only, and neither CI nor
+`cargo test` runs it. From the repository root:
 
 ```sh
 python3 -B -I -m unittest discover -s scripts/xfmt -p 'test_*.py'
@@ -493,9 +633,10 @@ python3 -B -I -m unittest discover -s scripts/xfmt -p 'test_*.py'
 |---|---|
 | `scripts/xfmt/run.py` | The runner: builds, measures, matches, prints the tables |
 | `scripts/xfmt/word.py` | Word's model from the DOCX's XML |
-| `scripts/xfmt/test_word.py` | Unit tests of Word's table model |
+| `scripts/xfmt/test_word.py` | Unit tests of Word's table and footnote model |
 | `scripts/xfmt/baselines.py` | PDF baselines through Ghostscript; usable on its own |
-| `scripts/xfmt/metrics.py` | s and A of font files; usable on its own |
+| `scripts/xfmt/strokes.py` | A PDF's horizontal strokes (the footnote separator); usable on its own |
+| `scripts/xfmt/metrics.py` | s and A of font files, and their advances; usable on its own |
 | `scripts/xfmt/cdp.mjs` | The DevTools client and Chrome's lifetime |
 | `scripts/xfmt/cdp-print.mjs` | Screen lines and printed PDF for a list of pages |
 | `scripts/xfmt/cdp-eval.mjs` | One script evaluated in one page |

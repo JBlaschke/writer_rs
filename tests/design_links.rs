@@ -318,7 +318,8 @@ fn contents_footnote_marks_and_the_email_keep_their_own_look() {
     ));
     assert!(out.html.contains(concat!(
         ":where([data-writer-document]) .footnote-ref a,",
-        ":where([data-writer-document]) .footnote-back",
+        ":where([data-writer-document]) .footnote-back,",
+        ":where([data-writer-document]) a[role=\"doc-biblioref\"]",
         "{color:inherit;text-decoration-line:none}",
     )));
     // The email keeps the title block's colour, as in Word and the PDF.

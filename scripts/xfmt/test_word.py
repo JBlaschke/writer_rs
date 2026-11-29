@@ -1,10 +1,12 @@
-"""The Word model's tables (T114): T103's Word readings and DOCX built here.
+"""The Word model's tables (T114) and footnotes (T115): T103's Word readings
+and DOCX built here.
 
 Run from the repository root:
     python3 -B -I -m unittest discover -s scripts/xfmt -p 'test_*.py'
 """
 import json
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
@@ -41,6 +43,13 @@ STYLES = f"""<w:styles {NS}>
 <w:style w:type="paragraph" w:default="1" w:styleId="Normal"/>
 <w:style w:type="paragraph" w:styleId="Compact">
 <w:pPr><w:spacing w:before="40" w:after="40"/></w:pPr>
+</w:style>
+<w:style w:type="paragraph" w:styleId="Note">
+<w:pPr><w:spacing w:before="60" w:after="100"/></w:pPr>
+</w:style>
+<w:style w:type="paragraph" w:styleId="Entry">
+<w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>
+<w:rPr><w:sz w:val="20"/></w:rPr>
 </w:style>
 <w:style w:type="table" w:default="1" w:styleId="TableNormal">
 <w:tblPr><w:tblCellMar>
@@ -112,6 +121,58 @@ SEPARATOR = p(
 )
 
 
+# The separator footnote: 5 pt before, an exact 1 pt line and below it a
+# border 1 pt wide, 2 pt below the line box, 72 pt short of the text
+# width.
+RULE = (
+    '<w:footnote w:type="separator" w:id="-1"><w:p><w:pPr>'
+    '<w:pBdr><w:bottom w:val="single" w:sz="8" w:space="2" '
+    'w:color="C8C9C3"/></w:pBdr>'
+    '<w:spacing w:before="100" w:after="0" w:line="20" '
+    'w:lineRule="exact"/>'
+    '<w:ind w:right="1440"/></w:pPr></w:p></w:footnote>'
+)
+# Its line box ends 6 pt below the area's top, the rule's centre 2.5 pt
+# lower, the border 0.5 pt lower still.
+RULE_HEIGHT = 9.0
+
+
+# A note's number and a space after it.
+MARK = (
+    '<w:r><w:footnoteRef/></w:r>'
+    '<w:r><w:t xml:space="preserve"> </w:t></w:r>'
+)
+# The separator on a page that goes on with a note from the page before:
+# no space before, an exact 1 pt line and below it a black border 1 pt
+# wide, 2 pt below the line box, the text width long: 4 pt high.
+CONTINUED = (
+    '<w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:pPr>'
+    '<w:pBdr><w:bottom w:val="single" w:sz="8" w:space="2" '
+    'w:color="000000"/></w:pBdr>'
+    '<w:spacing w:before="0" w:after="0" w:line="20" '
+    'w:lineRule="exact"/></w:pPr></w:p></w:footnote>'
+)
+
+
+def note(number, *paragraphs, ppr="", style="Note", mark=MARK):
+    """Footnote `number` of `paragraphs`, each a list of texts (one line
+    each) of style `style` and properties `ppr`; the first starts with
+    the note's number, `mark`."""
+    body = ""
+    for index, texts in enumerate(paragraphs):
+        own = f'<w:pStyle w:val="{style}"/>{ppr}'
+        body += (
+            f"<w:p><w:pPr>{own}</w:pPr>{mark if index == 0 else ''}"
+            f"{run(*texts)}</w:p>"
+        )
+    return f'<w:footnote w:id="{number}">{body}</w:footnote>'
+
+
+def ref(number):
+    """The run of a reference to footnote `number`."""
+    return f'<w:r><w:footnoteReference w:id="{number}"/></w:r>'
+
+
 class Built(unittest.TestCase):
     """The model on DOCX built from a body's XML, with the styles above."""
 
@@ -119,14 +180,23 @@ class Built(unittest.TestCase):
         self.folder = tempfile.TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
 
-    def lines(self, *blocks, height=16838):
+    def lines(self, *blocks, height=16838, **parts):
         """The model's lines with text for a body of `blocks`, on pages
         `height` twips high with margins of 72 pt."""
+        return self.model(*blocks, height=height, **parts)[1]
+
+    def model(
+                self, *blocks, height=16838, notes=None, styles=STYLES,
+                measure=None, margin=1440
+            ):
+        """The page geometry and the lines with text of `lines`; `notes`
+        is the body of word/footnotes.xml, `margin` the margins in
+        twips."""
         path = Path(self.folder.name) / "probe.docx"
         sect = (
             f'<w:sectPr><w:pgSz w:w="11906" w:h="{height}"/>'
-            '<w:pgMar w:top="1440" w:bottom="1440" w:left="1440" '
-            'w:right="1440"/></w:sectPr>'
+            f'<w:pgMar w:top="{margin}" w:bottom="{margin}" '
+            f'w:left="{margin}" w:right="{margin}"/></w:sectPr>'
         )
         document = (
             f'<w:document {NS}><w:body>{"".join(blocks)}{sect}'
@@ -134,9 +204,15 @@ class Built(unittest.TestCase):
         )
         with zipfile.ZipFile(path, "w") as archive:
             archive.writestr("word/document.xml", document)
-            archive.writestr("word/styles.xml", STYLES)
-        _, lines = word.model(path, FONT)
-        return [line for line in lines if line["text"]]
+            archive.writestr("word/styles.xml", styles)
+            if notes is not None:
+                archive.writestr(
+                    "word/footnotes.xml",
+                    f"<w:footnotes {NS}>{notes}</w:footnotes>"
+                )
+        known = {**FONT, **metrics.KNOWN}
+        page, lines = word.model(path, known, measure=measure)
+        return page, [line for line in lines if line["text"]]
 
     def gaps(self, lines):
         """{(upper text, lower text): baseline gap} for neighbouring lines
@@ -344,6 +420,335 @@ class Opaque(Built):
         )
 
 
+class Notes(Built):
+    """Footnotes at the page's foot (T115)."""
+
+    def test_stack_from_the_bottom_margin(self):
+        page, lines = self.model(
+            f"<w:p>{run('TA1')}{ref(1)}{ref(2)}</w:p>",
+            notes=RULE + note(1, ["NA1"]) + note(2, ["NB1", "NB2"])
+        )
+        self.assertEqual(
+            [line["text"] for line in lines],
+            ["TA112", "1 NA1", "2 NB1", "NB2"]
+        )
+        self.assertEqual(
+            [line["note"] for line in lines], [None, "1", "2", "2"]
+        )
+        self.assertEqual(lines[1]["segment"], lines[0]["segment"])
+        # The last note's space after (5 pt) stays above the bottom
+        # margin (769.9): T103's N3.
+        bottom = page["height"] - 72
+        self.assertAlmostEqual(lines[3]["y"], bottom - 5 - BELOW)
+        # Separator 9, note before 3, note 1's line 12, the larger of 5
+        # after and 3 before, two lines of 12, 5 after.
+        top = bottom - (RULE_HEIGHT + 3 + 12 + 5 + 24 + 5)
+        self.assertAlmostEqual(lines[1]["y"], top + RULE_HEIGHT + 3 + ABOVE)
+        self.assertGaps(lines[1:], [
+            (("1 NA1", "2 NB1"), BELOW + 5 + ABOVE),
+            (("2 NB1", "NB2"), BELOW + ABOVE),
+        ])
+
+    def test_larger_space_between_notes(self):
+        # Note 2's own 8 pt before beats note 1's 5 pt after.
+        before = '<w:spacing w:before="160"/>'
+        lines = self.lines(
+            f"<w:p>{run('TA1')}{ref(1)}{ref(2)}</w:p>",
+            notes=RULE + note(1, ["NA1"]) + note(2, ["NB1"], ppr=before)
+        )
+        self.assertGaps(lines[1:], [(("1 NA1", "2 NB1"), BELOW + 8 + ABOVE)])
+
+    def test_separator_rule(self):
+        page, lines = self.model(
+            f"<w:p>{run('TA1')}{ref(1)}</w:p>",
+            notes=RULE + note(1, ["NA1"])
+        )
+        top = page["height"] - 72 - (RULE_HEIGHT + 3 + 12 + 5)
+        [rule] = page["rules"]
+        self.assertEqual(rule["page"], 1)
+        self.assertAlmostEqual(rule["y"], top + 5 + 1 + 2 + 0.5)
+        self.assertAlmostEqual(rule["length"], page["text_width"] - 72)
+        self.assertAlmostEqual(rule["width"], 1.0)
+        self.assertEqual(rule["color"], "C8C9C3")
+        self.assertAlmostEqual(
+            lines[1]["y"] - rule["y"], 0.5 + 3 + ABOVE
+        )
+
+    def test_body_ends_above_the_notes(self):
+        # Ten lines of 12 pt from 72 pt: on a page whose text area ends
+        # at 193 pt all fit, but the notes area (29 pt) of a note
+        # referenced in the ninth sends it to the next page with its
+        # note.
+        texts = [f"L{index}" for index in range(1, 11)]
+
+        def body(at):
+            runs = "<w:r><w:br/></w:r>".join(
+                f"<w:r><w:t>{text}</w:t></w:r>"
+                + (ref(1) if index == at else "")
+                for index, text in enumerate(texts, 1)
+            )
+            return f'<w:p><w:pPr><w:pStyle w:val="Entry"/></w:pPr>{runs}</w:p>'
+
+        notes = RULE + note(1, ["NA1"])
+        lines = self.lines(body(None), height=5300, notes=notes)
+        self.assertEqual({line["page"] for line in lines}, {1})
+        lines = self.lines(body(9), height=5300, notes=notes)
+        pages = {line["text"]: line["page"] for line in lines}
+        self.assertEqual(pages["L8"], 1)
+        self.assertEqual(pages["L91"], 2)
+        self.assertEqual(pages["L10"], 2)
+        self.assertEqual(pages["1 NA1"], 2)
+        found = {line["text"]: line["y"] for line in lines}
+        self.assertAlmostEqual(found["L91"], 72 + ABOVE)
+        self.assertAlmostEqual(
+            found["1 NA1"], 193 - 29 + RULE_HEIGHT + 3 + ABOVE
+        )
+
+    def test_numbers_in_reference_order(self):
+        lines = self.lines(
+            f"<w:p>{run('TA1')}{ref(7)}</w:p>",
+            f"<w:p>{run('TB1')}{ref(3)}</w:p>",
+            notes=RULE + note(3, ["NC1"]) + note(7, ["NG1"])
+        )
+        self.assertEqual(
+            [line["text"] for line in lines],
+            ["TA11", "TB12", "1 NG1", "2 NC1"]
+        )
+
+    def test_c49_design(self):
+        # C49's Word separator and Footnote Text with Libertinus Serif on
+        # A4 at 1417 twips' margins: the numbers T115's design was
+        # measured against (C57).
+        styles = STYLES.replace("Probe", "Libertinus Serif").replace(
+            "</w:styles>",
+            '<w:style w:type="paragraph" w:styleId="FootnoteText">'
+            '<w:pPr><w:spacing w:before="110" w:after="0" w:line="337" '
+            'w:lineRule="auto"/></w:pPr>'
+            '<w:rPr><w:sz w:val="20"/></w:rPr></w:style></w:styles>'
+        )
+        separator = (
+            '<w:footnote w:type="separator" w:id="-1"><w:p><w:pPr>'
+            '<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="0" '
+            'w:color="C8C9C3"/></w:pBdr>'
+            '<w:spacing w:before="196" w:after="110" w:line="14" '
+            'w:lineRule="exact"/><w:ind w:right="6078"/>'
+            '<w:rPr><w:sz w:val="2"/></w:rPr></w:pPr></w:p></w:footnote>'
+        )
+        notes = separator + "".join(
+            note(number, [f"H{letter}{line}" for line in (1, 2, 3)],
+                 style="FootnoteText")
+            for number, letter in ((1, "N"), (2, "P"))
+        )
+        page, lines = self.model(
+            f"<w:p>{run('HA1')}{ref(1)}</w:p>",
+            f"<w:p>{run('HB1')}{ref(2)}</w:p>",
+            notes=notes, styles=styles, margin=1417
+        )
+        found = [line for line in lines if line["note"]]
+        self.assertEqual(found[0]["text"], "1 HN1")
+        self.assertEqual(found[3]["text"], "2 HP1")
+        gaps = [
+            lower["y"] - upper["y"] for upper, lower in zip(found, found[1:])
+        ]
+        for index in (0, 1, 3, 4):
+            self.assertAlmostEqual(gaps[index], 16.0075, places=3)
+        self.assertAlmostEqual(gaps[2], 21.5075, places=3)
+        self.assertAlmostEqual(found[0]["y"], 678.445, places=3)
+        self.assertAlmostEqual(found[-1]["y"], 763.9825, places=3)
+        [rule] = page["rules"]
+        self.assertAlmostEqual(rule["y"], 663.755, places=3)
+        self.assertAlmostEqual(rule["length"], 149.7, places=3)
+        self.assertAlmostEqual(rule["width"], 0.5)
+
+
+    def test_raised_number_and_text_x(self):
+        # A number raised 4 pt with no space after it: its line's box
+        # reaches 14 pt above the baseline, and the text starts after the
+        # number's own advance (6 pt a character here).
+        raised = (
+            '<w:r><w:rPr><w:position w:val="8"/></w:rPr>'
+            "<w:footnoteRef/></w:r>"
+        )
+        page, lines = self.model(
+            f"<w:p>{run('TA1')}{ref(1)}</w:p>",
+            notes=RULE + note(1, ["NA1", "NA2"], mark=raised),
+            measure=lambda pieces: sum(6.0 * len(t) for t, _ in pieces)
+        )
+        self.assertEqual(
+            [line["text"] for line in lines], ["TA11", "1NA1", "NA2"]
+        )
+        bottom = page["height"] - 72
+        top = bottom - (RULE_HEIGHT + 3 + 14 + BELOW + 12 + 5)
+        self.assertAlmostEqual(lines[1]["y"], top + RULE_HEIGHT + 3 + 14)
+        self.assertAlmostEqual(lines[2]["y"], bottom - 5 - BELOW)
+        self.assertEqual([line["lift"] for line in lines], [0.0, 4.0, 0.0])
+        self.assertAlmostEqual(lines[1]["text_x"], 6.0)
+        self.assertIsNone(lines[2]["text_x"])
+        # Without a measure no text x.
+        lines = self.lines(
+            f"<w:p>{run('TA1')}{ref(1)}</w:p>",
+            notes=RULE + note(1, ["NA1"], mark=raised)
+        )
+        self.assertIsNone(lines[1]["text_x"])
+
+    def test_split_note(self):
+        # The text area ends at 150 pt. L2's box ends at 96 pt: below the
+        # whole note (89 pt high) but above its first three lines (48 pt,
+        # cut with no space after), so the page takes those and no more
+        # body lines. The rest opens the next page's notes area under the
+        # continuation separator, with no space before.
+        body = (
+            '<w:p><w:pPr><w:pStyle w:val="Entry"/></w:pPr>'
+            f"{run('L1', 'L2')}{ref(1)}<w:r><w:br/></w:r>"
+            f"{run('L3', 'L4')}</w:p>"
+        )
+        texts = [f"NA{index}" for index in range(1, 7)]
+        page, lines = self.model(
+            body, height=4440, notes=RULE + CONTINUED + note(1, texts)
+        )
+        found = {line["text"]: (line["page"], line["y"]) for line in lines}
+        self.assertEqual(
+            [line["text"] for line in lines],
+            ["L1", "L21", "1 NA1", "NA2", "NA3", "L3", "L4"] + texts[3:]
+        )
+        self.assertEqual(found["L21"], (1, 96 - BELOW))
+        self.assertEqual(found["1 NA1"], (1, 150 - 48 + 12 + ABOVE))
+        self.assertEqual(found["NA3"], (1, 150 - BELOW))
+        self.assertEqual(found["L3"], (2, 72 + ABOVE))
+        top = 150 - (4 + 36 + 5)
+        self.assertEqual(found["NA4"], (2, top + 4 + ABOVE))
+        self.assertEqual(found["NA6"], (2, 150 - 5 - BELOW))
+        first, second = page["rules"]
+        self.assertEqual((first["page"], first["color"]), (1, "C8C9C3"))
+        self.assertAlmostEqual(first["y"], 150 - 48 + 5 + 1 + 2 + 0.5)
+        self.assertEqual((second["page"], second["color"]), (2, "000000"))
+        self.assertAlmostEqual(second["y"], top + 1 + 2 + 0.5)
+        self.assertAlmostEqual(second["length"], page["text_width"])
+        # Without a continuation separator the separator stands there.
+        page, lines = self.model(
+            body, height=4440, notes=RULE + note(1, texts)
+        )
+        found = {line["text"]: (line["page"], line["y"]) for line in lines}
+        top = 150 - (RULE_HEIGHT + 36 + 5)
+        self.assertEqual(found["NA4"], (2, top + RULE_HEIGHT + ABOVE))
+
+
+class Raised(Built):
+    """A run raised by `w:position` grows its line's box above the
+    baseline in Word to its raise plus its ascent (T115's Word record)."""
+
+    @staticmethod
+    def raised(text, half_points, size=20):
+        return (
+            f'<w:r><w:rPr><w:position w:val="{half_points}"/>'
+            f'<w:sz w:val="{size}"/></w:rPr><w:t>{text}</w:t></w:r>'
+        )
+
+    def test_growth_on_the_line_alone(self):
+        lines = self.lines(
+            f"<w:p>{run('L1', 'L2')}{self.raised('R', 8)}"
+            f"<w:r><w:br/></w:r>{run('L3')}</w:p>"
+        )
+        self.assertGaps(lines, [
+            (("L1", "L2R"), BELOW + 4 + ABOVE),
+            (("L2R", "L3"), BELOW + ABOVE),
+        ])
+        self.assertEqual([line["lift"] for line in lines], [0.0, 4.0, 0.0])
+
+    def test_within_the_line(self):
+        # 4 pt type raised 4 pt reaches 8 pt, inside the 10 pt above.
+        lines = self.lines(
+            f"<w:p>{run('L1', 'L2')}{self.raised('R', 8, size=8)}</w:p>"
+        )
+        self.assertGaps(lines, [(("L1", "L2R"), BELOW + ABOVE)])
+        self.assertEqual(lines[1]["lift"], 0.0)
+
+    def test_c44_marks(self):
+        # Libertinus Serif, 11 pt body on single lines and Footnote Text
+        # of 10 pt on 337 twips: a mark of 8.5 pt raised 4 pt lifts the
+        # body's line by 1.77 pt (Word read +1.74 to +1.94), the note's
+        # number raised 3.5 pt its first line by 2.16 pt (+2.09 to
+        # +2.29).
+        styles = STYLES.replace(
+            '<w:rFonts w:ascii="Probe" w:hAnsi="Probe"/><w:sz w:val="20"/>',
+            '<w:rFonts w:ascii="Libertinus Serif" '
+            'w:hAnsi="Libertinus Serif"/><w:sz w:val="22"/>'
+        ).replace(
+            "</w:styles>",
+            '<w:style w:type="paragraph" w:styleId="FootnoteText">'
+            '<w:pPr><w:spacing w:before="110" w:after="0" w:line="337" '
+            'w:lineRule="auto"/></w:pPr>'
+            '<w:rPr><w:sz w:val="20"/></w:rPr></w:style>'
+            '<w:style w:type="character" w:styleId="FootnoteReference">'
+            '<w:rPr><w:position w:val="8"/><w:sz w:val="17"/></w:rPr>'
+            "</w:style></w:styles>"
+        )
+        mark = (
+            '<w:r><w:rPr><w:rStyle w:val="FootnoteReference"/>'
+            '<w:position w:val="7"/></w:rPr><w:footnoteRef/></w:r>'
+        )
+        reference = (
+            '<w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr>'
+            '<w:footnoteReference w:id="1"/></w:r>'
+        )
+        lines = self.lines(
+            f"<w:p>{run('HA1')}{reference}</w:p>",
+            notes=RULE + note(1, ["HN1"], style="FootnoteText", mark=mark),
+            styles=styles
+        )
+        self.assertEqual([line["text"] for line in lines], ["HA11", "1HN1"])
+        self.assertAlmostEqual(lines[0]["lift"], 1.765, places=6)
+        self.assertAlmostEqual(lines[1]["lift"], 2.159, places=6)
+
+
+class Labels(Built):
+    """A bibliography entry's label, its tab and its lines' x (T115)."""
+
+    @staticmethod
+    def measure(pieces):
+        """6 pt a character."""
+        return sum(6.0 * len(text) for text, _ in pieces)
+
+    def entry(self, label, ppr):
+        """The lines of an entry: `label`, a tab, then two lines."""
+        _, lines = self.model(
+            f'<w:p><w:pPr><w:pStyle w:val="Entry"/>{ppr}</w:pPr>'
+            f"<w:r><w:t>{label}</w:t></w:r><w:r><w:tab/></w:r>"
+            f"{run('EA1 EFH', 'EA2 EFH')}</w:p>",
+            measure=self.measure
+        )
+        return lines
+
+    def test_label_column(self):
+        hanging = (
+            '<w:tabs><w:tab w:val="left" w:pos="720"/></w:tabs>'
+            '<w:ind w:left="720" w:hanging="720"/>'
+        )
+        first, second = self.entry("[1]", hanging)
+        self.assertEqual(first["label"], "[1]")
+        self.assertAlmostEqual(first["x"], 0.0)
+        self.assertAlmostEqual(first["tab_x"], 36.0)
+        self.assertTrue(first["para_first"])
+        self.assertFalse(second["para_first"])
+        self.assertAlmostEqual(second["x"], 36.0)
+        self.assertIsNone(second["label"])
+        # A label wider than the column goes on to the next default stop.
+        first, _ = self.entry("[10000]", hanging)
+        self.assertAlmostEqual(first["tab_x"], 72.0)
+
+    def test_hanging_indent_alone(self):
+        first, second = self.entry(
+            "[1]", '<w:ind w:left="480" w:hanging="480"/>'
+        )
+        self.assertAlmostEqual(first["tab_x"], 24.0)
+        self.assertAlmostEqual(second["x"], 24.0)
+
+    def test_default_stops(self):
+        first, second = self.entry("[1]", "")
+        self.assertAlmostEqual(first["tab_x"], 36.0)
+        self.assertAlmostEqual(second["x"], 0.0)
+
+
 class Look(unittest.TestCase):
     def test_bits_and_attributes(self):
         """`w:tblLook`'s attributes win over the bits of its `w:val`."""
@@ -368,7 +773,8 @@ class Record(unittest.TestCase):
     """T103's table readings (docs/dev/word-record): the model gives the
     predicted gaps, and those are within 0.3 pt of Word's (C)."""
 
-    # Reading: document, upper line, lower line, predicted gap.
+    # Reading: document, upper line, lower line, predicted gap; without
+    # an upper line, the lower line's baseline from the page's top edge.
     ROWS = {
         "T1": ("w11-tables", "HA1", "HB1", 27.88),
         "T2": ("w11-tables", "HB1", "HC1", 18.98),
@@ -385,6 +791,12 @@ class Record(unittest.TestCase):
         "D27": ("w15-defaults-blocks", "HV1", "HW1", 18.87),
         "D28": ("w15-defaults-blocks", "HW1", "HY1", 18.37),
         "D29": ("w15-defaults-blocks", "HY1", "HZ1", 23.57),
+        "N1": ("w12-footnotes", "HN2", "HN3", 12.18),
+        "N2": ("w12-footnotes", "HN3", "HP2", 27.35),
+        "N3": ("w12-footnotes", None, "HP3", 750.43),
+        "N4": ("w12-footnotes", "HN2", "HP2", 39.53),
+        "D24": ("w14-defaults", "HN2", "HN3", 12.08),
+        "D25": ("w14-defaults", "HN3", "HO2", 27.17),
     }
 
     def test_readings(self):
@@ -399,15 +811,18 @@ class Record(unittest.TestCase):
                     if family in metrics.KNOWN
                 }
                 _, lines = word.model(path, known)
+                # A note's first line starts with its number.
                 baselines[name] = {
-                    line["text"].split()[0]: line
+                    re.sub(r"^\d+ ", "", line["text"]).split()[0]: line
                     for line in lines if line["text"]
                 }
             with self.subTest(reading=key):
-                top = baselines[name][upper]
                 bottom = baselines[name][lower]
-                self.assertEqual(top["segment"], bottom["segment"])
-                gap = bottom["y"] - top["y"]
+                gap = bottom["y"]
+                if upper is not None:
+                    top = baselines[name][upper]
+                    self.assertEqual(top["segment"], bottom["segment"])
+                    gap -= top["y"]
                 self.assertAlmostEqual(gap, predicted, delta=0.01)
                 word_c = float(readings[key].split(";")[0].split()[1])
                 self.assertLess(abs(gap - word_c), 0.3)

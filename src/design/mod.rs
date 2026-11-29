@@ -135,7 +135,10 @@ spec!(FrameSpec {
     width: Option<String>, align: Option<String>, gap: Option<String>,
     anchor: Option<FrameAnchor>, offset: Option<String>,
 });
-spec!(IndentSidesSpec { left: Option<String>, right: Option<String> });
+spec!(IndentSidesSpec {
+    left: Option<String>, right: Option<String>;
+    first_line: Option<String>, hanging: Option<String>,
+});
 spec!(BorderSpec {
     side: Option<String>, width: Option<String>, color: Option<String>,
     gap: Option<String>,
@@ -187,7 +190,8 @@ pub enum FontSpec {
     Details(FontDetailsSpec),
 }
 
-/// A style's indent: one length for both sides, or each side.
+/// A style's indent: one length for both sides, or each side and the first
+/// line's or the later lines' indent.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum IndentSpec {
@@ -775,7 +779,8 @@ pub struct Style {
     /// Extra space between letters; negative tightens.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub letter_spacing: Option<Pt>,
-    /// Left and right indents of the paragraphs.
+    /// Left and right indents of the paragraphs, and the first line's or
+    /// the later lines' indent.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub indent: Option<Indent>,
     /// A border on one side or all four.
@@ -799,13 +804,22 @@ pub enum Case {
     SmallCaps,
 }
 
-/// A style's left and right indents.
+/// A style's left and right indents, and its first-line or hanging indent
+/// (C47); at most one of the last two is above zero. Every key is written,
+/// an unset one as `null`, so that the package's merge of a design over its
+/// built-in one (`design-merge`) does not bring back layer 0's value for a
+/// key the design dropped, as an `indent = "0pt"` does.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
 pub struct Indent {
     /// Left indent.
     pub left: Option<Pt>,
     /// Right indent.
     pub right: Option<Pt>,
+    /// How far each paragraph's first line starts in from the left indent.
+    pub first_line: Option<Pt>,
+    /// How far each paragraph's lines after the first start in from the left
+    /// indent; the first line starts at the left indent.
+    pub hanging: Option<Pt>,
 }
 
 /// A style's border.

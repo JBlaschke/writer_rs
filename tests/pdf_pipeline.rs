@@ -8,7 +8,9 @@ use typst::foundations::Datetime;
 use writer::config::Target;
 use writer::error::Level;
 use writer::ir::{Attrs, Block, Inline, SourceSpan};
-use writer::pipeline::{self, BuildOptions, Prepared, WorldSlot, pdf};
+use writer::pipeline::{
+    self, BuildOptions, InputRole, Prepared, WorldSlot, pdf,
+};
 use writer::typst::compile::{PdfOptions, compile_document, compile_pdf};
 
 const CONFIG: &str = "[build]\nout_dir='out'\n[pdf]\nsystem_fonts=false\ntimestamp='2026-10-24T12:30:00Z'\n";
@@ -298,11 +300,12 @@ fn bibliography_pdf(
     (opts, prepared)
 }
 
+/// The PDF's bibliography is writer's own content (T115, C46): Typst reads
+/// no bibliography file, but `writer-bibliography`'s `sources:` names each
+/// through its own mount, and both stay watched.
 #[test]
 fn bibliography_mounts_keep_identical_basenames_separate() {
-    let dir = project(
-        "# References\n\n[@alpha; @beta].\n\n```{=typst}\n#cite(<alpha>) #cite(<beta>)\n```\n",
-    );
+    let dir = project("# References\n\n[@alpha; @beta].\n");
     for (name, key) in [("first", "alpha"), ("second", "beta")] {
         let root = dir.path().join(name);
         fs::create_dir(&root).unwrap();
@@ -319,11 +322,10 @@ fn bibliography_mounts_keep_identical_basenames_separate() {
     .unwrap();
     let mut worlds = WorldSlot::new();
     let (opts, prepared) = bibliography_pdf(dir.path(), &mut worlds);
-    let world = worlds.get(Some(&prepared), &opts).unwrap();
+    let inputs = pipeline::watch_inputs(&prepared);
     for name in ["first", "second"] {
-        assert!(world.accessed().contains(
-            &fs::canonicalize(dir.path().join(name).join("refs.bib")).unwrap()
-        ));
+        let path = dir.path().join(name).join("refs.bib");
+        assert!(inputs.contains(&(path, InputRole::Bibliography)));
     }
     let (source, diagnostics) = pdf::dump(&prepared, &opts).unwrap();
     assert!(!diagnostics.has_errors());
@@ -426,10 +428,7 @@ const CSL: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 
 #[test]
 fn csl_path_mount_is_distinct_from_a_named_style_and_is_watched() {
-    // Keep the native raw call while resolving a real source Cite as well.
-    let dir = project(
-        "# CSL resource\n\n@alpha.\n\n```{=typst}\n#cite(<alpha>)\n```\n",
-    );
+    let dir = project("# CSL resource\n\n@alpha.\n");
     fs::write(
         dir.path().join("refs.bib"),
         "@book{alpha, author={Writer, A.}, title={CSL resource}, year={2026}}\n"
@@ -447,8 +446,12 @@ fn csl_path_mount_is_distinct_from_a_named_style_and_is_watched() {
     let (opts, prepared) = bibliography_pdf(dir.path(), &mut worlds);
     let (source, _) = pdf::dump(&prepared, &opts).unwrap();
     assert!(source.contains("/__writer/csl/local.csl"));
-    let world = worlds.get(Some(&prepared), &opts).unwrap();
-    assert!(world.accessed().contains(&fs::canonicalize(&csl).unwrap()));
+    // Typst reads no style (T115, C46); writer's own watch list has it.
+    let watched = |prepared: &Prepared| {
+        pipeline::watch_inputs(prepared)
+            .contains(&(csl.clone(), InputRole::Bibliography))
+    };
+    assert!(watched(&prepared));
     fs::write(
         dir.path().join("writer.toml"),
         format!(
@@ -460,13 +463,7 @@ fn csl_path_mount_is_distinct_from_a_named_style_and_is_watched() {
     let (source, _) = pdf::dump(&prepared, &opts).unwrap();
     assert!(!source.contains("/__writer/csl/"));
     assert!(source.contains("ieee"));
-    assert!(
-        !worlds
-            .get(Some(&prepared), &opts)
-            .unwrap()
-            .accessed()
-            .contains(&fs::canonicalize(csl).unwrap())
-    );
+    assert!(!watched(&prepared));
 }
 
 /// Typst's tagged export fails on a paragraph that is one link once

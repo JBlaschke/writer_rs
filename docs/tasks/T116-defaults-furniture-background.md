@@ -82,6 +82,10 @@ None beyond the built-in slot: the page number uses the slot keys of design.md Â
   `scripts/xfmt/word.py` models no footer (docs/dev/xfmt-harness.md), so a footer that still
   reaches over the margin needs the model's page bottom moved up with it.
 
+## From T115 (2026-11-28)
+- A page's notes end on the bottom margin in the PDF and Word: case-t's last note baseline is 763.96 pt in the PDF and 763.98 in the Word model, its separator's rule 583.02 / 582.73 (`tests/xfmt/case-t.md`). Word stacks its notes above the footer's area only where the footer reaches over the margin, as p10's does (T114's note above); a furniture change that moves the body's bottom moves the notes with it in Word, not in the PDF.
+- Word's separator is 33 % of the first section's text (or column) width (`footnotes::separator`, design.md exception 32): a later section with other margins, columns or orientation keeps it. Typst draws it per page from that page's column.
+
 ## Before hand-off
 - D6 decided (is page 1 numbered).
 - The coordinator prototypes the background picture and recomputes rows 5.20â€“5.22, 5.28 and

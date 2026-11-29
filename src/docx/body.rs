@@ -130,6 +130,8 @@ struct ListFrame {
     checked: Option<bool>,
     /// The list this item belongs to is tight.
     tight: bool,
+    /// The item is its list's first.
+    opening: bool,
 }
 
 impl Emitter<'_> {
@@ -898,6 +900,19 @@ impl Emitter<'_> {
         if let Some((padding, _)) = below.filter(|_| !tabled) {
             self.callout_gap(&mut props, padding);
         }
+        // A note's first paragraph, which takes its number.
+        if !self.content.paragraph_prefix.is_empty() {
+            if let Some(indent) = self.content.prefix_indent.take() {
+                props.ind.get_or_insert(indent);
+            }
+            if let Some(before) = self.content.prefix_before.take() {
+                props.spacing = Some(respaced(
+                    props.spacing.as_deref(),
+                    "w:before",
+                    before,
+                ));
+            }
+        }
         self.content.body.paragraphs += 1;
         self.mark_paragraph_start();
         self.record_div_paragraph(&props, ruled);
@@ -962,6 +977,7 @@ impl Emitter<'_> {
         let item_style = self.styles.id_for("List Item", StyleKind::Paragraph);
         self.content.body.last_tight =
             props.style.is_some() && props.style.as_deref() == item_style;
+        let depth = self.content.body.lists.len();
         let Some(frame) = self.content.body.lists.last_mut() else {
             // C5: a paragraph inside a quote, a definition or a div sits at
             // the insets of all of them, as HTML's and the PDF's boxes nest.
@@ -978,6 +994,8 @@ impl Emitter<'_> {
             }
             return None;
         };
+        // The paragraph that opens a list, not one nested in an item.
+        let opens = frame.first && frame.opening && depth == 1;
         let geometry = self.numbering.geometry();
         let left = base + i64::from(geometry.left(frame.level));
         let (indent, gap) = (geometry.indent, geometry.gap);
@@ -1036,7 +1054,31 @@ impl Emitter<'_> {
             ));
             self.content.body.last_tight = true;
         }
+        // D33: in a note a tight list is the note's gap from the paragraph
+        // before it and after it (Footnote Text's space before), and its
+        // items are S apart, List Item's space after, as the PDF's and
+        // HTML's take S from the body's lists.
+        if tight && !opens && props.spacing.is_none() && self.note_text(props) {
+            let id = self.styles.ensure("List Item", StyleKind::Paragraph);
+            let item = self.styles.spacing_of(&id).1;
+            props.spacing =
+                Some(format!("<w:spacing w:before=\"{item}\" w:after=\"0\"/>"));
+        }
         marker
+    }
+
+    /// The paragraph is a note's own text: in `Footnote Text`, with no
+    /// style container or table cell between it and its note.
+    fn note_text(&self, props: &ParaProps) -> bool {
+        let note = self.containers.iter().rev().find_map(|open| match open {
+            Container::Footnote => Some(true),
+            Container::Style(_) | Container::TableCell => Some(false),
+            Container::TightList
+            | Container::LooseList
+            | Container::CellOutput => None,
+        });
+        let text = self.styles.id_for("Footnote Text", StyleKind::Paragraph);
+        note == Some(true) && text.is_some() && props.style.as_deref() == text
     }
 
     /// Closes the current paragraph.
@@ -1170,6 +1212,7 @@ impl Emitter<'_> {
                 first: true,
                 checked: item.checked,
                 tight,
+                opening: index == 0,
             });
             self.blocks(&item.blocks);
             self.ensure_list_marker();
@@ -1974,7 +2017,7 @@ impl Emitter<'_> {
 
 /// Word's least exact line (twips), 0.7 pt: a separator paragraph's
 /// (`docx/furniture.rs`).
-const SEPARATOR_LINE: u32 = 14;
+pub(crate) const SEPARATOR_LINE: u32 = 14;
 
 /// Whether a block at a quote's edge writes one paragraph of a style of its
 /// own, which takes the quote's space there (C9): a heading or a rule.
@@ -2063,7 +2106,7 @@ fn capitalized(kind: &str) -> String {
     })
 }
 
-fn last_element_is_table(mut text: &str) -> bool {
+pub(crate) fn last_element_is_table(mut text: &str) -> bool {
     loop {
         text = text.trim_end();
         if text.ends_with("-->") {

@@ -1,0 +1,25 @@
+# T115's Word probe (docs/dev/word-record/t115/t115-bib.md): an IEEE
+# bibliography of 101 entries, the built-in design, no [design]; as
+# tests/xfmt/case-u.toml.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = true
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[references]
+bibliography = ["t115-bib.bib"]

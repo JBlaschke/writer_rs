@@ -16,8 +16,9 @@ backend), T109 (§0.4 and §8.7: headings, title block, abstract and contents), 
 §2.2, §5.3, §7.1, §8.5, §8.7 and §8.8: lists, block quotes, rules and definitions), T113 (§0.3,
 §0.4, §1.1, §2.2, §4.3, §7.1, §8.7 and §8.8: code, inline code, the math font, callouts and
 notebook cells), T123 (package `0.7.0`), T120 (§0.4: the LaTeX template reads the design,
-latex-output.md §2.2) and T114 (§0.3, §0.4, §1.1, §2.2, §6.2, §8.7 and §8.8: tables). Planned and
-not in force: T115–T119, T121 and T122 (§0.4 one set of defaults). Consumers:
+latex-output.md §2.2), T114 (§0.3, §0.4, §1.1, §2.2, §6.2, §8.7 and §8.8: tables) and T115 (§0.4,
+§1.1, §2.2, §5.3, §6.2, §7.1, §8.7 and §8.8: footnotes and the bibliography). Planned and not in
+force: T116–T119, T121 and T122 (§0.4 one set of defaults). Consumers:
 `check` (§10, extends T71's passes), live reload (§12), T74's guide pages (T89 edits them).
 
 The design layer is one table, `[design]`, that describes a document's typography, colours, page
@@ -119,18 +120,19 @@ of their own so that their lines keep a pitch (§6.2). Since T108 that holds for
 without `[design]` too. The tasks of §0.4's table bring the rest into the model; §0.4 lists the
 residuals.
 
-### 0.4 One set of defaults (M9; T102–T123; in force for the domains of T108, T109, T110, T111, T112, T113, T114 and T120)
+### 0.4 One set of defaults (M9; T102–T123; in force for the domains of T108, T109, T110, T111, T112, T113, T114, T115 and T120)
 **In force domain by domain.** This section records a contract change that milestone M9 makes
 (`docs/research/R13-single-source-defaults.md`). The owner signed it on 2026-11-22 (R13 decisions
 D13, the built-in design applies to every document, and D14, package `0.6.0`; T123 moved the
 package to `0.7.0` on 2026-11-23), decisions D3–D19 on 2026-11-23, D20–D26 on 2026-11-26,
-D27–D29 on 2026-11-27 and D30–D31 on 2026-11-28. T105 added the built-in
+D27–D29 on 2026-11-27 and D30–D35 on 2026-11-28. T105 added the built-in
 design as layer 0 (§1.1's contract-change box); T108 (2026-11-23) applies text, fonts, colours
 and page geometry, T109 (2026-11-23) headings, the title block, abstract and contents, T110
 (2026-11-26) captions, the space around figures and every image's natural size, T111
 (2026-11-26) links, references and the full colour palette, T112 (2026-11-26) lists, block
 quotes, rules and definitions, T113 (2026-11-27) code blocks, inline code, the math font,
-callouts and notebook cells, T114 (2026-11-28) tables, and T120 (2026-11-23) the LaTeX
+callouts and notebook cells, T114 (2026-11-28) tables, T115 (2026-11-28) footnotes and the
+bibliography, and T120 (2026-11-23) the LaTeX
 template's text, fonts, page, colours, language and metadata. Until the
 task named for a domain below has merged, §0.2's "Absent means unchanged" and "Unset means the
 backend's default" hold for that domain as written.
@@ -181,7 +183,7 @@ from its merge the old invariants no longer hold for them:
 | T112 | lists, block quotes, rules, definitions | their exclusion from §0.3's Scope; open point 14; open point 16, with T113–T117 |
 | T113 | code, math, callouts, notebook cells | their exclusion from §0.3's Scope |
 | T114 | tables | the space around tables outside §0.3's Scope |
-| T115 | footnotes, bibliography | footnotes outside §0.3's Scope |
+| T115 | footnotes, bibliography (`FOOTNOTES`: `[design.footnotes]` and the styles `Footnote Text`, `Footnote Reference` and `Bibliography`) | footnotes outside §0.3's Scope; Typst's own bibliography and its back-links in the PDF; the endnotes' and references' literals in `theme.css`; open point 16 for footnotes |
 | T116 | furniture, page numbers, page background | open point 3 (a background picture in Word); §9.3's "an undeclared design renders nothing, so the template's output is unchanged" |
 | T117 | div classes, weights, keep rules | open point 15 |
 | T118 | language, hyphenation, widows, inline details | the engines' own hyphenation and widow defaults |
@@ -723,6 +725,140 @@ PDF's (exception 12); two tables' rows 48.00 pt apart through the separator (48.
 marker paragraph (exception 28) and the callout bars beside tables (exception 23). No model or
 code change followed.
 
+**Footnotes and bibliography (T115, 2026-11-28; R13 §3.4 M12, §4.3, D32–D35; the coordinator's
+C44–C57, all in force).** `APPLIED` gains `FOOTNOTES`: `[design.footnotes]` (§2.2; the separator
+33 % of the text width, 0.5 pt in `colors.border`, `gap` 0.5em = 5.5 pt, `clearance` 1em =
+11 pt) and the styles `Footnote Text` (0.9em = 10 pt, `indent = { first_line = "1em" }` = 10 pt),
+`Footnote Reference` (0.75em, 8.5 pt by D19) and `Bibliography` (0.95em = 10.5 pt, `space_after`
+0.75em = 7.875 pt, `indent = { hanging = "2em" }` = 21 pt). A paragraph style's `indent` gains
+`first_line` and `hanging` (C47; em of the style's size, at most one of them above zero), which
+every format reads for every paragraph style: Word's `w:firstLine` or `w:hanging` with `w:left` =
+left + hanging, HTML's `text-indent` (with `padding-left` for a hanging indent) on the style's
+own paragraphs (`>p` of a styled div, a quote, a description, a callout and the abstract, since
+a container would pass `text-indent` to the first line of a list or code block in it), Typst's
+`par(first-line-indent: (amount, all: true), hanging-indent:)`; Footnote Text's and
+Bibliography's are placed as below. An unset `first_line` or `hanging` reaches the package as
+`null`, so that its merge over the built-in design does not bring layer 0's back. Word, the PDF
+and HTML apply them:
+- **The note's geometry** (C48, C49, C51). A note is Footnote Text's size on the body's line
+  height (pitch 16.00 pt), two notes are `gap` apart (21.50 pt baseline to baseline), the
+  separator is `clearance` below the body's last line box and `gap` above the first note's, and
+  a page's last note ends on the bottom margin (the PDF's and Word's). The PDF: `note-layout`
+  (lib.typ) and `footnote-entry` (design.typ) write `footnote.entry`'s `gap`, `clearance`,
+  `separator` and `indent` in points and the note's text keys through a show-set rule, which
+  beats the entry's built-in `0.85em` and `0.5em` leading; `spacing-model`'s note gap is the
+  design's (§6.2). Word: Footnote Text's `w:before` the gap and `w:after` 0, no `w:line`; the
+  separator and continuation separator one paragraph (docx-output.md §4.8): a bottom border of
+  the separator's width and colour, `w:before` = clearance − 14 twips − the stroke (196),
+  `w:after` the gap (110), an exact 14-twip line with a one-point mark and `w:ind w:right` = the
+  text width less 33 % of it (exception 32). HTML: `.footnotes` at Footnote Text's size,
+  `.footnotes>hr` the separator (a `border-top`, clearance above, gap below, 33 % wide from the
+  left) and two notes `gap` apart (`note_rules`, §8.8); the endnotes keep their place and
+  back-links (exception 1).
+- **D32, the note number 1em in.** The PDF's `footnote.entry(indent:)` is Footnote Text's
+  `first_line` (10 pt), and Word gives a note's first paragraph `<w:ind w:firstLine="200"/>`
+  (its later paragraphs none); a note's later lines start at the text's edge. The text after
+  the number starts 0.05 em (0.5 pt) after it in the PDF, Typst's; the DOCX writes it as
+  character spacing on the number's run in place of a space (`w:spacing` 10), which Word does not
+  apply, so Word's text starts at the number's own advance (exception 35). HTML's endnotes keep
+  their numbered list. An `indent` without `first_line` (`indent = "0pt"`) puts the number at
+  the text's edge in the PDF as in Word. Footnote Text's left and right indents move the whole
+  note and its `align` aligns it in all three: the PDF's `pad` and `align` around each entry
+  (`note-layout`), Word's style, HTML's margins on `.footnotes>ol>li` and `text-align`. Its
+  `border`, `fill` and `padding` reach Word only (not measured).
+- **D33, one gap inside a note.** A note's paragraphs, and a paragraph and a list or quote in
+  it, are `gap` apart, as two notes are: the PDF's `par(spacing: gap)` and `block(below: gap)`
+  in an entry, Word's Footnote Text spaces, HTML's `margin-top` on a note's `p`, `ul`, `ol`, `dl`
+  and `blockquote` after another, and on those of a quote in a note. A loose list's items are
+  the gap apart too; a tight list's
+  items stay `S` apart (List Item's 2.75 pt: Word writes it as `w:before` 55 on each item after
+  the first, so the paragraphs before and after the list keep the gap). A quote in a note is
+  Block Text at the note's size in all three: Word's Footnote Block Text takes Block Text's
+  border, colour and side indents (C52). Blocks with their own design spaces keep them
+  (exception 33).
+- **C44, C45, the marks.** The mark in the body and a note's own number are Footnote
+  Reference's size (8.5 pt) in the text colour (signed D20 supersedes R13 §4.3's "marker in link
+  colour"), raised: the PDF's `super(typographic: false, size:)` raises by the font's
+  superscript offset (3.85 pt above 11 pt text, 3.50 above a 10 pt note), Word's `w:position` 8
+  and 7 half points (4.0 and 3.5 pt; `vertAlign` would shrink the run again), HTML's
+  `vertical-align: super` with `line-height: 0` (4.42 pt measured; exception 1). Body lines with
+  marks keep the body's pitch in the PDF and HTML; Word grows a line that holds a mark, and a
+  note's numbered first line, by what the raised run reaches above the line's box (1.77 and
+  2.16 pt; exception 36). A superscript in a note's text (`^2^`,
+  a superscript citation style's numbers) keeps the body's typographic look at the note's size,
+  as in Word and HTML: the PDF's rule raises the entry's number alone, which it finds by the
+  structure Typst 0.15 gives an entry (a superscript around a direct link).
+- **The bibliography** (C46, C47, C50). Entries are Bibliography's size and space after (pitch
+  16.80 pt within an entry, 24.675 pt from entry to entry; Word's 24.708 with `w:after` 158),
+  and its `indent.hanging` is both the label column and the hanging indent (21 pt): a numeric
+  style's label sits at the left edge and its text and later lines at 21 pt, an author-date
+  style's entries hang by 21 pt without a label, and an unlabelled style that does not hang
+  stays flush. The PDF: writer's own content in place of Typst's `#bibliography`, rendered by
+  writer's CSL engine as HTML's and Word's are: `writer-bibliography(sources:, style:,
+  title:)` writes the title as an unnumbered Heading 1 labelled `<refs>`, listed in the
+  contents (the document's `reference-section-title`, else the term in its language), and each
+  `writer-bib-entry` is a paragraph labelled `ref-KEY` with its label in a box as wide as the
+  hanging indent or the label (typst-dialect.md §5.6); the tagged PDF marks each entry a
+  paragraph (`P`), not a list item. Word: each entry's direct `w:ind w:left="420"
+  w:hanging="420"` and a left tab at 420 replace `toc.rs`'s 720 twips (docx-output.md §4.14;
+  a wider label, exception 29). HTML: `.csl-entry` from the style, `.csl-left-margin`'s
+  `min-width` and `.csl-right-inline`'s margin the column (`bibliography_rules`, §8.8).
+- **D34, citations link to their entries.** Each cited item is its own link to its entry, in the
+  text colour with no underline (D20), the affixes and delimiters outside it: the PDF's
+  `writer-cite[source][rendered]`, whose rendered half holds `#link(label("ref-KEY"))[..]
+  <writer-plain>` per item (Typst's entry → citation back-links go); HTML's `<a
+  href="#ref-KEY" role="doc-biblioref">`, the entry's id; Word's `w:hyperlink w:anchor` to one
+  bookmark per entry (`resolve::anchor("ref-KEY")`, within V08's 40 characters). An item links
+  only to an entry the document writes, and never inside a link or around one (an item that
+  holds a DOI or URL link in a note style, an item in a link's text): no format nests links
+  (HTML, Word) or keeps the outer one (the PDF), so all three write such an item unlinked
+  (`cite::render::holds_link`). A collapsed range links its visible items only ("1–4" links 1
+  and 4). A paragraph or a note that is one citation builds tagged (C55: the paragraph's
+  `#h(0pt)`, `only_a_link`). Raw Typst that cites places its own bibliography (exception 30);
+  `.typ` inputs, fragments and `writer-doc.with(bibliography:)` keep Typst's (exception 31).
+- **Out of scope.** LaTeX (exception 34). D35: Word itself is read for T115 by a later stage
+  (docs/dev/docx-validation.md); the readings below are the Word model's.
+
+Measured with `scripts/xfmt/run.py` (C53: `word.py` models Word's notes, their separator and
+the bibliography's x; T115's case-t, case-t2, case-u and case-v), Word model / PDF / HTML after
+c / printed HTML, all within 0.3 pt (print 0.5): a note's pitch 16.01 / 16.00 / 15.98 / 15.75;
+note → note and two paragraphs of one note 21.51 / 21.50 / 21.48 / 21.75 (21.00 on some print
+rows, Chrome's grid); a quote in a note, its two paragraphs and the note after it 21.51 / 21.50 /
+21.48 / 21.75 (21.00); a paragraph to a list in
+a note and back 21.51 / 21.50 / 21.48 / 21.75, tight items 18.76 / 18.75 / 18.73 / 18.75, loose
+items 21.51 / 21.50 / 21.48 / 21.00; the body's last line to the first note 365.45 / 365.51
+(case-t) and 456.22 / 456.26 (case-t2); the separator's rule at 582.73 / 583.02 pt in both
+(exception 32), 149.70 / 149.67 pt long, 0.50 pt in `#c8c9c3`;
+the last note's baseline on the bottom margin, 763.98 / 763.96 pt. Body lines with marks
+30.26 / 30.25 / 30.25 / 30.00–30.75 apart, as without (P + pitch). The bibliography: a
+Heading 1 to the first entry 30.02 / 30.01 / 30.00 / 32.25; entry → entry 24.71 / 24.67–24.68 /
+24.66 / 24.75; within an entry 16.81 / 16.80 / 16.79 / 16.50; the label at 0 and the text and a
+continuation line at 21.00 / 21.00 / 21.00 / 20.63 pt from the text's edge in case-u (IEEE,
+labels to [11]), case-v's (APA) continuation at 21.00 / 21.00 / 21.00 / 20.63; the last entry to
+a paragraph 25.15 / 25.13 / 25.10 / 24.75. Every HTML row agrees, the endnote after a note that
+ends in a quote among them (its back-link in the quote's last paragraph). The 30 earlier tables
+did not move. `tests/typst_notes.rs`, `tests/docx_notes.rs` and
+`tests/html_notes.rs` check the sizes, the PDF's run positions, Word's and HTML's markup and that
+every citation link reaches its entry: the PDF's `/Link` annotations by destination, HTML's
+hrefs by id and Word's anchors by bookmark, a note's citation included.
+
+Word's reading (D35; docs/dev/docx-validation.md, "T115 Word record") agreed on the
+bibliography, the note pitches within a paragraph, the last note line, the marks' raise and the
+citations, and corrected Word's model (2026-11-29, `scripts/xfmt/word.py`): a line that holds a
+raised run grows (exception 36), a note that does not fit below its reference splits (the
+reference's line keeps as many note lines as fit, at least one, the page takes no more body
+lines, and the rest opens the next page's notes under the continuation separator with no space
+before; Word and the PDF split t115-split's note), and a note's text starts at its number's own
+advance (exception 35). The Word model column above is the model's before that correction; since
+it, the rows into a line with a mark read 32.02 (W+1.77), into a note's numbered line 23.67
+(W+2.17), case-t's first note 347.99 against the PDF's 365.51 (W−17.52; Word read 1NA1 at
+588.70, the model 588.78) and its rule 571.94 against 583.02 (W−11.09, exception 32), case-t2's
+450.53 against 456.26 and 578.41 against 583.02, and each note's text x 13.95 against the PDF's
+14.45 (W−0.50); the expected tables of case-t and case-t2 hold them as Word's faults. The
+model's baselines read within 0.23 pt of Word's on case-t, case-t2, case-u, case-v and
+t115-foot (whose pages it now breaks as Word does). Word's own separator (exception 32) and the
+remedy for the growth (exception 36) are open.
+
 The new wording of §0.2 is written in before T108's hand-off, with the old invariants kept for
 the domains not yet in `APPLIED`, except the PDF's spacing, which T108 puts under §0.3 for every
 element; T118 is the last domain switch and the list of domains then goes. (Planned for T105's
@@ -747,7 +883,17 @@ change with the domains they describe. Decisions D3 to D19 are the owner's (R13 
 **Exceptions to the single source.** Each is a value a backend owns, or a residual the model
 names; R13 §5 gives the reasons and the measurements.
 1. **Footnotes in HTML** stay endnotes: a screen has no pages and Chrome has no CSS GCPM
-   footnotes. Size, gap and marker are shared (R13 §5 item 1).
+   footnotes (R13 §5 item 1). They keep their place at the end, their numbered list and their
+   back-links; their size, pitch, gaps, separator and marks are the design's (T115). A note
+   that ends in a paragraph, or in a quote that ends in one, takes its back-links at the end of
+   that paragraph, so that the next note is the gap below its last line (case-t: 21.48 pt on
+   screen after a note that ends in a quote, as the PDF's 21.50). Two residuals: a note that
+   ends in another block (a list, code, a table or a rule; not measured) puts its back-links in
+   a paragraph of their own, so the next note starts a line further down; and `vertical-align:
+   super` raises a mark 4.42 pt, where the PDF raises it 3.85 pt and Word 4.0 pt (no line grows
+   in HTML or the PDF; Word's do, exception 36). Footnote Text's first-line indent places the
+   number in Word and the PDF
+   (D32); HTML's numbers keep the list's own column.
 2. **Dark mode** is HTML's own; the design defines the light palette (open point 2; R13 §5
    item 2). The theme's dark code theme (`code_theme_dark`, OneHalfDark in the default theme)
    applies on a dark screen only; print takes the design's syntax theme (T113, C16).
@@ -938,7 +1084,8 @@ names; R13 §5 gives the reasons and the measurements.
     the row pitch matches Word's and the PDF's; a declared width that is not a whole number of
     pixels (1 pt is 1.33 px) is drawn at a whole number, and the rows move by the difference
     (not measured). A callout's bar is a background for this reason (T113); a table's rules
-    stay borders, which collapse between the cells.
+    stay borders, which collapse between the cells. The endnotes' 0.5 pt separator (T115) is
+    drawn 1 px wide at 1× (0.75 pt), where the PDF and Word draw 0.5 pt.
 28. **A table that starts a list item** (T114, C40). A Word table cannot carry a list's
     numbering (`w:numPr` is a paragraph property), so Word writes the item's marker on an empty
     paragraph of the item's style above the table, and the table follows that paragraph's line
@@ -950,6 +1097,72 @@ names; R13 §5 gives the reasons and the measurements.
     37.41 pt below it (37.26), and the previous item's text 67.80 pt above the first row
     (67.52), where HTML and the PDF give 41.10, so that Word's table and everything after it
     sit 26.44 pt below the PDF's. Not an acceptance row.
+29. **A bibliography label wider than its column in Word** (T115, C50). Word's hanging indent is
+    the tab stop after a label; a label wider than `indent.hanging` (`[100]` and up at layer 0,
+    21 pt) moves the entry's text to Word's next default tab stop (`defaultTabStop` 720 twips,
+    36 pt), while its later lines stay at 21 pt. The PDF's label box and HTML's
+    `.csl-left-margin` widen to the label, so the text follows it there. Not exercised: case-u's
+    labels end at [11].
+30. **Raw Typst that cites** (T115, C54). writer's bibliography is writer's own content, not
+    Typst's `#bibliography`, so a `#cite` or an `@key` in raw Typst finds no entry unless the raw
+    Typst places its own `#bibliography`; `writer check` reports `W-TYP-RAW-CITE` for the PDF
+    and Typst targets when none does (typst-dialect.md §2.8); a PDF build then stops on Typst's
+    error "the document does not contain a bibliography", and a `--to typst` build writes the
+    file without a warning. Raw Typst's bibliography is
+    Typst's: its entries, style and back-links are not the design's, and its path is written as
+    the source gives it (an export that moves the file does not rewrite it; not exercised).
+31. **Typst's own bibliography** (T115, C46). A `.typ` input, a fragment and a template's
+    `writer-doc.with(bibliography:)` keep Typst's `#bibliography` and its citations, which do
+    not take the Bibliography style's size, spaces or indent; writer renders the entries only
+    for a document it emits whole (typst-dialect.md §5.6).
+32. **Word's footnote separator** (T115, C49). Word has one separator per document
+    (`footnotes.xml`), so its length is 33 % of the first section's text or column width; a
+    later section with other margins, columns or orientation keeps it, where the PDF draws each
+    page's from that page's column (T116 measures it). Word's border lies above the
+    paragraph's space after and Typst's line is centred on its position, so Word's rule is
+    0.25 pt higher, plus about 0.01 pt for each line of notes below it: 0.28 pt with eight
+    lines (604.24 against 604.52, case-t before its quote took a second paragraph) and 0.29 pt
+    with nine (582.73 against 583.02, case-t and case-t2, before Word's model took exception
+    36's growth); beyond about ten lines it would pass 0.3 pt (not measured). Those are Word's
+    model: Word draws footnotes.xml's separator paragraphs only where settings.xml's
+    `w:footnotePr` names the separator footnotes, which the DOCX does not write (docx-output.md
+    V19, pandoc's convention), and without it draws its own (T115's Word reading): 144 pt (2 in)
+    long, 0.4 pt in the text colour, from the margin, with the first note's space before (the
+    gap) kept below it, so the first note line stands 22.00 pt below the line's centre against
+    the design's 14.69 (case-t's rule read 566.70: 16.03 pt above the model's 582.73 before
+    exception 36's growth, 5.24 above its 571.94 with it).
+    A continued note stands 14.40 pt below Word's continuation separator, with no space before.
+    Whether Word draws footnotes.xml's paragraph once `w:footnotePr` names it is to be read
+    (`docs/dev/word-record/t115/variant.py footnotepr`); until then the DOCX and the model keep
+    footnotes.xml's.
+33. **Blocks with their own spaces in a note** (T115, D33). Code, tables, callouts, display
+    math, figures and design divs in a note keep their design spaces (§6.2) in place of the
+    note's gap; in Word a note that follows one ending in a table starts gap − 14 twips after
+    the table's separator paragraph (docx-output.md §4.8). Only paragraphs, lists and quotes
+    in notes are measured (case-t, case-t2).
+34. **LaTeX** keeps its own footnotes and bibliography (`\footnote`, biblatex or the
+    template's): T115's notes and bibliography are the PDF's, Word's and HTML's (C56).
+35. **Word's note number gap** (T115, D32). The DOCX writes the PDF's 0.05 em after a note's
+    number as character spacing on the number's run (`w:spacing` 10), and Word applies none of it
+    on a `w:footnoteRef` run, neither after the number nor after each digit (T115's Word
+    reading): Word's text starts at the number's own advance, 0.5 pt left of the PDF's (13.82
+    against 14.45 pt after one digit, 17.81 against 18.40 after two, Word's text reading 0.17 pt
+    left of the margin as everywhere). The model predicts it (`text_x`), so the harness's note
+    text rows read W−0.50, outside tolerance. A form Word honours is to be read: `variant.py
+    numgap` writes candidates (a zero-width space, a hair space or a space with character
+    spacing after the number).
+36. **Word's lines with raised runs** (T115, C44, C45). Word grows a line that holds a run raised
+    by `w:position` until the run's raise plus its ascent fits above the baseline: a body line
+    with a mark by 1.77 pt (4.0 + 0.894 × 8.5 against the body's 9.83; read +1.74..+1.94), a
+    note's numbered first line by 2.16 (3.5 + 7.60 against 8.94; read +2.09..+2.29), where the
+    PDF and HTML keep the pitch; a page's notes therefore stand higher by the growth of the
+    numbered lines below them. `w:noSpaceRaiseLower` changes nothing, `w:vertAlign` superscript
+    grows the line more. `scripts/xfmt/word.py` predicts the growth, so the harness's rows into
+    such lines are Word's alone (W+1.77 and W+2.17, the first note and the rule W−17.52 and
+    W−11.09 in case-t). The remedy is the owner's choice (open): a raise low enough that Word
+    grows no line, in all three formats (by Word's model at most 2.23 pt for a mark and 1.34 for
+    a number at the defaults' sizes), an exact line in Word (to be read), or this exception as
+    it stands. `variant.py raise` and `exact` build the variants.
 
 **Colour literals that stay** (T111, T113; T121's allowlist, checked by
 `tests/palette_literals.rs`): the syntax theme, `assets/typst/writer-doc/writer.tmTheme`
@@ -964,7 +1177,10 @@ output's in the PDF when `colors.background` is unset, and `callout.typ`'s earli
 heading colour (line 36). Word's `styles.xml` names no colour since T113: the token looks come
 from the theme (C18) and the callouts have no fill. Since T114 the table rules are
 `[design.table] rule_color` in every format (the text's colour at layer 0; `theme.css` keeps no
-table literal). Left to later tasks: footnote separator lines in every format (T115).
+table literal). Since T115 the footnote separator is `[design.footnotes] separator` in every
+format (`colors.border` at layer 0; Typst's black line, Word's `auto` separator and HTML's
+`<hr>` rule are gone), and neither `footnotes.xml` nor `styles.xml` names a colour the palette
+holds (`tests/palette_literals.rs`).
 
 ## 1. Where `[design]` lives and how layers combine
 
@@ -1003,8 +1219,9 @@ native Typst document are not a design source either (§6.6).
 >   `fonts.math`; `colors.border`, `code_bg`, `highlight` and `error`, which are colour tokens
 >   too, and `colors.callout = { note, tip, important, warning, caution, other }`; the style keys
 >   `case` (`"upper"` or `"smallcaps"`), `letter_spacing` (signed Length), `indent` (a Length
->   for both sides or `{ left, right }`), `border` (`{ side, width, color, gap }`, side `top`,
->   `bottom`, `left`, `right` or `all`, the default), `fill` (Color) and `padding` (like
+>   for both sides or `{ left, right }`; T115 adds `first_line` and `hanging` (C47)),
+>   `border` (`{ side, width, color, gap }`, side `top`, `bottom`, `left`, `right` or `all`,
+>   the default), `fill` (Color) and `padding` (like
 >   `margin`); and the element tables `[design.lists]` (`tight_spacing`, `indent`, `marker_gap`,
 >   `bullets`), `[design.table]` (`rules = { outer, header }`, `rule_color`, `inset_x`,
 >   `header_weight`, `header_fill`, `width` = `"full"` or `"content"`; T114 adds
@@ -1013,7 +1230,7 @@ native Typst document are not a design source either (§6.6).
 >   `radius`, `line_height`, `theme` = `"none"` or a built-in theme name (§0.4, T113)),
 >   `[design.callout]` (`border_width`, `fill` = a tint from 0 to 1, `padding`, `radius`),
 >   `[design.image]` (`dpi`), `[design.footnotes]` (`separator = { length = "<n>%", width, color }`, `gap`,
->   `clearance`) and `[design.links]` (`underline`, `print_url`); T109 adds `[design.title_block]`
+>   `clearance`; read since T115, §2.2) and `[design.links]` (`underline`, `print_url`); T109 adds `[design.title_block]`
 >   and T110 `[design.caption]` (§2.2). `merge` validates and resolves
 >   them; no backend reads them before its domain task (§0.4). §3.3 leaves each of them out
 >   while it is unset, so the JSON of every design that does not set them is unchanged.
@@ -1036,8 +1253,10 @@ native Typst document are not a design source either (§6.6).
 >   rule), T112 `LISTS | QUOTES` (`[design.lists]`, and the styles `Block Text`,
 >   `Horizontal Rule`, `Definition Term` and `Definition`) and T113 `CODE | CALLOUTS |
 >   MATH_FONT` (`[design.code]`, `[design.callout]` and `fonts.math`, and the styles `Source
->   Code`, `Verbatim Char`, `Cell Prompt`, `Callout`, `Callout Title` and `Equation`) and T114
->   `TABLES` (`[design.table]` and the `Compact` style of table cells). Some
+>   Code`, `Verbatim Char`, `Cell Prompt`, `Callout`, `Callout Title` and `Equation`), T114
+>   `TABLES` (`[design.table]` and the `Compact` style of table cells) and T115 `FOOTNOTES`
+>   (`[design.footnotes]` and the styles `Footnote Text`, `Footnote Reference` and
+>   `Bibliography`). Some
 >   groups' values name another group's colour tokens (`Domains::needs`); a test keeps
 >   `APPLIED` closed under them.
 > - **The view and two flags.** The design the pipeline resolves is the view
@@ -1195,7 +1414,10 @@ frame          = { width = "16mm", align = "right", gap = "6mm", anchor = "title
 case           = "upper"       # upper|smallcaps; default unset (the text as written). T105, drawn by T109
 letter_spacing = "0.08em"      # signed Length; default unset
 indent         = { left = "3.5em", right = "3.5em" }
-                               # a Length for both sides, or { left, right }; default unset
+                               # a Length for both sides, or { left, right, first_line,
+                               # hanging } (C47, T115): first_line indents a paragraph's
+                               # first line, hanging its later lines past left; at most
+                               # one of the two above zero; default unset
 border         = { side = "bottom", width = "0.75pt", color = "border", gap = "4pt" }
                                # side: top|bottom|left|right|all, default all; width: Length,
                                # default 0.75pt; color: Color, default the text's; gap: Length
@@ -1259,6 +1481,16 @@ width         = "full"         # "full": the text width, columns shared by conte
                                # (D30); "content": as wide as the content; given column widths are kept either way
 space_before  = "1.5em"        # Length (em of text.size): above a table that no caption heads; a captioned table takes
 space_after   = "1.5em"        # Figure's spaces (T110). Not a [design.styles.Table] entry: Word's table style is "Table"
+
+[design.footnotes]             # notes at the page foot, and HTML's endnotes (§0.4; T115, R13 M12, D33, C48, C49, C51); layer 0's values shown
+separator = { length = "33%", width = "0.5pt", color = "border" }
+                               # the rule above the notes: length a percentage of the text (column) width, from the
+                               # left; width a Length; color a Color (a token name or #rrggbb); "0pt" draws none
+gap       = "0.5em"            # Length (em of text.size): the separator to the first note's line box, two notes'
+                               # line boxes, and a note's paragraphs, lists and quotes (D33)
+clearance = "1em"              # Length (em of text.size): the body's last line box to the separator's stroke
+                               # The note's size and first-line indent are `Footnote Text`'s (0.9em, 1em of its
+                               # size: the number's indent, D32), the marks' `Footnote Reference`'s (0.75em, C45)
 ```
 `first`/`rest` tables must not contain `first`/`rest` themselves (`design.page.header.first.rest:
 unknown key`). Unknown keys anywhere are errors with the usual hint (§4.4). Furniture `size`,
@@ -1670,7 +1902,8 @@ In this order, each part only when its keys are set:
    underline (`text-decoration-line`, `-style: solid`, `-skip-ink: none`, and the body font's
    post metrics as `text-decoration-thickness` and `text-underline-offset` in em, `from-font`
    for a family without them); `.toc a { color: var(--w-text); text-decoration-line: none }`;
-   `.toc .unresolved, .toc .unresolved-reference` and `.footnote-ref a, .footnote-back` with
+   `.toc .unresolved, .toc .unresolved-reference`, `.footnote-ref a, .footnote-back` and, since
+   T115, the citation links `a[role="doc-biblioref"]` (D34) with
    `{ color: inherit; text-decoration-line: none }`; `.author-email { text-decoration-line:
    none }`, its colour the title block's; with `underline = false`, `a` and the unresolved
    classes take the colour and `none`. The colours and these exceptions are always the built-in
@@ -1817,10 +2050,16 @@ the built-in design is always applied.
   counts its borders.
 - *Footnotes and display equations.* Typst reads `par.leading` there as well (R12 §3). `show
   footnote.entry: set par(leading: 0pt)` replaces the entry's own `0.5em`, so a note's lines are
-  line boxes at the note's size (Typst's `0.85em`). `set footnote.entry(gap: G)` keeps two notes
-  no closer than a plain Typst document has them: `G = max(0pt, 0.5em − 0.85 × (pitch − cap
-  height))` at the body size, and `max(0pt, 0.5em − (h − 0.85 × cap height))` for an exact pitch
-  `h`; it is `0pt` at a line height of 1.35. `show math.equation.where(block: true): set
+  line boxes at the note's size: `Footnote Text`'s (10 pt at layer 0, through `show
+  footnote.entry: set text(..)`, which beats the entry's built-in `0.85em`), Typst's `0.85em`
+  without one. `set footnote.entry(gap: G)`: since T115 (C48) `G` is `[design.footnotes] gap`
+  (5.5 pt at layer 0); without that key two notes stay no closer than a plain Typst document has
+  them, `G = max(0pt, 0.5em − s × (pitch − cap height))` at the body size and `max(0pt, 0.5em −
+  (h − s × cap height))` for an exact pitch `h`, `s` the note size over `text.size` (0.85 without
+  `Footnote Text`). `footnote-entry` (design.typ) writes the entry's `clearance`, its
+  `separator` (a `line` of the separator's length, width and colour) and its `indent`, `Footnote
+  Text`'s `indent.first_line` (D32), in points; a note's paragraphs are `par(spacing: G)` apart,
+  a loose list's items too, and a quote's space below is `G` (D33). `show math.equation.where(block: true): set
   par(leading: pitch − cap height)` puts Typst's leading for the pitch between the rows of a
   display equation, which are as far apart as under `0.4.0`. An inline equation keeps the
   leading of zero: a line grows by what its math needs beyond the line box. `spacing-model`
@@ -2006,6 +2245,8 @@ the generator rewrites these elements of the asset's XML (docx-output.md §2.2�
 | `colors.error` | an unresolved reference's or citation's runs: `w:color` and, while `links.underline` is true, `w:u single` (T111, D21); a stderr or error output's 1.5 pt left border and, 7% of it over `colors.background`, its lines' fill (T113, C23) |
 | `colors.muted` | Block Text, footer, Cell Prompt and Code Line Number text (T111); captions and the title block's lines through layer 0's styles (T109, T110) |
 | `colors.border` | Block Text's left and Horizontal Rule's top (T112) |
+| `[design.footnotes]` | `footnotes.xml`'s separator and continuation separator paragraph: a bottom border of the separator's width and colour, `w:before` the clearance less its 14-twip exact line and the stroke, `w:after` the gap, `w:ind w:right` the text width less the separator's length of it (T115, C49; docx-output.md §4.8); Footnote Text's `w:before` the gap and `w:after` 0 |
+| `Footnote Text`, `Footnote Reference`, `Bibliography` | §8.5's styles from layer 0 (sz 20, sz 17 with a `w:position` raise and no `vertAlign`, sz 21 with `w:after` 158); Footnote Text's `indent.first_line` goes on each note's first paragraph only (D32) and Bibliography's `indent.hanging` on each entry, with its label tab (C47, C50; docx-output.md §4.8, §4.14), not on the style |
 | `colors.code_bg` | the shading of Source Code's and Cell Output's line paragraphs and their direct side, top and bottom borders, which draw the box (T113, C12; `[design.code] background` names the token); Verbatim Char's `w:shd` (C15) |
 | `colors.highlight` | a highlighted code line's paragraph shading and side borders: a full-width bar (T113) |
 | `colors.callout.<kind>` | Callout (`other`) and Callout Note … Callout Caution left borders, `w:sz` from `[design.callout] border_width` (T111, T113); no fill unless `[design.callout] fill` is above 0, a tint over `colors.background` (C24) |
@@ -2205,6 +2446,15 @@ when its key is set (T99):
 [data-style="Closing"]>:first-child{margin-top:0}       /* space_before */
 [data-style="Closing"]>:last-child{margin-bottom:0}     /* space_after */
 ```
+A style's `indent.first_line` or `indent.hanging` (C47) is a rule of the div's own paragraphs,
+not of the div, since CSS would pass `text-indent` to the first line of a list or code block in
+it, which Word and the PDF do not indent (T115's review):
+```css
+[data-style="Lead"]>p{text-indent:2rem}                     /* first_line */
+[data-style="Hang"]>p{padding-left:2rem;text-indent:-2rem}  /* hanging */
+```
+A quote's, a description's, a callout's and the abstract's paragraphs take their style's the
+same way (§8.8).
 CSS collapses the div's margin with its first and last child's into the larger one, so without
 the two child rules a `space_after` smaller than the paragraph spacing (`0pt`, say) would leave
 the last paragraph's margin standing. With them a set space is the whole space at that edge, as
@@ -2423,6 +2673,9 @@ in R11 (`docs/research/R11-typst-vocabulary-styles.md`).
 | `Cell Prompt` | a cell's `In [n]:` and `Out [n]:` lines (`cell-prompt`, cells.typ) | the text keys, its spaces (none above and P below when unset), sticky (T113, D29) |
 | `Callout`, `Callout Title` | callouts (`callout.typ`) and their titles | `Callout`'s spaces around `[design.callout]`'s box (D26's `style-box`), carried out of a list item; `Callout Title`'s text keys and space after on the title's sticky block (T113, C24) |
 | `Equation` | display equations (`math.equation.where(block: true)`) | `block(above:, below:)` from its spaces, through `block-layout` (T113, C27) |
+| `Footnote Text` | footnotes (`footnote.entry`) | `note-layout` (package `0.7.0`, T115, C48, D32, D33): `show footnote.entry: set text(..)` with the style's text keys on its line box (`style-rules`), which beats the entry's built-in `0.85em` and `0.5em` leading; `set footnote.entry(..)` from `footnote-entry`: `gap` (`[design.footnotes] gap`), `clearance`, `separator` (a `line` of the separator's length, width and colour) and `indent`, the style's `indent.first_line` (0 pt when the style's `indent` has none), before each note's number; `justify` and `align` on the entry and its `indent.left` and `indent.right` as a `pad` around it, as Word's style places a note; `par(spacing: gap)` and `block(below: gap)` in an entry, a loose list's items the gap apart and a quote's space below the gap; `Footnote Reference`'s raised size on the entry's number alone, so that a superscript in the note keeps its look |
+| `Footnote Reference` | the mark in the body (`footnote`) and a note's own number (`footnote.entry`) | `set super(typographic: false, size: ..)` from the style's size on both, so the mark is raised by the font's superscript offset in the text colour and grows no line (C44, C45) |
+| `Bibliography` | the entries of writer's bibliography (`writer-bib-entry`, lib.typ; typst-dialect.md §5.6) | `writer-div(style: "Bibliography")` around each entry: its text keys and spaces; a label (`prefix:`) in a box as wide as `indent.hanging` or the label, if wider, and `par(hanging-indent:)` of `indent.hanging`; an unlabelled entry hangs by it only when the CSL style hangs (`hanging: true`), else stays flush (C46, C47). Each entry is labelled `ref-KEY` for the citations' links (D34); the tagged PDF marks it a paragraph (`P`) |
 | `Title`, `Subtitle`, `Author`, `Date` | the parts of the title block | the title block below |
 | `Abstract`, `Abstract Title` | the abstract and its title | the abstract below (package `0.7.0`) |
 | `Header`, `footer` | the furniture lines (§9.4) | the style's `font` and `line_height`, in place of the document's |
@@ -2546,7 +2799,7 @@ in the same box as a bullet, and for an item without a box its bullet or its own
 `writer-doc` replaces the boxed numbers (customization.md).
 
 **Not applied in the PDF** (these names restyle Word only): `Body Text`, `First Paragraph`,
-`List Item` (the PDF takes `[design.lists] tight_spacing`), `Footnote Text`, `Bibliography`,
+`List Item` (the PDF takes `[design.lists] tight_spacing`),
 `Captioned Figure`, `Cell Output` (a cell's outputs are `Source Code`'s, as in HTML), `Code Line
 Number` (the numbers take `colors.muted`); a caption's space on the side away from the figure's
 body. (`Source Code` was in this list until T113.) `writer-div` applies a style to a div (§8.4), with a
@@ -2610,6 +2863,9 @@ rule's specificity is therefore the selector's own (`h2` is one element), which 
 | `Equation` | `.equation` | `margin-top`, `margin-bottom`; KaTeX's own display margin removed (T113, C27) |
 | `Callout` | `.callout` | `margin-top`, `margin-bottom`, then `[design.callout]`: the bar as a background gradient of `border_width` in the kind's `--_callout`, `padding` (its left plus `border_width`), a `fill` as `color-mix(in srgb, var(--_callout) N%, transparent)` and a `radius` (T113, D26) |
 | `Callout Title` | `.callout-title` | block (T113, C24) |
+| `Footnote Text` | `.footnotes` | text and `align`, on the body's line height, and `indent.left` and `indent.right` as margins on `.footnotes>ol>li`; `note_rules` (T115, C51, D33; html-output.md §1.11) adds `[design.footnotes]`: `.footnotes>hr` as the separator (`width` of the separator's length, `margin-inline:0 auto`, `border:0` then `border-top` of its width and colour, `margin-top` the clearance, `margin-bottom` the gap), `margin-top` the gap between two notes (`.footnotes>ol>li+li`), a note's paragraphs, lists and quotes (`:is(p,ul,ol,dl,blockquote)`), those of a quote in a note and a loose list's items, whose `margin-bottom` gives way to it (exception 1 keeps the endnotes and their back-links) |
+| `Footnote Reference` | `.footnote-ref` | text (its size); the built-in part adds `line-height:0` on `.footnote-ref` and `.footnote-back`, so no line grows (C45) |
+| `Bibliography` | `.csl-entry` | block, without `indent.hanging`; `bibliography_rules` (T115, C47, C51): the built-in part floats `.csl-left-margin` left and clears it after each entry; `.csl-left-margin` `min-width` and `.csl-right-inline` `margin-left` of `indent.hanging` (the label column), and under `.hanging-indent` `padding-left` with a negative `text-indent` of it (html-output.md §1.12) |
 | `Title` | `.title` | block |
 | `Subtitle` | `p.subtitle` | block |
 | `Author` | `p.author` | text, then `margin-top:0` when `space_before` is set and `margin-bottom:0` when `space_after` is set |
@@ -3126,8 +3382,8 @@ so an edit elsewhere keeps the Libraries.
     files), so that a theme writes `weight = 600` and no backend needs the face's name.
 16. **Blocks outside §0.3's model.** Footnotes and headings no style declares keep each
     backend's own spacing (T110 brought figures in, T112 lists, quotes, rules and definitions,
-    T113 code, notebook cells, callouts and equations, T114 tables, outside a figure too;
-    T115–T117 take the rest): an undeclared `Heading 3` sits 29.0 pt (Word), 30.9 pt (PDF) and
+    T113 code, notebook cells, callouts and equations, T114 tables, outside a figure too, T115
+    footnotes; T116–T117 take the rest): an undeclared `Heading 3` sits 29.0 pt (Word), 30.9 pt (PDF) and
     42.7 pt (HTML, default theme) below the paragraph before it. Recommended: a follow-up
     milestone with its own measurements (R12 §8 lists the differences found so far).
 

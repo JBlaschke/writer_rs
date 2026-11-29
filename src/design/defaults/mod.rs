@@ -20,7 +20,8 @@ use super::{Design, Layer, Origin, Pt};
 /// contents since T109; captions, figure spaces and image sizing since T110;
 /// the whole palette and the links since T111; list geometry, block quotes,
 /// rules and definition lists since T112; code, callouts and the math font
-/// since T113; tables and the Compact style of their cells since T114.
+/// since T113; tables and the Compact style of their cells since T114;
+/// footnotes, their marks and the bibliography since T115.
 pub const APPLIED: Domains = Domains::TEXT
     .union(Domains::FONTS)
     .union(Domains::COLORS)
@@ -35,7 +36,8 @@ pub const APPLIED: Domains = Domains::TEXT
     .union(Domains::CODE)
     .union(Domains::CALLOUTS)
     .union(Domains::MATH_FONT)
-    .union(Domains::TABLES);
+    .union(Domains::TABLES)
+    .union(Domains::FOOTNOTES);
 
 /// A set of key groups of the built-in design, one bit per group.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -82,8 +84,8 @@ impl Domains {
     pub const MATH_FONT: Self = Self(1 << 13);
     /// `[design.table]` and the Compact style. Switched on by T114.
     pub const TABLES: Self = Self(1 << 14);
-    /// `[design.footnotes]` and the Footnote Text and Bibliography styles.
-    /// Switched on by T115.
+    /// `[design.footnotes]` and the Footnote Text, Footnote Reference and
+    /// Bibliography styles. Switched on by T115.
     pub const FOOTNOTES: Self = Self(1 << 15);
     /// The page furniture: the page-number footer slot, `page.header_offset`,
     /// `footer_offset` and `print`, which only the furniture code reads, and
@@ -214,7 +216,9 @@ fn style_group(name: &str) -> Domains {
         "Callout" | "Callout Title" => Domains::CALLOUTS,
         "Equation" => Domains::MATH_FONT,
         "Compact" => Domains::TABLES,
-        "Footnote Text" | "Bibliography" => Domains::FOOTNOTES,
+        "Footnote Text" | "Footnote Reference" | "Bibliography" => {
+            Domains::FOOTNOTES
+        }
         "Header" | "Footer" => Domains::PAGE_NUMBERS,
         "center" | "left" | "right" | "small" | "large" => Domains::DIV_CLASSES,
         _ => Domains::NONE,

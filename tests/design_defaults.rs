@@ -256,7 +256,10 @@ fn layer_0_resolves_to_r13s_proposed_values() {
         })
     );
     let zero = Some(Pt(0.0));
-    assert_eq!(quote.indent, Some(Indent { left: zero, right: zero }));
+    assert_eq!(
+        quote.indent,
+        Some(Indent { left: zero, right: zero, ..Indent::default() })
+    );
     close(design.styles["toc 3"].indent.unwrap().left, 26.4);
     // The code padding is 1em of Source Code's 9.5 pt (0.85em of 11 pt,
     // rounded by D19), not of the body (C12).
@@ -312,10 +315,30 @@ fn layer_0_resolves_to_r13s_proposed_values() {
     close(design.styles["Figure"].space_before, 1.75 * 11.0);
     close(design.styles["Figure"].space_after, 1.75 * 11.0);
     assert_eq!(design.caption.label_weight, Some(Weight(700)));
-    // No key holds R13's hanging indent yet, and a left indent is not one.
-    assert_eq!(design.styles["Bibliography"].indent, None);
+    // Footnotes (T115): notes at 0.9em, 9.9 pt rounded to 10 pt, their
+    // number 1em of that in (D32); the mark 0.75em, 8.25 pt rounded to
+    // 8.5 pt (C45); the bibliography at 0.95em, 10.5 pt, its entries 0.75em
+    // of that apart and its label column and hanging indent 2em of it, the
+    // later lines starting at the column (C47).
+    let note = &design.styles["Footnote Text"];
+    close(note.size, 10.0);
+    let first_line = Indent { first_line: Some(Pt(10.0)), ..Indent::default() };
+    assert_eq!(note.indent, Some(first_line));
+    close(design.styles["Footnote Reference"].size, 8.5);
+    let bibliography = &design.styles["Bibliography"];
+    close(bibliography.size, 10.5);
+    close(bibliography.space_after, 7.875);
+    let hanging = Indent { hanging: Some(Pt(21.0)), ..Indent::default() };
+    assert_eq!(bibliography.indent, Some(hanging));
+    // The separator is a third of the text width, 0.5 pt in the border
+    // colour; the notes start 1em below the body and 0.5em apart.
+    let separator = design.footnotes.separator.unwrap();
+    assert_eq!(separator.length, Some(0.33));
+    close(separator.width, 0.5);
+    assert_eq!(separator.color, design.colors.border);
+    close(design.footnotes.gap, 5.5);
+    close(design.footnotes.clearance, 11.0);
     assert_eq!(design.code.background, design.colors.code_bg);
-    assert_eq!(design.footnotes.separator.unwrap().length, Some(0.33));
     assert_eq!(design.image.dpi, Some(96.0));
     assert_eq!(design.links.print_url, Some(false));
     // The title block (T109): 0.9em of 11 pt, rounded to 10 pt (D19).
@@ -341,6 +364,18 @@ fn layer_0_resolves_to_r13s_proposed_values() {
     assert_eq!(json["table"]["width"], "full");
     assert_eq!(json["table"]["space_after"], 16.5);
     assert_eq!(json["table"]["header_fill"], Value::Null);
+    // Every indent key serializes, null when unset, so the package's
+    // design-merge replaces layer 0's first-line and hanging indents too.
+    let indent = &json["styles"]["Bibliography"]["indent"];
+    let expected = json!({
+        "left": null, "right": null, "first_line": null, "hanging": 21.0
+    });
+    assert_eq!(*indent, expected);
+    let indent = &json["styles"]["Block Text"]["indent"];
+    let expected = json!({
+        "left": 0.0, "right": 0.0, "first_line": null, "hanging": null
+    });
+    assert_eq!(*indent, expected);
 }
 
 /// A layer above that sets one side of a margin, padding or indent keeps
@@ -428,6 +463,9 @@ fn em_lengths_inside_styles_are_of_the_style_size() {
                 "border": {"width": "0.05em", "gap": "1em"},
                 "frame": {"width": "10em", "offset": "-1em"}},
             "Plain": {"space_after": "1em", "indent": {"right": "2em"}},
+            "Note": {"size": "0.8em",
+                "indent": {"left": "1em", "first_line": "1.5em"}},
+            "Entry": {"size": "12pt", "indent": {"hanging": "2em"}},
         },
     }))])
     .unwrap();
@@ -438,7 +476,11 @@ fn em_lengths_inside_styles_are_of_the_style_size() {
     close(big.letter_spacing, -2.0);
     assert_eq!(
         big.indent,
-        Some(Indent { left: Some(Pt(20.0)), right: Some(Pt(20.0)) })
+        Some(Indent {
+            left: Some(Pt(20.0)),
+            right: Some(Pt(20.0)),
+            ..Indent::default()
+        })
     );
     close(big.padding.unwrap().left, 5.0);
     let border = big.border.unwrap();
@@ -452,7 +494,57 @@ fn em_lengths_inside_styles_are_of_the_style_size() {
     close(plain.space_after, 10.0);
     assert_eq!(
         plain.indent,
-        Some(Indent { left: None, right: Some(Pt(20.0)) })
+        Some(Indent { left: None, right: Some(Pt(20.0)), ..Indent::default() })
+    );
+    // A first-line and a hanging indent are of the style's size too.
+    let note = &design.styles["Note"];
+    close(note.size, 8.0);
+    assert_eq!(
+        note.indent,
+        Some(Indent {
+            left: Some(Pt(8.0)),
+            first_line: Some(Pt(12.0)),
+            ..Indent::default()
+        })
+    );
+    let entry = &design.styles["Entry"];
+    assert_eq!(
+        entry.indent,
+        Some(Indent { hanging: Some(Pt(24.0)), ..Indent::default() })
+    );
+}
+
+/// A paragraph has a first-line or a hanging indent, not both (Word holds
+/// one): a user who gives `Bibliography` a first-line indent sets layer 0's
+/// hanging indent to zero.
+#[test]
+fn a_first_line_and_a_hanging_indent_exclude_each_other() {
+    let both = front(json!({"styles": {"Bibliography":
+        {"indent": {"first_line": "1em"}}}}));
+    let error = merge(&[both]).unwrap().view(Domains::ALL).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "config: design.styles.Bibliography.indent: first_line and hanging cannot both be set; set one to \"0pt\""
+    );
+    let zero = front(json!({"styles": {"Bibliography":
+        {"indent": {"first_line": "1em", "hanging": "0pt"}}}}));
+    let design = merge(&[zero]).unwrap().view(Domains::ALL).unwrap();
+    assert_eq!(
+        design.styles["Bibliography"].indent,
+        Some(Indent {
+            first_line: Some(Pt(10.5)),
+            hanging: Some(Pt(0.0)),
+            ..Indent::default()
+        })
+    );
+    // One length is both sides and keeps no first-line or hanging indent.
+    let both_sides =
+        front(json!({"styles": {"Footnote Text": {"indent": "1em"}}}));
+    let design = merge(&[both_sides]).unwrap().view(Domains::ALL).unwrap();
+    let ten = Some(Pt(10.0));
+    assert_eq!(
+        design.styles["Footnote Text"].indent,
+        Some(Indent { left: ten, right: ten, ..Indent::default() })
     );
 }
 
@@ -480,6 +572,14 @@ fn em_errors_name_the_key() {
             "design.table.space_before: expected a length with a unit such as \"11pt\" or \"22mm\", got \"-1em\"",
         ),
         (json!({"table": {"space": "1em"}}), "design.table.space: unknown key"),
+        (
+            json!({"styles": {"X": {"indent": {"hanging": "-1em"}}}}),
+            "design.styles.X.indent.hanging: expected a length with a unit such as \"11pt\" or \"22mm\", got \"-1em\"",
+        ),
+        (
+            json!({"styles": {"X": {"indent": {"first": "1em"}}}}),
+            "design.styles.X.indent.first: unknown key",
+        ),
         (
             json!({"footnotes": {"separator": {"length": "120%"}}}),
             "design.footnotes.separator.length: expected a percentage from 0% to 100%, got \"120%\"",

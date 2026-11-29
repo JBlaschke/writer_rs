@@ -6,6 +6,7 @@ use std::path::{Component, Path, PathBuf};
 
 use crate::assets::natural_size::{asset_natural_size, design_dpi};
 use crate::assets::registry::{Asset, AssetData, AssetRegistry, resolve_path};
+use crate::cite::render::{holds_link, item_key};
 use crate::config::{
     Config, EquationNumbering, FigureNumbering, HeadingNumbering,
 };
@@ -216,6 +217,8 @@ struct Emitter<'a> {
     scope: PathBuf,
     diagnostics: Diagnostics,
     assets: BTreeMap<String, String>,
+    /// The links open around the inlines being written.
+    links: usize,
 }
 
 impl<'a> Emitter<'a> {
@@ -237,6 +240,7 @@ impl<'a> Emitter<'a> {
             scope: document.source.path.clone(),
             diagnostics: Diagnostics::new(),
             assets: BTreeMap::new(),
+            links: 0,
         }
     }
 
@@ -583,7 +587,7 @@ impl<'a> Emitter<'a> {
                 self.title_arg("toc-title");
                 self.write(")");
             }
-            Block::Bibliography { .. } => self.bibliography(),
+            Block::Bibliography { .. } => self.bibliography(indent)?,
             Block::Cell(cell) => self.cell(cell, indent)?,
         }
         Ok(())
@@ -1052,11 +1056,16 @@ impl<'a> Emitter<'a> {
         }
     }
 
-    fn bibliography(&mut self) {
-        if self.document.resolved.bibliography.is_none() {
-            return;
-        }
-        self.write("#bibliography(");
+    /// The bibliography as writer's own entries (C46): `writer-bibliography`
+    /// with the sources and style it was rendered from, which only the
+    /// frontend reads back, and one `writer-bib-entry` per entry, labelled
+    /// `ref-KEY` for the citations' links. Its title is the document's
+    /// `reference-section-title`, else the term in the document's language.
+    fn bibliography(&mut self, indent: usize) -> Result<()> {
+        let Some(bibliography) = &self.document.resolved.bibliography else {
+            return Ok(());
+        };
+        self.write("#writer-bibliography(sources: ");
         self.write(&array(
             &self
                 .opts
@@ -1065,18 +1074,39 @@ impl<'a> Emitter<'a> {
                 .map(|path| string(path))
                 .collect::<Vec<_>>(),
         ));
-        self.write(&format!(", style: {}", string(&self.opts.style)));
-        if !self.title_arg("reference-section-title")
-            && !self.opts.config.references.locale.is_empty()
-        {
+        self.write(&format!(", style: {}, title: [", string(&self.opts.style)));
+        let title = self
+            .document
+            .meta
+            .vars
+            .get("reference-section-title")
+            .and_then(|value| value.as_str())
+            .map(str::to_string);
+        let title = title.unwrap_or_else(|| {
             let language =
                 LangTag::effective(&self.document.meta, self.opts.config)
                     .unwrap_or(LangTag { lang: "en".into(), region: None });
-            self.write(", title: [");
-            self.text(&term(&language, Term::Bibliography), false);
-            self.write("]");
+            term(&language, Term::Bibliography)
+        });
+        self.text(&title, false);
+        self.write("])[\n");
+        for entry in &bibliography.entries {
+            self.indent(indent + 2);
+            self.write(&format!("#writer-bib-entry({}", string(&entry.key)));
+            if let Some(prefix) = &entry.prefix {
+                self.write(", prefix: [");
+                self.inlines(prefix, indent + 2, true, false)?;
+                self.write("]");
+            } else if bibliography.hanging_indent {
+                self.write(", hanging: true");
+            }
+            self.write(")[");
+            self.inlines(&entry.inlines, indent + 2, true, false)?;
+            self.write("]\n");
         }
-        self.write(")");
+        self.indent(indent);
+        self.write("]");
+        Ok(())
     }
 
     fn cell(&mut self, cell: &Cell, indent: usize) -> Result<()> {
@@ -1253,7 +1283,9 @@ impl<'a> Emitter<'a> {
                         || self.document.resolved.labels.contains_key(target)
                     {
                         self.write(&format!("#link(<{target}>)["));
+                        self.links += 1;
                         self.inlines(inlines, indent, single_line, definition)?;
+                        self.links -= 1;
                         self.write("]");
                         self.label(attrs, true);
                         return Ok(attrs.id.is_none());
@@ -1269,7 +1301,9 @@ impl<'a> Emitter<'a> {
                     [Inline::Text { text }] if text == &url
                 ) {
                     self.write("[");
+                    self.links += 1;
                     self.inlines(inlines, indent, single_line, definition)?;
+                    self.links -= 1;
                     self.write("]");
                 }
                 self.label(attrs, true);
@@ -1288,10 +1322,17 @@ impl<'a> Emitter<'a> {
             }
             Inline::Footnote { blocks, label, .. } => {
                 self.write("#footnote[");
+                // The note's text is laid out at the page foot, outside any
+                // link its marker sits in, so its citations link to their
+                // entries (D34) as in HTML and Word.
+                let links = std::mem::take(&mut self.links);
                 if let [block @ Block::Paragraph { inlines, .. }] =
                     blocks.as_slice()
                 {
                     let old = self.enter(block);
+                    // A note whose text is one link or citation needs no
+                    // `#h(0pt)` (`only_a_link`): Typst's tagging fails on
+                    // such a paragraph only in the body (C55, measured).
                     self.inlines(inlines, indent, single_line, definition)?;
                     self.leave(old);
                 } else {
@@ -1299,6 +1340,7 @@ impl<'a> Emitter<'a> {
                     self.nested(blocks, indent + 2)?;
                     self.indent(indent);
                 }
+                self.links = links;
                 self.write("]");
                 if label.is_some()
                     && let Some(final_label) = self
@@ -1336,8 +1378,9 @@ impl<'a> Emitter<'a> {
                     next,
                     indent,
                 ),
-            Inline::Cite { items, mode, resolved, .. } => {
-                if !self.opts.fragment && resolved.is_none() {
+            Inline::Cite { items, mode, resolved, .. } => match resolved {
+                _ if self.opts.fragment => self.citation(items, *mode, indent),
+                None => {
                     let keys = items
                         .iter()
                         .map(|i| i.key.as_str())
@@ -1345,10 +1388,18 @@ impl<'a> Emitter<'a> {
                         .join("; ");
                     self.unresolved(&format!("[?{keys}]"), definition);
                     Ok(true)
-                } else {
-                    self.citation(items, *mode, indent)
                 }
-            }
+                // writer's rendered text, with the source's form beside it
+                // for the frontend (C46).
+                Some(resolved) => {
+                    self.write("#writer-cite[");
+                    self.citation(items, *mode, indent)?;
+                    self.write("][");
+                    self.inlines(&resolved.inlines, indent, true, definition)?;
+                    self.write("]");
+                    Ok(true)
+                }
+            },
             Inline::LineBreak if single_line => {
                 self.write("#linebreak()");
                 Ok(true)
@@ -1365,6 +1416,28 @@ impl<'a> Emitter<'a> {
             Inline::SoftBreak => {
                 self.write("\n");
                 self.indent(indent);
+                Ok(false)
+            }
+            // One cited item of a rendered citation links to its entry in
+            // the text colour (D34, `<writer-plain>`), as in HTML and Word
+            // only to an entry the document writes and neither inside a
+            // link nor around one. Any other is its text alone.
+            Inline::Span { attrs, inlines } if item_key(attrs).is_some() => {
+                let key = item_key(attrs).unwrap_or_default();
+                let listed =
+                    self.document.resolved.bibliography.as_ref().is_some_and(
+                        |bibliography| {
+                            bibliography.entries.iter().any(|e| e.key == key)
+                        },
+                    );
+                if !listed || self.links > 0 || holds_link(inlines) {
+                    return self.inlines(inlines, indent, true, definition);
+                }
+                self.write("#link(label(");
+                self.write(&string(&format!("ref-{key}")));
+                self.write("))[");
+                self.inlines(inlines, indent, true, definition)?;
+                self.write("]<writer-plain>");
                 Ok(false)
             }
             Inline::Span { attrs, inlines } => {

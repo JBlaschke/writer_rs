@@ -68,6 +68,9 @@ Set at hand-off: how the resolved design reaches `src/latex/` (`Prepared.design`
 - `src/latex/` at main: `assets.rs`, `emit.rs`, `emit/{block,code,figure,highlight,inline,math,
   output,table}.rs`, `escape.rs`, `mod.rs`, `preamble.rs`, `template.rs`.
 
+## From T115 (2026-11-28)
+- LaTeX keeps its own footnotes (`\footnotesize`, its separator rule) and bibliography (biblatex's layout) (C56, design.md exception 34): `[design.footnotes]` and the `Footnote Text`, `Footnote Reference` and `Bibliography` styles reach the PDF, Word and HTML only. Mapping them is the coordinator's choice with the later domains.
+
 ## Before hand-off
 - The coordinator maps each template variable to a design key.
 - The coordinator decides whether LaTeX's headings and the later domains get tasks of their
