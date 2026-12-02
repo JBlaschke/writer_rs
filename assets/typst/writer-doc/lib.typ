@@ -430,39 +430,47 @@
 #let below-mark(style) = metadata((writer-below: style))
 
 // A body block in one of `design`'s named styles (design.md §8), or `body`
-// itself when the style is unknown.
+// itself when the style is unknown. A style without a space, box or keep
+// key (`rules.block` empty: `center`, `small`, ...) is no block of its own:
+// its text keys and alignment reach what it holds, and the blocks at its
+// edges keep their own spaces, as in HTML, whose margins collapse through
+// the div, and in Word, which has no container (T117, C68).
 #let writer-styled(design, style, body) = {
     let spec = design-get(design, "styles", (:)).at(style, default: none)
     if spec == none { return body }
     context {
         let rules = style-rules(design, spec, inherited-pitch())
+        let inner = {
+            set text(..rules.text)
+            // A line box of its own has no leading between its lines.
+            set par(..rules.par, ..if "top-edge" in rules.text {
+                (leading: 0pt)
+            })
+            let body = letter-case(rules.case, body)
+            if rules.align.len() == 0 { body }
+            else { align(rules.align.first(), body) }
+        }
+        // Still a div: its paragraphs are not the text's around it.
+        if rules.block.len() == 0 { return parbreak() + inner + parbreak() }
         // Inside `writer-doc`'s line-box model an unset space is the body
         // paragraph's, as in Word, whose custom styles are based on the
         // body's: the paragraph spacing below, and above the block space in
         // effect: none, under which the paragraph before keeps its spacing
         // (S under an item's text in a tight list, R13 §3.4 M4).
         let modelled = type(text.top-edge) == length
-        block(
+        let args = (
             ..if spec.space_before != none {
                 (above: spec.space_before * 1pt)
             },
             below: if spec.space_after != none { spec.space_after * 1pt }
                 else if modelled { par.spacing } else { auto },
-            breakable: not spec.keep_together,
             sticky: spec.keep_with_next,
             width: 100%,
             ..style-box(spec),
-            {
-                set text(..rules.text)
-                // A line box of its own has no leading between its lines.
-                set par(..rules.par, ..if "top-edge" in rules.text {
-                    (leading: 0pt)
-                })
-                let body = letter-case(rules.case, body)
-                if rules.align.len() == 0 { body }
-                else { align(rules.align.first(), body) }
-            }
         )
+        // C71: a block kept together that is taller than a page breaks.
+        if spec.keep_together { kept-block(args, inner) }
+        else { block(..args, inner) }
     }
 }
 
@@ -902,7 +910,10 @@
     // own, its description `Definition`'s indent from the term and the larger
     // of the two styles' spaces under it, the next term the larger of
     // `Definition`'s space after (P when unset) and the term's before. Typst's
-    // own terms keep their tags in the PDF.
+    // own terms keep their tags in the PDF. The term is a sticky block that
+    // stays with its description (C72): the item is indented by the
+    // description's indent and the term's block moved back by it, as an
+    // unindent before a block would start a line of its own.
     let term = design-style(design, "Definition Term")
     let entry = design-style(design, "Definition")
     let length(spec, key, default) = {
@@ -912,12 +923,13 @@
     let hanging = style-value(entry, "indent")
     let hanging = if hanging == none { none }
         else { hanging.at("left", default: none) }
+    let hanging = if hanging == none { 0pt } else { hanging * 1pt }
     let under-term = calc.max(
         length(entry, "space_before", 0pt), length(term, "space_after", 0pt)
     )
     set terms(
-        indent: 0pt,
-        hanging-indent: if hanging == none { 0pt } else { hanging * 1pt },
+        indent: hanging,
+        hanging-indent: 0pt,
         separator: [#parbreak()#v(under-term, weak: true)],
         spacing: calc.max(
             length(entry, "space_after", gap),
@@ -941,7 +953,10 @@
         let terms = it.children.map(item => item.term)
         set text(..entry-text)
         show strong: shown => if shown.body in terms {
-            text(..reset, ..term-text, shown.body)
+            block(
+                width: 100%, sticky: true, above: 0pt, below: 0pt,
+                pad(left: -hanging, text(..reset, ..term-text, shown.body)),
+            )
         } else { shown }
         it
     }
@@ -1052,6 +1067,9 @@
     show raw.where(block: true): set text(..rules.text)
     show raw.where(block: true): set par(spacing: 0pt)
     show raw.where(block: true): set block(above: 0pt, below: 0pt)
+    // Code keeps its lines at the start in an aligned div, as HTML's `pre`
+    // and Word's Source Code do (C68).
+    show raw.where(block: true): set align(start)
     show raw.where(block: true): it => context {
         let error = it.at("label", default: none) == <writer-error>
         let frame = code-frame(error: error)
@@ -1381,6 +1399,9 @@
         ..if settings.text-fill != none { (fill: settings.text-fill) }
     )
     set par(justify: settings.justify)
+    // No punctuation hangs past a line's end, so that a centred or
+    // right-aligned line ends where HTML's and Word's do (C73).
+    set text(overhang: false)
     show std.math.equation: set text(font: settings.math-font)
     show raw: set text(font: settings.mono-font)
     design-state.update(settings.design)

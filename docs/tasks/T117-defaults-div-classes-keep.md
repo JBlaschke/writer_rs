@@ -1,7 +1,62 @@
 # T117 — Div-class styles, weights and keep rules
 
-**Status: brief, not ready for hand-off.** A prototype of the face lookup comes first (see
-"Before hand-off").
+**Status: done (branch `claude/m9-defaults`, 2026-12-02).** Built as D44–D52, taken as
+recommended (the owner said continue), and the coordinator's C68–C81 set it out (design.md §0.4,
+T117's paragraph): layer 0's `center`, `left`, `right` (`align`), `small` (0.85em, 9.5 pt) and
+`large` (1.25em, 14 pt) styles under the new `DIV_CLASSES` bit, with theme.css's div-class and
+span rules removed; one style per div, the first that names one, with `writer check`'s
+`design-style-multiple` (D49, C81), divs only (D50); the PDF's `writer-styled` making no block for
+a style without a space, box or keep key and keeping code at the start (C68), and
+`text(overhang: false)` (C73); Word inheriting a div's or a quote's alignment and size (C69) and
+giving a spaced div's space to a heading, rule or code at its edge (C74); HTML's note rules for a
+div's blocks (C75). The keeps: `keep_with_next` keeps the block whole and with the next in all
+three (D44), Word's flags written per paragraph from a keep frame (C70); code, callouts, list
+items, cells, tables and table and listing figures break with a caption kept, image figures,
+equations and kept blocks do not, and rows may split (D45, D47); print.css keeps only
+`figure.kind-image`, `figure.kind-other` and `.equation` whole; a split callout has no padding at
+the break (D46); a kept block taller than a page breaks in place in the PDF (`kept-block`, C71);
+a definition term sticks to its description in the PDF (C72); exception 23 stays (D48). Word's
+`Footer` drops its `w:jc` (D51, exception 40). Word's faces: the DOCX looks up the face of every
+weighted style, run, furniture line, head cell and title-block name among the family's readable
+files (the PDF's font sources, `src/docx/lines.rs`) and names it by its name ID 1 when that is not
+the regular face's (C76, C77): Source Sans 3 at 600 is "Source Sans 3 SemiBold" with `<w:b
+w:val="0"/>`; Strong inside it is 300 heavier (C78), Emph the same weight in italic; a family
+with no readable file, or a variable face, keeps `w:b` from 600 (D52). HTML serves Libertinus
+Serif's Semibold faces when weight 600 applies to text set in that family (C79). The harness
+models Word's keeps and `W page N` and reads aligned lines' x (C80). Measured with
+`scripts/xfmt/run.py` (60 documents, 1461 rows, 15 checks outside tolerance, all as expected;
+case-y, case-y2 and 18 keep probes added, no earlier table moved), Word model / PDF / screen after
+c / print: `small`'s pitch 27.86 / 27.85 / 27.84 / 27.75 and `large`'s 35.06 / 35.05 / 35.05 /
+34.50; a centred line's middle 226.77 / 226.87 / 226.50 pt and a right-aligned line's end 453.54
+/ 453.75 / 453.38 (PDF / screen / print); kept blocks at page 2's top at 80.68 / 80.70 / 82.50
+(Word model / PDF / print). Left open: D53, a reading in Word (the SemiBold face with 4 and 16
+installed files, Strong inside it, the keep probes' placements, a centred list's number and C38's
+separator), and design.md exceptions 39–45: a centred list's number in Word, `Header` and
+`Footer` paragraphs in the body, a keep-only div's edges in the PDF, LaTeX's div classes (T120),
+other inherited text keys in Word, a bordered div around a table (not decided), and emphasis
+inside italic text, upright in the PDF alone.
+
+**Review fixes (2026-12-02).** In Word, a display equation in a div of layer 0's classes keeps
+`Equation`, with its spaces and the div's alignment and size (`tests/docx_div_classes.rs`), and
+a paragraph after a table, a sub-figure group, a callout or a rule inside a spaced div keeps
+Body Text's space after between the div's paragraphs (`tests/docx_div_spacing.rs`). Emph inside
+a looked-up face takes that weight's italic face by name where `w:i` on the face around cannot
+reach it: "Libertinus Serif Semibold Italic" at 600 (`tests/docx_faces.rs`). A variable face
+keeps the design's family and `w:b` from 600, and `face_weight` names no weight for a word it
+does not know (`src/docx/lines.rs`'s tests). HTML serves the semibold faces only when weight 600
+applies to text set in Libertinus Serif, a style with no `font` counting for the body's and the
+heading's family (`src/html/design.rs`'s tests). `design-style-multiple` says that only the
+first style applies in HTML, the PDF and Word, and is reported only when a target other than
+LaTeX is selected (`tests/check_targets.rs`, `tests/design_styles.rs`). case-y2's `small` div
+around a callout opens with four colons, so its definition list and list are small too (a term's
+description 17.96 / 17.95 / 17.94 / 17.94 / 18.00 below it), and two `boxed` rows check a
+paragraph after a table inside the div (BC1 → BC2 and BF1 → BG1, 30.26 / 30.25 / 30.25 / 30.25
+/ 30.75 and 30.00); its table was recorded again after each changed row was read, and no other
+table moved. design.md (§0.4, exceptions 44 and 45, §7.4, §8.2, §8.5, §10), docx-output.md,
+html-output.md, R13, T121, the guide and the default theme's README follow: `small` and `large`
+are 0.85 and 1.25 of the body text size wherever the div is, and raw HTML with these classes is
+plain. Left open: in the PDF a heading that ends a kept-together block does not keep it with the
+next (`kept-block`), where Word and printed HTML do; no Word reading was taken.
 
 | | |
 |---|---|

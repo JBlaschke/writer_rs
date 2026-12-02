@@ -387,10 +387,10 @@ fn vocabulary_styles_write_scoped_rules_in_a_fixed_order() {
         vocabulary_css(&vocabulary_design()),
         concat!(
             ":where([data-writer-document]) td:empty::before,:where([data-writer-document]) th:empty::before{content:\"\\200b\"}\n",
-            ":where([data-writer-document]) h1:where(:not(.title)),:where([data-writer-document]) .references-title{font-size:1.2727rem;color:#0a2f41;font-weight:700;text-align:left;margin-top:1.8182rem;margin-bottom:0.5455rem;break-after:avoid}\n",
+            ":where([data-writer-document]) h1:where(:not(.title)),:where([data-writer-document]) .references-title{font-size:1.2727rem;color:#0a2f41;font-weight:700;text-align:left;margin-top:1.8182rem;margin-bottom:0.5455rem;break-inside:avoid;break-after:avoid}\n",
             ":where([data-writer-document]) h2{font-size:1.0909rem;line-height:1.2}\n",
             ":where([data-writer-document]) h1.unlisted,:where([data-writer-document]) h1.notoc,:where([data-writer-document]) .abstract h1{font-size:1.6364rem}\n",
-            ":where([data-writer-document]) p.toc-title{font-size:1.4545rem;color:#0a2f41;font-weight:400;text-align:left;margin-top:1.8182rem;margin-bottom:0.5455rem;break-after:avoid}\n",
+            ":where([data-writer-document]) p.toc-title{font-size:1.4545rem;color:#0a2f41;font-weight:400;text-align:left;margin-top:1.8182rem;margin-bottom:0.5455rem;break-inside:avoid;break-after:avoid}\n",
             ":where([data-writer-document]) nav.toc>ol>li>a{display:block;font-weight:700;margin-top:0.5455rem}\n",
             ":where([data-writer-document]) nav.toc>ol,:where([data-writer-document]) nav.toc>ol>li{margin-top:0}\n",
             ":where([data-writer-document]) nav.toc>ol>li>ol>li>a{display:block;font-style:italic}\n",
@@ -465,7 +465,7 @@ fn a_divs_spaces_replace_its_first_and_last_childs_margins() {
     let css = styles_css(&vocabulary_design());
     let has = |expected: &str| css.lines().any(|line| line == expected);
     assert!(has(
-        "[data-style=\"Closing\"]{margin-top:1.5462rem;margin-bottom:2.0616rem;break-after:avoid}"
+        "[data-style=\"Closing\"]{margin-top:1.5462rem;margin-bottom:2.0616rem;break-inside:avoid;break-after:avoid}"
     ));
     assert!(has("[data-style=\"Closing\"]>:first-child{margin-top:0}"));
     assert!(has("[data-style=\"Closing\"]>:last-child{margin-bottom:0}"));

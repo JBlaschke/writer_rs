@@ -22,7 +22,8 @@ use super::{Design, Layer, Origin, Pt};
 /// rules and definition lists since T112; code, callouts and the math font
 /// since T113; tables and the Compact style of their cells since T114;
 /// footnotes, their marks and the bibliography since T115; the page
-/// furniture, its print mode and the Header and Footer styles since T116.
+/// furniture, its print mode and the Header and Footer styles since T116;
+/// the div classes since T117.
 pub const APPLIED: Domains = Domains::TEXT
     .union(Domains::FONTS)
     .union(Domains::COLORS)
@@ -39,7 +40,8 @@ pub const APPLIED: Domains = Domains::TEXT
     .union(Domains::MATH_FONT)
     .union(Domains::TABLES)
     .union(Domains::FOOTNOTES)
-    .union(Domains::PAGE_NUMBERS);
+    .union(Domains::PAGE_NUMBERS)
+    .union(Domains::DIV_CLASSES);
 
 /// A set of key groups of the built-in design, one bit per group.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -95,7 +97,9 @@ impl Domains {
     /// margin ([`Page::offsets`](crate::design::Page::offsets)). Switched on
     /// by T116.
     pub const PAGE_NUMBERS: Self = Self(1 << 16);
-    /// The center, left, right, small and large div styles. Switched on by
+    /// The center, left, right, small and large div styles, which align or
+    /// size what a div holds, its nested blocks included, in every format
+    /// (a div takes one style: nest divs to combine them). Switched on by
     /// T117.
     pub const DIV_CLASSES: Self = Self(1 << 17);
     /// `text.hyphenate`, `widows`, `orphans`, `kerning` and `ligatures`.

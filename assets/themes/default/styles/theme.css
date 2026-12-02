@@ -132,11 +132,6 @@ span.highlight { background-color: var(--w-code-highlight); }
     gap: 1.5em;
 }
 .column { min-width: 0; }
-div.left { text-align: left; }
-div.center { text-align: center; }
-div.right { text-align: right; }
-.small { font-size: .85em; }
-.large { font-size: 1.25em; }
 span.overline { text-decoration: overline; }
 
 /* The contents' title and entries are the design's (TOC Heading, toc N). */

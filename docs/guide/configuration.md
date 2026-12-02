@@ -752,6 +752,28 @@ or digit is removed. For example,
 `Inside Address` matches `:::inside-address`. Names that normalize identically
 cannot both be declared. Styles apply to divs, not inline spans.
 
+A div takes one style: the first of its `custom-style` and its classes that
+names one. `::: {.center .small}` is centred at the body's size in HTML, the
+PDF and Word (LaTeX applies both classes), and `writer check` warns about
+such a div (`design-style-multiple`) unless LaTeX is the only output. To
+combine two looks, nest one div inside
+another: a block inside a styled div takes that div's font, size, color,
+weight, italic and alignment where its own style leaves them unset, so a
+`center` div around a `small` one centres small text. In Word a block inside
+the div inherits only the alignment and the size; the paragraphs of the div
+itself take every key.
+
+writer's built-in design declares five such styles for common divs: `center`,
+`left` and `right` align the div's text, and `small` and `large` set it at
+0.85 and 1.25 times the body text size (9.5 pt and 14 pt in 11 pt text),
+whatever surrounds the div: a `small` div inside a `large` one or in a
+footnote is 9.5 pt too. A `::: center` or `::: small` div therefore looks the
+same in HTML, the PDF and Word, and a layer can restyle them like any other
+name. They apply to Markdown divs only: raw HTML with these classes, such as
+`<div class="center">` or `<span class="small">`, is plain text, as in the
+PDF and Word; write a `::: center` div instead. Code inside an aligned div
+stays at the start of its lines.
+
 A name that matches one of writer's built-in Word styles, such as `Title`,
 `Heading 1`, `TOC Heading`, `toc 2`, `Caption` or `footer`, restyles that Word
 style instead of adding one: the keys you set replace the built-in values and
@@ -774,6 +796,7 @@ names to the elements listed below.
 | Block quotes; a quote in a quote indents once more | `Block Text` |
 | The terms and descriptions of a definition list | `Definition Term`, `Definition` |
 | Horizontal rules: a `border` with `side = "top"` is the line | `Horizontal Rule` |
+| Divs with the class `center`, `left`, `right`, `small` or `large` | `center`, `left`, `right`, `small`, `large` |
 | The lines of the title block | `Title`, `Subtitle`, `Author`, `Date` |
 | The abstract and its title | `Abstract`, `Abstract Title` |
 | Header and footer lines in the PDF, Word and HTML (font and line height) | `Header`, `footer` |
@@ -807,9 +830,17 @@ below an image, `Table Caption`'s `space_after` above a table, `Caption`'s
 figure, caption included. A table cell takes `space_before` and `space_after`
 as padding above and below its text.
 
-A font name that ends in a weight, such as `Source Sans 3 SemiBold`, selects
-that face in both outputs: Word by the name, the PDF as the family `Source
-Sans 3` at weight 600.
+A `weight` selects the matching face of the style's family in every output:
+`weight = 600` with `Source Sans 3` sets its semibold face in HTML and the PDF,
+and in Word too when writer can read the family's font files (the role's
+`files`, the `[pdf] font_paths` folders, the fonts writer bundles, or the
+installed fonts with `[pdf] system_fonts`). Word then names the face it uses,
+such as `Source Sans 3 SemiBold`, so the reader needs that face installed;
+emphasis inside the text takes the italic of the same weight. When writer
+reads no file of the family, or the family is a variable font (one file for
+every weight), Word uses the family with bold from 600 up. A font name that ends in a weight, such as `Source Sans 3 SemiBold`,
+also selects that face in both outputs: Word by the name, the PDF as the
+family `Source Sans 3` at weight 600.
 
 These names restyle Word only: `Body Text`, `First Paragraph`, `List Item`
 and `Captioned Figure`. writer's built-in design declares every name in
@@ -824,9 +855,25 @@ body's paragraph spacing between themselves. Two divs of the same style in a
 row are two blocks, with the larger of their two spaces between them. For
 lines that belong together without a gap, such as the lines of an address,
 use line breaks inside one paragraph. The lines of `Header` and of `footer`
-form one block with no space between them. Every other built-in name is a
-block per body paragraph, heading or contents entry: `space_after` on `Body
-Text` separates body paragraphs in Word.
+form one block with no space between them. A div styled `Header` or `Footer`
+in the body is spaced as body paragraphs in HTML and the PDF, but has no
+space between or around its paragraphs in Word. Every other built-in name is
+a block per body paragraph, heading or contents entry: `space_after` on
+`Body Text` separates body paragraphs in Word.
+
+`keep_together` keeps the whole div on one page, and `keep_with_next` keeps
+it on one page and on the same page as the block that follows, in all three
+outputs; the built-in headings keep with the next block this way. Without
+these keys, code blocks, callouts, list items, notebook cells and tables
+break across pages in every output, and so do a table or a code listing with
+a caption: a table breaks between rows, which may themselves split, and
+repeats its header rows on the next page; a caption above a table or listing
+stays with its first part; a callout's title stays with its text, and a
+callout split across pages has no padding at the break. Images, figures
+other than tables and listings, and display equations never break. A div
+kept together that is taller than a page breaks where it stands in the PDF,
+while Word and printed HTML first move it to a new page; the three outputs
+choose their own line and page breaks in general, so pages can still differ.
 
 | Key | Type / unit | Default and effect |
 |---|---|---|
@@ -834,13 +881,13 @@ Text` separates body paragraphs in Word.
 | `styles.<Name>.size` | Length | Unset: inherit |
 | `styles.<Name>.line_height` | Positive multiple or Length | Unset: inherit |
 | `styles.<Name>.color` | Color | Unset: inherit |
-| `styles.<Name>.weight` | Weight | Unset: inherit; Word uses bold at 600 or above |
+| `styles.<Name>.weight` | Weight | Unset: inherit; Word uses the family's face of that weight when writer can read the family's files, else bold at 600 or above |
 | `styles.<Name>.italic` | Boolean | Unset: inherit; false explicitly selects normal |
 | `styles.<Name>.align` | `left`, `center`, `right` or `justify` | Unset: inherit |
 | `styles.<Name>.space_before` | Length | Unset: backend default |
 | `styles.<Name>.space_after` | Length | Unset: backend default |
-| `styles.<Name>.keep_together` | Boolean | False; Word keeps each paragraph's lines together, not the whole multi-paragraph div |
-| `styles.<Name>.keep_with_next` | Boolean | False |
+| `styles.<Name>.keep_together` | Boolean | False; true keeps the whole div on one page in every output |
+| `styles.<Name>.keep_with_next` | Boolean | False; true keeps the whole div on one page and with the block after it in every output |
 | `styles.<Name>.frame` | Frame table | Unset: the div stays in the text flow; Word only, see [frames](#frames-in-word) |
 | `styles.<Name>.case` | `upper` or `smallcaps` | Unset: the text as written |
 | `styles.<Name>.letter_spacing` | Signed length; em of the style's size | Unset: the font's spacing |
@@ -875,7 +922,7 @@ size is in CSS pixels, 96 to the inch.
 
 | Key | Type / unit | Default and effect |
 |---|---|---|
-| `caption.label_weight` | Weight | `bold`: the label and the separator before the caption's text; Word uses bold at 600 or above |
+| `caption.label_weight` | Weight | `bold`: the label and the separator before the caption's text; in Word as for `styles.<Name>.weight` |
 | `image.dpi` | Positive number | `96`: pixels per inch of a PNG or JPEG without a resolution of its own, and of GIF and WebP images |
 
 The [customization guide](customization.md#cross-format-design) shows complete

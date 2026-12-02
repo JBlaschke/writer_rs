@@ -27,7 +27,15 @@ not run.
   the top margin. A forced page break (`w:br w:type="page"`,
   `w:pageBreakBefore`) or a line whose box would cross the bottom margin
   starts a new page, where the first block loses its space before (R12
-  §2.4). Widow control and keep rules are not modelled.
+  §2.4).
+- Keep rules (T117, C80; not read in Word) are `model_keep`'s, over the
+  lines `model` places: `w:keepNext` keeps a paragraph's last line with
+  the next block's first, `w:keepLines` a paragraph's lines together, and
+  widow control, on unless `w:widowControl` turns it off, keeps a
+  paragraph's first two lines and its last two together. Where a page
+  ends where they forbid, it ends at the latest allowed place above on
+  that page instead, or where it did when there is none: Word gives up
+  the keeps of a chain that fills a page.
 - Headers and footers (T116). The section's `w:headerReference` and
   `w:footerReference` give each page its part: `first` on page 1 under
   `w:titlePg`, `even` on even pages under settings.xml's
@@ -88,11 +96,18 @@ not run.
   order (as the PDF and HTML read a row), at the first cell's baseline
   that has text; an empty cell is its paragraph mark's line, and a row
   of empty cells only takes its height. A row whose lines would cross
-  the bottom margin moves whole to the next page, where it keeps its
-  cells' spaces before and has no rule above it (not read in Word); head
-  rows are not repeated there (`w:tblHeader`). A table that holds a
-  nested table, a drawing, an equation or a frame, or a row of set height
-  (`w:trHeight`), is opaque, as below. A cell's text is not wrapped.
+  the bottom margin splits there, its lines that fit on the page and the
+  rest on the next, when two of them fit and two go on and the row has
+  no `w:cantSplit` (D47); else it moves whole to the next page. There it
+  keeps its cells' spaces before and has no rule above it, and the
+  table's head rows (`w:tblHeader` on its first rows) are repeated above
+  it, each with its own rule above (C80; not read in Word). A row keeps
+  with the next where a paragraph in it has a direct `w:keepNext`, and a
+  `w:cantSplit` row's lines stay together (`forbidden`). A table that
+  holds a nested table, a drawing, an equation or a frame, or a row of
+  set height (`w:trHeight`), is opaque, as below. A cell's text wraps by
+  `wrap`, as a paragraph's (below), which finds it only where the other
+  format's line holds the cell's text alone: in a table of one column.
 - Any other drawing, an equation or a frame has no modelled height: the
   lines after it get positions relative to each other again only, until
   the next page starts.
@@ -206,6 +221,9 @@ class Props:
         self.rule = "auto"
         self.contextual = False
         self.break_before = False
+        self.keep_next = False
+        self.keep_lines = False
+        self.widow = True
         self.frame = False
         self.border_top = 0.0
         self.border_bottom = 0.0
@@ -243,6 +261,9 @@ class Props:
         toggles = (
             ("contextual", "contextualSpacing"),
             ("break_before", "pageBreakBefore"),
+            ("keep_next", "keepNext"),
+            ("keep_lines", "keepLines"),
+            ("widow", "widowControl"),
         )
         for name, tag in toggles:
             value = flag(ppr.find(W + tag))
@@ -739,13 +760,17 @@ class TableFormat:
         return borders, cell_margins, align
 
 
-def cell_lines(tc, styles, numbering, metrics, cell_margins, notes=None):
+def cell_lines(
+            tc, styles, numbering, metrics, cell_margins, notes=None,
+            wrap=None
+        ):
     """A cell's lines, each a dict with `y` (its baseline below the top of
     the cell), `above`, `below`, `text` and `style`, and the cell's height:
     its margins, its paragraphs' spaces and line boxes, the larger of two
     spaces between paragraphs, as in the body; None where the model has no
     layout for it. A footnote reference shows its number (`notes`), but
-    the note is not placed."""
+    the note is not placed. `wrap` breaks a line as `model`'s does, which
+    finds a cell's text alone in a table of one column (T117)."""
     lines = []
     y = cell_margins["top"]
     last = None
@@ -773,13 +798,14 @@ def cell_lines(tc, styles, numbering, metrics, cell_margins, notes=None):
             edges = box(props, line["fonts"], metrics, line["raised"])
             if edges is None:
                 return None
-            y += space + edges[0]
-            lines.append({
-                "y": y, "above": edges[0], "below": edges[1],
-                "text": " ".join(line["text"].split()), "style": sid
-            })
-            y += edges[1]
-            space = 0.0
+            for part, _, _ in parts_of(line, wrap):
+                y += space + edges[0]
+                lines.append({
+                    "y": y, "above": edges[0], "below": edges[1],
+                    "text": part, "style": sid
+                })
+                y += edges[1]
+                space = 0.0
         y += props.border_bottom
         last = (props, sid)
     if last is None:
@@ -820,21 +846,22 @@ def join_cells(cells):
         if parts:
             joined.append({
                 "y": parts[0]["y"], "above": parts[0]["above"],
-                "style": parts[0]["style"],
+                "below": parts[0]["below"], "style": parts[0]["style"],
                 "text": " ".join(part["text"] for part in parts),
             })
     joined.sort(key=lambda line: line["y"])
     return {"lines": joined, "fit": fit, "height": height}
 
 
-def table_rows(tbl, styles, numbering, metrics, notes=None):
+def table_rows(tbl, styles, numbering, metrics, notes=None, wrap=None):
     """A table's rows and the rule below it (pt), or None where the model
     has no layout for it (a nested table, a drawing, an equation or a
     frame in a cell, a row of set height, a font without metrics). Each row
     is `join_cells`'s with `edge`, the rule above it: the widest of the
     borders its cells and the cells above give at that edge, else the
     table's `top` or `insideH`; below the last row, the widest its cells
-    give, else the table's `bottom`."""
+    give, else the table's `bottom`. A row also has `keep_next`,
+    `cant_split` and `header` (T117, C80). `wrap` is `cell_lines`'."""
     table = TableFormat(tbl, styles)
     rows = list(blocks(tbl, (W + "tr",)))
     laid = []
@@ -848,7 +875,7 @@ def table_rows(tbl, styles, numbering, metrics, notes=None):
         for tc in blocks(row, (W + "tc",)):
             borders, cell_margins, align = table.cell(tc, index, len(rows))
             found = cell_lines(
-                tc, styles, numbering, metrics, cell_margins, notes
+                tc, styles, numbering, metrics, cell_margins, notes, wrap
             )
             if found is None:
                 return None
@@ -860,6 +887,21 @@ def table_rows(tbl, styles, numbering, metrics, notes=None):
         if not cells:
             return None
         laid.append(join_cells(cells))
+        # C80: a row keeps with the next when a paragraph in it has a
+        # direct `w:keepNext` (writer writes no style's there); a head row
+        # (`w:tblHeader`) of the table's first rows is repeated at the top
+        # of each page the table goes on to.
+        laid[-1]["keep_next"] = any(
+            p.find(f"{W}pPr/{W}keepNext") is not None
+            for p in row.iter(W + "p")
+        )
+        laid[-1]["header"] = (
+            flag(row.find(f"{W}trPr/{W}tblHeader")) is True
+            and all(above["header"] for above in laid[:-1])
+        )
+        laid[-1]["cant_split"] = (
+            flag(row.find(f"{W}trPr/{W}cantSplit")) is True
+        )
         given.append((tops, bottoms))
     if not laid:
         return None
@@ -1330,7 +1372,7 @@ class Furniture:
         return lines, rules
 
 
-def model(path, metrics, wrap=None, measure=None):
+def model(path, metrics, wrap=None, measure=None, breaks=frozenset()):
     """Word's lines for the DOCX at `path`: (page geometry, lines), each line
     a dict with `text`, `style`, `page`, `segment`, `y` (pt, from the page
     top when `anchored`, else relative within the segment), `above` (pt of
@@ -1341,7 +1383,13 @@ def model(path, metrics, wrap=None, measure=None):
     (`note_stack`). A body paragraph's lines also
     have `para` (its index in the body) and `para_first` (its first line),
     and `label` and `tab_x` (on its first line, its text before its first
-    tab and the stop the tab reaches, else None).
+    tab and the stop the tab reaches, else None). For `model_keep` (T117)
+    a body line also has `block` (its paragraph's or table's index in the
+    body), `kind` ("p" or "table"), `line_no` (its line in the paragraph,
+    or its row in the table), `keep_next`, `keep_lines` and `widow` (its
+    paragraph's or row's keeps) and `forced` (the first on a page a forced
+    break started); a table's line has `row` and `cant_split`, and a head
+    row's line repeated on a later page `repeat`.
     The geometry's `rules` are the footnote separators' rules, each a dict
     with `page`, `y` (pt from the page top), `x`, `length`, `width` and
     `color`; its `furniture` the header and footer lines of every page,
@@ -1354,7 +1402,9 @@ def model(path, metrics, wrap=None, measure=None):
     returns the texts of the lines a line of `text` takes (from another
     format's layout), else None for one line; each gets the same box.
     `measure(pieces)` gives the width in pt of a list of (text, (family,
-    size in pt)), or None; without it labels have no tab stop.
+    size in pt)), or None; without it labels have no tab stop. `breaks`
+    are places, each (block, line_no), where a page ends early whatever
+    fits (`model_keep`'s).
 
     A line is `first` when no line with text, picture or table row stands
     above it on its page: an empty paragraph (a separator before a table
@@ -1411,7 +1461,9 @@ def model(path, metrics, wrap=None, measure=None):
     state = {
         "page": 1, "segment": 0, "y": furniture.limits(1)[0],
         "anchored": True, "fresh": True, "start": True, "blank": True,
-        "notes": [], "carry": None, "cut": None, "full": False
+        "notes": [], "carry": None, "cut": None, "full": False,
+        "block": None, "kind": None, "keep_next": False,
+        "keep_lines": False, "widow": True, "line_no": 0, "forced": True
     }
     stacks = {}
 
@@ -1475,8 +1527,9 @@ def model(path, metrics, wrap=None, measure=None):
                 dict(rule, page=state["page"], y=top + rule["y"])
             )
 
-    def new_page():
+    def new_page(forced=False):
         flush()
+        state["forced"] = forced
         state.update(
             page=state["page"] + 1, segment=state["segment"] + 1,
             y=furniture.limits(state["page"] + 1)[0], anchored=True,
@@ -1524,7 +1577,12 @@ def model(path, metrics, wrap=None, measure=None):
             segment=state["segment"], y=y, above=above,
             anchored=state["anchored"],
             first=state["fresh"] or state["blank"], note=None,
+            block=state["block"], kind=state["kind"],
+            keep_next=state["keep_next"], keep_lines=state["keep_lines"],
+            widow=state["widow"], line_no=state["line_no"],
+            forced=state["forced"] and (state["fresh"] or state["blank"]),
         ))
+        state["line_no"] += 1
 
     def place(
                 text, edges, sid, below, space, keep=True, top=0.0, refs=(),
@@ -1539,7 +1597,10 @@ def model(path, metrics, wrap=None, measure=None):
         above, down = edges
         y = state["y"] + below + space + above
         cut = None
-        if crosses(y + down, refs):
+        if (state["block"], state["line_no"]) in breaks and not state["fresh"]:
+            new_page(True)
+            y = state["y"] + top + above
+        elif crosses(y + down, refs):
             cut = split(y + down, refs)
             if cut is None:
                 new_page()
@@ -1556,7 +1617,11 @@ def model(path, metrics, wrap=None, measure=None):
     def place_table(rows, rule, last):
         """Places a table's rows (`table_rows`) below the block `last`
         and returns what follows it as a block: no space after, its
-        bottom `rule` below."""
+        bottom `rule` below. A row that crosses the bottom margin moves
+        to the next page, or, unless it has `w:cantSplit`, splits there
+        when two of its lines fit and two go on, as widow control has it
+        (D47; not read in Word). A body row that goes on to a new page has
+        the head rows repeated above it (`w:tblHeader`, C80)."""
         below = space = 0.0
         if last is not None:
             below = last[2]
@@ -1564,17 +1629,57 @@ def model(path, metrics, wrap=None, measure=None):
         if state["fresh"] and not state["start"]:
             below = space = 0.0
         edge = state["y"] + below + space
-        for index, row in enumerate(rows):
-            top = edge + row["edge"]
-            if crosses(top + row["fit"]):
-                new_page()
-                top = state["y"] + (row["edge"] if index == 0 else 0.0)
-            for line in row["lines"]:
+        heads = [row for row in rows if row["header"]]
+
+        def place_lines(index, row, lines, top, info=None):
+            state["keep_next"] = row["keep_next"]
+            for line in lines:
+                state["line_no"] = index
                 record(
                     line["text"], line["style"], top + line["y"],
-                    line["above"]
+                    line["above"],
+                    dict(info or {}, row=index, cant_split=row["cant_split"])
                 )
             state.update(fresh=False, start=False, blank=False)
+
+        def turn(index, moved=False):
+            """Starts a new page in the table before row `index` (or the
+            rest of it) and returns where that row's top goes."""
+            new_page(moved)
+            if index < len(heads) or not heads:
+                return state["y"] + (rows[0]["edge"] if index == 0 else 0.0)
+            top = state["y"]
+            for head, repeated in enumerate(heads):
+                top += repeated["edge"]
+                place_lines(head, repeated, repeated["lines"], top, {
+                    "repeat": True
+                })
+                top += repeated["height"]
+            return top + rows[len(heads)]["edge"]
+
+        for index, row in enumerate(rows):
+            top = edge + row["edge"]
+            state["line_no"] = index
+            if (state["block"], index) in breaks and not state["fresh"]:
+                top = turn(index, True)
+            elif crosses(top + row["fit"]):
+                lines = row["lines"]
+                fit = 0
+                while fit < len(lines) and not crosses(
+                    top + lines[fit]["y"] + lines[fit]["below"]
+                ):
+                    fit += 1
+                if row["cant_split"] or fit < 2 or len(lines) - fit < 2:
+                    top = turn(index)
+                else:
+                    place_lines(index, row, lines[:fit], top)
+                    first = lines[fit]
+                    top = turn(index) - (first["y"] - first["above"])
+                    lines = lines[fit:]
+                    place_lines(index, row, lines, top)
+                    edge = top + row["height"]
+                    continue
+            place_lines(index, row, row["lines"], top)
             edge = top + row["height"]
         state.update(y=edge + rule)
         after = Props()
@@ -1584,8 +1689,12 @@ def model(path, metrics, wrap=None, measure=None):
     last = None
     body = document.find(W + "body")
     for para, paragraph in enumerate(blocks(body)):
+        state.update(block=para, line_no=0)
         if paragraph.tag == W + "tbl":
-            layout = table_rows(paragraph, styles, numbering, metrics, numbers)
+            state.update(kind="table", keep_next=False, keep_lines=False)
+            layout = table_rows(
+                paragraph, styles, numbering, metrics, numbers, wrap
+            )
             if layout is None:
                 lose()
                 last = None
@@ -1605,8 +1714,12 @@ def model(path, metrics, wrap=None, measure=None):
         ppr = paragraph.find(W + "pPr")
         sid = attr(ppr.find(W + "pStyle"), "val") if ppr is not None else None
         sid = sid or styles.default
+        state.update(
+            kind="p", keep_next=props.keep_next,
+            keep_lines=props.keep_lines, widow=props.widow
+        )
         if props.break_before and not state["fresh"]:
-            new_page()
+            new_page(True)
         space = props.before * TWIP
         if last is not None:
             after = last[0].after * TWIP
@@ -1657,7 +1770,7 @@ def model(path, metrics, wrap=None, measure=None):
                 )
                 space = top = 0.0
             if line["page_break"]:
-                new_page()
+                new_page(True)
                 below = 0.0
         below += props.border_bottom
         last = (props, sid, below) if not state["fresh"] else None
@@ -1706,3 +1819,73 @@ def families(path):
                     if attr(fonts, key):
                         found.add(attr(fonts, key).lower())
     return found
+
+
+def forbidden(a, b):
+    """Whether Word may not end a page between body lines `a` and `b`, b
+    following a (T117, C80): inside a table row with `w:cantSplit`, after
+    a row that keeps with the next (a direct `w:keepNext` in it); inside a
+    paragraph under `w:keepLines`, or under widow control after its first
+    line or before its last; after a `w:keepNext` paragraph's last line.
+    A row the model splits keeps two lines on each side already; a head
+    row repeated on the next page follows the row before it there."""
+    if a["kind"] == "table":
+        same = a["block"] == b["block"] and a["line_no"] == b["line_no"]
+        if same and not b.get("repeat"):
+            return a["cant_split"]
+        return a["keep_next"]
+    if a["block"] == b["block"]:
+        if a["keep_lines"]:
+            return True
+        return a["widow"] and (a["line_no"] == 0 or b["last"])
+    return a["keep_next"]
+
+
+def model_keep(path, metrics, wrap=None, measure=None, rounds=200):
+    """`model` with Word's keep rules (T117, C80): `w:keepNext`,
+    `w:keepLines` and widow control, which is on unless `w:widowControl`
+    turns it off, as in Word's own Normal style (not read in Word). Where
+    a page ends at a place `forbidden` forbids, the page ends instead at
+    the latest allowed place above it on the same page, and where there is
+    none, where it did: Word gives up the keeps of a chain that fills a
+    page. A page that starts at a forced break (`w:pageBreakBefore`, a
+    page break, or one of these) is not moved. Returns (page geometry,
+    lines, breaks): `breaks` are the places, each (block, line), where the
+    model ended a page early."""
+    breaks = set()
+    for _ in range(rounds):
+        page, lines = model(path, metrics, wrap, measure, frozenset(breaks))
+        found = keep_break(lines)
+        if found is None or found in breaks:
+            return page, lines, breaks
+        breaks.add(found)
+    raise RuntimeError("keep rules did not settle")
+
+
+def keep_break(lines):
+    """The first page end among the body lines `lines` that the keep rules
+    forbid, moved up to the latest allowed place on its page, as (block,
+    line) of the line that then starts the next page; or None."""
+    body = [
+        line for line in lines
+        if line.get("note") is None and line.get("block") is not None
+        and line["anchored"]
+    ]
+    for index, line in enumerate(body):
+        after = body[index + 1] if index + 1 < len(body) else None
+        line["last"] = (
+            after is None or after["block"] != line["block"]
+            or line["kind"] == "table"
+        )
+    for index in range(1, len(body)):
+        a, b = body[index - 1], body[index]
+        if b["page"] == a["page"] or b["forced"] or not forbidden(a, b):
+            continue
+        for back in range(index - 1, 0, -1):
+            x, y = body[back - 1], body[back]
+            if x["page"] != a["page"] or y["page"] != a["page"]:
+                break
+            # A repeated head row stands only where a page starts.
+            if not y.get("repeat") and not forbidden(x, y):
+                return y["block"], y["line_no"]
+    return None

@@ -65,6 +65,20 @@ that Chrome uses, besides s and A.
 - `print = "fixed"` has limits of its own (design.md exception 9): the repeated `rest` box is `position: fixed`, so its offset counts from the `@page` margin's inner edge, it prints on page 1 too, and its placeholders print as `1`. The built-in page number prints as margin boxes in either mode. Screen HTML draws no slot to which no layer above layer 0 gives content, the built-in number trimmed by an empty `first` or `rest` included (D40, exception 10); a user's slot shows on screen with `{page}` and `{pages}` as `1`.
 - Printed HTML fills the sheet with `colors.background` (`@page { background-color }` and `print-color-adjust: exact`, C60) when the key is set; the screen keeps `body`'s fill (D42).
 
+## From T117 (2026-12-02)
+- `print.css` changed (D45): `h1, h2, h3 { break-after: avoid; }` and the blanket
+  `figure, table, pre, .callout, .equation, .cell, li { break-inside: avoid; }` are gone; it now
+  has `figure.kind-image, figure.kind-other, .equation { break-inside: avoid; }` and
+  `.callout-title, .cell-prompt, figcaption:first-child, thead { break-after: avoid; }`, with
+  `.page-break` on line 3. Headings and the other kept blocks keep through the design CSS's
+  `break-inside: avoid` and `break-after: avoid` from their styles' keep keys (D44).
+- Printed page tops after a kept block moves (the keep probes, `tests/xfmt/keep/`): 82.50 against
+  the PDF's 80.70 for a body line, 89.25 against 87.70 for a repeated table head row, 81.75
+  against 79.81 for a listing caption. Residuals T119 may meet: k5b's head row at page 2's top
+  (`Pr-0.62`, as case-s's top row), k8's callout at page 3's top (`Pr-0.72`, exception 23), and
+  k9, a div kept together taller than a page, which print moves to page 2 where the PDF breaks it
+  in place (exception 3).
+
 ## Before hand-off
 - D18 decided (state c per style as exception 11, or generate the shift).
 - The coordinator generates c per style from §3.2's probe and checks it on a screen with two

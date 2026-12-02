@@ -2,9 +2,11 @@
 
 use std::collections::BTreeMap;
 
-use crate::design::{BackgroundPages, Color, Design, LineHeight, Pt, defaults};
+use crate::design::{
+    BackgroundPages, Color, Design, LineHeight, Pt, Weight, defaults,
+};
 
-use super::lines::WordLines;
+use super::lines::{FaceQuery, WordFace, WordLines};
 use super::validate::{XmlNode, parse_xml};
 use super::xml::{PPR, Props, RPR, STYLE, escape};
 
@@ -393,7 +395,7 @@ pub fn apply_tokens(
     // The asset names no colours (see above).
     if !design.declared {
         let original = tree.clone();
-        paint(&mut tree, defaults::builtin());
+        paint(&mut tree, defaults::builtin(), lines);
         let painted = preserved(&tree, &original, source);
         return format!("{prefix}{painted}{}", &styles_xml[end..]);
     }
@@ -405,7 +407,7 @@ pub fn apply_tokens(
         .or_else(|| default_family(&tree));
     let line =
         design.text.line_height.map(|height| word_line(height, lines, family));
-    paint(&mut tree, design);
+    paint(&mut tree, design, lines);
     format!("{prefix}{}", rewrite(&tree, design, line, "", false))
 }
 
@@ -473,6 +475,101 @@ pub(crate) fn math_font(design: &Design) -> String {
         .map_or_else(|| family.to_owned(), |name| (*name).to_owned())
 }
 
+/// A `w:rFonts` naming `family` for the scripts writer sets.
+pub(crate) fn fonts(family: &str) -> String {
+    property(
+        "w:rFonts",
+        &[
+            ("w:ascii", family.into()),
+            ("w:hAnsi", family.into()),
+            ("w:cs", family.into()),
+        ],
+    )
+}
+
+/// The face the design style `style`, of style id `id`, is set in for its
+/// weight (T117, C77), with what it was looked up by: the family of its own
+/// `font`, else the one its definition gives a run, else the body's, at its
+/// weight and in its slant. `None` without a weight, or without a readable
+/// file of the family (D52).
+pub(crate) fn style_face(
+    style: &crate::design::Style, design: &Design,
+    ids: &super::styles::StyleTable, id: &str,
+) -> Option<(FaceQuery, WordFace)> {
+    use crate::design::FontRef;
+    let weight = style.weight?;
+    let family = match &style.font {
+        Some(FontRef::Family(family)) => Some(family.clone()),
+        Some(role) => design.font_for(role).map(|font| font.family.clone()),
+        None => None,
+    }
+    .or_else(|| ids.family_of(id))
+    .or_else(|| design.fonts.body.as_ref().map(|font| font.family.clone()))?;
+    let italic = style.italic.unwrap_or_else(|| ids.italic_of(id));
+    let query = FaceQuery { family, weight, italic };
+    let face = ids.lines().query(&query)?;
+    Some((query, face))
+}
+
+/// The run properties of text set at a weight of its own, in a paragraph
+/// or character style that gives it `family` and `italic`: the title
+/// block's name, a caption's label, a header cell, Strong (T117, C77,
+/// C78). The face Typst selects, by the name and the bits Word reaches it
+/// by, its slant written where the text is italic, since a face's own bit
+/// may differ from it (Libertinus Serif Semibold Italic has none); without
+/// a readable file of the family, `w:b` from 600 up (D52).
+pub(crate) fn face_run(
+    lines: &WordLines, family: Option<String>, weight: Weight, italic: bool,
+) -> super::xml::RunProps {
+    let query = family.map(|family| FaceQuery { family, weight, italic });
+    let Some((query, face)) =
+        query.and_then(|query| lines.query(&query).map(|face| (query, face)))
+    else {
+        return super::xml::RunProps {
+            bold: weight.0 >= 600,
+            ..Default::default()
+        };
+    };
+    let mut props = super::xml::RunProps::default();
+    set_face(&mut props, query, &face);
+    props
+}
+
+/// Sets `props` in `face`, looked up by `query` (C77): the face's name and
+/// the bits Word reaches it by, its slant written where the text is
+/// italic, since a face's own bit may differ from it. [`face_run`], Strong
+/// and Emph share it.
+pub(crate) fn set_face(
+    props: &mut super::xml::RunProps, query: FaceQuery, face: &WordFace,
+) {
+    props.fonts = Some(fonts(&face.name));
+    props.bold = face.bold;
+    props.bold_off = !face.bold;
+    props.italic_off = (query.italic || face.italic) && !face.italic;
+    props.italic = face.italic;
+    props.face = Some(query);
+}
+
+/// What the head rows' face is looked up by (C77): `[design.table]
+/// header_weight`, else layer 0's, in the family of the cells' Compact
+/// paragraphs, their own `font`'s, else the body's.
+pub(crate) fn table_head(design: &Design) -> Option<FaceQuery> {
+    use crate::design::FontRef;
+    let weight = design
+        .table
+        .header_weight
+        .or(defaults::builtin().table.header_weight)?;
+    let compact = design_style(design, "compact");
+    let family = match compact.and_then(|style| style.font.as_ref()) {
+        Some(FontRef::Family(family)) => Some(family.as_str()),
+        Some(role) => design.font_for(role).map(|font| font.family.as_str()),
+        None => None,
+    }
+    .or_else(|| design.fonts.body.as_ref().map(|font| font.family.as_str()))?;
+    let italic = compact.and_then(|style| style.italic).unwrap_or(false);
+    Some(FaceQuery { family: family.to_owned(), weight, italic })
+}
+
 /// Whether links and resolved references are underlined (R13 D20).
 pub(crate) fn underlined(design: &Design) -> bool {
     design
@@ -485,16 +582,16 @@ pub(crate) fn underlined(design: &Design) -> bool {
 /// Writes the palette into the built-in styles' properties, and the
 /// Hyperlink style's underline from `[design.links] underline`.
 /// `tree` is a whole `w:styles` part or a single `w:style`.
-fn paint(tree: &mut XmlNode, design: &Design) {
+fn paint(tree: &mut XmlNode, design: &Design, lines: &WordLines) {
     if tree.name == "w:style" {
-        return paint_style(tree, design);
+        return paint_style(tree, design, lines);
     }
     for style in tree.children.iter_mut().filter(|n| n.name == "w:style") {
-        paint_style(style, design);
+        paint_style(style, design, lines);
     }
 }
 
-fn paint_style(style: &mut XmlNode, design: &Design) {
+fn paint_style(style: &mut XmlNode, design: &Design, lines: &WordLines) {
     let name = style
         .children
         .iter()
@@ -515,7 +612,7 @@ fn paint_style(style: &mut XmlNode, design: &Design) {
         }
     }
     if name == "table" {
-        paint_table(style, design);
+        paint_table(style, design, lines);
     }
     paint_code(style, &name, design);
     paint_notes(style, &name, design);
@@ -631,7 +728,7 @@ fn paint_notes(style: &mut XmlNode, name: &str, design: &Design) {
 /// rules on the table's top and bottom, the cells' x inset with no y inset
 /// (the cells' Compact paragraphs hold it, R12), and the head row's weight,
 /// fill and rule. The asset holds none of these.
-fn paint_table(style: &mut XmlNode, design: &Design) {
+fn paint_table(style: &mut XmlNode, design: &Design, lines: &WordLines) {
     let look = super::tables::TableLook::of(design);
     style
         .children
@@ -665,14 +762,42 @@ fn paint_table(style: &mut XmlNode, design: &Design) {
         let margin = descend(table, &["w:tblCellMar", side]);
         set_attrs(margin, &[("w:w", width), ("w:type", "dxa")]);
     }
-    if !look.bold && look.header == 0 && look.fill.is_none() {
+    // C77: the head rows' face, as a header cell's (`Emitter::table`).
+    let query = table_head(design);
+    let face = query.as_ref().and_then(|query| lines.query(query));
+    if !look.bold && face.is_none() && look.header == 0 && look.fill.is_none() {
         return;
     }
     let head = descend(style, &["w:tblStylePr"]);
     set_attrs(head, &[("w:type", "firstRow")]);
-    if look.bold {
-        descend(head, &["w:rPr", "w:b"]);
-        descend(head, &["w:rPr", "w:bCs"]);
+    let rpr = descend(head, &["w:rPr"]);
+    if let Some(face) = &face {
+        let name = face.name.as_str();
+        let fonts = descend(rpr, &["w:rFonts"]);
+        let attrs = [("w:ascii", name), ("w:hAnsi", name), ("w:cs", name)];
+        set_attrs(fonts, &attrs);
+    }
+    let bold = Some(face.as_ref().map_or(look.bold, |face| face.bold));
+    // A face's slant is written where the cells are italic (`face_run`).
+    let slanted = query.is_some_and(|query| query.italic);
+    let italic = face
+        .as_ref()
+        .and_then(|face| (slanted || face.italic).then_some(face.italic));
+    for (tags, on) in [(["w:b", "w:bCs"], bold), (["w:i", "w:iCs"], italic)] {
+        for tag in tags {
+            match on {
+                Some(true) => {
+                    descend(rpr, &[tag]);
+                }
+                Some(false) if face.is_some() => {
+                    set_attrs(descend(rpr, &[tag]), &[("w:val", "0")]);
+                }
+                _ => {}
+            }
+        }
+    }
+    if rpr.children.is_empty() {
+        head.children.retain(|node| node.name != "w:rPr");
     }
     if look.header > 0 {
         let border = descend(head, &["w:tcPr", "w:tcBorders", "w:bottom"]);
@@ -1307,26 +1432,23 @@ pub fn style_xml(
         definition.set("w:pPr", paragraph.to_xml());
     }
     let mut run = seeded("w:rPr", RPR, child("w:rPr"));
-    if style.font.is_some()
-        && let Some(family) = family
-    {
-        run.set(
-            "w:rFonts",
-            property(
-                "w:rFonts",
-                &[
-                    ("w:ascii", family.into()),
-                    ("w:hAnsi", family.into()),
-                    ("w:cs", family.into()),
-                ],
-            ),
-        );
+    // C77: a weight names the face Typst selects, by the name and the bits
+    // Word reaches it by; without a readable file of the family, the
+    // style's own font and `w:b` from 600 up (D52).
+    let face = style_face(style, design, ids, id);
+    let named = match &face {
+        Some((_, face)) => Some(face.name.as_str()),
+        None => family.filter(|_| style.font.is_some()),
+    };
+    if let Some(family) = named {
+        run.set("w:rFonts", fonts(family));
     }
     if let Some(weight) = style.weight {
+        let bold = face.as_ref().map_or(weight.0 >= 600, |(_, face)| face.bold);
         for tag in ["w:b", "w:bCs"] {
             run.set(
                 tag,
-                if weight.0 >= 600 {
+                if bold {
                     format!("<{tag}/>")
                 } else {
                     format!("<{tag} w:val=\"0\"/>")
@@ -1334,7 +1456,12 @@ pub fn style_xml(
             );
         }
     }
-    if let Some(italic) = style.italic {
+    let italic = match &face {
+        Some((query, face)) if query.italic || face.italic => Some(face.italic),
+        Some((_, face)) => style.italic.map(|_| face.italic),
+        None => style.italic,
+    };
+    if let Some(italic) = italic {
         for tag in ["w:i", "w:iCs"] {
             run.set(
                 tag,
@@ -1968,11 +2095,9 @@ mod tests {
             descendant(custom, &["w:basedOn"]).attr("w:val"),
             Some("BodyText")
         );
-        // No contextual spacing: the emitter spaces a div's paragraphs.
-        assert_eq!(
-            names(descendant(custom, &["w:pPr"])),
-            ["w:keepNext", "w:spacing"]
-        );
+        // No contextual spacing: the emitter spaces a div's paragraphs. No
+        // keep either: the emitter keeps a div's paragraphs (C70).
+        assert_eq!(names(descendant(custom, &["w:pPr"])), ["w:spacing"]);
         assert!(custom.children.iter().all(|n| n.name != "w:rPr"));
     }
 

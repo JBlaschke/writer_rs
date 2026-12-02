@@ -120,12 +120,13 @@ of their own so that their lines keep a pitch (§6.2). Since T108 that holds for
 without `[design]` too. The tasks of §0.4's table bring the rest into the model; §0.4 lists the
 residuals.
 
-### 0.4 One set of defaults (M9; T102–T123; in force for the domains of T108, T109, T110, T111, T112, T113, T114, T115, T116 and T120)
+### 0.4 One set of defaults (M9; T102–T123; in force for the domains of T108, T109, T110, T111, T112, T113, T114, T115, T116, T117 and T120)
 **In force domain by domain.** This section records a contract change that milestone M9 makes
 (`docs/research/R13-single-source-defaults.md`). The owner signed it on 2026-11-22 (R13 decisions
 D13, the built-in design applies to every document, and D14, package `0.6.0`; T123 moved the
 package to `0.7.0` on 2026-11-23), decisions D3–D19 on 2026-11-23, D20–D26 on 2026-11-26,
-D27–D29 on 2026-11-27, D30–D35 on 2026-11-28 and D36–D43 on 2026-11-29. T105 added the built-in
+D27–D29 on 2026-11-27, D30–D35 on 2026-11-28 and D36–D43 on 2026-11-29; D44–D52 were taken
+on 2026-12-02 as recommended (the owner said continue), and D53 is open. T105 added the built-in
 design as layer 0 (§1.1's contract-change box); T108 (2026-11-23) applies text, fonts, colours
 and page geometry, T109 (2026-11-23) headings, the title block, abstract and contents, T110
 (2026-11-26) captions, the space around figures and every image's natural size, T111
@@ -133,6 +134,7 @@ and page geometry, T109 (2026-11-23) headings, the title block, abstract and con
 quotes, rules and definitions, T113 (2026-11-27) code blocks, inline code, the math font,
 callouts and notebook cells, T114 (2026-11-28) tables, T115 (2026-11-28) footnotes and the
 bibliography, T116 (2026-11-29) the page furniture, page numbers and the page background colour,
+T117 (2026-12-02) the div classes, the keep rules and Word's face from `font` plus `weight`,
 and T120 (2026-11-23) the LaTeX
 template's text, fonts, page, colours, language and metadata. Until the
 task named for a domain below has merged, §0.2's "Absent means unchanged" and "Unset means the
@@ -186,7 +188,7 @@ from its merge the old invariants no longer hold for them:
 | T114 | tables | the space around tables outside §0.3's Scope |
 | T115 | footnotes, bibliography (`FOOTNOTES`: `[design.footnotes]` and the styles `Footnote Text`, `Footnote Reference` and `Bibliography`) | footnotes outside §0.3's Scope; Typst's own bibliography and its back-links in the PDF; the endnotes' and references' literals in `theme.css`; open point 16 for footnotes |
 | T116 | furniture, page numbers, page background (`PAGE_NUMBERS`: layer 0's footer slot, `page.print` and the `Header` and `Footer` styles; the unset offsets; `colors.background` on the printed page and in Word) | open point 3 (a background picture in Word); §9.1's built-in furniture of each backend and its "line spacing Word adds above the text"; §9.3's "an undeclared design renders nothing, so the template's output is unchanged"; §9.4's 30 % offsets |
-| T117 | div classes, weights, keep rules | open point 15 |
+| T117 | div classes (`DIV_CLASSES`: layer 0's `center`, `left`, `right`, `small` and `large`), keep rules, Word's face from `font` plus `weight` | open point 15; §8.3's `break-after` alone for `keep_with_next`; §8.5's keeps on the style, and its bold from 600 where the face is readable; the theme's div-class rules and its blanket print keeps |
 | T118 | language, hyphenation, widows, inline details | the engines' own hyphenation and widow defaults |
 | T119 | HTML print | none; it decides how exception 11 is stated (R13 D18) |
 | T120 | LaTeX: text, fonts, page, colours, lang and metadata | LaTeX's independence of `[design]` |
@@ -1049,6 +1051,171 @@ moved, and the harness's tables did not change. Still to read: case-x4's HL2 at 
 examples/letter, case-x2 with a 31-twip indent on its rule's paragraph (exception 22), Word's
 PDF export of the page colour, and case-z's and case-x's page 3.
 
+**Div classes, keep rules and Word's faces (T117, 2026-12-02; R13 §2.8 rows 5.8, 5.9 and 5.13,
+§2.9's div-class rows, rows 0.26, 2.32 and 4.14; D44–D53; the coordinator's C68–C81, all in
+force).** The owner answered "continue" in place of choosing, so D44–D52 were taken 2026-12-02
+as recommended; the owner said continue, and may still veto any of them. D53 is open. `APPLIED`
+gains `DIV_CLASSES`: layer 0's styles `center`, `left` and `right` (`align`), `small` (`size =
+"0.85em"`, 9.5 pt) and `large` (`1.25em`, 14 pt), none with a space, box or keep key. So `:::
+center` is centred and `::: small` is 9.5 pt in Word, the PDF and HTML, and the theme's
+`div.left`, `div.center`, `div.right`, `.small` and `.large` rules go. Word, the PDF and HTML
+apply them:
+- **D49 and C81, one style per div.** A div takes the first of its `custom-style` and classes
+  that names a style (§8.2), in HTML, the PDF and Word (LaTeX applies every class, exception
+  42): `::: {.center .small}` is centred at the body's size. Looks combine by nesting (`::::
+  center` around `::: small` is centred at 9.5 pt), which all three honour once Word inherits
+  alignment and size (C69). `writer check` warns once per div that names more than one style
+  (`design-style-multiple`, §10) when a target other than LaTeX is selected.
+- **D50, divs only.** The five are styles of Markdown divs. The theme's span rules go with the
+  div rules, so raw HTML with these classes, a `<div class="center">` or a `<span
+  class="small">`, is plain, as in the PDF and Word; `span.overline` stays (T118).
+- **C68 and C73, the PDF.** `writer-styled` makes no block for a style without a space, box or
+  keep key (`rules.block` empty): its text keys and alignment reach what the div holds, between
+  paragraph breaks, and the blocks at its edges keep their own spaces, as HTML's margins
+  collapse through the div and as Word, which has no container, keeps them. Code in an aligned
+  div stays at the start (`show raw.where(block: true): set align(start)`), as HTML's `pre` and
+  Word's `Source Code` do. `writer-doc` sets `text(overhang: false)`: Typst hung a final `.` or
+  `,` 0.8 of its advance past the line's end, so a centred line ending in a stop sat 0.97 pt
+  right of HTML's and a right-aligned one ended 1.94 pt past the margin. Compiled with and
+  without the change, 40 sources moved no other line.
+- **C69, Word inherits alignment and size.** Word has no container, so the body emitter keeps a
+  stack of the `w:jc` and half-point size that the open design divs and quotes set (`looks`).
+  A paragraph whose own style sets no alignment takes the innermost `w:jc` as direct formatting
+  (code excepted; a table cell keeps its column's), and one whose own style sets no size takes
+  the innermost size on its mark and its runs. Here a div's style replaces the body's text
+  styles (`Normal`, `Body Text`): a paragraph in `::: small` keeps `small` as its style and a
+  table, a callout or a quote inside takes 9.5 pt. A div class in a note keeps `Footnote Text`
+  and takes the alignment and the size as direct formatting. Other text keys are not inherited
+  (exception 43).
+- **C74, a spaced div's edges.** A spaced design div whose first block is a heading, a rule or
+  code gives that block the div's space before in place of its own, and likewise its last block
+  the div's space after, as quotes have done since T112 (C9) and as HTML's margins and the PDF's
+  block do. A keep-only div is still a block in the PDF and drops those spaces there
+  (exception 41).
+- **D44 and C70, the keeps.** `keep_with_next` keeps the block whole and with the next block:
+  Typst's sticky block, unchanged; HTML writes `break-inside: avoid` beside `break-after: avoid`;
+  Word writes `w:keepNext` and `w:keepLines` on every paragraph of the block. `keep_together`:
+  Word writes `w:keepLines` on every paragraph and `w:keepNext` on every paragraph but the last
+  (rows 5.8 and 5.9). Word's keeps are per paragraph, from a keep frame: each paragraph that
+  starts inside a block with a keep key takes the flags, whatever its style and depth (code,
+  captions, cells, nested divs and callouts), and the outermost frame releases its last
+  paragraph when it closes, unless it keeps with the next. A last paragraph whose style keeps
+  with the next (a heading) keeps it, so the block stays with the next one, as printed HTML's
+  `break-after: avoid` on a last child reaches its div; the PDF's `kept-block` does not pass a
+  last heading's stickiness on (not settled). Table rows in a frame get `w:cantSplit`, and a
+  head row `w:keepNext` when a row follows; `Callout`'s keep keys reach the whole callout. The
+  definitions of div styles, `Block Text` (a quote is a div, C9) and `Callout` no longer carry
+  `w:keepNext` or `w:keepLines`; the other vocabulary styles (headings, `Title`, `Definition
+  Term`, captions) keep theirs.
+- **D45 and D47, what breaks.** In all three, code, callouts, list items, notebook cells, tables
+  (between rows, the head repeated) and table and listing figures break across pages, each
+  figure's caption above kept with its body; image and other figures, equations and
+  `keep_together` blocks never break, and table rows may split (D47; inside a keep frame Word's
+  rows get `w:cantSplit`). The default theme's print.css drops `h1, h2, h3 { break-after: avoid;
+  }` and its blanket `figure, table, pre, .callout, .equation, .cell, li { break-inside: avoid;
+  }` for `figure.kind-image, figure.kind-other, .equation { break-inside: avoid; }` and
+  `.callout-title, .cell-prompt, figcaption:first-child, thead { break-after: avoid; }`;
+  headings keep with the next through their styles' `keep_with_next` (§8.8). The PDF's table
+  and listing figures become breakable (`show figure.where(kind: std.table): set
+  block(breakable: true)`, and for `raw`), their caption a sticky block (`caption-label`), and
+  Word's listing caption takes `w:keepNext` as `Table Caption` already did. This settles C26
+  (T113) and list items (T112).
+- **D46, sliced boxes.** A callout split across pages has no padding at the break, as in HTML:
+  `callout.typ` moves the box's top and bottom inset into `v(weak: false)` inside it, as the
+  code frame already did. Word cannot repeat padding.
+- **C71, a kept block taller than a page.** `kept-block` (design.typ) holds a `keep_together`
+  block's spaces and stickiness on an outer block, and inside it a `layout` that measures the
+  block: unbreakable when it fits the region, breakable where it stands when it is taller, so
+  that nothing runs past the page's bottom. A callout whose `Callout` style keeps together uses
+  it too (exception 3).
+- **C72, definition terms in the PDF.** A term is a sticky block that stays with its description
+  (`set terms(indent: hanging, hanging-indent: 0pt)`, the term moved back by `pad(left:
+  -hanging)`). case-f's table did not change.
+- **C75, a div in an endnote.** HTML's note rules treat a div's blocks as the note's: the note
+  gap apart and from the blocks around the div (`NOTE_DIV`, `NOTE_FLOW` in `src/html/design.rs`);
+  a design div's own space holds where it is larger (exception 33).
+- **D48, exception 23 stays.** A boxed block at the top of a later page and the bar beside a
+  table keep exception 23; C38's separator and the top-border alternative wait for a Word
+  reading (D53).
+- **D51, `Header` and `Footer`.** They stay out of HTML's `ELEMENT_STYLES`. Word's `Footer`
+  definition drops its `w:jc="center"` (`assets/docx/styles.xml`; the furniture's lines write
+  their own `w:jc`), so a body paragraph styled `Footer` is flush left as in HTML and the PDF; its
+  0/0 spacing is exception 40.
+- **D52 and C76–C78, Word's faces.** The DOCX looks up the face of every style, run and line
+  that sets a weight among the family's readable faces (§7.4, "Faces"), reading the PDF's font
+  sources in the PDF's order, system fonts included under `[pdf] system_fonts`. It names the
+  face Typst selects: by the design's family with `w:b` and `w:i` from its `fsSelection` when its
+  legacy family (name ID 1) is the regular face's, else by its own name ID 1 with its own bits.
+  Source Sans 3 at 600 is `w:rFonts` "Source Sans 3 SemiBold" with `<w:b w:val="0"/>`;
+  Libertinus Serif at 700 and New Computer Modern are unchanged. The lookup reaches the styles,
+  direct runs, the furniture's lines (From T116), the head and header cells and the title
+  block's name. Strong inside such a face is looked up 300 heavier, up to 900 (C78), as Typst's
+  `strong` adds 300, and Emph at the same weight in italic, named as above where `w:i` on the
+  face around cannot reach it (Libertinus Serif at 600: "Libertinus Serif Semibold Italic"). A
+  family with no readable file keeps the earlier rule (D52): the design's family name and `w:b`
+  from 600 up; so does a variable face (one with a `wght` axis), whose instances Word reaches
+  only by the bold bit.
+- **C79, HTML's web fonts.** writer serves Libertinus Serif Semibold and Semibold Italic (weight
+  600) beside the four faces of R13 D7 when weight 600 applies to text set in Libertinus Serif,
+  since a browser sets 600 in a semibold face where the family has one, as Typst does: a style
+  at 600 whose `font`, or whose role's font, is that family, a style with no `font` counting for
+  the body's and the heading's family; the title block's name, the caption label or the table
+  head at 600 in their style's family, else the body's; a header or footer line at 600 in its
+  slot's family. The family is compared without regard to case.
+- **C80, the harness.** `scripts/xfmt/word.py` models Word's keeps (`w:keepNext`, `w:keepLines`,
+  `w:cantSplit`, the repeated `w:tblHeader` rows) and reports `W page N` beside `Pr page N`;
+  `run.py` gains x rows for aligned lines (a centred line's middle, a right-aligned line's end,
+  code's start); `metrics.py` finds a family by name ID 16 or 1 (docs/dev/xfmt-harness.md).
+
+Measured with `scripts/xfmt/run.py` (T117's case-y, case-y2 and the 18 keep probes of
+`tests/xfmt/keep/`), Word model / PDF / screen / screen after c / printed HTML: case-y's 24 gaps
+and 8 x rows are all within tolerance. `small`'s paragraphs are 27.86 / 27.85 / 27.84 / 27.84 /
+27.75 apart and `large`'s 35.06 / 35.05 / 35.05 / 35.05 / 34.50; a centred div's heading sits
+54.08 / 54.07 / 52.59 / 54.06 / 52.50 below the paragraph before and its closing rule leaves
+62.36 / 62.35 / 62.34 / 62.34 / 62.25 to the next. In x, PDF / screen / print, a centred line's
+middle is 226.77 / 226.87 / 226.50 pt from the margin, a right-aligned line ends at 453.54 /
+453.75 / 453.38 (the text width is 453.54), and code in a centred div starts at 9.50 / 9.49 /
+9.12. case-y2 nests the classes (`:::: small` around `::: center`: 28.92 / 28.91 / 28.75 / 28.91
+/ 29.25 and centred), sizes a heading, code, a list and a quote in `::: small`, and a table, a
+callout, a definition list and a list in `:::: small`, whose four colons the callout's `:::`
+cannot close (markdown-dialect.md §5.1; every gap within 0.02 pt of the PDF in Word's model, a
+term's description 17.96 / 17.95 / 17.94 / 17.94 / 18.00 below it), gives a spaced div a
+heading, a rule or code at its edges (C74) and a table at its start with two paragraphs after
+it (30.26 / 30.25 / 30.25 / 30.25 / 30.00 apart), and puts `center` and `small` in a note.
+`::: {.center .small}` is centred at the body's size. Its three checks outside tolerance are
+the bordered div around a table (exception 44). The keep probes place, Word model / PDF / print:
+a kept-together div (k1), one kept with the next (k2, k2b), a callout (k4), a list item (k6) and
+a term (k15) at page 2's top at 80.68 / 80.70 / 82.50; a table's repeated head row (k5, k12) at
+87.68 / 87.70 / 89.25 with the body rows after it; a listing figure's caption (k12e) at 79.79 /
+79.81 / 81.75 with its code; a div kept together around a list, code and a table (k16) whole on
+page 2. Code (k3, k3d), callouts (k4) and table and listing figures (k12b, k12d) break with no
+line lost. Three probes keep a residual: k5b's head row at page 2's top 0.62 pt off in print
+(case-s's), k8's callout at page 3's top (exception 23: Word 80.68, PDF 90.05, print 91.50), and
+k9's kept block taller than a page, which the PDF breaks where it stands and Word's model and
+print first move to page 2 (exception 3). k5c's row of many lines splits 2 + 4 lines in the PDF
+and print and 3 + 3 in Word's model, whose second part the harness cannot match. All 60 tables
+read as recorded: 1461 rows compared, 15 outside tolerance, each with its cause in its table
+(docs/dev/xfmt-harness.md, "Recording"); no earlier table moved, case-f's included.
+`tests/docx_div_classes.rs`, `tests/docx_faces.rs`, `tests/docx_div_spacing.rs`,
+`tests/html_design.rs`, `tests/typst_divs.rs`, `tests/design_styles.rs` and
+`tests/check_targets.rs` check the styles, the keeps, the faces and the warning.
+
+The built-in letter (`examples/letter`, `tests/fixtures/design/letter`) renders as before but
+for these: Word's `Footer` style loses its `w:jc`; `Closing` loses `w:keepNext` and `Inside
+Address`, `Recipient` and `Signature` lose `w:keepLines` from their definitions, which their
+paragraphs now carry (D44); HTML gains `break-inside: avoid` on the headings and `Closing`. Its
+`Source Sans 3` weights (C77): as shipped, with `system_fonts = false` and no font files, writer
+reads no Source Sans 3 file, so the header's 600 lines stay `w:rFonts` "Source Sans 3" with `w:b`
+(D52) and the XML is unchanged. With `system_fonts = true` on a machine with the static Source
+Sans 3 faces installed, the header lines become "Source Sans 3 SemiBold" with `<w:b
+w:val="0"/>`, and `Abstract Title` and `Definition Term` gain `w:rFonts` "Source Sans 3" beside
+their `w:b`.
+
+D53, a reading in Word, is open: the owner has not allowed Word to be scripted or read for
+T117, so every Word value above is `word.py`'s model. A reading would check the SemiBold face
+with 4 and with 16 installed files and Strong inside it; the page placements of k1, k2, k4, k5b,
+k12e and k16; a centred list's number (exception 39); and C38's separator (exception 23).
+
 The new wording of §0.2 is written in before T108's hand-off, with the old invariants kept for
 the domains not yet in `APPLIED`, except the PDF's spacing, which T108 puts under §0.3 for every
 element; T118 is the last domain switch and the list of domains then goes. (Planned for T105's
@@ -1090,7 +1257,12 @@ names; R13 §5 gives the reasons and the measurements.
    item 2). The theme's dark code theme (`code_theme_dark`, OneHalfDark in the default theme)
    applies on a dark screen only; print takes the design's syntax theme (T113, C16).
 3. **Line and page breaks.** Chrome, Typst and Word break with different algorithms; the design
-   fixes the inputs, not the break points (R13 §5 item 3).
+   fixes the inputs, not the break points (R13 §5 item 3). Two cases T117 measured (D45, D47,
+   C71): a `keep_together` block taller than a page breaks where it stands in the PDF
+   (`kept-block`, so that none of it runs past the page's bottom), while Word and printed HTML
+   first move it to a new page (k9: the PDF's page 2 starts inside the block, at KA21, where
+   Word's model and print start the block itself); and a table row of many lines splits at
+   different lines (k5c: 2 + 4 lines in the PDF and print, 3 + 3 in Word's model).
 4. **Fonts in Word** that cannot be embedded: a licence that forbids it, CFF-only families,
    builds with embedding off (open point 1; R13 §5 item 4).
 5. **KaTeX.** Under `[math] html = "katex"` HTML keeps KaTeX's fonts and its 1.21em size; the
@@ -1252,7 +1424,11 @@ names; R13 §5 gives the reasons and the measurements.
     padding goes with it. A callout that starts a page therefore has its title 0.85em
     (9.35 pt at layer 0) higher in Word than in HTML and the PDF, which keep the padding inside
     the box (a probe with the callout first on page 2: Word model 80.68, PDF 90.05, printed
-    HTML 91.50). A top border would keep the padding but break the bar's grouping (C21).
+    HTML 91.50). A top border would keep the padding but break the bar's grouping (C21). T117
+    kept this exception as it stands (D48; k8: Word model 80.68, PDF 90.05, print 91.50 at
+    page 3's top), and a callout split across pages is sliced in all three (D46), so only its
+    first part has the top padding and only its last the bottom one; C38's separator and the
+    top border wait for a Word reading (D53).
 24. **The equation's box** (T113, C27). `Equation`'s 1.5em above and below hold in every
     format, each counted from its own box: the PDF's from Typst's equation frame, MathML's from
     the `math` element's line box, whose baseline sits about 2.3 pt higher in it (case-m: 29.60
@@ -1422,6 +1598,53 @@ names; R13 §5 gives the reasons and the measurements.
     page number (`plain`: centred at the foot, the body's size, every page) and ignores
     `[design.page] header`, `footer` and their offsets; its page colour already follows
     `colors.background` (`\pagecolor`, T120).
+39. **A centred list's number in Word** (T117). In a `::: center` div Word centres each item's
+    number with its text, as one line (`w:jc` on the item's paragraph), where the PDF and HTML
+    keep the marker in the list's indent (the PDF's at 18.14 pt from the margin) and centre the
+    text alone. The items' baselines agree (20.36 / 20.35 / 20.34 pt apart); x is not compared
+    for list items. Not read in Word (D53).
+40. **`Header` and `Footer` paragraphs in the body, in Word** (T117, D51). A div styled
+    `Header` or `Footer` takes the furniture style in Word, whose spaces are 0 and 0 (written
+    for the header and footer parts, §8.5), where HTML and the PDF space its paragraphs as body
+    paragraphs: two `::: Footer` paragraphs are 13.61 pt apart in Word's model against 26.25 in
+    the PDF and print (W−12.64), and the next paragraph follows 12.64 pt sooner. Their size,
+    colour and left alignment agree (Word's `Footer` dropped its `w:jc="center"` in T117).
+41. **A keep-only div's edges in the PDF** (T117). A design div whose style sets a keep key and
+    no space or box key is still a block in the PDF (`kept-block`, or a sticky block), so a
+    heading or a rule at its edge gives up its space to the block's (none): a div kept together
+    that starts with a `##` heading puts it 34.72 pt below the paragraph before, against 54.08 in
+    Word's model, 54.06 on screen after c and 52.50 in print (W+19.36), and one that ends with a
+    rule leaves 53.00 pt to the next paragraph against 62.36 (W+9.36). C74 gives a spaced div's
+    space to such a block in Word; a keep-only div has none to give. Layer 0's styles set no
+    keep key on a div.
+42. **LaTeX's div classes** (T117). LaTeX keeps its own reading of the classes
+    (`src/latex/emit/block.rs`, `div`): `center` is a `center` environment, `small` is `\small`
+    (10 pt under the 11 pt class option) and `large` `\large` (12 pt), against the design's 9.5
+    and 14 pt; `left` and `right` are ignored, and every class of a div applies, where the other
+    formats take the first style (D49). It reads no `[design.styles]`, as exceptions 21, 34 and
+    38 record for its other blocks.
+43. **Other inherited text keys in Word** (T117, C69). Word inherits a div's alignment and size
+    through the emitter's stack; a div style's `font`, `color`, `weight`, `italic` and
+    `line_height` reach only the paragraphs written in that style, not a table, a callout, a
+    quote, a list or a heading inside the div, which take them in HTML and the PDF. The
+    inherited size does not reach an equation's OMML runs or a footnote mark's raise, which keep
+    the body's. Layer 0's div classes set only `align` and `size`.
+44. **A bordered or boxed div around a table** (T117; from T114). Word draws a style's `pBdr`,
+    `shd` and padding on paragraphs only: a table in a div whose style has a border, a fill or a
+    padding gets the div's indent (`w:tblInd`) and none of the box, so Word sets it as a plain
+    table. The PDF boxes the table, 0.90 pt further from the text above and below it, and HTML,
+    whose border and padding stop the margins collapsing, adds them too. case-y2's `framed`
+    style (a 0.75 pt border on all sides, a 4 pt gap) around a table: the table's first row
+    41.11 / 42.00 / 58.49 / 58.50 pt below the paragraph before (Word model / PDF / screen /
+    print; W−0.89 H+16.49), and the paragraph after it 41.11 / 42.00 / 45.84 / 45.75 below the
+    last row (W−0.89 H+3.84). Not decided: Word could wrap the table in a one-cell table with
+    the border, and HTML could put the gap inside the box. A plain spaced div around a table
+    agrees, with the table among paragraphs or at the div's start and two paragraphs after it
+    (case-y2's `boxed`, every gap within 0.01 pt in Word's model).
+45. **Emphasis inside italic text** (T117). Typst's `emph` toggles italic, so in the PDF
+    emphasis inside italic text (an italic style, or emphasis nested in emphasis) is upright,
+    where HTML's `em` and Word's `w:i` set it italic again. Not measured: the harness compares
+    baselines, not faces.
 
 **Colour literals that stay** (T111, T113; T121's allowlist, checked by
 `tests/palette_literals.rs`): the syntax theme, `assets/typst/writer-doc/writer.tmTheme`
@@ -1578,7 +1801,7 @@ after `merge_front_matter` and before `resolve`, so emitters, the World, `check`
 | Length | string `"<number><unit>"`, units `pt`, `mm`, `cm`, `in` | `Pt(f64)` points: 1 in = 72 pt, 1 mm = 72/25.4 pt, 1 cm = 10 mm | non-negative; a bare number or an unknown unit is an error: `design.text.size: expected a length with a unit such as "11pt" or "22mm"` |
 | LineHeight | number (multiple of the font size) or Length (exact) | `LineHeight::Multiple(f64)` / `Exact(Pt)` | a multiple is > 0 |
 | Color | string `#rgb` or `#rrggbb` (any case), or a colour token name `text`, `accent`, `muted`, `link`, `background` | `Color([u8; 3])`, printed `#rrggbb` lower-case | a token name refers to `[design.colors]`; naming an unset token is an error. CSS colour names are not accepted (DOCX needs hex) |
-| Weight | `"normal"` (400), `"medium"` (500), `"semibold"` (600), `"bold"` (700), or an integer 100–900 in steps of 100 | `Weight(u16)` | DOCX: bold iff ≥ 600 (§8.3) |
+| Weight | `"normal"` (400), `"medium"` (500), `"semibold"` (600), `"bold"` (700), or an integer 100–900 in steps of 100 | `Weight(u16)` | DOCX: the face Typst would select among the family's readable faces, named by its legacy family with its own `w:b` and `w:i` (§7.4 "Faces", T117); bold iff ≥ 600 when no file of the family is readable (§8.5) |
 | Align | `"left"`, `"center"`, `"right"`, `"justify"` | `Align` | `justify` is rejected inside furniture |
 | Paper | a Typst paper name (`"a4"`, `"us-letter"`, …, config.md `[pdf] paper`) | `String` | passed through to Typst; HTML and DOCX use §5.3's table |
 | FontRef | `"body"`, `"heading"`, `"mono"` or any other string (a family name) | `FontRef` | a role name takes that role's family when set, else the backend default |
@@ -2632,6 +2855,40 @@ the word and recorded under both names; the weight words are `thin`, `hairline`,
 `ultralight`, `light`, `regular`, `medium`, `semibold`, `demibold`, `bold`, `extrabold`,
 `ultrabold`, `black` and `heavy`, compared in lower case without hyphens.
 
+**Faces (T117; C76–C78, D52).** Word reaches a face by a family name, `w:rFonts`, and the bold
+and italic bits, `w:b` and `w:i`: it groups faces by their legacy family (name ID 1), up to four
+faces each, which OS/2 `fsSelection`'s bold and italic bits tell apart, and it does not read name
+ID 16, the typographic family Typst and CSS group faces by. So `w:b` alone cannot select a
+semibold face. `WordLines::load_faces` reads every face of each family the design names, from
+the PDF's font sources in the PDF's order: writer's embedded fonts, `[pdf] font_paths`, the
+design's font files and, with `[pdf] system_fonts`, the system's fonts (the one scan per process
+of the line metrics above), all faces of a family together, as the PDF's font book holds them; a
+family whose name ends in a weight word is read under the family without it too.
+`WordLines::face(family, weight, italic)` takes the face Typst's own
+`FontBook::select` picks among those faces and names it:
+- by the design's family, with the face's own `w:b` and `w:i`, when its name ID 1 is the regular
+  face's (Libertinus Serif at 700: "Libertinus Serif", `w:b`; New Computer Modern likewise);
+- else by its own name ID 1, with its own bits (Source Sans 3 at 600: "Source Sans 3 SemiBold",
+  `<w:b w:val="0"/>`, as Word lists the static face).
+
+A family named by a face ("Source Sans 3 SemiBold", §8.7) that no source holds under that name
+is its family without the weight word, at that weight at least. Every style, direct run and
+furniture line that sets a weight writes the face's `w:rFonts` and bits: the design styles, the
+vocabulary styles a layer gives a weight (`Abstract Title`, `Definition Term`, the headings),
+the title block's name, the caption label, the table's head and header cells, and the header and
+footer lines. Strong inside such a face is looked up 300 heavier, up to 900, as Typst's `strong`
+adds 300 to the weight around it (C78). Emph inside it is looked up at the same weight in italic
+and named the same way, unless `w:i` on the face around already reaches that italic face
+(Libertinus Serif at 700 keeps `w:i`; at 600 it is "Libertinus Serif Semibold Italic" with `<w:i
+w:val="0"/>`). A style whose `w:rFonts` names a face takes its family's single line (an alias of
+the face's name to the family). Where no file of the family is readable, the earlier rule holds
+(D52): the design's family name and `w:b` from weight 600 up, `<w:b w:val="0"/>` below it when
+set. A variable face (one with a `wght` axis) is named the same way, since Word reaches its
+instances only by the bold bit, with `w:i` where Typst selects an italic face or the face has an
+`ital` or `slnt` axis. The result depends on the files writer can read: with
+`system_fonts` on, the DOCX names the faces installed on the build machine, and a reader without
+the semibold face installed sees Word's substitute.
+
 ### 7.5 Columns (`page.columns`; `src/docx/columns.rs`)
 A `columns` count above one sets the body in columns with continuous section breaks; a count of one
 or no `columns` writes the single section of §7.2, byte for byte (a design whose only key is
@@ -2731,13 +2988,25 @@ A `custom-style` that is not a design style therefore keeps today's meaning ever
 `:::recipient` div and a `:::x {custom-style="Recipient"}` div format identically in all three
 outputs. The resolver applies to `Div` only (callouts, figures and cells keep their own styles).
 
+**One style per div; nesting combines (T117, D49).** A div takes one style, the first that
+names one; its other classes select nothing (`::: {.center .small}` is centred at the body's
+size in HTML, the PDF and Word; LaTeX applies every class, §0.4 exception 42), and `writer
+check` warns (`design-style-multiple`, §10). Looks
+combine by nesting: a block inside a styled div takes the div's text keys and alignment where
+its own style leaves them unset, by CSS inheritance in HTML, by the div's `set` rules in the PDF
+and, in Word, by the emitter's stack of alignment and size (§8.5, C69; Word inherits no other
+text key, §0.4 exception 43). So `:::: center` around `::: small` is centred at 9.5 pt. Layer 0's
+div classes, `center`, `left` and `right` (`align`) and `small` (0.85em) and `large` (1.25em),
+are styles like any other (§0.4, T117), which a layer may redefine.
+
 ### 8.3 HTML (`layout_css`, §5.3 item 3)
 One rule per style, selector `[data-style="<name>"]` (the name escaped with `CSS.escape` rules:
 `"` and `\` backslash-escaped), declarations in this order, each only when set:
 `font-family` (`var(--w-font-body|heading|mono)` for a role, `"<family>"` otherwise), `font-size`,
 `line-height`, `color`, `font-weight`, `font-style: italic|normal`, `text-align`, `margin-top`
-(`space_before`), `margin-bottom` (`space_after`), `break-inside: avoid` (`keep_together`),
-`break-after: avoid` (`keep_with_next`); `frame` writes nothing (§8.6). Spacing applies to the div, so a multi-paragraph div keeps
+(`space_before`), `margin-bottom` (`space_after`), `break-inside: avoid` (`keep_together`, or
+`keep_with_next`, which keeps the block whole too: T117, D44), `break-after: avoid`
+(`keep_with_next`); `frame` writes nothing (§8.6). Spacing applies to the div, so a multi-paragraph div keeps
 the paragraph gaps inside (§0.3: a div is one block). After the style's rule come, each only
 when its key is set (T99):
 ```css
@@ -2763,24 +3032,31 @@ Adjacent blocks then collapse to the larger space by CSS's own rule, which is §
 ### 8.4 Typst (`writer-div` in `@writer/doc`)
 ```typst
 #let writer-div(style: none, classes: (), body) = {
-    let spec = if style != none { writer-design.at("styles", default: (:)).at(style, default: none) } else { none }
+    if style == none { return body }
+    // the design: writer-doc's (design-state), else the writer-design input
+    [#above-mark(style)#context writer-styled(design, style, body)#below-mark(style)]
+}
+#let writer-styled(design, style, body) = {
+    let spec = design.styles.at(style, default: none)
     if spec == none { return body }
     context {
         let rules = style-rules(design, spec, inherited-pitch())   // §8.7
-        let modelled = type(text.top-edge) == length                // inside §6.2's model
-        block(
-            above: space_before,    // unset: 0pt in the model, else auto
-            below: space_after,     // unset: par.spacing in the model, else auto
-            breakable: not keep_together,
+        let inner = {
+            set text(..rules.text)      // font, size, fill, weight, style and, for a
+                                        // style with its own line_height or font, its edges
+            set par(..rules.par)        // justify; leading: 0pt with edges of its own
+            align(..rules.align, body)  // left | center | right, when set
+        }
+        // T117 (C68): no space, box or keep key (center, small, ...): no block
+        if rules.block.len() == 0 { return parbreak() + inner + parbreak() }
+        let args = (
+            above: space_before,        // unset: 0pt in the model, else auto
+            below: space_after,         // unset: par.spacing in the model, else auto
             sticky: keep_with_next,
-            width: 100%,
-            {
-                set text(..rules.text)      // font, size, fill, weight, style and, for a
-                                            // style with its own line_height or font, its edges
-                set par(..rules.par)        // justify; leading: 0pt with edges of its own
-                align(..rules.align, body)  // left | center | right, when set
-            }
+            width: 100%, ..style-box(spec),
         )
+        // T117 (C71): unbreakable when it fits the page, else breakable
+        if keep_together { kept-block(args, inner) } else { block(..args, inner) }
     }
 }
 ```
@@ -2795,7 +3071,14 @@ an unset one is the body paragraph's (`0pt` above, the paragraph spacing below),
 style based on `Body Text`. The paragraphs inside keep the document's paragraph spacing between
 themselves (§6.2's `par-end` applies to them as to any paragraph). Outside the model (no applied
 design, or text whose edges a template set back to Typst's names) an unset space stays `auto`.
-`block(sticky: true)` is Typst's keep-with-next (Verified API hints). `writer-div` ignores
+`block(sticky: true)` is Typst's keep-with-next (Verified API hints); a sticky block that fits
+the page also stays whole, as Typst's flow moves it to the next page with what follows (T117,
+D44). A style without a space, box or keep key makes no block (T117, C68): its `set` rules reach
+the div's content between paragraph breaks, so the blocks at its edges keep their own spaces, as
+in HTML and Word. `kept-block` (design.typ; T117, C71) puts the spaces and stickiness on an
+outer block and measures the content in a `layout`: whole when it fits the region, breaking
+where it stands when it is taller (§0.4 exception 3); a keep-only div is still a block, so a
+heading or rule at its edge loses its space (exception 41). `writer-div` ignores
 `frame` (§8.6); a template that floats such a div reads it from `writer-design.styles`. The
 function is also what §6.4's emitter calls for styleless divs (`spec == none` → `body`). From
 package `0.4.0` the style's `set text` arguments come from `style-text` (§8.7), so a `font` that
@@ -2809,15 +3092,15 @@ Each design style is appended to `styles.xml` (§7.1) as
     <w:basedOn w:val="BodyText"/>
     <w:qFormat/>
     <w:pPr>
-        <w:keepNext/>                 <!-- keep_with_next -->
-        <w:keepLines/>                <!-- keep_together -->
+        <w:keepNext/>                 <!-- keep_with_next: vocabulary styles but Block Text and Callout; those and div styles take it per paragraph from the keep frame (T117, C70) -->
+        <w:keepLines/>                <!-- keep_together: likewise -->
         <w:spacing w:before="0" w:after="340" w:line="242" w:lineRule="exact"/>  <!-- set keys only -->
         <w:contextualSpacing/>        <!-- Header and footer only, with a space key (below) -->
         <w:jc w:val="left|center|right|both"/>
     </w:pPr>
     <w:rPr>
-        <w:rFonts w:ascii="…" w:hAnsi="…" w:cs="…"/>  <!-- font: a role's family, or the family; omitted for an unset role -->
-        <w:b/><w:bCs/>                <!-- weight ≥ 600; weight < 600 set explicitly → <w:b w:val="0"/> -->
+        <w:rFonts w:ascii="…" w:hAnsi="…" w:cs="…"/>  <!-- font: a role's family, or the family; with a weight, the face's name (§7.4, T117); omitted for an unset role -->
+        <w:b/><w:bCs/>                <!-- weight: the face's bold bit (§7.4); with no readable file, weight ≥ 600, and below 600 set explicitly → <w:b w:val="0"/> -->
         <w:i/><w:iCs/>                <!-- italic true; false set explicitly → w:val="0" -->
         <w:color w:val="242424"/>
         <w:sz w:val="22"/><w:szCs w:val="22"/>
@@ -2835,9 +3118,18 @@ its `before="0"`; every other child (`outlineLvl`, `ind`, `tabs`, `pBdr`, `shd`,
 `line_height` multiple becomes `w:line` as in §7.1, with the single line (§7.4) of the style's
 `font`, else of the family its definition's `w:rFonts` names (a heading's role font), else of the
 body font.
-`keep_with_next` and `keep_together` are booleans: true adds the element, false (the default)
-leaves the built-in's alone. `w:contextualSpacing` makes consecutive paragraphs of the same
-style omit the gap between them. It is added only to the furniture's line styles, and only when
+`keep_with_next` and `keep_together` are booleans: on a §8.1 vocabulary style (a heading,
+`Title`, a caption) true adds the element, false (the default) leaves the built-in's alone. A
+design div's style, `Block Text` (a quote is a div, C9) and `Callout` carry neither since T117
+(C70): the keeps are the block's, written on its paragraphs. Every paragraph that starts inside
+a block whose style has a keep key, whatever its own style and depth (code, captions, table
+cells, nested divs and callouts), gets `w:keepLines` and `w:keepNext`; when the outermost such
+block closes, its last paragraph (or every paragraph of its last table row) loses `w:keepNext`
+unless that block keeps with the next (D44, rows 5.8 and 5.9 of R13). A last paragraph whose
+style keeps with the next (a heading) keeps it, so the block stays with the next one, as in
+printed HTML, where a last child's `break-after: avoid` reaches its div. Its table rows get
+`w:cantSplit`, and a head row `w:keepNext` when a row follows it.
+`w:contextualSpacing` makes consecutive paragraphs of the same style omit the gap between them. It is added only to the furniture's line styles, and only when
 the style sets a space key: `Header` (compared case-insensitively; the header furniture's lines)
 and `footer` (the footer furniture's lines), whose lines sit together as one block. Writer
 selects every other §2.3 name per block (each body paragraph, heading, contents entry, caption,
@@ -2848,6 +3140,18 @@ and `toc 1` with `space_before` spaces consecutive top-level contents entries. T
 (docx-output.md §4.1) pushes `Style(id)` for a `Div` when `style_for` selects a style, with `id
 = custom(name, Paragraph, None)` (the definition already exists, so `custom` returns its id).
 With a reference document, §7.3.
+
+**Alignment and size inside a div (T117, C69).** Word has no container, so a design div's or a
+quote's `align` and `size` reach the blocks inside it as direct formatting: the emitter keeps a
+stack of the `w:jc` and half-point size of the open containers whose style sets them, and a
+paragraph whose own style (short of `Normal`, `Body Text` and `Footnote Text`, which the
+container's replaces) sets no alignment gets the innermost `w:jc`, code excepted (it stays at
+the start, as in HTML and the PDF) and a table cell's keeping its column's; one whose own style
+sets no size gets the innermost size on its mark and on every run whose character style sets
+none. A div class in a note keeps `Footnote Text` as its style and takes the alignment and the
+size as direct formatting. A spaced design div whose first or last block is a heading, a rule or
+code gives that block its space as direct formatting, as a quote does (C74; docx-output.md
+§4.3).
 
 **A div is one block (decision D1, 2026-11-21; T100).** Word has no container: every paragraph
 of a div carries the div's style, so the style's `w:before` and `w:after` would apply to each of
@@ -2901,9 +3205,10 @@ paragraph's `w:before` is raised to `Figure`'s space before; with a caption, the
 of its last block gets `w:after="0"`, so the gap to the caption is `Image Caption`'s
 `w:before`, and `Image Caption`'s floored `w:after` holds the space below the group; without
 one, that last paragraph's `w:after` is raised to `Figure`'s space after (a table there passes
-the space on to the paragraph after it, as above). The caption's label runs are bold when
-`[design.caption] label_weight` is 600 or more (`w:b`; Word has no other weights), the
-separator's trailing space excepted (docx-output.md §4.10).
+the space on to the paragraph after it, as above). The caption's label runs take
+`[design.caption] label_weight`'s face (§7.4, "Faces", T117: its name and `w:b`; bold from 600
+when no file of the family is readable), the separator's trailing space excepted (docx-output.md
+§4.10).
 
 ### 8.6 DOCX frames (`styles.<Name>.frame`)
 A style's `frame` floats the div's paragraphs that take the style in a Word frame (ECMA-376
@@ -3200,12 +3505,20 @@ CSS collapses the vertical margins of adjacent blocks to the larger one, which i
 so the margins are the style's numbers as written. HTML keeps its own line box (§0.3,
 "Agreement"). Not applied in HTML: the names §8.7 lists as not applied in the PDF,
 `keep_together` and `keep_with_next` on captions and cells, and `Header` and `footer` (the
-furniture's own rules, §9.3). A caption's space on the side away from the figure's body is
+furniture's own rules, §9.3; T117's D51 keeps them out). Printed HTML keeps a caption above a
+table or listing with its body, a callout's title and a cell's prompt with what follows, and a
+table's head with its first row by the theme's print rules (T117, D45: `.callout-title,
+.cell-prompt, figcaption:first-child, thead { break-after: avoid; }`), and keeps image and other
+figures and equations whole (`figure.kind-image, figure.kind-other, .equation { break-inside:
+avoid; }`); headings keep with the next by their styles' `keep_with_next`, which writes
+`break-inside:avoid` too (§8.3). A caption's space on the side away from the figure's body is
 written and collapses with `Figure`'s larger margin. The theme keeps the figures' alignment
 (`.kind-image, .kind-other { text-align: center; }`) and `figure.figure { margin-inline: 0; }`;
 since T110 it holds no caption or figure spacing, size, colour or label weight, since T112 no
 list, definition list, quote or rule spacing, indent, border or colour, and since T113 no code,
-inline code, prompt, equation or callout spacing, size, padding, colour or border (§5.3 item 1a).
+inline code, prompt, equation or callout spacing, size, padding, colour or border (§5.3 item 1a),
+and since T117 no div-class rules (`div.center`, `.small`, …: layer 0's styles, D50) and none of
+its blanket print keeps (D45).
 
 ## 9. Page furniture (T86 HTML, T87 DOCX, T88 Typst; T90 image gap, T91 page background)
 
@@ -3479,8 +3792,9 @@ one-point paragraph mark, `w:rPr/w:sz w:val="2"`. Part body, in order:
   `<w:r><w:rPr>…</w:rPr><w:tab/></w:r>` and the runs of line *i* of `right_lines`, with
   `w:pPr/w:tabs/w:tab w:val="right" w:pos="<text width twips>"` (the reference document's layout);
   extra right lines get paragraphs of their own with the tab only. Runs carry `w:rFonts` (the
-  `Header` or `Footer` style's font, else the body's, T116, C63), `w:sz`, `w:color`, `w:b`, `w:i`
-  from the line's resolved values, and each line's paragraph a mark `w:rPr` with the same font and
+  `Header` or `Footer` style's font, else the body's, T116, C63; with a weight, the face's name,
+  §7.4 "Faces", T117), `w:sz`, `w:color`, `w:b` (the face's bit), `w:i` from the line's resolved
+  values, and each line's paragraph a mark `w:rPr` with the same font and
   the largest size on the line, which the tab run carries too, so that the style's own size (the
   footer's 8.5 pt) does not set the pitch of lines in another size (C63);
   `{page}`/`{pages}` are `PAGE`/`NUMPAGES` fields whose every run carries those properties (§9.2).
@@ -3582,6 +3896,7 @@ references parts, nothing is generated (§7.3).
 | `design-font-metrics` | warning | `check` with a DOCX or PDF target: a family of the user's design (§7.4's families) whose line metrics neither the bundled table nor a font source holds; one per family. Word's lines then assume Calibri's single line (T106) |
 | `design-font-family` | warning | `check --target pdf`: a declared family (with no files) is not in the World's font book after §6.5 (`FontBook::contains_family` queried with a lower-case family name, matching Typst font selection) |
 | `design-style-unused` | warning | a `[design.styles]` name that no `Div` of the document selects (§8.2) and that writer's own paragraphs do not select (`docx::styles::writer_selects`: a docx-output.md §2.3 paragraph name or `Header`, §8.1); evaluated on the resolved IR |
+| `design-style-multiple` | warning | T117 (C81, D49): a `Div` whose `custom-style` and classes name more than one `[design.styles]` name (§8.2's matching, layer 0's div classes included); only the first applies in HTML, the PDF and Word (LaTeX applies every class, §0.4 exception 42), and nesting one div in another combines them. Once per such div, at its line, and only when a target other than LaTeX is selected; evaluated on the resolved IR, notes included |
 | `design-shadowed` | note | per target: a `[docx] reference_doc` whose `sectPr` or style names override design keys (names the parts: "page setup", "styles: Recipient, Date", "header/footer"); a `[pdf] template` that does not import `@writer/doc` while a design is declared |
 | `design-furniture-key` | warning | T116 (C67): a header or footer line names a document key (`{title}`, `{subtitle}`, `{author}`, `{date}`, `{meta.KEY}`) that the document does not set or leaves empty, so it prints nothing; once per key and variant (`page.footer` where both variants are one, else `page.footer.first` / `.rest`), read from the slots before the pipeline fills the keys (`Design::view(APPLIED)`) |
 | `design-furniture-overflow` | warning | T116 (D41, exception 37): a header or footer variant reaches past its margin from its offset (`Page::offsets`): the image (its width's height, else its natural height), the image's gap when lines follow, the lines at the `Header`/`Footer` style's line height (else `text.line_height`), the taller of the two columns, and a rule's 0.3 em plus its width. Word moves the body's edge; the PDF and HTML draw over the body. Layer 0 alone never triggers it |
@@ -3796,16 +4111,23 @@ so an edit elsewhere keeps the Libraries.
 14. **Tight lists and `Compact`.** Resolved (2026-11-26, T112, R13 D17): a tight list's items
     take Word's new `List Item` style, written from `[design.lists] tight_spacing` (§0.4), and
     the PDF and HTML take the same key; `Compact` is the table cells' alone (T114).
-15. **A weight Word cannot select.** A theme reaches a semibold face in Word by naming it
-    (`font = "Source Sans 3 SemiBold"`), which §8.7 translates for Typst. Recommended: a follow-up
-    lets DOCX choose the face from `font` plus `weight` (family name lookup in the declared font
-    files), so that a theme writes `weight = 600` and no backend needs the face's name.
-16. **Blocks outside §0.3's model.** Footnotes and headings no style declares keep each
-    backend's own spacing (T110 brought figures in, T112 lists, quotes, rules and definitions,
-    T113 code, notebook cells, callouts and equations, T114 tables, outside a figure too, T115
-    footnotes; T116–T117 take the rest): an undeclared `Heading 3` sits 29.0 pt (Word), 30.9 pt (PDF) and
-    42.7 pt (HTML, default theme) below the paragraph before it. Recommended: a follow-up
-    milestone with its own measurements (R12 §8 lists the differences found so far).
+15. **A weight Word cannot select.** Resolved (2026-12-02, T117, C76–C78): DOCX chooses the face
+    from `font` plus `weight` among the family's readable faces, read from the PDF's font sources,
+    and names it by its legacy family with its own `w:b` and `w:i` (§7.4, "Faces"), so a theme
+    writes `weight = 600` and Word sets Source Sans 3 SemiBold where its file is readable. Naming
+    the face (`font = "Source Sans 3 SemiBold"`, §8.7) still works. A family with no readable file
+    keeps the family name and `w:b` from 600 (D52).
+16. **Blocks outside §0.3's model.** Since M9 every block writer emits is in the model at layer
+    0: T109 brought headings in, T110 figures, T112 lists, quotes, rules and definitions, T113
+    code, notebook cells, callouts and equations, T114 tables, outside a figure too, T115
+    footnotes, T116 the furniture and T117 the div classes (an undeclared heading now sits where
+    Word's model puts it in the PDF too: case-y's `##` 54.08 / 54.07 pt below the paragraph
+    before, where R12 measured an undeclared `Heading 3` at 29.0, 30.9 and 42.7 pt). What
+    stays outside is listed as §0.4's exceptions: a bordered or boxed div around a table
+    (exception 44), a keep-only div's edges in the PDF (41), text keys other than alignment and
+    size inherited in Word (43), emphasis inside italic text (45), LaTeX (21, 34, 38, 42), and
+    the page breaks themselves (3).
+    Recommended: settle exception 44 with a Word reading (R13 D53).
 
 ## Verified API hints (for the task files; each says where it was read)
 - `typst::text::FontInfo::iter(data: &[u8]) -> impl Iterator<Item = FontInfo>` and

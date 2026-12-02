@@ -341,7 +341,7 @@ fn a_rendered_page_draws_the_rules_in_the_texts_colour() {
         table_lines(&rest),
         [
             "th > :last-child, td > :last-child { margin-bottom: 0; }",
-            "  figure, table, pre, .callout, .equation, .cell, li { break-inside: avoid; }",
+            "  .callout-title, .cell-prompt, figcaption:first-child, thead { break-after: avoid; }",
         ]
     );
     assert!(table_lines(&css[layout..]).is_empty());

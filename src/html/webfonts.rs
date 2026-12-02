@@ -1,8 +1,10 @@
 //! The web fonts writer serves to HTML from the fonts every build embeds, as
 //! WOFF files under the helper path `writer/fonts/`: the four faces of
-//! Libertinus Serif, the built-in body and heading family (R13 D7), and the
-//! regular and bold faces of DejaVu Sans Mono, the built-in mono family,
-//! which a page needs only when it has code (R13 D27, [`Family::code_only`]).
+//! Libertinus Serif, the built-in body and heading family (R13 D7), its two
+//! semibold faces, which a page needs only when weight 600 applies to text
+//! set in it (T117, [`Face::semibold`]), and the regular and bold
+//! faces of DejaVu Sans Mono, the built-in mono family, which a page needs
+//! only when it has code (R13 D27, [`Family::code_only`]).
 //!
 //! The files are made from the embedded OpenType files on first use, one
 //! zlib stream per table (WOFF 1.0), and kept for the rest of the process.
@@ -27,6 +29,10 @@ pub struct Face {
     pub weight: u16,
     /// Whether the face is italic.
     pub italic: bool,
+    /// Whether a page gets the face only when weight 600 applies to text
+    /// set in its family, which a browser sets in it rather than in the
+    /// bold face, as Typst does (T117, C79).
+    pub semibold: bool,
 }
 
 /// One family writer serves.
@@ -53,21 +59,37 @@ const FAMILIES: [Family; 2] = [
                 file: "LibertinusSerif-Regular.woff",
                 weight: 400,
                 italic: false,
+                semibold: false,
             },
             Face {
                 file: "LibertinusSerif-Italic.woff",
                 weight: 400,
                 italic: true,
+                semibold: false,
             },
             Face {
                 file: "LibertinusSerif-Bold.woff",
                 weight: 700,
                 italic: false,
+                semibold: false,
             },
             Face {
                 file: "LibertinusSerif-BoldItalic.woff",
                 weight: 700,
                 italic: true,
+                semibold: false,
+            },
+            Face {
+                file: "LibertinusSerif-Semibold.woff",
+                weight: 600,
+                italic: false,
+                semibold: true,
+            },
+            Face {
+                file: "LibertinusSerif-SemiboldItalic.woff",
+                weight: 600,
+                italic: true,
+                semibold: true,
             },
         ],
     },
@@ -76,11 +98,17 @@ const FAMILIES: [Family; 2] = [
         fallback: "ui-monospace,monospace",
         code_only: true,
         faces: &[
-            Face { file: "DejaVuSansMono.woff", weight: 400, italic: false },
+            Face {
+                file: "DejaVuSansMono.woff",
+                weight: 400,
+                italic: false,
+                semibold: false,
+            },
             Face {
                 file: "DejaVuSansMono-Bold.woff",
                 weight: 700,
                 italic: false,
+                semibold: false,
             },
         ],
     },
@@ -114,8 +142,8 @@ pub fn serves(key: &str) -> bool {
 /// The WOFF file at the helper path `key` (`writer/fonts/<file>`), if writer
 /// serves one there.
 pub fn get(key: &str) -> Option<Vec<u8>> {
-    static FILES: [OnceLock<Option<Vec<u8>>>; 6] =
-        [const { OnceLock::new() }; 6];
+    static FILES: [OnceLock<Option<Vec<u8>>>; 8] =
+        [const { OnceLock::new() }; 8];
     let file = key.strip_prefix(DIR)?;
     let index = all_faces().position(|(_, face)| face.file == file)?;
     let (family, face) = all_faces().nth(index)?;
@@ -220,13 +248,37 @@ mod tests {
 
     #[test]
     fn libertinus_is_served_in_four_faces() {
-        assert_eq!(faces("libertinus serif").len(), 4);
+        let libertinus = faces("libertinus serif");
+        assert_eq!(libertinus.iter().filter(|face| !face.semibold).count(), 4);
         assert!(faces("Source Sans 3").is_empty());
         assert!(get("writer/fonts/unknown.woff").is_none());
         let regular = get("writer/fonts/LibertinusSerif-Regular.woff")
             .expect("the regular face is embedded");
         assert_eq!(&regular[..8], b"wOFFOTTO");
         assert!(!family("Libertinus Serif").unwrap().code_only);
+    }
+
+    /// C79: the semibold faces at 600, upright and italic, from the
+    /// embedded files, served where the design asks for them.
+    #[test]
+    fn libertinus_has_two_semibold_faces() {
+        let semibold: Vec<_> = faces("Libertinus Serif")
+            .iter()
+            .filter(|face| face.semibold)
+            .map(|face| (face.file, face.weight, face.italic))
+            .collect();
+        assert_eq!(
+            semibold,
+            [
+                ("LibertinusSerif-Semibold.woff", 600, false),
+                ("LibertinusSerif-SemiboldItalic.woff", 600, true),
+            ]
+        );
+        for (file, ..) in semibold {
+            let woff = get(&format!("{DIR}{file}")).expect("embedded");
+            assert_eq!(&woff[..8], b"wOFFOTTO", "{file}");
+        }
+        assert!(!faces("DejaVu Sans Mono").iter().any(|face| face.semibold));
     }
 
     #[test]

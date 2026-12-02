@@ -298,9 +298,11 @@ fn prepare_emitter<'a>(
     renderer: &'a mut dyn Renderer, opts: &DocxOptions<'a>,
     reference: Option<&reference::Reference>, language: &str, has_notes: bool,
 ) -> Result<Emitter<'a>> {
-    let lines = lines::WordLines::load(
-        opts.design, &opts.config.pdf.font_paths, opts.config.pdf.system_fonts,
-    );
+    let (font_paths, system_fonts) =
+        (&opts.config.pdf.font_paths, opts.config.pdf.system_fonts);
+    let mut lines =
+        lines::WordLines::load(opts.design, font_paths, system_fonts);
+    lines.load_faces(opts.design, font_paths, system_fonts);
     let mut styles = match reference {
         Some(reference) => reference_result(
             StyleTable::from_reference_with_lines(
@@ -1204,6 +1206,8 @@ pub mod xml {
         pub style: Option<String>,
         /// Keep this paragraph with the following paragraph.
         pub keep_next: bool,
+        /// Keep this paragraph's lines on one page.
+        pub keep_lines: bool,
         /// Start this paragraph on a new page.
         pub page_break_before: bool,
         /// List level and numbering instance identifier.
@@ -1230,6 +1234,7 @@ pub mod xml {
             let mut props = Props::new("w:pPr", PPR);
             val(&mut props, "w:pStyle", self.style.as_deref());
             flag(&mut props, "w:keepNext", self.keep_next);
+            flag(&mut props, "w:keepLines", self.keep_lines);
             flag(&mut props, "w:pageBreakBefore", self.page_break_before);
             if let Some((level, id)) = self.num {
                 props.set("w:numPr", format!(
@@ -1285,6 +1290,10 @@ pub mod xml {
         pub vert_align: Option<&'static str>,
         /// Font size in half points.
         pub size: Option<u32>,
+        /// What `fonts` and the weight bits were looked up by, when a face
+        /// was (T117, C77); never written, Strong inside these runs looks
+        /// up its own face from it (C78).
+        pub face: Option<super::lines::FaceQuery>,
     }
 
     impl RunProps {
@@ -1566,6 +1575,7 @@ mod tests {
         let para = ParaProps {
             style: Some("BodyText".into()),
             keep_next: true,
+            keep_lines: true,
             page_break_before: true,
             num: Some((2, 1001)),
             border: Some("<w:pBdr/>".into()),
@@ -1579,9 +1589,9 @@ mod tests {
         assert_eq!(
             children(&para.to_xml()),
             [
-                "w:pStyle", "w:keepNext", "w:pageBreakBefore", "w:numPr",
-                "w:pBdr", "w:shd", "w:tabs", "w:spacing", "w:ind", "w:jc",
-                "w:rPr",
+                "w:pStyle", "w:keepNext", "w:keepLines", "w:pageBreakBefore",
+                "w:numPr", "w:pBdr", "w:shd", "w:tabs", "w:spacing", "w:ind",
+                "w:jc", "w:rPr",
             ]
         );
         let run = RunProps {

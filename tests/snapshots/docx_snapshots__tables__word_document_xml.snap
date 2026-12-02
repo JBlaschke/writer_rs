@@ -85,6 +85,7 @@ expression: snapshot
                     <w:p>
                         <w:pPr>
                             <w:pStyle w:val="Compact"/>
+                            <w:keepNext/>
                             <w:jc w:val="left"/>
                         </w:pPr>
                         <w:r>
@@ -99,6 +100,7 @@ expression: snapshot
                     <w:p>
                         <w:pPr>
                             <w:pStyle w:val="Compact"/>
+                            <w:keepNext/>
                             <w:jc w:val="center"/>
                         </w:pPr>
                         <w:r>
@@ -113,6 +115,7 @@ expression: snapshot
                     <w:p>
                         <w:pPr>
                             <w:pStyle w:val="Compact"/>
+                            <w:keepNext/>
                             <w:jc w:val="right"/>
                         </w:pPr>
                         <w:r>

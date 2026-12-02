@@ -329,3 +329,20 @@ fn real_docx_raw_validation_is_selected_without_writing_a_package() {
     assert_eq!(findings(&html, "raw-skipped").len(), 1);
     assert_eq!(inventory(directory.path()), before);
 }
+
+#[test]
+fn a_div_naming_two_styles_warns_only_for_formats_that_take_the_first() {
+    let mut config = Config::default();
+    config.pdf.system_fonts = false;
+    let directory = project("::: {.center .small}\nText\n:::\n", &config);
+    // LaTeX applies every class of a div (design.md exception 42).
+    let latex = check(directory.path(), Some(vec![Target::Latex]));
+    assert!(findings(&latex, "design-style-multiple").is_empty(), "{latex:?}");
+    for target in [Target::Html, Target::Docx] {
+        let diagnostics =
+            check(directory.path(), Some(vec![Target::Latex, target]));
+        let multiple = findings(&diagnostics, "design-style-multiple");
+        assert_eq!(multiple.len(), 1, "{target:?}: {diagnostics:?}");
+        assert!(multiple[0].message.contains("in HTML, the PDF and Word"));
+    }
+}

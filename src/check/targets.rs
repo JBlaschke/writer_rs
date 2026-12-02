@@ -21,24 +21,34 @@ pub(super) fn run(prepared: &Prepared, opts: &BuildOptions) -> Vec<Diagnostic> {
     diagnostics.extend(super::design::unused_styles(
         &prepared.design, &prepared.document,
     ));
+    let root = MathLocation {
+        path: prepared.document.source.path.clone(),
+        span: None,
+    };
+    // LaTeX applies every class of a div (design.md §0.4 exception 42): a
+    // div that names two styles is worth a warning only for the formats
+    // that take the first.
+    let targets = prepared.config.targets_for(prepared.document.source.kind);
+    if targets.iter().any(|target| !matches!(target, Target::Latex)) {
+        diagnostics.extend(
+            super::design::combined_styles(
+                &prepared.design, &prepared.document,
+            )
+            .into_iter()
+            .map(|finding| locate(finding, &root)),
+        );
+    }
     diagnostics.extend(super::design::list_item_spaces(&prepared.design));
     diagnostics.extend(super::design::furniture_keys(prepared));
     diagnostics.extend(super::design::furniture_overflow(&prepared.design));
     let mut selected = Vec::new();
     let mut world = CheckWorld::default();
-    diagnostics.extend(super::design::problems(
-        &prepared.design,
-        &prepared.config.targets_for(prepared.document.source.kind),
-    ));
-    if prepared
-        .config
-        .targets_for(prepared.document.source.kind)
-        .iter()
-        .any(|target| matches!(target, Target::Docx | Target::Pdf))
-    {
+    diagnostics.extend(super::design::problems(&prepared.design, &targets));
+    let paged = |target: &Target| matches!(target, Target::Docx | Target::Pdf);
+    if targets.iter().any(paged) {
         diagnostics.extend(super::design::metrics_problems(prepared));
     }
-    for target in prepared.config.targets_for(prepared.document.source.kind) {
+    for target in targets {
         if selected.contains(&target) {
             continue;
         }

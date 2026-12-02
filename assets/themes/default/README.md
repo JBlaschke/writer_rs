@@ -188,11 +188,6 @@ The theme also supports these directive, typst and notebook classes:
 
 - `.columns` — Equal grid columns, stacked on narrow screens.
 - `.column` — Column that allows code and equations to scroll within it.
-- `.left` — Left-aligned container.
-- `.center` — Centred container.
-- `.right` — Right-aligned container.
-- `.small` — Text at 85% of its surrounding size.
-- `.large` — Text at 125% of its surrounding size.
 - `.overline` — Overlined inline text.
 - `.unresolved-reference` — Unresolved-reference placeholder.
 - `.output-text` — Plain notebook output.
@@ -201,6 +196,14 @@ The theme also supports these directive, typst and notebook classes:
 - `.output-json` — JSON output code block.
 - `.subcaption` — Smaller group-panel caption.
 - `.no-print` — Content omitted from print.
+
+The div classes `left`, `center`, `right`, `small` (85% of the body text
+size, wherever the div is) and `large` (125%) are not this theme's rules but
+styles of writer's built-in design, so such a div looks the same in HTML, the
+PDF and Word. They apply to Markdown divs only: raw HTML with these classes,
+such as `<div class="center">` or `<span class="small">`, is plain text. A div
+takes one style, the first of its classes that names one; nest one div in
+another to combine them, such as a `center` div around a `small` one.
 
 ANSI output retains its palette rather than adapting each colour to the page.
 The colour names are `black`, `red`, `green`, `yellow`, `blue`, `magenta`,
@@ -223,12 +226,16 @@ as in the PDF and Word, and it appears in print only. A footer the design
 declares replaces it, and an empty `[design.page.footer]` removes it.
 Browsers other than Chrome may omit margin-box page numbers.
 `.no-print` content is hidden. `.page-break` forces a new page, and headings
-stay with the following content where the browser supports it. Long code lines
-wrap; with `[design.links] print_url = true`, external links gain their
-destinations after the link text. Code prints in the design's colours and
-syntax theme, on any screen scheme. ANSI output retains its palette, and
-errors keep their light background tint. Equation images keep their size
-relative to the text.
+stay with the following content through the design's styles. As in the PDF
+and Word, code, callouts, list items, notebook cells, tables and table and
+listing figures may break across pages: a table's head row repeats, a caption
+above a table or listing stays with it, and a callout's title and a cell's
+prompt stay with what follows. Image figures and equations are never split.
+Long code lines wrap; with `[design.links] print_url = true`, external links
+gain their destinations after the link text. Code prints in the design's
+colours and syntax theme, on any screen scheme. ANSI output retains its
+palette, and errors keep their light background tint. Equation images keep
+their size relative to the text.
 
 `print.css` no longer sets a page number itself. A child theme that copied
 the two `@page` rules that did so keeps its own number, unnumbered first page

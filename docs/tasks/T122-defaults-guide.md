@@ -52,5 +52,21 @@ None: documentation.
 - docs/guide/configuration.md now says what the furniture does by default: the `page.margin.*` rows read "Unset: 25 mm" (a small overlap with this task, done with T116), the `page.header` row "Unset: no header", the `page.footer` row the built-in page number; the offsets, a declared footer replacing the number whole, the empty footer, tall furniture and fixed mode have plain paragraphs, and `design-furniture-overflow` and `design-furniture-key` are named. docs/guide/outputs.md says printed HTML fills the sheet and prints the number, and that Word draws the page colour as a picture. Still stale: the `page.paper` row ("Unset: `[pdf] paper` for PDF/Word, theme print size for HTML"), though layer 0 sets `paper = "a4"`.
 - The exceptions to list in user terms: Word moves the body away from a header or footer taller than its margin, while the PDF and HTML print it over the text (exception 37); the screen view shows no page number (exception 10); fixed print mode's limits (exception 9); LaTeX keeps its own page number and ignores the header, footer and offsets (exception 38).
 
+## From T117 (2026-12-02)
+- docs/guide/configuration.md now says what the built-in div classes are (`center`, `left`,
+  `right`, `small`, `large`, a row in the element table), that a div takes one style and nesting
+  combines looks (the `design-style-multiple` warning named), what keeps together and what
+  breaks across pages in all three outputs (the keys table's `keep_together` and
+  `keep_with_next` rows), how `weight` selects Word's face, and that a body div styled `Header`
+  or `Footer` has no spacing in Word. docs/guide/customization.md's named-styles paragraph, font
+  paragraph and check paragraph follow.
+- The exceptions to list in user terms: a centred list's number in Word (exception 39); a div
+  that only keeps together drops a heading's space above it in the PDF (exception 41); LaTeX's
+  own reading of the classes (exception 42); in Word a div's font, color, weight and italic do
+  not reach a table, callout, quote, list or heading inside it (exception 43); a bordered or
+  boxed div draws no box around a table in Word (exception 44); a kept block taller than a page
+  breaks in place in the PDF but moves first in Word and print (exception 3); readers of a DOCX
+  need a looked-up face such as Source Sans 3 SemiBold installed.
+
 ## Before hand-off
 - The coordinator lists the pages.

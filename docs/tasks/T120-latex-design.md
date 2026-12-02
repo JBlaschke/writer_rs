@@ -71,6 +71,17 @@ Set at hand-off: how the resolved design reaches `src/latex/` (`Prepared.design`
 ## From T115 (2026-11-28)
 - LaTeX keeps its own footnotes (`\footnotesize`, its separator rule) and bibliography (biblatex's layout) (C56, design.md exception 34): `[design.footnotes]` and the `Footnote Text`, `Footnote Reference` and `Bibliography` styles reach the PDF, Word and HTML only. Mapping them is the coordinator's choice with the later domains.
 
+## From T117 (2026-12-02)
+- The div classes are layer 0's styles in HTML, the PDF and Word (`center`, `left`, `right`,
+  `small` at 0.85em, `large` at 1.25em; one style per div, D49). LaTeX keeps its own reading
+  (design.md exception 42, `src/latex/emit/block.rs`, `div`): `center` as a `center`
+  environment from any class, `\small` (10 pt) and `\large` (12 pt) against 9.5 and 14 pt,
+  `left` and `right` ignored, and every class applied. Mapping them to the styles is the
+  coordinator's choice with the other named styles.
+- A style's `weight` selects a face in Word by a lookup among the family's readable files
+  (C76–C78, `src/docx/lines.rs`) and in the PDF and HTML by the font's own weights; LaTeX reads
+  no style weight. Its keep keys (`keep_together`, `keep_with_next`) do not reach LaTeX either.
+
 ## Before hand-off
 - The coordinator maps each template variable to a design key.
 - The coordinator decides whether LaTeX's headings and the later domains get tasks of their

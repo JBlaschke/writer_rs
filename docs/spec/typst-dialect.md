@@ -442,6 +442,25 @@ citation-locale `title:` of the bibliography the package places.
 > `{meta.KEY}` (D38) before it passes the design, so a template that calls `writer-doc` with a
 > design of its own gets them literally unless it fills them itself.
 
+> **Contract change (T117, 2026-12-02, package `0.7.0`; R13 D44–D47, D49; design.md §0.4, §8.4,
+> C68, C71–C73).** `writer-doc`'s arguments are unchanged. The built-in design
+> (`writer-defaults.json`) declares the div-class styles `center`, `left`, `right` (`align`),
+> `small` (9.5 pt) and `large` (14 pt), so `#writer-div(style: "center")[..]` centres in a
+> template that calls `writer-doc` without writer's input too. `writer-styled` makes no block for a
+> style without a space, box or keep key: its text and alignment rules wrap the body between
+> paragraph breaks, so the body's first and last blocks keep their own spaces (C68). A style with
+> `keep_together` is a `kept-block` (design.typ): an outer breakable block with the spaces and
+> stickiness, around a `layout` that measures the body and makes it unbreakable when it fits the
+> region, breakable where it stands when it is taller (C71). `writer-doc` sets `text(overhang:
+> false)`, so no punctuation hangs past a line's end (C73), and code blocks are set
+> `align(start)` inside an aligned div. Definition lists' terms are sticky blocks that stay with
+> their descriptions (`terms` indent the item by the description's indent, the term is moved back
+> by it; C72). Table and listing figures are breakable (`show figure.where(kind: std.table)` and
+> `kind: raw`, `set block(breakable: true)`), their caption above a sticky block kept with the
+> body (`caption-label`; D45). A callout's top and bottom padding are `v(weak: false)` inside
+> its box, so a callout split across pages has none at the break (D46), and `Callout`'s
+> `keep_together` keeps it whole through `kept-block`.
+
 ### 4.3 Callouts, numbering, figures
 - `callout(kind: "note", title: auto, body)`: `title: auto` → the dictionary word for the kind
   (below; "Note", "Tip", "Important", "Warning", "Caution" in English; other kinds: the kind with

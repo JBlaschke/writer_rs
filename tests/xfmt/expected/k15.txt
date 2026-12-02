@@ -1,0 +1,31 @@
+== k15
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: F01 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 F01 EFH → F02 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.75  ok                 F02 EFH → F03 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.00  ok                 F03 EFH → F04 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.00  ok                 F04 EFH → F05 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.75  ok                 F05 EFH → F06 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.00  ok                 F06 EFH → F07 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.00  ok                 F07 EFH → F08 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.75  ok                 F08 EFH → F09 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.00  ok                 F09 EFH → F10 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.00  ok                 F10 EFH → F11 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.75  ok                 F11 EFH → F12 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.00  ok                 F12 EFH → F13 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.00  ok                 F13 EFH → F14 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.75  ok                 F14 EFH → F15 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.00  ok                 F15 EFH → F16 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.00  ok                 F16 EFH → F17 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.75  ok                 F17 EFH → F18 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.00  ok                 F18 EFH → F19 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.00  ok                 F19 EFH → F20 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.75  ok                 F20 EFH → F21 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.00  ok                 F21 EFH → F22 EFH (BodyText)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+  80.68   80.70       -       -   82.50  ok                 p2 top: DT1 EFH (DefinitionTerm)
+  20.36   20.35   20.34   20.34   20.25  ok                 DT1 EFH → DD1 EFH (Definition)
+  30.26   30.25   30.25   30.25   30.00  ok                 DD1 EFH → KB1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.75  ok                 KB1 EFH → KB2 EFH (BodyText)
+ 800.44  800.46       -       -  800.25  ok                 p2 at: 2
+xfmt result: k15: 28 gaps checked, 0 outside tolerance; print: 28 baselines, 0 off the 0.75 pt grid, mean gap after c +0.01 pt against the PDF over 24 gaps ok

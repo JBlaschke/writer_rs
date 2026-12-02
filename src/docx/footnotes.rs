@@ -398,6 +398,7 @@ impl Emitter<'_> {
             position: self.mark_raise(),
             ..Default::default()
         };
+        let props = self.sized(&props).unwrap_or(props);
         format!("<w:r>{}{contents}</w:r>", props.to_xml())
     }
 

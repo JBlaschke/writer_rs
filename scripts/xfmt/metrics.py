@@ -34,10 +34,12 @@ def tables(data, start):
     return found
 
 
-def family(data, table):
-    """The typographic family (name 16), else the family (name 1)."""
+def family_names(data, table):
+    """The typographic family (name 16) and the family (name 1), each once,
+    in that order: Typst and CSS name a face's family by name 16 ("Source
+    Sans 3"), Word by name 1 ("Source Sans 3 SemiBold", T117)."""
     if "name" not in table:
-        return None
+        return []
     base = table["name"][0]
     count, strings = struct.unpack(">HH", data[base + 2:base + 6])
     names = {}
@@ -56,12 +58,21 @@ def family(data, table):
         else:
             continue
         names.setdefault(name, text)
-    return names.get(16) or names.get(1)
+    return list(dict.fromkeys(
+        text for text in (names.get(16), names.get(1)) if text
+    ))
+
+
+def family(data, table):
+    """The typographic family (name 16), else the family (name 1)."""
+    found = family_names(data, table)
+    return found[0] if found else None
 
 
 def read(path, index=0):
     """The metrics of face `index` in the font file at `path`, as a dict."""
-    data = open(path, "rb").read()
+    with open(path, "rb") as handle:
+        data = handle.read()
     start = 0
     if data[:4] == b"ttcf":
         start = struct.unpack(">I", data[12 + 4 * index:16 + 4 * index])[0]
@@ -108,6 +119,13 @@ STYLED = re.compile(
 def family_of(path):
     """The family name of the first face in a font file, reading only its
     table directory and name table."""
+    found = families_of(path)
+    return found[0] if found else None
+
+
+def families_of(path):
+    """The family names of the first face in a font file (`family_names`),
+    reading only its table directory and name table."""
     with open(path, "rb") as handle:
         head = handle.read(12)
         start = 0
@@ -124,8 +142,8 @@ def family_of(path):
             if tag == b"name":
                 handle.seek(offset)
                 name = handle.read(length)
-                return family(name, {"name": (0, length)})
-    return None
+                return family_names(name, {"name": (0, length)})
+    return []
 
 
 def styled(path):
@@ -135,8 +153,9 @@ def styled(path):
 
 def files(names, dirs=()):
     """The font file of each family in `names` (lower case): the first file
-    of that family under `dirs` and then FONT_DIRS, preferring a file whose
-    name marks no weight or style. Families found nowhere are left out."""
+    of that family, by name 16 or name 1 (`family_names`), under `dirs` and
+    then FONT_DIRS, preferring a file whose name marks no weight or style.
+    Families found nowhere are left out."""
     wanted = {name.lower() for name in names}
     found = {}
     for root in [*dirs, *FONT_DIRS]:
@@ -152,11 +171,12 @@ def files(names, dirs=()):
         paths.sort(key=lambda path: (styled(path), path))
         for path in paths:
             try:
-                name = (family_of(path) or "").lower()
+                names_of = [name.lower() for name in families_of(path)]
             except (OSError, struct.error):
                 continue
-            if name in wanted and name not in found:
-                found[name] = path
+            for name in names_of:
+                if name in wanted and name not in found:
+                    found[name] = path
     return found
 
 

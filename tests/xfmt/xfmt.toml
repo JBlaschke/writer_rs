@@ -267,3 +267,106 @@ config = "case-x4.toml"
 [[doc]]
 source = "case-z.md"
 config = "case-z.toml"
+
+# T117's probes: the built-in design's div classes (D49). (y): center,
+# right, left, small and large around paragraphs, and centred divs around
+# a heading and a rule, a callout and a table, and code. (y2): a spaced
+# div whose edges are a heading, a rule or code (C74); the classes nested,
+# combined in one div (only the first applies) and in a note (C69, C75);
+# a table among paragraphs in a spaced div and one opening it, and a
+# bordered div around a table (from T114). The x rows compare a centred
+# line's middle, a right-aligned line's end and the start of code in a
+# centred div.
+[[doc]]
+source = "case-y.md"
+config = "case-y.toml"
+
+[[doc]]
+source = "case-y2.md"
+config = "case-y2.toml"
+
+# T117's keep probes (keep/, D44 to D47, C70 to C72, C80): each fills page
+# 1 with F lines and ends it with the block it probes. (k1) a div kept
+# together that the page end would split and (k2) one kept with the next
+# that fits but the next does not (rows 5.9, 5.8) go to page 2 whole, so
+# does (k2b) one kept with the next that the page end would split; (k3,
+# k3d) code breaks with its lines; (k4) a callout breaks; (k5) a table
+# breaks between rows, its head repeated, (k5b) a short one too, and
+# (k5c) a row of many lines splits (D47); (k6) a list item breaks;
+# (k8) a callout at a page top (exception 23); (k9) a div kept together
+# taller than a page breaks (C71); (k12, k12b) a table figure breaks, its
+# caption kept with the head; (k12d, k12e) a listing figure breaks, its
+# caption kept with the code; (k15) a term stays with its description
+# (C72); (k16) a div kept together around a list, code and a table.
+
+[[doc]]
+source = "keep/k1.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k2.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k2b.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k3.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k3d.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k4.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k5.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k5b.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k5c.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k6.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k8.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k9.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k12.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k12b.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k12d.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k12e.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k15.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k16.md"
+config = "keep/writer.toml"

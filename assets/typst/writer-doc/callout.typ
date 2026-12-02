@@ -94,22 +94,34 @@
         let spaces = outer.block.pairs()
             .filter(((key, _)) => key in ("above", "below", "sticky"))
             .to-dict()
-        block(
+        // D46: the top and bottom padding are spacing in the box, as in a
+        // code box, so that a box split across pages is sliced, with no
+        // padding at the break, as in HTML.
+        let inset = frame.remove("inset", default: (:))
+        let top = inset.remove("top", default: 0pt)
+        let bottom = inset.remove("bottom", default: 0pt)
+        let args = (
             breakable: true, width: 100%, ..spaces, ..frame,
+            ..if inset.len() > 0 { (inset: inset) },
             ..if radius != none and radius > 0 { (radius: radius * 1pt) },
-            {
-                set text(..outer.text)
-                set par(..outer.par)
-                if titled {
-                    block(width: 100%, sticky: true, ..head.block, {
-                        set text(..head.text)
-                        set par(..head.par)
-                        letter-case(head.case, caption)
-                    })
-                }
-                body
-            }
         )
+        let content = {
+            v(top, weak: false)
+            set text(..outer.text)
+            set par(..outer.par)
+            if titled {
+                block(width: 100%, sticky: true, ..head.block, {
+                    set text(..head.text)
+                    set par(..head.par)
+                    letter-case(head.case, caption)
+                })
+            }
+            body
+            v(bottom, weak: false)
+        }
+        // C71: `Callout`'s keep_together keeps the whole box on one page.
+        if outer.block.at("breakable", default: true) { block(..args, content) }
+        else { kept-block(args, content) }
     }
     [#metadata((writer-above: "Callout"))#shown#metadata((writer-below: "Callout"))]
 }

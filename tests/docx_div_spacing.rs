@@ -123,9 +123,16 @@ fn paragraphs_of_one_div_keep_body_spacing_between_themselves() {
         props(&document, "Street"),
         "<w:pStyle w:val=\"Recipient\"/><w:spacing w:before=\"0\"/>"
     );
-    // A style without space keys inherits Body Text's spacing, as before.
-    assert_eq!(props(&document, "One"), "<w:pStyle w:val=\"Plain\"/>");
-    assert_eq!(props(&document, "Two"), "<w:pStyle w:val=\"Plain\"/>");
+    // A style without space keys inherits Body Text's spacing, as before;
+    // its keep is the block's (row 5.9, C70).
+    assert_eq!(
+        props(&document, "One"),
+        "<w:pStyle w:val=\"Plain\"/><w:keepNext/><w:keepLines/>"
+    );
+    assert_eq!(
+        props(&document, "Two"),
+        "<w:pStyle w:val=\"Plain\"/><w:keepLines/>"
+    );
     // Two divs of one style in a row are two blocks, so nothing may drop
     // the space between paragraphs of the same style.
     assert!(!styles.contains("w:contextualSpacing"));
@@ -265,5 +272,210 @@ fn a_div_after_a_rule_keeps_its_inner_spacing() {
     assert_eq!(
         props(&document, "DivE"),
         "<w:pStyle w:val=\"Spaced\"/><w:spacing w:before=\"0\"/>"
+    );
+}
+
+#[test]
+fn a_heading_or_code_at_a_divs_edge_takes_its_space() {
+    // C74: as a quote's (C9), a spaced div's space before goes to the
+    // heading or the code that opens it and its space after to the code
+    // that closes it, as the PDF's block and HTML's margins put them; the
+    // div's own paragraphs then keep the space between on both sides.
+    let (document, _) = build(
+        "",
+        concat!(
+            "Before\n\n:::closing\n## Top\n\nInsideA\n\nInsideB\n\n",
+            "```\nCodeLast\n```\n:::\n\nMiddle\n\n",
+            ":::closing\n```\nCodeFirst\n```\n\nOnly\n:::\n\nAfter\n",
+        ),
+    );
+    assert_eq!(
+        props(&document, "Top"),
+        "<w:pStyle w:val=\"Heading2\"/><w:spacing w:before=\"340\"/>"
+    );
+    for text in ["InsideA", "InsideB"] {
+        assert_eq!(
+            props(&document, text),
+            "<w:pStyle w:val=\"Closing\"/>\
+             <w:spacing w:before=\"0\" w:after=\"200\"/>"
+        );
+    }
+    // The last paragraph closes its div and keeps the style's space after.
+    assert_eq!(
+        props(&document, "Only"),
+        "<w:pStyle w:val=\"Closing\"/><w:spacing w:before=\"0\"/>"
+    );
+    let last = props(&document, "CodeLast");
+    assert!(last.contains("<w:spacing w:after=\"460\"/>"), "{last}");
+    let first = props(&document, "CodeFirst");
+    assert!(first.contains("<w:spacing w:before=\"340\"/>"), "{first}");
+}
+
+/// The design of the keep tests: a div kept with the next (row 5.8) and a
+/// spaced one kept together (row 5.9), beside `DESIGN`'s `Plain`.
+const KEEPS: &str = concat!(
+    "[design.styles.sticky]\nkeep_with_next = true\n",
+    "[design.styles.spaced]\nkeep_together = true\n",
+    "space_before = '20pt'\nspace_after = '20pt'\n",
+);
+
+#[test]
+fn a_div_kept_together_keeps_each_paragraph_but_the_last_with_the_next() {
+    // Row 5.9 (C70): every paragraph keeps its lines, and each but the
+    // last keeps with the next; the definition carries no keep.
+    let (document, styles) =
+        build(KEEPS, ":::plain\nKA1\n\nKA2\n\nKA3\n:::\n\nKB1\n");
+    for text in ["KA1", "KA2"] {
+        assert_eq!(
+            props(&document, text),
+            "<w:pStyle w:val=\"Plain\"/><w:keepNext/><w:keepLines/>"
+        );
+    }
+    assert_eq!(
+        props(&document, "KA3"),
+        "<w:pStyle w:val=\"Plain\"/><w:keepLines/>"
+    );
+    assert_eq!(props(&document, "KB1"), "<w:pStyle w:val=\"FirstParagraph\"/>");
+    assert!(styles.contains(concat!(
+        "<w:name w:val=\"Plain\"/><w:basedOn w:val=\"BodyText\"/>",
+        "<w:qFormat/></w:style>",
+    )));
+}
+
+#[test]
+fn a_div_kept_with_the_next_keeps_every_paragraph_whole_and_with_the_next() {
+    // Row 5.8 (D44): the block stays whole and with the next block.
+    let (document, styles) =
+        build(KEEPS, ":::sticky\nKA1\n\nKA2\n\nKA3\n:::\n\nKB1\n");
+    for text in ["KA1", "KA2", "KA3"] {
+        assert_eq!(
+            props(&document, text),
+            "<w:pStyle w:val=\"sticky\"/><w:keepNext/><w:keepLines/>"
+        );
+    }
+    assert_eq!(props(&document, "KB1"), "<w:pStyle w:val=\"FirstParagraph\"/>");
+    assert!(styles.contains(concat!(
+        "<w:name w:val=\"sticky\"/><w:basedOn w:val=\"BodyText\"/>",
+        "<w:qFormat/></w:style>",
+    )));
+}
+
+#[test]
+fn a_table_in_a_kept_div_keeps_its_rows_whole_and_together() {
+    // D47, C70: inside the div every row cannot split and keeps with the
+    // next; the div's last block, here the table, lets its last row go.
+    let (document, _) = build(
+        KEEPS,
+        concat!(
+            ":::plain\nKA1\n\n| KT1 | h |\n|---|---|\n| KT2 | x |\n",
+            "| KT3 | y |\n:::\n\nKB1\n",
+        ),
+    );
+    // KA1 also carries the table's space before (330 twips).
+    assert_eq!(
+        props(&document, "KA1"),
+        "<w:pStyle w:val=\"Plain\"/><w:keepNext/><w:keepLines/>\
+         <w:spacing w:after=\"330\"/>"
+    );
+    let rows: Vec<&str> = document.split("<w:tr>").skip(1).collect();
+    assert_eq!(rows.len(), 3);
+    for row in &rows {
+        assert!(row.starts_with("<w:trPr><w:cantSplit/>"), "{row}");
+    }
+    for text in ["KT1", "KT2", "h", "x"] {
+        let found = props(&document, text);
+        assert!(found.contains("<w:keepNext/><w:keepLines/>"), "{found}");
+    }
+    for text in ["KT3", "y"] {
+        let found = props(&document, text);
+        assert!(!found.contains("<w:keepNext/>"), "{found}");
+        assert!(found.contains("<w:keepLines/>"), "{found}");
+    }
+}
+
+#[test]
+fn a_head_row_keeps_with_the_next_row_outside_a_kept_div() {
+    // D45: a table breaks between rows, its head row kept with the first
+    // body row; its rows may split (D47).
+    let (document, _) =
+        build(KEEPS, "| TA1 | h |\n|---|---|\n| TB1 | x |\n| TB2 | y |\n");
+    assert!(props(&document, "TA1").contains("<w:keepNext/>"));
+    for text in ["TB1", "TB2"] {
+        assert!(!props(&document, text).contains("<w:keep"));
+    }
+    assert!(!document.contains("<w:cantSplit/>"));
+}
+
+#[test]
+fn a_kept_div_inside_a_spaced_kept_div_keeps_with_the_outer_rest() {
+    // Only the outermost block with a keep lets its last paragraph go: the
+    // inner block's last keeps with what follows inside the outer one.
+    let (document, _) = build(
+        KEEPS,
+        concat!(
+            "::::spaced\nKA1\n\n:::plain\nKN1\n\nKN2\n:::\n\n",
+            "KA2\n::::\n\nKB1\n",
+        ),
+    );
+    for text in ["KA1", "KN1", "KN2"] {
+        let found = props(&document, text);
+        assert!(found.contains("<w:keepNext/><w:keepLines/>"), "{found}");
+    }
+    let last = props(&document, "KA2");
+    assert!(!last.contains("<w:keepNext/>"), "{last}");
+    assert!(last.contains("<w:keepLines/>"), "{last}");
+}
+
+#[test]
+fn a_listing_caption_keeps_with_its_code() {
+    // D45: a listing's caption above stays with the code, as a table's
+    // caption does by Table Caption's definition.
+    let (document, _) =
+        build("", "```text {#lst-one caption=\"LC1\"}\nLA1\n```\n");
+    let at = document.find("LC1").unwrap();
+    let start = document[..at].rfind("<w:p>").unwrap();
+    assert!(
+        document[start..at].contains("<w:keepNext/>"),
+        "{}",
+        &document[start..at]
+    );
+}
+
+#[test]
+fn a_callout_kept_together_keeps_its_paragraphs() {
+    // C70: `Callout`'s keep is the whole callout's.
+    let (document, styles) = build(
+        "[design.styles.Callout]\nkeep_together = true\n",
+        "> [!NOTE] CT1\n> CA1\n>\n> CA2\n\nKB1\n",
+    );
+    let first = props(&document, "CA1");
+    assert!(first.contains("<w:keepNext/><w:keepLines/>"), "{first}");
+    let last = props(&document, "CA2");
+    assert!(!last.contains("<w:keepNext/>"), "{last}");
+    assert!(last.contains("<w:keepLines/>"), "{last}");
+    let callout = styles.split("w:styleId=\"Callout\"").nth(1).unwrap();
+    let callout = callout.split("</w:style>").next().unwrap();
+    assert!(!callout.contains("<w:keepLines/>"), "{callout}");
+}
+
+#[test]
+fn a_paragraph_after_a_table_in_a_div_keeps_the_space_between() {
+    // C38 and C74: the paragraph after a table that opens a spaced div
+    // takes the table's space after as its space before, and keeps Body
+    // Text's space after between the div's paragraphs, not the style's.
+    let (document, _) = build(
+        "[design.styles.boxed]\nspace_before = '30pt'\nspace_after = '30pt'\n",
+        concat!(
+            ":::boxed\n| TH1 |\n|-----|\n| TD1 |\n\n",
+            "TP1\n\nTP2\n:::\n\nAfter\n",
+        ),
+    );
+    assert_eq!(
+        props(&document, "TP1"),
+        "<w:pStyle w:val=\"boxed\"/><w:spacing w:before=\"330\" w:after=\"200\"/>"
+    );
+    assert_eq!(
+        props(&document, "TP2"),
+        "<w:pStyle w:val=\"boxed\"/><w:spacing w:before=\"0\"/>"
     );
 }

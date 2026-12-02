@@ -59,5 +59,22 @@ None: an integration test.
 - Word: `src/docx/furniture.rs`'s C62 rule space, round(0.3 · size − 1 − w/2) clamped to 0..31 (`w:space` holds whole points up to 31), the slot size fallback (1.0 or 0.75 of the body size), `w:b` from weight 600, and `solid_png`'s 1×1 8-bit RGB PNG with an sRGB chunk (C61; its colour is `colors.background`, and `Color([255; 3])`, white, draws none).
 - HTML: `src/html/design.rs`'s `BOX_SLACK` (1 pt) and the rule padding's 0.3em, and `line_shift`'s fallback to Calibri's metrics. The 0.3em of a rule's gap is one value in all three (Typst's `0.3em`, HTML's padding, Word's `0.3 · size`); a design key would have to reach all three.
 
+## From T117 (2026-12-02)
+- Word: `FaceQuery::stronger` looks Strong up 300 heavier, up to 900, as Typst's `strong`
+  adds 300 (C78), and `face_weight`'s table of weight names (thin 100 to black 900; any other
+  word names no weight), both in `src/docx/lines.rs`; `w:b` from 600 for a family with no
+  readable file, or a variable one, stays (D52). `assets/docx/styles.xml`'s `Footer` lost its
+  `w:jc` (D51).
+- HTML: `webfonts::Face::semibold` serves Libertinus Serif's two Semibold faces when weight 600
+  applies to text set in that family (C79); `NOTE_DIV` and `NOTE_FLOW` (`src/html/design.rs`)
+  are selectors, not values (C75); `print.css`'s `break-inside: avoid` on
+  `figure.kind-image`, `figure.kind-other` and `.equation` and `break-after: avoid` on
+  `.callout-title`, `.cell-prompt`, `figcaption:first-child` and `thead` (D45) are structure,
+  and `p { orphans: 3; widows: 3; }` is T118's.
+- PDF: `text(overhang: false)` in `writer-doc` (`lib.typ:1404`, C73), `show raw.where(block:
+  true): set align(start)` (`lib.typ:1072`, C68), `kept-block` in design.typ (C71) and the
+  callout's top and bottom inset moved into `v(weak: false)` (callout.typ, D46) carry no
+  design value.
+
 ## Before hand-off
 - The coordinator lists the literals left after T119 and T120, and the files to scan.

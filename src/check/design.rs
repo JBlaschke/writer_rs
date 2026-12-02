@@ -242,6 +242,52 @@ pub fn unused_styles(
         .collect()
 }
 
+/// Reports divs that name more than one design style (C81): the first
+/// applies and the others do nothing in HTML, the PDF and Word (D49);
+/// nesting one div in another combines them. LaTeX applies every class
+/// (design.md §0.4 exception 42), so `check` reports these only when a
+/// target other than LaTeX is selected.
+pub fn combined_styles(
+    design: &Design, document: &crate::ir::Document,
+) -> Vec<Diagnostic> {
+    let mut findings = Vec::new();
+    crate::ir::walk_blocks(document, &mut |block| {
+        let crate::ir::Block::Div { attrs, span, .. } = block else {
+            return;
+        };
+        let mut names: Vec<&str> = Vec::new();
+        for name in crate::design::styles_named(design, attrs) {
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+        let [first, rest @ ..] = names.as_slice() else {
+            return;
+        };
+        if rest.is_empty() {
+            return;
+        }
+        let others = rest
+            .iter()
+            .map(|name| format!("{name:?}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let mut finding = Diagnostic::warning(
+            "design-style-multiple",
+            format!(
+                "a div names the design styles {first:?} and {others}: only \
+                 {first:?} applies in HTML, the PDF and Word; nest one div \
+                 in another to combine them"
+            ),
+        );
+        if let Some(span) = span {
+            finding = finding.with_span(span.clone());
+        }
+        findings.push(finding);
+    });
+    findings
+}
+
 /// Each declared header and footer variant with its dotted name: one
 /// `page.footer` where both variants are the same, else `page.footer.first`
 /// and `page.footer.rest`.

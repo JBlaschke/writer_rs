@@ -205,3 +205,54 @@ fn normalized_reference_vocabulary_styles_keep_their_definition() {
     assert!(xml.contains("w:val=\"62\""));
     assert!(!xml.contains("w:val=\"24\""));
 }
+
+#[test]
+fn a_div_that_names_two_styles_warns_that_only_the_first_applies() {
+    // D49, C81: a div takes one design style, the first its custom-style
+    // and classes name; nesting divs combines them.
+    let root = tempfile::tempdir().unwrap();
+    let input = root.path().join("document.md");
+    std::fs::write(
+        &input,
+        concat!(
+            "::: {.center .small}\nOne\n:::\n\n",
+            ":::: small\n::: {.center .Center .aside}\nTwo\n:::\n::::\n\n",
+            "Three[^1]\n\n",
+            "[^1]: Note.\n\n    ::: {.large .right}\n    Four\n    :::\n",
+        ),
+    )
+    .unwrap();
+    let prepared = pipeline::prepare(&BuildOptions::new(&input)).unwrap();
+    let findings = writer::check::design::combined_styles(
+        &prepared.design, &prepared.document,
+    );
+    let messages: Vec<_> = findings
+        .iter()
+        .map(|finding| {
+            assert_eq!(finding.code, "design-style-multiple");
+            (
+                finding.span.as_ref().map(|span| span.start_line),
+                &finding.message,
+            )
+        })
+        .collect();
+    assert_eq!(
+        messages,
+        [
+            (
+                Some(1),
+                &"a div names the design styles \"center\" and \"small\": \
+                  only \"center\" applies in HTML, the PDF and Word; nest \
+                  one div in another to combine them"
+                    .to_owned()
+            ),
+            (
+                Some(15),
+                &"a div names the design styles \"large\" and \"right\": \
+                  only \"large\" applies in HTML, the PDF and Word; nest \
+                  one div in another to combine them"
+                    .to_owned()
+            ),
+        ]
+    );
+}

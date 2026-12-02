@@ -1,8 +1,8 @@
 //! Document body and block rendering (docx-output.md §4.1–§4.7).
 //! Owner: T40.
 
-use crate::design::{Design, FrameAnchor, Pt, defaults};
-use crate::docx::design::{half_points, hex, palette, twips};
+use crate::design::{Design, FrameAnchor, Pt, Style, defaults};
+use crate::docx::design::{face_run, half_points, hex, palette, twips};
 use crate::html::highlight::{SyntaxChoice, resolve_syntax};
 use crate::ir::{
     Attrs, Block, Cell, DefinitionItem, Document, Inline, ListItem, ListKind,
@@ -28,6 +28,10 @@ pub(crate) struct BodyState {
     pending_page_break: bool,
     /// The open divs of design styles with a space key, innermost last.
     divs: Vec<DivBlock>,
+    /// The open blocks (divs, quotes, callouts) whose design style has a
+    /// keep key, innermost last: whether each keeps its block with the next
+    /// (C70).
+    keeps: Vec<bool>,
     /// The space after (twips) of the listing figure whose code comes
     /// next, which that code paragraph carries (design.md §8.5).
     pub(crate) listing_after: Option<u32>,
@@ -45,9 +49,9 @@ pub(crate) struct BodyState {
     /// next paragraph's space before gives up when it is the larger space
     /// (C8; `rule_line_space`).
     rule_before: Option<String>,
-    /// The space before (twips) of the block quote whose first block, a
-    /// heading or a rule, comes next: that paragraph takes it in place of
-    /// its own (C9; `styled_blocks`).
+    /// The space before (twips) of the block quote or the spaced design div
+    /// whose first block, a heading, a rule or code, comes next: that
+    /// paragraph takes it in place of its own (C9, C74; `styled_blocks`).
     quote_top: Option<u32>,
     /// Where the last paragraph's properties start in its buffer (just
     /// after `<w:p>`) and what they are, so a sub-figure group can lay its
@@ -76,6 +80,20 @@ pub(crate) struct BodyState {
     /// The open containers whose own spaces hold at their edges, innermost
     /// last (C39).
     edges: Vec<Edge>,
+    /// The alignment (`w:jc`) and size (half-points) that the open styled
+    /// containers which set one give the blocks inside them, innermost last
+    /// (C69): a paragraph whose own style sets neither takes the innermost
+    /// of each, as HTML's and the PDF's blocks inherit them.
+    looks: Vec<(Option<&'static str>, Option<u32>)>,
+    /// The size (half-points) the open paragraph's runs take from
+    /// [`Self::looks`], where neither the run nor its character style sets
+    /// one.
+    run_size: Option<u32>,
+    /// The face the open paragraph's style was looked up in, where it sets
+    /// a weight (C77), which Strong inside it looks up 300 heavier (C78).
+    /// A table's cell paragraphs, which `start_paragraph` does not write,
+    /// set it too.
+    pub(crate) paragraph_face: Option<super::lines::FaceQuery>,
 }
 
 impl BodyState {
@@ -83,6 +101,12 @@ impl BodyState {
     /// into while it is open.
     pub(crate) fn paragraph_style(&self) -> Option<&str> {
         self.last_paragraph.as_ref()?.1.style.as_deref()
+    }
+
+    /// Whether a block whose design style has a keep key is open: its
+    /// paragraphs and table rows keep together and with the next (C70).
+    pub(crate) fn kept(&self) -> bool {
+        !self.keeps.is_empty()
     }
 }
 
@@ -106,6 +130,8 @@ struct DivBlock {
     /// The space before and after (twips) its paragraphs keep between
     /// themselves.
     inner: (u32, u32),
+    /// [`BodyState::paragraphs`] when the div began.
+    start: usize,
     /// The paragraphs written with the div's style so far.
     paragraphs: Vec<DivParagraph>,
 }
@@ -114,6 +140,8 @@ struct DivBlock {
 struct DivParagraph {
     /// Offset of its `w:pPr` in the part's buffer.
     at: usize,
+    /// [`BodyState::paragraphs`] once it started: its number in the part.
+    number: usize,
     /// It is an item of a tight list inside the div.
     tight: bool,
     /// It is the last paragraph of a tight list that ends with P below
@@ -168,9 +196,15 @@ impl Emitter<'_> {
             self.title_part(subtitle, "Subtitle", last == TitlePart::Subtitle);
         }
         let block = &self.design.title_block;
-        let name = RunProps {
-            bold: block.name_weight.is_some_and(|weight| weight.0 >= 600),
-            ..Default::default()
+        // The name's face, in the Author paragraphs' family (C77).
+        let name = match block.name_weight {
+            Some(weight) if !meta.authors.is_empty() => {
+                let id = self.styles.ensure("Author", StyleKind::Paragraph);
+                let family = self.styles.family_of(&id);
+                let italic = self.styles.italic_of(&id);
+                face_run(self.styles.lines(), family, weight, italic)
+            }
+            _ => RunProps::default(),
         };
         let contact = RunProps {
             size: block.affiliation_size.map(half_points),
@@ -503,41 +537,66 @@ impl Emitter<'_> {
 
     fn styled_blocks(&mut self, blocks: &[Block], name: &str, custom: bool) {
         let style = if custom {
-            self.styles.custom(name, StyleKind::Paragraph, None)
+            self.styles.div_style(name)
         } else {
             self.styles.ensure(name, StyleKind::Paragraph)
         };
-        let previous = self.math_state.custom_div_style.clone();
-        if custom {
-            self.math_state.custom_div_style = Some(style.clone());
-        }
         // A design div, or a block quote whose Block Text has space keys
         // (C9).
         let inner = self.styles.block_spacing(&style);
+        // T42: a display equation takes the style of a `custom-style` div
+        // that names no design style, or of a spaced design div, whose
+        // paragraphs carry its edges (C9, C74); any other design div (the
+        // layer-0 classes) leaves it `Equation`, as HTML and the PDF do,
+        // with C69's alignment and size.
+        let previous = self.math_state.custom_div_style.clone();
+        if custom {
+            let reference = !self.design.styles.contains_key(name);
+            self.math_state.custom_div_style =
+                (reference || inner.is_some()).then(|| style.clone());
+        }
         if let Some(inner) = inner {
             self.content.body.divs.push(DivBlock {
                 style: style.clone(),
                 inner,
+                start: self.content.body.paragraphs,
                 paragraphs: Vec::new(),
             });
         }
-        // C9: a quote's spaces are its outer spaces, and its first and last
-        // blocks give way to them, as HTML's `blockquote > :first-child`
-        // and `:last-child` and Typst's block do. A heading or a rule there
-        // keeps its style and takes the quote's space as direct formatting.
-        let quote = (!custom
-            && matches!(name, "Block Text" | "Footnote Block Text"))
-        .then(|| self.styles.spacing_of(&style));
-        if let Some((before, _)) = quote
-            && blocks.first().is_some_and(quote_edge)
+        // C70: every paragraph inside a block with a keep key, of any style
+        // and at any depth, keeps its lines and the next paragraph; the
+        // outermost such block releases its last unless it keeps with the
+        // next too (design.md rows 5.8, 5.9).
+        let keeps = self.styles.block_keeps(&style);
+        if let Some((with_next, _)) = keeps {
+            self.content.body.keeps.push(with_next);
+        }
+        // C69: what the style aligns or sizes, the blocks inside it take,
+        // a design div's or a quote's; a `custom-style` that names no design
+        // style is the reference's alone, which HTML and the PDF ignore.
+        let look = (!custom || self.design.styles.contains_key(name))
+            .then(|| self.look_of(&style))
+            .flatten();
+        if let Some(look) = look {
+            self.content.body.looks.push(look);
+        }
+        // C9, C74: a quote's spaces and a spaced design div's are its outer
+        // spaces, and its first and last blocks give way to them, as HTML's
+        // `blockquote > :first-child` and `:last-child` and Typst's block
+        // do. A heading, a rule or code there keeps its style and takes the
+        // container's space as direct formatting; the div's own paragraphs
+        // take it from `space_div`. C39: those spaces hold at its edges, a
+        // table's there too.
+        let quote =
+            !custom && matches!(name, "Block Text" | "Footnote Block Text");
+        let edge =
+            (quote || inner.is_some()).then(|| self.styles.spacing_of(&style));
+        if let Some((before, _)) = edge
+            && blocks.first().is_some_and(edge_block)
         {
             self.content.body.quote_top = Some(before);
         }
         let since = self.buffer().len();
-        // C39: a quote's or a design div's own spaces hold at its edges, a
-        // table's there too.
-        let edge = (quote.is_some() || inner.is_some())
-            .then(|| self.styles.spacing_of(&style));
         if let Some((before, _)) = edge {
             self.content.body.edges.push(Edge {
                 paragraphs: self.content.body.paragraphs,
@@ -548,23 +607,199 @@ impl Emitter<'_> {
         self.blocks(blocks);
         self.containers.pop();
         self.content.body.quote_top = None;
+        if look.is_some() {
+            self.content.body.looks.pop();
+        }
         if let Some((_, after)) = edge {
             self.content.body.edges.pop();
             if last_element_is_table(self.written_since(since)) {
                 self.content.body.table_after = Some(after);
             }
-        }
-        if let Some((_, after)) = quote
-            && let Some(last) = blocks.last().filter(|block| quote_edge(block))
-        {
-            self.quote_bottom(since, after, last);
+            if let Some(last) = blocks.last().filter(|block| edge_block(block))
+            {
+                self.quote_bottom(since, after, last);
+            }
         }
         if inner.is_some()
             && let Some(block) = self.content.body.divs.pop()
         {
             self.space_div(block);
         }
+        if keeps.is_some() {
+            self.end_keep(since);
+        }
         self.math_state.custom_div_style = previous;
+    }
+
+    /// Closes the innermost block with a keep key, written since `since`
+    /// (C70): the outermost one that keeps together only lets its last
+    /// block go with the next.
+    fn end_keep(&mut self, since: usize) {
+        let with_next = self.content.body.keeps.pop();
+        if with_next == Some(false) && !self.content.body.kept() {
+            self.release_last(since);
+        }
+    }
+
+    /// Takes the keep with the next off the last block of a keep_together
+    /// block written since `since` (C70): its last paragraph's, or that of
+    /// every paragraph in its last table's last row. Only a direct
+    /// `w:keepNext` goes, the frame's or the paragraph's own: a last
+    /// paragraph whose style keeps with the next (a heading) still does,
+    /// and takes the block with it, as printed HTML's `break-after: avoid`
+    /// on a last child does.
+    fn release_last(&mut self, since: usize) {
+        const KEEP: &str = "<w:keepNext/>";
+        if last_element_is_table(self.written_since(since)) {
+            let buffer = self.buffer();
+            let row = buffer.rfind("<w:tr>").max(buffer.rfind("<w:tr "));
+            let Some(row) = row.filter(|&row| row >= since) else {
+                return;
+            };
+            let removed = buffer[row..].matches(KEEP).count() * KEEP.len();
+            let rest = buffer[row..].replace(KEEP, "");
+            buffer.replace_range(row.., &rest);
+            self.body_shrank(row, removed);
+            // The last cell's paragraph, which the table's end may follow.
+            if let Some((at, props)) = &mut self.content.body.last_paragraph
+                && *at > row
+            {
+                let own = KEEP.len() * usize::from(props.keep_next);
+                *at -= removed - own;
+                props.keep_next = false;
+            }
+            return;
+        }
+        let Some((at, props)) = self.content.body.last_paragraph.clone() else {
+            return;
+        };
+        if at < since || !props.keep_next {
+            return;
+        }
+        let new_props = ParaProps { keep_next: false, ..props.clone() };
+        let old = props.to_xml();
+        let new = new_props.to_xml();
+        let range = at..at + old.len();
+        if self.buffer().get(range.clone()) != Some(old.as_str()) {
+            return;
+        }
+        self.buffer().replace_range(range, &new);
+        self.body_shrank(at, old.len() - new.len());
+        for block in &mut self.content.body.divs {
+            for paragraph in &mut block.paragraphs {
+                if paragraph.at == at {
+                    paragraph.props = new_props.clone();
+                }
+            }
+        }
+        self.content.body.last_paragraph = Some((at, new_props));
+    }
+
+    /// The alignment and size that the paragraph style `id` gives what an
+    /// open container of it holds (C69), when it sets either.
+    fn look_of(&self, id: &str) -> Option<(Option<&'static str>, Option<u32>)> {
+        let (jc, size) = self.styles.own_look(id, &self.text_bases());
+        let jc = jc.and_then(|jc| {
+            ["left", "center", "right", "both", "start", "end", "distribute"]
+                .into_iter()
+                .find(|known| *known == jc)
+        });
+        (jc.is_some() || size.is_some()).then_some((jc, size))
+    }
+
+    /// The styles whose look an aligned or sized container's replaces in
+    /// the paragraphs inside it: the body's text (Normal, Body Text) and a
+    /// note's (Footnote Text).
+    fn text_bases(&self) -> Vec<String> {
+        ["Normal", "Body Text", "Footnote Text"]
+            .into_iter()
+            .filter_map(|name| self.styles.id_for(name, StyleKind::Paragraph))
+            .map(str::to_owned)
+            .collect()
+    }
+
+    /// A div in a note whose design style only aligns or sizes its text
+    /// (`center`, `small`, ...): its paragraphs keep the note's Footnote
+    /// Text and take the alignment and the size as direct formatting (C69),
+    /// as the PDF's and HTML's keep the note's size and gap. Returns
+    /// whether `name` is such a style there.
+    fn note_div(&mut self, blocks: &[Block], name: &str) -> bool {
+        let carried = self.containers.contains(&Container::Footnote)
+            && self.design.styles.get(name).is_some_and(|style| {
+                let rest = Style { align: None, size: None, ..style.clone() };
+                rest == Style::default()
+            });
+        if !carried {
+            return false;
+        }
+        let style = self.styles.div_style(name);
+        let look = self.look_of(&style);
+        if let Some(look) = look {
+            self.content.body.looks.push(look);
+        }
+        self.blocks(blocks);
+        if look.is_some() {
+            self.content.body.looks.pop();
+        }
+        true
+    }
+
+    /// C69: a paragraph inside an aligned or sized container whose own
+    /// style sets no alignment takes the innermost container's as a direct
+    /// `w:jc`, code excepted, which stays at the start in all three; one
+    /// whose own style sets no size takes the innermost container's on its
+    /// mark and, through [`Self::sized`], its runs. Its own style is the
+    /// chain short of the text styles the container replaces
+    /// ([`Self::text_bases`]).
+    pub(crate) fn inherit_look(&mut self, props: &mut ParaProps) {
+        self.content.body.run_size = None;
+        let looks = &self.content.body.looks;
+        let jc = looks.iter().rev().find_map(|(jc, _)| *jc);
+        let size = looks.iter().rev().find_map(|(_, size)| *size);
+        if jc.is_none() && size.is_none() {
+            return;
+        }
+        let style = props.style.as_deref();
+        let (own_jc, own_size) = style.map_or((None, None), |style| {
+            self.styles.own_look(style, &self.text_bases())
+        });
+        let code = style.is_some_and(|style| {
+            ["Source Code", "Cell Output"].into_iter().any(|name| {
+                self.styles.id_for(name, StyleKind::Paragraph) == Some(style)
+            })
+        });
+        if props.jc.is_none() && own_jc.is_none() && !code {
+            props.jc = jc;
+        }
+        if let Some(size) = size.filter(|_| own_size.is_none()) {
+            self.content.body.run_size = Some(size);
+            props.mark.get_or_insert_with(|| {
+                format!(
+                    "<w:rPr><w:sz w:val=\"{size}\"/><w:szCs w:val=\"{size}\"/></w:rPr>"
+                )
+            });
+        }
+    }
+
+    /// [`Self::inherit_look`] for a table cell's paragraph, which keeps its
+    /// column's alignment and takes a container's size (C69).
+    pub(crate) fn inherit_cell_look(&mut self, props: &mut ParaProps) {
+        let jc = props.jc;
+        self.inherit_look(props);
+        props.jc = jc;
+    }
+
+    /// `props` with the size the open paragraph takes from its container
+    /// (C69, [`Self::inherit_look`]), where neither they nor their character
+    /// style set one; `None` where they keep their own.
+    pub(crate) fn sized(&self, props: &RunProps) -> Option<RunProps> {
+        let size = self.content.body.run_size?;
+        let styled = props
+            .style
+            .as_deref()
+            .is_some_and(|style| self.styles.sets_size(style));
+        (props.size.is_none() && !styled)
+            .then(|| RunProps { size: Some(size), ..props.clone() })
     }
 
     /// The space after of a heading or a rule that ends a block quote
@@ -601,16 +836,19 @@ impl Emitter<'_> {
     /// Notes a paragraph about to be written with the open div's style, so
     /// [`Self::space_div`] can space the div's paragraphs when it ends. One
     /// with direct spacing is left as it is, unless its only direct spacing
-    /// is the space before a rule gave it (`ruled`; C8), which it keeps.
-    fn record_div_paragraph(&mut self, props: &ParaProps, ruled: bool) {
+    /// is a space before that [`Self::start_paragraph`] gave it (`placed`):
+    /// a table's above it (C38), a sub-figure group's, a callout's or a
+    /// rule's (C8), which it keeps beside the div's space after.
+    fn record_div_paragraph(&mut self, props: &ParaProps, placed: bool) {
         let at = self.buffer().len() + "<w:p>".len();
         let tight = self.in_tight_list();
         if let Some(block) = self.content.body.divs.last_mut()
             && props.style.as_deref() == Some(block.style.as_str())
-            && (props.spacing.is_none() || ruled)
+            && (props.spacing.is_none() || placed)
         {
             block.paragraphs.push(DivParagraph {
                 at,
+                number: self.content.body.paragraphs,
                 tight,
                 list_end: false,
                 props: props.clone(),
@@ -626,11 +864,23 @@ impl Emitter<'_> {
     /// space after. Between themselves the paragraphs keep the space they
     /// have outside a div (Body Text's, or List Item's in a tight list,
     /// with Body Text's after the list's last item), as direct formatting,
-    /// written here because only now is the last paragraph known. A div of
-    /// one paragraph needs none.
+    /// written here because only now is the last paragraph known. A first
+    /// paragraph that does not open the div, after a heading or code there,
+    /// takes the space between too, as a last one that does not close it
+    /// does (C74): the block at the edge takes the div's space
+    /// (`styled_blocks`). A div of one paragraph, which opens and closes
+    /// it, needs none.
     fn space_div(&mut self, block: DivBlock) {
-        let last = block.paragraphs.len().saturating_sub(1);
-        if last == 0 {
+        let Some(first) = block.paragraphs.first() else {
+            return;
+        };
+        let opens = first.number == block.start + 1;
+        let closes = block
+            .paragraphs
+            .last()
+            .is_some_and(|last| last.number == self.content.body.paragraphs);
+        let last = block.paragraphs.len() - 1;
+        if last == 0 && opens && closes {
             return;
         }
         let item = block.paragraphs.iter().any(|p| p.tight).then(|| {
@@ -651,16 +901,17 @@ impl Emitter<'_> {
                 _ => block.inner,
             };
             // A sub-figure group's last paragraph keeps the space after
-            // `set_last_after` gave it, and a paragraph after a rule the
-            // space before `rule_line_space` gave it.
+            // `set_last_after` gave it, and a paragraph after a table, a
+            // group, a callout or a rule the space before `start_paragraph`
+            // gave it.
             let mut spacing = paragraph.props.spacing.clone();
-            if index > 0
+            if (index > 0 || !opens)
                 && spacing_value(spacing.as_deref(), "w:before").is_none()
             {
                 spacing =
                     Some(respaced(spacing.as_deref(), "w:before", before));
             }
-            if index < last
+            if (index < last || !closes)
                 && spacing_value(spacing.as_deref(), "w:after").is_none()
             {
                 spacing = Some(respaced(spacing.as_deref(), "w:after", after));
@@ -828,6 +1079,9 @@ impl Emitter<'_> {
         // A heading or a rule that starts a block quote has the quote's
         // space before in place of its own (C9; `styled_blocks`).
         let top = self.content.body.quote_top.take();
+        // Whether the paragraph comes with direct spacing of its own, before
+        // this function gives it a space before.
+        let spaced = props.spacing.is_some();
         // A table cannot hold a space after, so the paragraph after a table
         // holds the table's, or a table figure's, at least, as its space
         // before (C38). Its own is the one inside a design div, which
@@ -892,12 +1146,12 @@ impl Emitter<'_> {
                 ));
             }
         }
-        let spaced = props.spacing.is_some();
         if let Some(rule) = self.content.body.rule_before.take() {
             self.rule_line_space(&rule, &mut props);
         }
-        // Its only direct spacing is the space before the rule gave it.
-        let ruled = !spaced && props.spacing.is_some();
+        // Its only direct spacing is a space before given here: a table's
+        // (C38), a sub-figure group's, a callout's or a rule's (C8).
+        let placed = !spaced && props.spacing.is_some();
         if props.style.as_deref().is_some_and(|style| {
             self.styles.id_for("heading 1", StyleKind::Paragraph) == Some(style)
         }) {
@@ -921,10 +1175,19 @@ impl Emitter<'_> {
                 ));
             }
         }
+        self.inherit_look(&mut props);
+        if self.content.body.kept() {
+            props.keep_next = true;
+            props.keep_lines = true;
+        }
         self.content.body.paragraphs += 1;
         self.mark_paragraph_start();
-        self.record_div_paragraph(&props, ruled);
+        self.record_div_paragraph(&props, placed);
         let at = self.buffer().len() + "<w:p>".len();
+        self.content.body.paragraph_face = props
+            .style
+            .as_deref()
+            .and_then(|style| self.styles.face_query(style));
         self.content.body.last_paragraph = Some((at, props.clone()));
         self.buffer().push_str(&format!("<w:p>{}", props.to_xml()));
         let prefix = std::mem::take(&mut self.content.paragraph_prefix);
@@ -1092,6 +1355,7 @@ impl Emitter<'_> {
     /// Closes the current paragraph.
     pub(crate) fn end_paragraph(&mut self) {
         self.buffer().push_str("</w:p>");
+        self.content.body.paragraph_face = None;
         self.mark_paragraph_end();
     }
 
@@ -1303,7 +1567,9 @@ impl Emitter<'_> {
         let bookmark =
             attrs.id.as_deref().and_then(|id| self.start_bookmark(id));
         if let Some(name) = crate::design::style_for(self.design, attrs) {
-            self.styled_blocks(blocks, name, true);
+            if !self.note_div(blocks, name) {
+                self.styled_blocks(blocks, name, true);
+            }
         } else if let Some(name) = attrs.pairs.get("custom-style") {
             self.styled_blocks(blocks, name, true);
         } else {
@@ -1374,6 +1640,14 @@ impl Emitter<'_> {
             self.set_last_after(at, |_| spaces.before);
         }
         let since = self.buffer().len();
+        // C70: the Callout style's keeps are the whole callout's.
+        let keeps = self
+            .styles
+            .id_for("Callout", StyleKind::Paragraph)
+            .and_then(|id| self.styles.block_keeps(id));
+        if let Some((with_next, _)) = keeps {
+            self.content.body.keeps.push(with_next);
+        }
         self.containers.push(Container::Style(style.clone()));
         self.content.body.callouts.push(style.clone());
         self.start_paragraph(ParaProps {
@@ -1412,6 +1686,9 @@ impl Emitter<'_> {
             self.content.body.table_after = None;
         } else {
             self.set_last_after(since, |_| padding + spaces.after);
+        }
+        if keeps.is_some() {
+            self.end_keep(since);
         }
         self.content.body.callouts.pop();
         self.containers.pop();
@@ -1976,13 +2253,20 @@ impl Emitter<'_> {
     /// or the line alone (C38).
     fn separator(&mut self, space: u32) {
         let before = space.saturating_sub(SEPARATOR_LINE);
+        // Inside a block with a keep key it keeps with the table after
+        // (C70).
+        let keeps = if self.content.body.kept() {
+            "<w:keepNext/><w:keepLines/>"
+        } else {
+            ""
+        };
         self.buffer().push_str(&format!(
             concat!(
-                "<w:p><w:pPr><w:spacing w:before=\"{}\" w:after=\"0\" ",
+                "<w:p><w:pPr>{}<w:spacing w:before=\"{}\" w:after=\"0\" ",
                 "w:line=\"{}\" w:lineRule=\"exact\"/><w:rPr><w:sz w:val=\"2\"/>",
                 "<w:szCs w:val=\"2\"/></w:rPr></w:pPr></w:p>"
             ),
-            before, SEPARATOR_LINE,
+            keeps, before, SEPARATOR_LINE,
         ));
     }
 
@@ -2027,10 +2311,16 @@ impl Emitter<'_> {
 /// (`docx/furniture.rs`).
 pub(crate) const SEPARATOR_LINE: u32 = 14;
 
-/// Whether a block at a quote's edge writes one paragraph of a style of its
-/// own, which takes the quote's space there (C9): a heading or a rule.
-fn quote_edge(block: &Block) -> bool {
-    matches!(block, Block::Heading { .. } | Block::ThematicBreak { .. })
+/// Whether a block at the edge of a quote or a spaced design div writes its
+/// paragraphs in a style of its own, which takes the container's space
+/// there (C9, C74): a heading, a rule or code.
+fn edge_block(block: &Block) -> bool {
+    matches!(
+        block,
+        Block::Heading { .. }
+            | Block::ThematicBreak { .. }
+            | Block::CodeBlock { .. }
+    )
 }
 
 /// The value of attribute `key` of a `w:spacing` element.

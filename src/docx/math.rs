@@ -364,7 +364,14 @@ impl Emitter<'_> {
         &mut self, props: xml::ParaProps, framed: bool,
     ) {
         if framed {
-            // Frame cells have their own paragraph context, like T41 tables.
+            // Frame cells have their own paragraph context, like T41 tables;
+            // inside a block with a keep key they keep with the next (C70).
+            let kept = self.content.body.kept();
+            let props = xml::ParaProps {
+                keep_next: props.keep_next || kept,
+                keep_lines: props.keep_lines || kept,
+                ..props
+            };
             self.buffer().push_str(&format!("<w:p>{}", props.to_xml()));
         } else {
             self.start_paragraph(props);

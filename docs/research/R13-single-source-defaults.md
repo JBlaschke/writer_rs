@@ -450,7 +450,7 @@ and line numbers are main's at `5890724f`.
 | 0.23 | Page number position | centred | centred | centred | centred | partly | – | M |
 | 0.24 | Page number font | 9 pt system-ui, black [t] | 11 pt body font, black [w][e] lib.typ:448 | 9 pt Calibri #59636E [w] styles.xml:46 | body font | no | slot text | E |
 | 0.25 | Widows, orphans | 2/2 screen, 3/3 print [e][t] print.css:7 | prevented [e] | no `w:widowControl`; Word's effective default is likely on, about 2 lines (u; T103 measures it) | penalties 150 | no | none | E |
-| 0.26 | Keep rules | print: h1–h3 `break-after: avoid`; figures, tables, code, callouts and li not broken [t] | headings sticky [e] | headings keepNext + keepLines [w] | headings | partly | keep_*: HW, P partly | M |
+| 0.26 | Keep rules | print: h1–h3 `break-after: avoid`; figures, tables, code, callouts and li not broken [t]; T117: the styles' keep keys, and print keeps image figures and equations whole (D45) | headings sticky [e]; T117: terms too (C72) | headings keepNext + keepLines [w]; T117: on every paragraph of a kept block (D44) | headings | partly; T117: yes | keep_*: HPW | M |
 | C | Text width | screen 504 pt, print 493.2 pt [t] theme.css:8 | 453.5 pt [w] | 451.3 pt [w] | 453.5 pt | no | via margins | M |
 
 Row 0.24: lib.typ:447-450 turns on Typst's built-in footer number with
@@ -558,7 +558,7 @@ follow the table.
 | 2.29 | Rule colour | #c8c9c3 | black | #D0D7DE | black | no | none | E |
 | 2.30 | Rule length | 100 % | 100 % | 100 % | 50 %, centred | yes | – | E |
 | 2.31 | Paragraph, rule, paragraph | 2em margins: 62.2 pt [t] | paragraph spacing: 33.6 pt [e] | empty bordered paragraph: about 43.3 pt (u)†, the border's 1 pt space and 0.75 pt width included | 40.7 pt | no | P; Horizontal Rule: W | M |
-| 2.32 | Keep an item together | print: avoid [t] | breakable | widow control only | – | no | none | M |
+| 2.32 | Keep an item together | print: avoid [t]; T117: breaks (D45) | breakable | widow control only | – | no; T117: yes, every item breaks | none | M |
 | 2.33 | Compact / Block Text / Definition / Horizontal Rule styles ‡ | rules that match nothing (R12 T99 adds none of these) | not applied; R12 0.5.0 applies Compact to cells only | applied | – | no | W only | M |
 
 R12 §8, Word / PDF / HTML in pt, declared body design: paragraph → tight
@@ -648,7 +648,7 @@ instead (M9).
 | 4.11 | Placement | fills the width | captioned tables centred | left (full width) | – | partly | none | E |
 | 4.12 | Row striping | none | none | none | – | yes | – | E |
 | 4.13 | Header repeats on new pages | yes | yes | yes | – | yes | – | E |
-| 4.14 | Page breaking | print: not broken inside [t] print.css:6 | captioned tables unbreakable [e] typst-library model/figure.rs:423; uncaptioned tables break | rows split | – | partly | none | M |
+| 4.14 | Page breaking | print: not broken inside [t] print.css:6; T117: between rows, the head kept with the first row | captioned tables unbreakable [e] typst-library model/figure.rs:423; uncaptioned tables break; T117: table figures break, the caption sticky | rows split; T117: `w:cantSplit` in a keep frame only | – | partly; T117: yes (D45, D47) | none | M |
 | 4.15 | Tabular figures | forced | font default | font default | – | unknown | none | E |
 | 4.16 | Caption placement | above | above | above | above | yes | – | E |
 | 4.17 | Caption style | 9.9 pt, muted, bold label | 11 pt, text colour | 10 pt italic #59636E [w] | 11 pt | no | Caption / Table Caption: PW | E |
@@ -663,7 +663,12 @@ same fractions: docx/tables.rs:143-155 (a fixed grid), html/emit.rs:1196-1210
 (`<col style="width:N%">`) and typst/emit.rs:818 (`columns:`). Only
 auto-width tables differ. Row 4.14: writer emits captioned tables as
 `#figure(`, whose show-set makes the block unbreakable; HTML print avoids
-breaks inside every table, so the two agree for captioned tables.
+breaks inside every table, so the two agree for captioned tables. As built
+(T117, D45 and D47): every table breaks between rows in all three, its
+head repeated and kept with the first row (`thead { break-after: avoid; }`
+in print.css), a caption above it kept with it (the PDF's table and
+listing figures are breakable with a sticky caption), and a row may split;
+only inside a block with a keep key do Word's rows take `w:cantSplit`.
 
 R12 §8, Word / PDF / HTML in pt: paragraph → first row 27.67 / 26.73 /
 35.10; row → row (Compact 10 pt at 1.3, 3/3 pt) 19.67 / 19.00 / 19.73;
@@ -725,12 +730,12 @@ value is Word's gap − c(upper style) + c(lower style) (§3.2).
 | 5.5 | Exact line 12.1 pt | 12.1 pt | 12.1 pt | 12.1 pt | – | yes | line_height | E |
 | 5.6 | Line height 2.0: gaps at the paragraph's edges ‡ | half the extra on each side: 10.05 / 10.05 mm (T102; the draft read 10.34 for the first) | 0.4.0: between lines only, 8.82 / 8.82 mm | box 22 pt, 9.83 pt above the baseline and 12.17 pt below: 8.84 / 11.36 mm (u) | – | 0.5.0: PW | – | M |
 | 5.7 | First baseline in a 40 mm margin ‡ | 43.64 mm (half leading) | 0.4.0: 42.54 mm (cap height at the edge); 0.5.0: 43.47 mm | 40 mm + 9.83 pt = 43.47 mm (u) | – | 0.5.0: PW | none | H |
-| 5.8 | keep_with_next | `break-after: avoid` | sticky | keepNext on every paragraph, which also keeps the div together | – | partly | – | E |
-| 5.9 | keep_together | `break-inside: avoid` | unbreakable | keepLines per paragraph only | – | partly | – | E |
+| 5.8 | keep_with_next | `break-after: avoid`; T117: and `break-inside: avoid` | sticky | keepNext on every paragraph, which also keeps the div together; T117: and keepLines | – | partly; T117: yes (D44) | – | E |
+| 5.9 | keep_together | `break-inside: avoid` | unbreakable; T117: breaks in place when taller than a page (C71) | keepLines per paragraph only; T117: keepLines on every paragraph, keepNext on all but the last (D44) | – | partly; T117: yes | – | E |
 | 5.10 | frame | not applied | not applied | framePr | – | no | W by spec | M |
 | 5.11 | `font = "heading"` with fonts.heading unset | theme's system-ui | body font | body font | – | partly | – | E |
 | 5.12 | size | 9 pt | 9 pt | half points: 8.25 pt becomes 8.5 pt | – | yes | – | E |
-| 5.13 | weight 600 | 600 | Semibold face | bold (open point 15; T117) | – | partly | – | M |
+| 5.13 | weight 600 | 600 | Semibold face | bold (open point 15; T117); T117: the face the PDF uses when the family's files are readable, else bold (D52) | – | partly; T117: yes with readable files | – | M |
 | 5.14–16 | colour, italic, alignment | agree | agree | agree | – | yes | – | E |
 | 5.17 | Heading 2 given the div's keys ‡ | 0.4.0: h2 keeps the theme's margins, 18.27 mm; R12 T99 applies the keys: 10.85 mm (T102) | 0.4.0: §8.7 L + space, 10.27 mm; 0.5.0: 11.18 mm (T102) | 11.18 mm (T102's model) | – | 0.4.0: PW | PW; H after R12 T99 | M |
 | 5.18 | Named div with no design (a) | 10.58 mm | 7.20 mm | basedOn Body Text 6/6 pt: 7.33 mm (u)† | children only | partly | none | M |
@@ -755,6 +760,21 @@ value is Word's gap − c(upper style) + c(lower style) (§3.2).
 | 5.37 | Per-line overrides | margin boxes cannot | per line | per run | – | partly | – | H |
 | 5.38 | Furniture taller than the margin | clamped, overlaps the body | overlaps | the body moves down (R12 §8, p6) | – | no | none | M |
 | 5.39 | Margins in furniture-only designs | 20/18 mm | 25 mm | 25.4 mm | 2.5cm | no | page.margin | E |
+
+Rows 5.8, 5.9 and 5.13 as built (T117, 2026-12-02). Word's keeps come
+from a keep frame: every paragraph that starts inside a block with a keep
+key takes the flags, whatever its style or depth, and the frame releases
+its last paragraph when it closes unless the block keeps with the next
+(C70); div styles' definitions no longer carry them. A `keep_together`
+block taller than a page breaks where it stands in the PDF and moves to a
+new page first in Word and print (design.md exception 3). Row 5.13: the
+DOCX looks the face up among the family's readable files, the PDF's font
+sources in the PDF's order, and names it by its own legacy family name
+(name ID 1) when that differs from the regular face's: Source Sans 3 at
+600 is `w:rFonts` "Source Sans 3 SemiBold" with `<w:b w:val="0"/>` (C76,
+C77); Strong inside it is looked up 300 heavier (C78), and Emph at the
+same weight in italic. HTML serves Libertinus Serif's Semibold faces when
+weight 600 applies to text set in that family (C79).
 
 Rows 5.19–5.32 as built (T116, 2026-11-29). The Word values of rows 5.20,
 5.21, 5.22 and 5.31 are `scripts/xfmt/word.py`'s furniture model (C64),
@@ -785,8 +805,8 @@ by the ascent minus the cap height, 0.92 mm here.
 
 | # | Property | HTML | PDF | Word | LaTeX | Agree | Reach | SS |
 |---|---|---|---|---|---|---|---|---|
-| C | Div `.center` `.left` `.right` | text-align [t] theme.css:259-261 | ignored | ignored | center only as the first class | no | none; fixable as default named styles | E |
-| C | Div `.small` `.large` | .85em / 1.25em [t] theme.css:262-263 | ignored | ignored | \small / \large | no | none | E |
+| C | Div `.center` `.left` `.right` | text-align [t] theme.css:259-261; T117: layer 0's styles | ignored; T117: aligned | ignored; T117: `w:jc` | center only as the first class; T117: unchanged, `center` as any class, `left` and `right` ignored (design.md exception 42) | no; T117: yes (LaTeX: design.md exception 42) | none; fixable as default named styles; T117: styles: HPW | E |
+| C | Div `.small` `.large` | .85em / 1.25em [t] theme.css:262-263; T117: layer 0's styles | ignored; T117: 9.5 / 14 pt | ignored; T117: 19 / 28 half points | \small / \large | no; T117: yes (LaTeX: exception 42) | none; T117: styles: HPW | E |
 | C | `div.columns` | grid, 1.5em gap [t] theme.css:252-258 | stacked | stacked | stacked | no | none | M |
 | C | Superscript, subscript | 9.17 pt; a subscript grows the line to 18.9 pt [e] | the font's sups/subs glyphs; pitch unchanged [e] | `w:vertAlign` (u) | 8 pt | no | none | M |
 | C | Strike, underline, small caps | browser, from font metrics | from font metrics; smcp | `w:strike`, `w:u`; small caps synthesised (u) | ulem 0.4 pt | partly | none | M |
@@ -1304,6 +1324,7 @@ to 0.5 pt (D19) and spaces taken from the rounded size.
 | Callout | border 0.25em in the kind colour, no fill, padding 0.85em 1.15em, title heading font bold, 0.4em to the body, 1.5em around | 2.75 pt; 9.35 / 12.65 pt; 4.4 pt; 16.5 pt | HTML |
 | Lists | tight spacing 0.25em (D17); indent 2.75em; marker gap 0.75em; bullets • ◦ ▪ (D24: • ◦ ‣); numbers "1." | 2.75 pt; 30.25 pt; 8.25 pt | HTML |
 | Definitions | term bold, keep with next; description below, 1.5em indent, 0.25em below the term | 16.5 pt; 2.75 pt | HTML |
+| Div classes | `center`, `left`, `right` (align), `small` 0.85em, `large` 1.25em, as layer 0's named styles; one style per div, nested divs combine (D49); divs only (D50); as built (T117) | 9.5 pt; 14 pt | HTML only, by theme rules |
 | Block quote | left border 1.5pt in border colour, 1.25em gap, muted, no right inset; before 0, after P | 13.75 pt gap | HTML |
 | Rule | 0.75pt, border colour, full width, 2em above and below | 22 pt | HTML |
 | Table | three rules 1.5/0.75pt in text colour, bold header, inset x 0.65em, y 0.5em (`Compact`'s before and after), left; width (D9) | 7.15 pt; 5.5 pt | HTML |
@@ -1338,8 +1359,9 @@ The others are D13–D15 (§4.6), D16 (§4.1), D17 (§3.4, M4), D18
 (§3.2), D19 (§3.4, M9), D20–D23 (§2.7, T111), D24–D26 (§2.4, §3.4
 M11, T112), D27–D29 (§3.4 M7, rows 0.2 and 3.38, T113), D30–D31
 (§3.4 M10, T114), D32–D35 (§3.4 M12, rows 4.23–4.42, T115), D36
-(§3.4 M12, row 4.24, T115's follow-up) and D37–D43 (§4.3, rows
-5.19–5.38, T116).
+(§3.4 M12, row 4.24, T115's follow-up), D37–D43 (§4.3, rows
+5.19–5.38, T116) and D44–D53 (§4.3, rows 0.26, 2.32, 4.14, 5.8, 5.9 and
+5.13 and §2.9's div classes, T117).
 
 **Signed 2026-11-23** (the owner; D13 and D14 on 2026-11-22):
 - As proposed: D3 1.6, D4 1.15em, D5 25 mm on every side in every
@@ -1514,6 +1536,41 @@ design.md exception 36 left open):
   followed: a slot with a right column sets every line flush left
   (case-x4's second header line was centred), and the furniture rules'
   1.55 pt overhang at each end is design.md exception 22.
+
+**Taken 2026-12-02 as recommended** (the owner said continue; T117; the
+owner may still veto any of them):
+- D44, `keep_with_next` keeps the block whole and with the next block:
+  HTML writes `break-inside: avoid` beside `break-after: avoid`, Word
+  `w:keepNext` and `w:keepLines` on every paragraph of the block, the PDF
+  keeps its sticky block. `keep_together` is `w:keepLines` on every
+  paragraph and `w:keepNext` on all but the last (rows 5.8 and 5.9).
+- D45, in all three, code, callouts, list items, notebook cells, tables
+  and table and listing figures break across pages, a caption above kept
+  with its body; image and other figures, equations and `keep_together`
+  blocks never break. print.css's blanket `break-inside: avoid` and its
+  `h1, h2, h3` rule go (rows 0.26, 2.32 and 4.14).
+- D46, a callout split across pages has no padding at the break, in the
+  PDF as in HTML; Word cannot repeat padding.
+- D47, table rows may split; inside a block with a keep key Word's rows
+  take `w:cantSplit`.
+- D48, design.md exception 23 (a boxed block at a later page's top, the
+  bar beside a table) stays until Word is read.
+- D49, a div takes one style, the first of its `custom-style` and classes
+  that names one; looks combine by nesting, and `writer check` warns about
+  a div that names more than one (`design-style-multiple`).
+- D50, the div-class styles apply to divs only; the theme's span rules go
+  with the div rules.
+- D51, `Header` and `Footer` stay out of HTML's element styles; Word's
+  `Footer` drops its `w:jc`, and a body paragraph styled `Header` or
+  `Footer` keeps Word's 0/0 spacing (design.md exception 40).
+- D52, a family whose files writer cannot read keeps the family name and
+  `w:b` from 600 up in Word (row 5.13).
+
+Open: D53, a reading in Word for T117 (the SemiBold face with 4 and with
+16 installed files, Strong inside it, the keep probes' page placements, a
+centred list's number and C38's separator). The owner has not allowed
+Word to be scripted or read for T117, so every Word value of T117 is
+`scripts/xfmt/word.py`'s model.
 
 ### 4.4 design.md §0.2 rewritten (proposed wording)
 
@@ -1696,7 +1753,8 @@ The draft had twenty items. These left the list, because each has a fix:
 - **Semibold in Word** (draft 14): design.md open point 15 recommends
   choosing the face from `font` plus `weight` by looking the family up in
   the declared font files (T117). The residual is a family whose files
-  writer cannot read.
+  writer cannot read. Built in T117 (C76–C78, D52): the lookup reads the
+  PDF's font sources, and open point 15 is resolved.
 - **Word line edges** (draft 15) became HTML line edges (item 11): under
   R12 Word is the reference.
 
@@ -2059,6 +2117,20 @@ T115; D6.
   three; rows 5.8 and 5.9 behave alike in the XML; `weight = 600` selects
   a semibold face in Word when the family's files are readable.
 - **Before hand-off:** the coordinator prototypes the face lookup.
+- **As built (2026-12-02; D44–D52 taken as recommended, D53 open):**
+  `APPLIED` gains `DIV_CLASSES`; the five styles are layer 0's
+  (styles.toml), theme.css's div-class and span rules go, and print.css
+  keeps only image figures and equations whole (D45). The PDF's
+  `writer-styled` makes no block for a style without a space, box or keep
+  key (C68), `writer-doc` sets `text(overhang: false)` (C73), table and
+  listing figures break with a sticky caption, and `kept-block` measures a
+  kept block (C71). Word inherits a div's alignment and size (C69), gives
+  a spaced div's space to a heading, rule or code at its edge (C74), and
+  writes its keeps from a keep frame (C70); src/docx/lines.rs looks the
+  face up (C76–C78). The harness models Word's keeps and adds x rows for
+  aligned lines (C80): case-y, case-y2 and 18 keep probes; all 60 tables
+  as recorded, 1455 rows compared, 15 outside tolerance, each explained
+  in design.md §0.4 (exceptions 3, 23 and 39–44).
 
 **T118. Language, hyphenation, widows and inline details.** M. Depends
 on T103, T117.

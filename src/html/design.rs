@@ -20,8 +20,9 @@ use crate::error::{Error, Result};
 
 /// Font faces and CSS tokens, before the theme's entries: a baseline the
 /// theme's own CSS may refine (design.md §5.2). `fonts` says whether the
-/// families writer ships (Libertinus Serif, and DejaVu Sans Mono where
-/// `code` says the page has code, R13 D27) come with their files.
+/// families writer ships (Libertinus Serif, its semibold faces where weight
+/// 600 applies to text set in it, T117, and DejaVu Sans Mono where `code`
+/// says the page has code, R13 D27) come with their files.
 pub fn tokens_css(
     design: &Design, targets: &mut Targets<'_>, fonts: HtmlFonts, code: bool,
 ) -> Result<String> {
@@ -41,7 +42,8 @@ pub fn tokens_css(
                 .is_some_and(|served| code || !served.code_only);
             if fonts == HtmlFonts::Embed && wanted && !served.contains(&family)
             {
-                web_font_faces(&mut css, &font.family, targets)?;
+                let semibold = semibold(design, &font.family);
+                web_font_faces(&mut css, &font.family, semibold, targets)?;
                 served.push(family);
             }
             continue;
@@ -133,13 +135,86 @@ pub(crate) fn font_file_faces(
     Ok(())
 }
 
+/// Whether weight 600 applies to text set in `family`, which a browser sets
+/// in a semibold face where the family has one, as Typst does, and in the
+/// bold otherwise (T117, C79): a style whose `font` (or whose role's font)
+/// is `family`, a style with no `font` counting for the body's and the
+/// heading's family, which it may inherit; the title block's name, the
+/// caption label or the table head in their style's family, else the
+/// body's; a header or footer line in its slot's.
+fn semibold(design: &Design, family: &str) -> bool {
+    let semibold = |weight: Option<crate::design::Weight>| {
+        weight.is_some_and(|weight| weight.0 == 600)
+    };
+    let ours = |name: Option<&str>| {
+        name.is_some_and(|name| name.trim().eq_ignore_ascii_case(family))
+    };
+    let body = design.fonts.body.as_ref().map(|font| font.family.as_str());
+    let heading =
+        design.fonts.heading.as_ref().map(|font| font.family.as_str());
+    // The family of text in `style`: its `font`'s, else `inherited`.
+    let style_family = |style: Option<&Style>, inherited: &[Option<&str>]| {
+        let font = style.and_then(|style| style.font.as_ref());
+        match font {
+            Some(FontRef::Family(name)) => ours(Some(name)),
+            Some(role) => {
+                ours(design.font_for(role).map(|f| f.family.as_str()).or(body))
+            }
+            None => inherited.iter().any(|name| ours(*name)),
+        }
+    };
+    let styles = design.styles.values().any(|style| {
+        semibold(style.weight) && style_family(Some(style), &[body, heading])
+    });
+    let named = |names: &[&str]| {
+        names.iter().any(|name| {
+            let key = normalise_style_key(name);
+            let style = design
+                .styles
+                .iter()
+                .find(|(declared, _)| normalise_style_key(declared) == key)
+                .map(|(_, style)| style);
+            style_family(style, &[body])
+        })
+    };
+    let furniture = [
+        (FurnitureSlot::Header, &design.page.header),
+        (FurnitureSlot::Footer, &design.page.footer),
+    ]
+    .into_iter()
+    .any(|(slot, furniture)| {
+        let weighted = furniture
+            .iter()
+            .flat_map(|furniture| [&furniture.first, &furniture.rest])
+            .flatten()
+            .any(|furniture| {
+                let mut lines =
+                    furniture.lines.iter().chain(&furniture.right_lines);
+                semibold(Some(furniture.weight))
+                    || lines.any(|line| semibold(line.weight))
+            });
+        let family = slot_family(design, slot_style(design, slot));
+        weighted && ours(family.as_deref())
+    });
+    styles
+        || (semibold(design.title_block.name_weight) && named(&["Author"]))
+        || (semibold(design.caption.label_weight)
+            && named(&["Caption", "Table Caption", "Image Caption"]))
+        || (semibold(design.table.header_weight) && named(&["Compact"]))
+        || furniture
+}
+
 /// `@font-face` rules for the faces writer serves of `family` (none for a
-/// family it does not ship), with the WOFF files registered as assets, or
+/// family it does not ship), the semibold ones only where `semibold` says
+/// the design asks for them, with the WOFF files registered as assets, or
 /// their helper URLs in serve mode.
 fn web_font_faces(
-    css: &mut String, family: &str, targets: &mut Targets<'_>,
+    css: &mut String, family: &str, semibold: bool, targets: &mut Targets<'_>,
 ) -> Result<()> {
     for face in webfonts::faces(family) {
+        if face.semibold && !semibold {
+            continue;
+        }
         let key = format!("{}{}", webfonts::DIR, face.file);
         let url = match targets {
             Targets::Placeholders(registry) => {
@@ -948,7 +1023,9 @@ fn block_declarations(style: &Style, units: Units) -> Vec<String> {
         style, units, "margin-top", "margin-bottom",
     ));
     declarations.extend(box_declarations(style, units));
-    if style.keep_together {
+    // D44: a block kept with the next stays whole too, as Typst's sticky
+    // block and Word's keepLines keep it.
+    if style.keep_together || style.keep_with_next {
         declarations.push("break-inside:avoid".into());
     }
     if style.keep_with_next {
@@ -1685,14 +1762,26 @@ fn table_rules(css: &mut String, design: &Design, part: Part) {
 /// figures keep their own spaces.
 const NOTE_BLOCKS: &str = ":is(p,ul,ol,dl,blockquote)";
 
+/// A div in an endnote, a design div's included (C75): its blocks are the
+/// note's, the note gap apart and from the blocks around it, as in the PDF
+/// and Word. A display equation's div is no such div.
+const NOTE_DIV: &str = "div:not(.equation)";
+
+/// The blocks of [`NOTE_BLOCKS`] and a [`NOTE_DIV`]: what stands the note
+/// gap from a block after it.
+const NOTE_FLOW: &str = ":is(p,ul,ol,dl,blockquote,div:not(.equation))";
+
 /// The endnotes and their marks for the keys `part` holds (R13 §3.4 M12;
 /// T115, C45, C51, D33). HTML's notes stay a numbered list after the body,
 /// with back-links (design.md §0.4 exception 1), in `Footnote Text`'s text
 /// keys on the body's line height; the separator above them is
 /// `[design.footnotes]`'s, `length` of the text width from the left, `width`
 /// thick in `color`, `clearance` above it and `gap` below; two notes are
-/// `gap` apart, and so are a note's paragraphs, lists and quotes, and the
-/// blocks of a quote in a note (D33, C52). The separator is a border, which
+/// `gap` apart, and so are a note's paragraphs, lists and quotes, the
+/// blocks of a quote in a note (D33, C52) and those of a div in a note,
+/// which the gap separates from the blocks around it too (C75): its own
+/// space, a design div's, holds where larger, as CSS collapses the gap
+/// with it (design.md exception 33). The separator is a border, which
 /// forced colours keep and Chrome draws at least a whole pixel thick
 /// (exception 27). The marks in the body take `Footnote Reference`'s text
 /// keys, raised as [`mark_raise_rules`] says, and neither they nor the
@@ -1782,31 +1871,42 @@ fn note_rules(
     // of a quote in a note (C52), as in the PDF and Word.
     let loose = ".footnotes>ol>li li:has(>p)";
     let quoted = format!(".footnotes>ol>li blockquote>{NOTE_BLOCKS}");
+    // A div's blocks too (C75), and the blocks before and after a div: the
+    // gap goes on the block after it, or on the div's first block, so that
+    // a design div's own space stays on the div.
+    let flow = format!(".footnotes>ol>li>{NOTE_FLOW}");
+    let divided = format!(".footnotes>ol>li {NOTE_DIV}>{NOTE_FLOW}");
+    let inner = format!(".footnotes>ol>li {NOTE_DIV}>{NOTE_BLOCKS}");
     if let Some(gap) = gap {
         push_rule(
             css,
             &[
                 ".footnotes>ol>li+li",
-                &format!("{blocks}+{NOTE_BLOCKS}"),
+                &format!("{flow}+{NOTE_BLOCKS}"),
+                &format!("{flow}+{NOTE_DIV}>:first-child"),
                 &format!("{loose}+li"),
                 &format!("{loose}>{NOTE_BLOCKS}+{NOTE_BLOCKS}"),
                 &format!("{quoted}+{NOTE_BLOCKS}"),
+                &format!("{divided}+{NOTE_BLOCKS}"),
+                &format!("{divided}+{NOTE_DIV}>:first-child"),
             ],
             &[format!("margin-top:{gap}")],
         );
     }
     // The gap is the whole space between two notes and between two blocks
     // of one: the margin below a note's last block, and below a paragraph,
-    // list or quote that another follows, in the note or in its quote,
-    // gives way to it.
+    // list or quote that another block follows, in the note, in its quote
+    // or in its div, and below a div's last block, gives way to it.
     if part == Part::Builtin && notes.gap.is_some() {
         push_rule(
             css,
             &[
                 ".footnotes>ol>li>:last-child",
-                &format!("{blocks}:has(+{NOTE_BLOCKS})"),
+                &format!("{blocks}:has(+{NOTE_FLOW})"),
                 &format!("{loose}>{NOTE_BLOCKS}"),
                 &format!("{quoted}:has(+{NOTE_BLOCKS})"),
+                &format!("{inner}:has(+{NOTE_FLOW})"),
+                &format!(".footnotes>ol>li {NOTE_DIV}>:last-child"),
             ],
             &["margin-bottom:0".into()],
         );
@@ -2957,5 +3057,43 @@ mod tests {
             ),
             "{tokens}"
         );
+    }
+
+    /// T117, C79: weight 600 adds Libertinus Serif's semibold faces, which
+    /// a browser sets it in, as Typst does.
+    #[test]
+    fn a_semibold_weight_adds_the_semibold_faces() {
+        let user =
+            serde_json::json!({"styles": {"Heading 2": {"weight": 600}}});
+        let layer = |user: &serde_json::Value| crate::design::Layer {
+            table: user.as_object().unwrap().clone(),
+            base_dir: std::path::Path::new("/"),
+            origin: crate::design::Origin::FrontMatter,
+        };
+        let applied = crate::design::defaults::layer(crate::design::APPLIED);
+        let mut registry = AssetRegistry::new();
+        let mut targets = Targets::Placeholders(&mut registry);
+        let mut faces = |user: &serde_json::Value| {
+            let layers = [applied.clone(), layer(user)];
+            let design = crate::design::merge(&layers).unwrap();
+            let tokens =
+                tokens_css(&design, &mut targets, HtmlFonts::Embed, false);
+            tokens.unwrap().matches("@font-face").count()
+        };
+        assert_eq!(faces(&user), 6);
+        let user = serde_json::json!({"caption": {"label_weight": "semibold"}});
+        assert_eq!(faces(&user), 6);
+        let user = serde_json::json!({"caption": {"label_weight": "medium"}});
+        assert_eq!(faces(&user), 4);
+        // Only where the 600 text is set in Libertinus Serif: not a heading
+        // in another family, but a style with no font, which may inherit
+        // the body's.
+        let user = serde_json::json!({
+            "fonts": {"heading": "STIX Two Text"},
+            "styles": {"Heading 3": {"weight": 600}}
+        });
+        assert_eq!(faces(&user), 4);
+        let user = serde_json::json!({"styles": {"Lead": {"weight": 600}}});
+        assert_eq!(faces(&user), 6);
     }
 }

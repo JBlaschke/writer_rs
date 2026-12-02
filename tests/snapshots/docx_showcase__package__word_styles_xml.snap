@@ -79,6 +79,7 @@ expression: snapshot
             <w:spacing w:before="0"/>
         </w:pPr>
         <w:rPr>
+            <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
             <w:b/>
             <w:bCs/>
             <w:caps/>
@@ -228,6 +229,7 @@ expression: snapshot
             <w:spacing w:before="0" w:after="0"/>
         </w:pPr>
         <w:rPr>
+            <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
             <w:b/>
             <w:bCs/>
         </w:rPr>
@@ -256,7 +258,6 @@ expression: snapshot
         <w:qFormat/>
         <w:pPr>
             <w:spacing w:before="0" w:after="0"/>
-            <w:jc w:val="center"/>
         </w:pPr>
         <w:rPr>
             <w:color w:val="5C626D"/>
@@ -1012,6 +1013,7 @@ expression: snapshot
         </w:tblPr>
         <w:tblStylePr w:type="firstRow">
             <w:rPr>
+                <w:rFonts w:ascii="Libertinus Serif" w:cs="Libertinus Serif" w:hAnsi="Libertinus Serif"/>
                 <w:b/>
                 <w:bCs/>
             </w:rPr>

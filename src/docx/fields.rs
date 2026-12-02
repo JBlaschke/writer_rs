@@ -126,8 +126,22 @@ impl Emitter<'_> {
             FigureKind::Other => ("Image Caption", LabelKind::Figure, "Figure"),
         };
         let style = self.styles.ensure(style, StyleKind::Paragraph);
+        // The label's face, in the caption's family (C77).
+        let label = match self.design.caption.label_weight {
+            Some(weight) => super::design::face_run(
+                self.styles.lines(),
+                self.styles.family_of(&style),
+                weight,
+                self.styles.italic_of(&style),
+            ),
+            None => xml::RunProps::default(),
+        }
+        .to_xml();
+        // D45: a listing's caption above stays with its code, as Table
+        // Caption's definition keeps a table's.
         self.start_paragraph(xml::ParaProps {
             style: Some(style),
+            keep_next: kind == FigureKind::Listing,
             ..Default::default()
         });
         let bookmark =
@@ -139,14 +153,8 @@ impl Emitter<'_> {
                 .and_then(|id| self.doc.resolved.labels.get(id))
                 .map(|label| label.supplement.clone())
                 .unwrap_or_else(|| supplement(label_kind, &self.lang));
-            // The label is bold at `[design.caption] label_weight`; the
+            // The label is set at `[design.caption] label_weight`; the
             // separator's trailing spaces stay plain (design.md §8.5).
-            let bold = self
-                .design
-                .caption
-                .label_weight
-                .is_some_and(|weight| weight.0 >= 600);
-            let label = xml::RunProps { bold, ..Default::default() }.to_xml();
             self.label_run(&format!("{supplement}\u{a0}"), &label);
             self.styled_sequence_number(sequence, number, &label);
             self.end_bookmark(bookmark);

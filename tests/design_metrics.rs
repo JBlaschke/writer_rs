@@ -127,9 +127,11 @@ fn docx_styles(bytes: &[u8]) -> String {
 
 /// Probe (h): Georgia at 1.4 needs Georgia's single line. Without the
 /// system's fonts writer used to fall back to Calibri's (w:line 275); the
-/// table gives 296 either way.
+/// table gives 296 either way. The system's fonts may hold Georgia's faces,
+/// which a style that sets a weight then names (T117, C76, C77): Georgia
+/// Bold is Georgia, bold, so the builds differ in `w:rFonts` alone.
 #[test]
-fn probe_h_writes_the_same_docx_with_and_without_system_fonts() {
+fn probe_h_writes_the_same_lines_with_and_without_system_fonts() {
     let mut builds = Vec::new();
     for system_fonts in [true, false] {
         let directory = tempfile::tempdir().unwrap();
@@ -150,7 +152,18 @@ fn probe_h_writes_the_same_docx_with_and_without_system_fonts() {
             .success();
         builds.push(fs::read(root.join("out.docx")).unwrap());
     }
-    assert!(docx_styles(&builds[0]).contains("w:line=\"296\""));
-    assert!(!docx_styles(&builds[0]).contains("w:line=\"275\""));
-    assert_eq!(builds[0], builds[1]);
+    let styles: Vec<_> =
+        builds.iter().map(|build| docx_styles(build)).collect();
+    assert!(styles[0].contains("w:line=\"296\""));
+    assert!(!styles[0].contains("w:line=\"275\""));
+    let faceless = |styles: &str| {
+        let mut rest = styles;
+        let mut kept = String::new();
+        while let Some(at) = rest.find("<w:rFonts ") {
+            kept.push_str(&rest[..at]);
+            rest = &rest[at + rest[at..].find("/>").unwrap() + 2..];
+        }
+        kept + rest
+    };
+    assert_eq!(faceless(&styles[0]), faceless(&styles[1]));
 }

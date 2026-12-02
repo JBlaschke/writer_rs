@@ -76,11 +76,14 @@ Example Institute
 
 HTML writes `data-style="Recipient"`, generated Typst writes
 `writer-div(style: "Recipient", ...)`, and Word selects the corresponding
-paragraph style. A surrounding div's style applies until an inner div selects
-another style. `keep_together` keeps a block together in HTML and PDF; Word
-uses paragraph keep-lines, which prevents splitting each paragraph but can
-still split a div containing several paragraphs. `keep_with_next` keeps the
-block with the following content where the output supports that behavior.
+paragraph style. A div takes one style, the first name that selects one, and
+`writer check` warns about a div whose names select two. To combine looks,
+nest the divs: an inner div's paragraphs take the outer div's text keys where
+their own style leaves them unset (in Word, its alignment and size). The
+built-in design already declares `center`, `left`, `right`, `small` and
+`large`, so `::: center` and `::: small` look alike in every output.
+`keep_together` keeps the whole div on one page, and `keep_with_next` keeps it
+whole and with the block that follows, in HTML, the PDF and Word alike.
 
 A style named after one of writer's built-in Word styles, such as `Title`,
 `Heading 1`, `TOC Heading`, `toc 2`, `Caption` or `footer`, restyles that Word
@@ -155,7 +158,10 @@ stay inside their theme. Font and image changes rebuild every affected output.
 A font family can be a string or a table with `family` and `files`. HTML emits
 font-face rules and copies or embeds the files. PDF loads those files into its
 font book. Word selects fonts by family name and does not embed the files, so
-readers need the fonts installed. An unset role keeps that backend's default.
+readers need the fonts installed. When writer can read the family's files, a
+style's `weight` gives Word the face of that weight by its own name, such as
+`Source Sans 3 SemiBold`, which readers need installed too; otherwise Word
+uses bold from weight 600 up. An unset role keeps that backend's default.
 
 Inspect, validate and package a design with:
 
@@ -169,8 +175,9 @@ writer eject theme portable-theme --design letter.md
 when no design is declared. Ejection copies referenced resources under
 `assets/design/` and rewrites paths. `check` reports missing font files and
 images. For Markdown and notebooks, it also reports unavailable PDF font
-families, unused styles and reference documents or templates that shadow the
-design. An unavailable theme produces a warning when HTML is not requested.
+families, unused styles, divs whose names select more than one style, and
+reference documents or templates that shadow the design. An unavailable theme
+produces a warning when HTML is not requested.
 Native Typst keeps its own styling authority and receives only design resource
 checks.
 Missing resources and malformed design values fail a build.

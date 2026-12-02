@@ -6,6 +6,7 @@ use crate::ir::{Attrs, Inline, RefForm};
 use crate::resolve::{Term, anchor, term};
 
 use super::design::{palette, underlined};
+use super::lines::FaceQuery;
 use super::{Emitter, StyleKind, xml};
 
 /// The classes of unresolved references, citations and footnote references:
@@ -27,7 +28,9 @@ impl PendingRun {
         if text.is_empty() {
             return;
         }
-        let properties = props.to_xml();
+        // C69: a run in an aligned or sized div takes the div's size.
+        let properties =
+            emitter.sized(props).as_ref().unwrap_or(props).to_xml();
         if properties != self.properties {
             self.flush(emitter);
             self.properties = properties;
@@ -135,11 +138,11 @@ impl Emitter<'_> {
         let mut props = props.clone();
         let inlines = match inline {
             Inline::Emph { inlines } => {
-                props.italic = true;
+                self.emph(&mut props);
                 inlines
             }
             Inline::Strong { inlines } => {
-                props.bold = true;
+                self.strong(&mut props);
                 inlines
             }
             Inline::Strikeout { inlines } => {
@@ -165,6 +168,62 @@ impl Emitter<'_> {
             _ => return,
         };
         self.inline_sequence(inlines, &props, pending);
+    }
+
+    /// What the text of a run in `props` was looked up by (C77): its run's
+    /// face, its character style's or its paragraph's; `None` where no
+    /// face was looked up.
+    fn base_face(&self, props: &xml::RunProps) -> Option<FaceQuery> {
+        let style = props.style.as_deref();
+        props
+            .face
+            .clone()
+            .or_else(|| style.and_then(|style| self.styles.face_query(style)))
+            .or_else(|| self.content.body.paragraph_face.clone())
+    }
+
+    /// Strong's run properties (C78): inside text set in a looked-up face,
+    /// the face Typst selects 300 heavier, by the name and the bits Word
+    /// reaches it by (`set_face`); else bold.
+    fn strong(&self, props: &mut xml::RunProps) {
+        let query = self.base_face(props).map(|base| FaceQuery {
+            italic: base.italic || props.italic,
+            ..base.stronger()
+        });
+        let found = query.and_then(|query| {
+            let face = self.styles.lines().query(&query)?;
+            Some((query, face))
+        });
+        let Some((query, face)) = found else {
+            props.bold = true;
+            return;
+        };
+        super::design::set_face(props, query, &face);
+    }
+
+    /// Emph's run properties: inside text set in a looked-up face (C77)
+    /// whose italic `w:i` cannot reach, the face Typst selects at the same
+    /// weight in italic, by its name and bits (`set_face`), as HTML's `em`
+    /// sets it (Libertinus Serif Semibold's italic is a legacy family of
+    /// its own); else italic, as Word's direct `w:i` sets it.
+    fn emph(&self, props: &mut xml::RunProps) {
+        let lines = self.styles.lines();
+        let looked = self.base_face(props).and_then(|base| {
+            let query = FaceQuery { italic: true, ..base.clone() };
+            let face = lines.query(&query)?;
+            let around = lines.query(&base);
+            // `w:i` on the face around already reaches this italic face.
+            let reached = face.italic
+                && around.is_some_and(|around| around.name == face.name);
+            (!reached).then_some((query, face))
+        });
+        match looked {
+            Some((query, face)) => super::design::set_face(props, query, &face),
+            None => {
+                props.italic = true;
+                props.italic_off = false;
+            }
+        }
     }
 
     fn inline_bookmark(&mut self, attrs: &Attrs) -> Option<u32> {
@@ -326,7 +385,7 @@ impl Emitter<'_> {
         pending.flush(self);
         let result = format!(
             "<w:r>{}<w:t xml:space=\"preserve\">?</w:t></w:r>",
-            props.to_xml(),
+            self.sized(props).as_ref().unwrap_or(props).to_xml(),
         );
         self.buffer()
             .push_str(&xml::field(&format!("PAGEREF {anchor} \\h"), &result));

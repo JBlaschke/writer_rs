@@ -463,6 +463,28 @@
     result
 }
 
+// A block that a style keeps together (C71): whole when it fits on a page,
+// so that it moves to the next page whole, and breaking when it is taller
+// than a page, so that none of it runs past the page's bottom. `args` are
+// the block's arguments: its spaces and its stickiness stay on an outer
+// block, which the blocks around it see; the inner one holds the rest.
+#let kept-block(args, body) = {
+    let spaces = ("above", "below", "sticky")
+    let outer = args.pairs()
+        .filter(((key, _)) => key in spaces)
+        .to-dict()
+    let inner = args.pairs()
+        .filter(((key, _)) => key not in (..spaces, "breakable"))
+        .to-dict()
+    block(width: 100%, breakable: true, ..outer, layout(size => {
+        let height = measure(block(..inner, width: size.width, body)).height
+        block(
+            ..inner, above: 0pt, below: 0pt,
+            breakable: height > size.height, body,
+        )
+    }))
+}
+
 // What a style sets on the element it styles, as the arguments of
 // `apply-rules`' show-set rules (design.md §8.7). A style that sets its own
 // `line_height` or font gets its own line box; `pitch` is the pitch it
@@ -850,7 +872,12 @@
         else { separator.slice(head.len()) }
     let label = [#it.supplement#sym.space.nobreak#number#head]
     if weight != none { label = text(weight: weight, label) }
-    if empty { label } else { [#label#tail#it.body] }
+    let shown = if empty { label } else { [#label#tail#it.body] }
+    // D45: a caption above a table or a listing stays with it, which
+    // breaks across pages; the gap under the caption is the figure's.
+    if it.kind in (table, raw) {
+        block(width: 100%, sticky: true, above: 0pt, below: 0pt, shown)
+    } else { shown }
 }
 
 // The figures' spaces and captions (design.md §8.7; R13 §3.3). `Figure`
@@ -888,6 +915,10 @@
         ..lengths(caption, (("space_after", "gap"),))
     )
     show figure.caption: set block(width: 100%)
+    // D45: a table or a listing figure breaks across pages as its body
+    // does, its caption above kept with the body (`caption-label`).
+    show figure.where(kind: std.table): set block(breakable: true)
+    show figure.where(kind: raw): set block(breakable: true)
     // Each figure styles its own caption with its own number; a nested
     // figure's rule is the innermost for its caption.
     show figure: it => {

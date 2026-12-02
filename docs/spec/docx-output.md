@@ -244,7 +244,7 @@ No `asciiTheme`/`hAnsiTheme`/`eastAsiaTheme`/`cstheme`/`themeColor`/`themeShade`
 | TOC Heading | TOCHeading | p | Heading1 | BodyText | — | | outlineLvl 9 |
 | toc 1 … toc 6 | TOC1 … TOC6 | p | Normal | BodyText | — | | ind left (N−1)×240, sp 0/60; uiPriority 39 |
 | Source Code | SourceCode | p | Normal | — | — | ✓ | wordWrap off; font M, sz 20 (the design's since T113, design.md §0.4: pBdr left and right single sz 2 space 8 and shd clear, both in `[design.code] background`, sp 0/253 line 309 auto, ind left 190 right 190; DejaVu Sans Mono sz 19; the box's top and bottom are direct, §4.6) |
-| footer | Footer | p | Normal | — | — | | jc center; sz 18, color `muted` |
+| footer | Footer | p | Normal | — | — | | sz 18, color `muted` (no `jc` since T117, D51: the furniture's lines write their own) |
 | Default Paragraph Font | DefaultParagraphFont | c | — | — | — | | default, semiHidden, unhideWhenUsed, uiPriority 1 |
 | Body Text Char | BodyTextChar | c | DefaultParagraphFont | — | BodyText | | — |
 | Verbatim Char | VerbatimChar | c | DefaultParagraphFont | — | — | ✓ | font M, sz 20 szCs 20, shd clear (the design's: fill `[design.code] background`, T113 C15; no padding, square; Word shades the line's tallest ascent to its deepest descent, Libertinus Serif 11 pt's on a body line, not the run's own: case-l's LH1 400.60..413.20 against DejaVu Sans Mono 10 pt's 401.12..412.76, T113's Word record) |
@@ -372,6 +372,41 @@ opens the document gets one before it too, holding its space before (design.md �
 > design.md §8.2's `style_for` selects a design style → that style (`custom(name, Paragraph,
 > None)`, which finds the generated definition), by `custom-style` **or** by class; otherwise a
 > `Div` with `custom-style` → that style as today (T85).
+
+> **Contract change (T117, 2026-12-02; R13 D44–D52, C69, C70, C74, C77, C78; design.md §0.4, §7.4, §8.2, §8.5).**
+> - **Div classes.** Layer 0's `center`, `left`, `right`, `small` and `large` are design styles (custom paragraph
+>   styles of `w:jc` or `w:sz` alone), so `::: center` selects `center` by class as above; a div takes one style, the
+>   first that names one (D49).
+> - **Inherited alignment and size (C69).** `BodyState` keeps a stack (`looks`) of the `w:jc` and half-point size
+>   that the open design divs and quotes set. A paragraph whose own style chain, short of `Normal`, `Body Text` and
+>   `Footnote Text`, sets no `jc` gets the innermost container's as a direct `w:jc`, code (`Source Code` and `Cell
+>   Output`) excepted; a table cell keeps its column's `jc` and takes the size. One whose chain sets no size gets the
+>   size on its mark `w:rPr` and on each run whose character style sets none. In a note, a div whose style only
+>   aligns or sizes keeps `Footnote Text` and takes both as direct formatting. No other text key is inherited
+>   (design.md exception 43); OMML runs and a footnote mark's `w:position` keep the body's size. A display equation
+>   in a div of layer 0's classes keeps `Equation` as its style, with its spaces, and takes the stack's alignment and
+>   size where `Equation` sets none; only a `custom-style` div that names no design style, or a spaced design div,
+>   gives it the div's style (T42, C74).
+> - **Edges of a spaced div (C74).** A heading, a rule or code that opens or closes a design div with a space key
+>   takes the div's space as a direct `w:before` or `w:after`, as a quote's do (§4.3; `quote_top`, `quote_bottom`
+>   for every styled div), and the div's first or last own paragraph after or before it takes the space between.
+> - **Keeps (D44, D47, C70).** A design div style's definition carries no `w:keepNext` or `w:keepLines` (other
+>   vocabulary styles keep theirs). While a block whose style has a keep key is open (a div, a quote or a callout; `keeps`
+>   frames, innermost last), every paragraph that starts gets `w:keepLines` and `w:keepNext` in its `w:pPr`,
+>   whatever its style and depth; when the outermost frame closes, its last paragraph, or every paragraph of its last
+>   table row, loses its direct `w:keepNext` unless that block keeps with the next (a heading's style keeps its own,
+>   so a block that ends with a heading stays with the next). `Block Text` and `Callout` carry no keep in their
+>   definitions either: their keep keys are the quote's or the callout's. Table rows written inside a frame get
+>   `<w:trPr><w:cantSplit/></w:trPr>`, and a head row `w:keepNext` on its paragraphs when a row follows; a listing
+>   figure's caption gets `w:keepNext` (a table's caption has it from `Table Caption`), and an equation inside a
+>   frame keeps with the next.
+> - **Faces (C77, C78, D52).** Every style, run and furniture line that sets a weight is looked up among the family's
+>   readable faces (design.md §7.4 "Faces"): `w:rFonts` names the design's family, or the face's own name ID 1 where it
+>   is not the regular face's (Source Sans 3 at 600: "Source Sans 3 SemiBold"), and `w:b`/`w:i` are the face's own
+>   bits, `<w:b w:val="0"/>` included. It reaches the title block's name, the caption label, the head rows and
+>   header cells (§4.12), Strong inside a looked-up face, at 300 heavier (C78), and Emph inside it, at the same weight
+>   in italic, named where `w:i` on the face around cannot reach that italic face. A family without a readable file,
+>   or a variable face, keeps the family name and `w:b` from 600 (D52).
 
 ### 4.2 Inlines → runs (T40, `src/docx/inline.rs`)
 | Inline | XML |

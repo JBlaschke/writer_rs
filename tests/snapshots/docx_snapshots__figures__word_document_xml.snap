@@ -184,6 +184,7 @@ expression: snapshot
                     <w:p>
                         <w:pPr>
                             <w:pStyle w:val="Compact"/>
+                            <w:keepNext/>
                             <w:jc w:val="left"/>
                         </w:pPr>
                         <w:r>
@@ -198,6 +199,7 @@ expression: snapshot
                     <w:p>
                         <w:pPr>
                             <w:pStyle w:val="Compact"/>
+                            <w:keepNext/>
                             <w:jc w:val="right"/>
                         </w:pPr>
                         <w:r>
@@ -241,6 +243,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="Caption"/>
+                <w:keepNext/>
                 <w:spacing w:before="330"/>
             </w:pPr>
             <w:bookmarkStart w:id="5" w:name="_43bc69b472dadec5df17f4518085c22d55f1650"/>
@@ -567,6 +570,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="Caption"/>
+                <w:keepNext/>
             </w:pPr>
             <w:bookmarkStart w:id="11" w:name="_a19b080991dc5bc8fb5a7f4f44bfc0b4d82615a"/>
             <w:r>

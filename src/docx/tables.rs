@@ -3,7 +3,8 @@
 use crate::design::{Design, Pt, TableWidth, defaults};
 use crate::ir::{Align, Block, ColumnSpec, Row, TableCell, plain_text};
 
-use super::design::{eighths, hex, palette, twips};
+use super::design::{eighths, face_run, hex, palette, twips};
+use super::lines::FaceQuery;
 use super::styles::StyleKind;
 use super::{Container, Emitter, xml};
 
@@ -381,6 +382,19 @@ impl Emitter<'_> {
         }
         self.buffer().push_str("</w:tblGrid>");
         let compact = self.styles.ensure("Compact", StyleKind::Paragraph);
+        // The head rows' and the header cells' face, as the Table style's
+        // `firstRow` sets the first head row in (`paint_table`, C77); with
+        // no family to look it up in, bold from 600 up, as there.
+        let head = match super::design::table_head(self.design) {
+            Some(FaceQuery { family, weight, italic }) => {
+                face_run(self.styles.lines(), Some(family), weight, italic)
+            }
+            None => xml::RunProps { bold: look.bold, ..Default::default() },
+        };
+        // C70, D47: inside a block with a keep key every row stays whole
+        // and with the next (`Emitter::release_last` lets the block's last
+        // go); a head row stays with the row after it everywhere.
+        let kept = self.content.body.kept();
         for (index, row) in plan.rows.into_iter().enumerate() {
             let (bottom, direct) = if ours && row.head {
                 (head_rule(&look, index, heads, rows), index > 0)
@@ -389,7 +403,8 @@ impl Emitter<'_> {
             };
             self.buffer().push_str("<w:tr>");
             let properties =
-                xml::RowProps { header: row.head, ..Default::default() };
+                xml::RowProps { cant_split: kept, header: row.head };
+            let keep_next = kept || (row.head && index + 1 < rows);
             self.buffer().push_str(&properties.to_xml());
             for cell in row.cells {
                 let spanned = cell.column..cell.column + cell.colspan;
@@ -429,31 +444,39 @@ impl Emitter<'_> {
                 let align = source
                     .and_then(|source| source.align)
                     .unwrap_or(columns[cell.column].align);
-                let properties = xml::ParaProps {
+                let mut properties = xml::ParaProps {
                     style: Some(compact.clone()),
+                    keep_next,
+                    keep_lines: kept,
                     jc: alignment(align),
                     ..Default::default()
                 };
+                self.inherit_cell_look(&mut properties);
                 self.buffer().push_str("<w:p>");
                 self.buffer().push_str(&properties.to_xml());
                 if let Some(source) = source {
-                    // A head row's cells are bold, the first by the style;
-                    // so are header cells elsewhere (D31).
-                    let bold = if row.head {
-                        direct && look.bold
+                    // A head row's cells are in the head's face, the first
+                    // by the style; so are header cells elsewhere (D31).
+                    let weighted = ours && (row.head || source.header);
+                    let props = if weighted && (direct || !row.head) {
+                        head.clone()
                     } else {
-                        source.header && if ours { look.bold } else { row.body }
+                        let bold = !ours && source.header && row.body;
+                        xml::RunProps { bold, ..Default::default() }
                     };
+                    // Strong inside looks its face up from the cell's (C78).
+                    self.content.body.paragraph_face = weighted
+                        .then(|| head.face.clone())
+                        .flatten()
+                        .or_else(|| self.styles.face_query(&compact));
                     let previous_width = self.table_width_twips;
                     self.table_width_twips =
                         Some(width.saturating_sub(margins));
                     self.containers.push(Container::TableCell);
-                    self.inlines(
-                        &source.inlines,
-                        &xml::RunProps { bold, ..Default::default() },
-                    );
+                    self.inlines(&source.inlines, &props);
                     self.containers.pop();
                     self.table_width_twips = previous_width;
+                    self.content.body.paragraph_face = None;
                 }
                 self.buffer().push_str("</w:p></w:tc>");
             }

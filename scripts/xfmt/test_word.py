@@ -1,5 +1,5 @@
-"""The Word model's tables (T114), footnotes (T115) and headers and footers
-(T116): T103's Word readings and DOCX built here.
+"""The Word model's tables (T114), footnotes (T115), headers and footers
+(T116) and keep rules (T117): T103's Word readings and DOCX built here.
 
 Run from the repository root:
     python3 -B -I -m unittest discover -s scripts/xfmt -p 'test_*.py'
@@ -196,7 +196,7 @@ class Built(unittest.TestCase):
     def model(
                 self, *blocks, height=16838, notes=None, styles=STYLES,
                 measure=None, margin=1440, parts=None, header=720,
-                footer=720, title=False, even=False
+                footer=720, title=False, even=False, keep=False, wrap=None
             ):
         """The page geometry and the lines with text of `lines`; `notes`
         is the body of word/footnotes.xml, `margin` the margins in
@@ -204,7 +204,8 @@ class Built(unittest.TestCase):
         type ("default", "first", "even") and its paragraphs' XML;
         `header` and `footer` are `w:header` and `w:footer` in twips,
         `title` sets `w:titlePg`, `even` settings.xml's
-        `w:evenAndOddHeaders`."""
+        `w:evenAndOddHeaders`. `keep` lays out by `word.model_keep`,
+        `wrap` is the model's."""
         path = Path(self.folder.name) / "probe.docx"
         refs = ""
         files = {}
@@ -253,7 +254,10 @@ class Built(unittest.TestCase):
                     f"<w:settings {NS}><w:evenAndOddHeaders/></w:settings>"
                 )
         known = {**FONT, **metrics.KNOWN}
-        page, lines = word.model(path, known, measure=measure)
+        if keep:
+            page, lines, _ = word.model_keep(path, known, wrap, measure)
+        else:
+            page, lines = word.model(path, known, wrap, measure)
         return page, [line for line in lines if line["text"]]
 
     def gaps(self, lines):
@@ -1112,6 +1116,178 @@ class Parts(Built):
         self.assertAlmostEqual(above["x"] + above["length"], 452.85)
         self.assertAlmostEqual(below["x"], 10 - 1.55)
         self.assertAlmostEqual(below["x"] + below["length"], 451.3 - 5 + 1.55)
+
+
+# A paragraph without widow control.
+LONE = '<w:widowControl w:val="0"/>'
+
+
+class Keeps(Built):
+    """`model_keep`'s keep rules (T117, C80; not read in Word) on pages
+    with margins of 72 pt: P0's line box ends at 84 pt, a paragraph after
+    it starts its 12 pt lines at 104 pt."""
+
+    def pages(self, *blocks, height, keep=True, wrap=None):
+        """(text, page) of each line, the model's with the keep rules
+        when `keep`, on pages `height` twips high."""
+        lines = self.model(*blocks, height=height, keep=keep, wrap=wrap)[1]
+        return [(line["text"], line["page"]) for line in lines]
+
+    def test_keep_next(self):
+        """A paragraph under `w:keepNext` goes on to the next page with
+        the paragraph after it."""
+        # C's line box would end at 128 pt, below the margin at 120 pt.
+        blocks = (p("A"), p("B", ppr="<w:keepNext/>"), p("C"))
+        self.assertEqual(
+            self.pages(*blocks, height=3840, keep=False),
+            [("A", 1), ("B", 1), ("C", 2)]
+        )
+        self.assertEqual(
+            self.pages(*blocks, height=3840), [("A", 1), ("B", 2), ("C", 2)]
+        )
+
+    def test_widow_control_and_keep_lines(self):
+        """Three of four lines fit above the margin at 140 pt: without
+        widow control the page takes them, with it two, as Word's Normal
+        does; under `w:keepLines` the paragraph goes on whole."""
+        texts = ("L1", "L2", "L3", "L4")
+        for ppr, split in ((LONE, 3), ("", 2), ("<w:keepLines/>", 0)):
+            with self.subTest(ppr=ppr):
+                found = self.pages(p("P0"), p(*texts, ppr=ppr), height=4240)
+                self.assertEqual(
+                    found,
+                    [("P0", 1)] + [
+                        (text, 1 if index < split else 2)
+                        for index, text in enumerate(texts)
+                    ]
+                )
+
+    def test_a_chain_that_fills_a_page(self):
+        """Where every paragraph keeps with the next, the page ends where
+        it fills: Word gives up the chain's keeps."""
+        chain = [p(f"K{index}", ppr="<w:keepNext/>") for index in range(6)]
+        self.assertEqual(
+            self.pages(*chain, height=4240),
+            [(f"K{index}", 1 if index < 3 else 2) for index in range(6)]
+        )
+
+    def test_row_splits_unless_it_cannot(self):
+        """A row of four lines that crosses the margin splits two and two
+        (D47), and goes on whole under `w:cantSplit`; with three lines
+        above the margin it goes on whole, as widow control has it."""
+        cell = tc(p("R1", "R2", "R3", "R4", style="Compact", ppr=LONE))
+        for trpr, height, split in (
+            ("", 4240, 2), ("<w:cantSplit/>", 4240, 0), ("", 4600, 0)
+        ):
+            with self.subTest(trpr=trpr, height=height):
+                found = self.pages(
+                    p("P1"), tbl(["H1"], tr(cell, trpr=trpr)), p("P2"),
+                    height=height
+                )
+                self.assertEqual(
+                    found,
+                    [("P1", 1), ("H1", 1)] + [
+                        (f"R{index + 1}", 1 if index < split else 2)
+                        for index in range(4)
+                    ] + [("P2", 2)]
+                )
+
+    def test_split_row_goes_on_at_the_margin(self):
+        """The rest of a split row starts its first line box at the top
+        margin."""
+        cell = tc(p("R1", "R2", "R3", "R4", style="Compact", ppr=LONE))
+        lines = self.model(
+            p("P1"), tbl(["H1"], tr(cell)), p("P2"), height=4240, keep=True
+        )[1]
+        rest = next(line for line in lines if line["text"] == "R3")
+        self.assertAlmostEqual(rest["y"], 72 + ABOVE, places=6)
+        self.assertTrue(rest["first"])
+
+    def test_head_rows_repeat(self):
+        """A table's head row (`w:tblHeader`) is repeated above the rows
+        that go on to the next page, with its rule above (C80)."""
+        head = tr("H1", trpr="<w:tblHeader/>")
+        lines = self.model(
+            p("P1"), tbl(head, ["R1"], ["S1"], ["T1"]), p("P2"),
+            height=4240, keep=True
+        )[1]
+        self.assertEqual(
+            [(line["text"], line["page"]) for line in lines],
+            [
+                ("P1", 1), ("H1", 1), ("R1", 1), ("H1", 2), ("S1", 2),
+                ("T1", 2), ("P2", 2)
+            ]
+        )
+        repeated = lines[3]
+        self.assertTrue(repeated.get("repeat"))
+        # The table's top rule (1 pt) and the cell's space before (2 pt).
+        self.assertAlmostEqual(repeated["y"], 72 + 1 + 2 + ABOVE, places=6)
+        self.assertNotIn("repeat", lines[1])
+
+    def test_head_row_keeps_with_the_first_body_row(self):
+        """A head row under a direct `w:keepNext` goes on with the first
+        body row rather than stand alone above the margin."""
+        head = tr(
+            tc(p("H1", style="Compact", ppr="<w:keepNext/>")),
+            trpr="<w:tblHeader/>"
+        )
+        blocks = (p("P1"), p("P2"), tbl(head, ["R1"]))
+        self.assertEqual(
+            self.pages(*blocks, height=4240, keep=False),
+            [("P1", 1), ("P2", 1), ("H1", 1), ("H1", 2), ("R1", 2)]
+        )
+        self.assertEqual(
+            self.pages(*blocks, height=4240),
+            [("P1", 1), ("P2", 1), ("H1", 2), ("R1", 2)]
+        )
+
+    def test_cell_wraps(self):
+        """A cell's text wraps by `wrap`, a line box each (T117)."""
+        def wrap(text):
+            if text == "CA1 CA2 CA3 CA4":
+                return ["CA1 CA2", "CA3 CA4"]
+            return None
+
+        lines = self.model(
+            tbl([tc(p("CA1 CA2 CA3 CA4", style="Compact"))]), wrap=wrap
+        )[1]
+        self.assertEqual(
+            [line["text"] for line in lines], ["CA1 CA2", "CA3 CA4"]
+        )
+        self.assertAlmostEqual(
+            lines[1]["y"] - lines[0]["y"], ABOVE + BELOW, places=6
+        )
+
+    def test_forbidden(self):
+        """Where a page may not end between two lines."""
+        def line(kind="p", block=0, line_no=0, **flags):
+            found = {
+                "kind": kind, "block": block, "line_no": line_no,
+                "keep_next": False, "keep_lines": False, "widow": True,
+                "cant_split": False, "last": False,
+            }
+            found.update(flags)
+            return found
+
+        for a, b, expected in (
+            (line(widow=False), line(line_no=1), False),
+            (line(), line(line_no=1), True),
+            (line(line_no=1), line(line_no=2), False),
+            (line(line_no=1), line(line_no=2, last=True), True),
+            (line(line_no=1, keep_lines=True), line(line_no=2), True),
+            (line(), line(block=1), False),
+            (line(keep_next=True), line(block=1), True),
+            (line("table"), line("table", line_no=1), False),
+            (line("table", keep_next=True), line("table", line_no=1), True),
+            (line("table"), line("table"), False),
+            (line("table", cant_split=True), line("table"), True),
+            (
+                line("table", cant_split=True),
+                line("table", repeat=True), False
+            ),
+        ):
+            with self.subTest(a=a, b=b):
+                self.assertEqual(word.forbidden(a, b), expected)
 
 
 class Look(unittest.TestCase):

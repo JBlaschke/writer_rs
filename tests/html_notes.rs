@@ -78,15 +78,24 @@ const BLOCKS: &str = ":is(p,ul,ol,dl,blockquote)";
 const LOOSE: &str = ".footnotes>ol>li li:has(>p)";
 /// The blocks of an in-note quote, paragraphs of the note too (D33, C52).
 const QUOTED: &str = ".footnotes>ol>li blockquote>:is(p,ul,ol,dl,blockquote)";
+/// A div in a note, a design div's included, whose blocks are the note's
+/// (C75), and those blocks with a div among them.
+const DIV: &str = "div:not(.equation)";
+const FLOW: &str = ":is(p,ul,ol,dl,blockquote,div:not(.equation))";
 
 /// The selectors that put the note gap above a note or a block of one.
-fn gapped() -> [String; 5] {
+fn gapped() -> [String; 8] {
+    let flow = format!(".footnotes>ol>li>{FLOW}");
+    let divided = format!(".footnotes>ol>li {DIV}>{FLOW}");
     [
         ".footnotes>ol>li+li".to_string(),
-        format!(".footnotes>ol>li>{BLOCKS}+{BLOCKS}"),
+        format!("{flow}+{BLOCKS}"),
+        format!("{flow}+{DIV}>:first-child"),
         format!("{LOOSE}+li"),
         format!("{LOOSE}>{BLOCKS}+{BLOCKS}"),
         format!("{QUOTED}+{BLOCKS}"),
+        format!("{divided}+{BLOCKS}"),
+        format!("{divided}+{DIV}>:first-child"),
     ]
 }
 
@@ -95,9 +104,11 @@ fn layer_zeros_note_and_bibliography_rules_precede_the_theme() {
     let layer0 = design(json!({}));
     let gapped = gapped();
     let gapped = gapped.iter().map(String::as_str).collect::<Vec<_>>();
-    let before = format!(".footnotes>ol>li>{BLOCKS}:has(+{BLOCKS})");
+    let before = format!(".footnotes>ol>li>{BLOCKS}:has(+{FLOW})");
     let loose = format!("{LOOSE}>{BLOCKS}");
     let quoted = format!("{QUOTED}:has(+{BLOCKS})");
+    let inner = format!(".footnotes>ol>li {DIV}>{BLOCKS}:has(+{FLOW})");
+    let last = format!(".footnotes>ol>li {DIV}>:last-child");
     assert_eq!(
         note_lines(&defaults_css(&layer0)),
         [
@@ -141,7 +152,10 @@ fn layer_zeros_note_and_bibliography_rules_precede_the_theme() {
             ),
             rule(&gapped, "margin-top:0.5rem"),
             rule(
-                &[".footnotes>ol>li>:last-child", &before, &loose, &quoted],
+                &[
+                    ".footnotes>ol>li>:last-child", &before, &loose, &quoted,
+                    &inner, &last
+                ],
                 "margin-bottom:0"
             ),
             rule(

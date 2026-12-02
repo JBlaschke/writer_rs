@@ -71,6 +71,19 @@ Set at hand-off: `hyphenate`, `widows`, `orphans`, `kerning`, `ligatures` (R13 Â
 - `{date}` is filled as written in the front matter (D38, `src/design/document_keys.rs`): no locale formatting, in every format. The page number is Arabic digits in all three (`numbering: "1"` in the PDF, `PAGE` in Word, `counter(page)` in HTML); no format follows `lang` for it.
 - The harness compares the furniture's baselines only (`scripts/xfmt/run.py`), not its x, so a kerning change in a footer line will not show there.
 
+## From T117 (2026-12-02)
+- `print.css` keeps `p { orphans: 3; widows: 3; }` (now line 6) as the default theme's literal:
+  T117 replaced the print sheet's other keep rules (D45) and left this one for the `widows` and
+  `orphans` keys. With it, printed HTML keeps three lines at a break where the PDF and Word's
+  widow control keep two; `scripts/xfmt/word.py` takes Word's widow control as on unless
+  `w:widowControl` turns it off. Word's code lines still keep lines 1 and n âˆ’ 1 with the next
+  (C26).
+- `span.overline` (now `theme.css:135`) is the theme's last span rule: D50 removed `.small` and
+  `.large`, so a `<span class="small">` in raw HTML is plain in every format.
+- `writer-doc` sets `text(overhang: false)` (`lib.typ:1404`, C73): Typst no longer hangs a final
+  stop or comma past the line's end, as HTML and Word do not. If `justify` or hyphenation changes
+  the PDF's line ends, this stays off.
+
 ## Before hand-off
 - T103's widow reading in.
 - The coordinator names the files for direction, the inline model and the author's

@@ -189,10 +189,34 @@ For each document of `tests/xfmt/xfmt.toml`:
    of one −0.16), and the differences cancel across each table, so the
    model keeps its rows.
 
+   Page breaks (T117, C80; not read in Word, D53). A row that crosses
+   the bottom margin splits there when two of its lines fit and two go
+   on and it has no `w:cantSplit` (D47), else moves whole to the next
+   page, where it keeps its cells' spaces before and has no rule above
+   it; there the table's head rows (`w:tblHeader` on its first rows) are
+   repeated above it, each with its rule above. A cell's text wraps as a
+   paragraph's does (below) where the PDF's line holds it alone, in a
+   table of one column. On those lines `word.model_keep` applies Word's
+   keep rules: `w:keepNext` keeps a paragraph's last line, or a row with
+   a direct `w:keepNext` in it, with the next block; `w:keepLines` keeps
+   a paragraph's lines together, `w:cantSplit` a row's; and widow
+   control, which Word's Normal style turns on and the model takes as
+   on unless `w:widowControl` turns it off, keeps a paragraph's first
+   two lines and its last two together. Where a page ends where these
+   forbid, the model ends it at the latest allowed place above on that
+   page and lays the document out again, until no page end is
+   forbidden; where a page holds no allowed place, as a chain of kept
+   paragraphs that fills it, the page ends where it fills, as Word gives
+   up such keeps.
+
 Word's single line s and ascent A per font come from the build's
 `writer-design.json` (`lines`), else from the font files (the document's
 folder, `vendor/typst-assets/files/fonts`, the system font folders and
-Word's own fonts), else from a short list in `metrics.py`.
+Word's own fonts), else from a short list in `metrics.py`. A file is
+found by its typographic family (name ID 16) or its family (name ID 1),
+`metrics.family_names`: Typst and CSS name a face by the first, Word by
+the second when writer names a looked-up face such as "Source Sans 3
+SemiBold" (T117, C77).
 
 Lines are matched across the formats by their text. The key drops an
 endnote's link back (`↩︎`, HTML's; a line that is only the link back is
@@ -270,6 +294,27 @@ layout. Values are in pt.
   reading, design.md exception 35, resolved). Word's reading put the
   text 0.44 pt after the number's advance against the PDF's 0.50,
   within tolerance.
+- **`x: A (middle)`**, **`(end)`** and **`(start)`** follow a line that
+  a design div centres or right-aligns (T117): a paragraph's or
+  heading's line its middle (`center`) or its right end (`right`), and a
+  line of code in such a div its start, which C68 keeps at the div's
+  start. They are measured from the text area's left edge, as above, and
+  the screen's and the print's are compared with the PDF's within
+  0.5 pt; Word's model has no x for them. The div is the nearest one
+  with a design style (HTML's `data-style`), and its style's `align`
+  comes from the build's `writer-design.json`. A list item's line, whose
+  marker the screen layout does not read, a table's cells, which keep
+  their column's alignment, and a note's line (HTML's endnotes are an
+  indented list, exception 1) have none. Nor has a line in a `small`
+  div inside a `center` div, though it is centred: it keys on `small`,
+  which sets no `align`;
+  case-y2 nests them the other way round (`SC1`, `center` inside
+  `small`). Under writer's defaults a
+  centred line's middle is 226.77 / 226.87 / 226.50 pt (PDF / screen /
+  print), a right-aligned line ends at 453.54 / 453.75 / 453.38, and
+  code in a centred div starts at 9.50 / 9.49 / 9.12. A line that ends
+  in a stop agrees only since the PDF stopped hanging punctuation past
+  the line's end (C73).
 
 The gap from the body's last line to a page's first footnote is compared
 between Word and the PDF only: HTML's endnotes follow the body
@@ -309,6 +354,8 @@ compared, else each fault:
   page top.
 - `Pr page N`: the printed HTML puts this line on another page than the PDF
   does, relative to the lines before.
+- `W page N` (T117): Word's model puts this line on another page than
+  the PDF does, relative to the lines before; a note's line has none.
 
 The `xfmt result` line gives the number of rows compared (rule and x rows
 included) and the number of checks outside tolerance. It then gives the
@@ -332,6 +379,7 @@ From R13 §0.2:
 | Word model ↔ PDF, per gap | 0.3 pt |
 | HTML screen + c ↔ PDF, per gap | 0.3 pt |
 | HTML printed ↔ PDF, per position after c | 0.5 pt |
+| HTML screen and printed ↔ PDF, an aligned line's x (T117) | 0.5 pt |
 | HTML printed ↔ PDF, mean gap after c over ≥ 8 gaps | 0.1 pt |
 | HTML printed baselines on the 0.75 pt grid | 0.01 pt |
 
@@ -342,23 +390,29 @@ only reads it.
 
 - **Wrapping.** The model does not break lines. A paragraph whose text is
   the exact join of several PDF lines takes the PDF's line breaks;
-  otherwise it is one line.
+  otherwise it is one line. Where the PDF breaks the text across a page,
+  the lines between (the page's footer, a table's repeated head) are
+  passed over, up to eight. A cell's text takes the PDF's line breaks
+  only where the PDF's line holds it alone (a table of one column).
 - **Drawings, equations and frames** are opaque, except a paragraph that
   holds one inline picture alone (above). So is a table that holds one of
   them or a nested table, or that has a row of set height
   (`w:trHeight`). Lines on either side keep their positions relative to
   their own segment, but no gap is computed across them.
-- **Tables** are modelled as above, but not their cells' wrapping: a
-  cell's paragraph is one line per `w:br`, and the PDF's line breaks
-  apply to body paragraphs only. Merged cells count in their own row
-  (`w:vMerge`'s content is not spread over the rows it spans). A row that
-  would cross the bottom margin moves whole to the next page, where it
-  has no rule above it and keeps its cells' spaces before; Word has not
-  been read there, a row that Word splits (no `w:cantSplit`) is not
-  split, and head rows (`w:tblHeader`) are not repeated. Without
-  `w:tblLook` no conditional row applies.
-- **Widow control and keep rules** are not modelled, so Word's page breaks
-  can come earlier than the model's.
+- **Tables** are modelled as above, but a cell beside another is one
+  line per `w:br`: the PDF's line then joins the cells' texts, which no
+  wrap matches. Merged cells count in their own row (`w:vMerge`'s
+  content is not spread over the rows it spans). Word has not been read
+  at a page break in a table (D53): where a row splits, how many of its
+  lines stay, where the rest starts (at the top margin, its first line
+  box's top there) and how the repeated head rows are spaced are the
+  model's. Without `w:tblLook` no conditional row applies.
+- **Keep rules** (T117) are modelled as above but not read in Word:
+  `w:keepNext` across a table's last row, a paragraph's `w:keepNext`
+  into a table that is opaque, keeps across a forced break and Word's
+  own handling of a kept block taller than a page (the model gives up
+  only the page that the chain fills) may differ in Word. Widow control
+  is taken as on wherever `w:widowControl` does not turn it off.
 - **`atLeast` line heights** are used only when the height is at most the
   natural one; otherwise the line gets no Word value.
 - **Footnotes** are modelled as above, but only the last note a line
@@ -681,6 +735,38 @@ offset 0, `wp:extent` 7560310 × 10692130 EMU (A4), `a:stretch` and
   (exception 18). (z) has three pages with a 1 cm bottom margin, p10's,
   under the built-in footer: at half the margin Word's footer stays
   inside it and moves no body line.
+- `case-y.md` and `case-y2.md`: T117's probes of the built-in design's
+  div classes (D49). (y) has no `[design]`: `center`, `right`, `left`,
+  `small` and `large` around paragraphs, a centred div that starts with
+  a heading and ends with a rule, one around a callout and a table, and
+  one around code. (y2) declares a `boxed` style with 30 pt spaces and a
+  `framed` one with a border on all sides. Its first page has centred
+  and right-aligned lines that end in a stop (C73), `small` around
+  `center` (sizes combine by nesting, C69), a heading, code, a list and
+  a quote in `small`, and one div that names two classes (only the
+  first applies); its second a table, a callout, a definition and a
+  list in `small`, and a heading, quote, list and table in `center`; its
+  third a table among paragraphs in `boxed`, `framed` around a table
+  (from T114) and a `boxed` div that opens with a table and has two
+  paragraphs after it; its last `boxed` divs whose edges are a heading,
+  a rule or code (C74) and a note that holds `center` and `small` divs
+  (C69, C75), last so that HTML's endnotes follow it there too.
+- `keep/k1.md` to `keep/k16.md` (tables `k1` to `k16`, under
+  `keep/writer.toml`): T117's probes of where a page breaks (D44 to D47,
+  C70 to C72, C80). Each fills page 1 with `F` lines and ends it with
+  the block it probes, which `together` keeps together (row 5.9) or
+  `sticky` keeps with the next (row 5.8): (k1) and (k2b) such divs that
+  the page end would split, and (k2) one that fits but its next does
+  not, which go to page 2 whole (D44); (k3, k3d) code and (k4) a
+  callout, which break; (k5, k5b) a table, which breaks between rows
+  with its head repeated, and (k5c) a row of one column whose cell wraps
+  to six lines, which splits (D47); (k6) a list item; (k8) a callout at
+  a page top (exception 23); (k9) a div kept together taller than a
+  page (C71); (k12, k12b) a table figure and (k12d, k12e) a listing
+  figure, which break with the caption kept with what follows; (k15) a
+  term kept with its description (C72); (k16) a div kept together
+  around a list, code and a table. Their `W page N` and `Pr page N`
+  rows, and the page-top rows, show where each format breaks.
 
 Each document's table is kept in `tests/xfmt/expected/<name>.txt`. The
 tables were recorded with writer at ead21e88 and Chrome 157.0.8103.79 on
@@ -722,14 +808,25 @@ its page-number rows alone: each now has a Word value and, under C59,
 printed HTML's within 0.5 pt of the PDF's, at 800.44 / 800.46 / 800.25
 pt under 25 mm margins and 824.52 / 824.49 / 824.25 on R12's 10 mm
 probes, Word / PDF / print; no body row moved), and with T116's review
-fixes (case-x4 added; no other table moved): 40 tables, 842 lines in
-all. 709 rows are compared, and 7 are outside tolerance: printed HTML's
-first line after the forced page breaks of p5 (`Pr+17.43`) and p6
+fixes (case-x4 added; no other table moved), and with T117's under
+Chrome 158.0.8127.107 (case-y, case-y2 and the 18 keep probes k1 to k16
+added; no other table moved, case-f's included): 60 tables, 1656 lines
+in all. 1461 rows are compared, and 15 are outside tolerance: printed
+HTML's first line after the forced page breaks of p5 (`Pr+17.43`) and p6
 (`Pr+12.14`), case-s's top row in print (`Pr-0.62`, above), p10's
-figure caption on screen (`H-3.98`, below) and case-x4's header rule on
-each of its three pages (`W-0.42`, exception 18). T116 removed eight
-others, printed HTML's page numbers in p5, p6, p10, case-c, case-n2 and
-case-q.
+figure caption on screen (`H-3.98`, below), case-x4's header rule on
+each of its three pages (`W-0.42`, exception 18), case-y2's bordered
+div around a table (`W-0.89 H+16.49` and `W-0.89 H+3.84`, and with
+them its printed mean, +0.37 pt; design.md exception 44), k5b's
+repeated head row at page 2's top in print (`Pr-0.62`, case-s's), k8's
+callout at page 3's top (`Pr-0.72 W-9.37`, exception 23) and k9's div
+kept together taller than a page, which the PDF breaks where it stands
+and Word's model and print first move to page 2 (`Pr page 2 W page 2`,
+`Pr page 3 W page 3` and `Pr+604.88`, exception 3). k5c's row of six
+lines splits 2 + 4 in the PDF and print and 3 + 3 in Word's model; the
+line Word's model carries over has no match and no row. T116 removed
+eight others, printed HTML's page numbers in p5, p6, p10, case-c,
+case-n2 and case-q.
 p10's theme sets `text.screen_scale = 1`, so that its screen layout is
 not 12/11 larger than the PDF (D8). These are the differences M9 sets out
 to remove, such as HTML's space before after a forced page break (p5,
@@ -762,11 +859,20 @@ reference order, C49's design), its labels and tab stops and its
 headers and footers (a footer from the page's bottom edge, a header at
 its offset, the body and notes area moved by furniture over a margin,
 the first, even and default parts, page fields, an anchored picture and
-a rule), and on
+a rule), its keep rules (T117: `w:keepNext`, widow control and
+`w:keepLines`, a chain that fills a page, a row split or kept whole by
+`w:cantSplit`, the rest of a split row at the margin, repeated head
+rows, a head row kept with the first body row, a wrapped cell and where
+`forbidden` forbids a page end), and on
 T103's documents in `docs/dev/word-record` (the table readings and the
 note readings N1 to N4, D24 and D25), against the gaps predicted there
-and Word's readings. It needs Python only, and neither CI nor
-`cargo test` runs it. From the repository root:
+and Word's readings. `scripts/xfmt/test_run.py` checks the table's x
+rows of aligned lines (T117): which lines get one, where each is and
+the 0.5 pt tolerance; and the `W page N` fault and the PDF's line breaks
+taken across a page turn. `scripts/xfmt/test_metrics.py` checks that a
+face is found by its typographic family and by the family Word names it
+by (T117). They need Python only, and neither CI nor `cargo test` runs
+them. From the repository root:
 
 ```sh
 python3 -B -I -m unittest discover -s scripts/xfmt -p 'test_*.py'
@@ -778,7 +884,9 @@ python3 -B -I -m unittest discover -s scripts/xfmt -p 'test_*.py'
 |---|---|
 | `scripts/xfmt/run.py` | The runner: builds, measures, matches, prints the tables |
 | `scripts/xfmt/word.py` | Word's model from the DOCX's XML |
-| `scripts/xfmt/test_word.py` | Unit tests of Word's table and footnote model |
+| `scripts/xfmt/test_word.py` | Unit tests of Word's table, footnote, furniture and keep model |
+| `scripts/xfmt/test_run.py` | Unit tests of the table's x rows, `W page N` and the borrowed line breaks |
+| `scripts/xfmt/test_metrics.py` | Unit tests of finding a font file by name ID 16 or 1 |
 | `scripts/xfmt/baselines.py` | PDF baselines through Ghostscript; usable on its own |
 | `scripts/xfmt/strokes.py` | A PDF's horizontal strokes (the footnote separator); usable on its own |
 | `scripts/xfmt/metrics.py` | s and A of font files, and their advances; usable on its own |

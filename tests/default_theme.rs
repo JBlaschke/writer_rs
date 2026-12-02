@@ -46,22 +46,23 @@ fn builtin(rules: &[Rule], selector: &str, name: &str, value: &str) {
 /// Classes writer emits as hooks whose look is the built-in design's alone:
 /// every output is a code block in `Source Code` (C13), a stream or error
 /// one in the error frame (C23), whatever its kind; the bibliography's
-/// section holds entries in `Bibliography` (T115).
+/// section holds entries in `Bibliography` (T115); a div class that names
+/// one of its styles takes that style's `[data-style]` rule (T117).
 const HOOKS: &[&str] = &[
     "output-stream", "stdout", "stderr", "output-display", "output-result",
     "output-text", "output-stream-stdout", "output-json", "references",
-    "csl-bib-body",
+    "csl-bib-body", "center", "small", "large", "left", "right",
 ];
 
 #[test]
 fn every_required_class_has_a_selector() {
     let rules = rules(&css());
     for class in MARKUP_CLASSES.iter().copied().chain([
-        "columns", "column", "center", "small", "large", "overline", "left",
-        "right", "unresolved-reference", "output-text", "output-stream-stdout",
-        "output-stream-stderr", "output-json", "subcaption", "ansi-bold",
-        "ansi-dim", "ansi-italic", "ansi-underline", "ansi-strike",
-        "ansi-hidden", "ansi-default-inverse-fg", "ansi-default-inverse-bg",
+        "columns", "column", "overline", "unresolved-reference", "output-text",
+        "output-stream-stdout", "output-stream-stderr", "output-json",
+        "subcaption", "ansi-bold", "ansi-dim", "ansi-italic", "ansi-underline",
+        "ansi-strike", "ansi-hidden", "ansi-default-inverse-fg",
+        "ansi-default-inverse-bg",
     ]) {
         if HOOKS.contains(&class) {
             continue;
@@ -140,7 +141,8 @@ fn tables_are_booktabs_like() {
         }
     }
     // The theme sets none of it, no rule above a foot (C36) and no digits
-    // of its own (C34): it keeps a cell's last margin and the breaks.
+    // of its own (C34): it keeps a cell's last margin and the breaks, a
+    // head kept with the first body row among them (D45).
     let comments = regex::Regex::new(r"(?s)/\*.*?\*/").unwrap();
     let elements = ["table", "thead", "tbody", "tfoot", "tr", "th", "td"];
     for entry in ENTRIES {
@@ -155,7 +157,8 @@ fn tables_are_booktabs_like() {
             }
             for name in rule.declarations.keys() {
                 assert!(
-                    ["margin-bottom", "break-inside"].contains(&name.as_str()),
+                    ["margin-bottom", "break-inside", "break-after"]
+                        .contains(&name.as_str()),
                     "{entry}: {} sets {name}",
                     rule.selector
                 );
@@ -422,11 +425,22 @@ fn typst_frontend_rules() {
     base(
         &rules, "span.highlight", "background-color", "var(--w-code-highlight)",
     );
+    // The div classes are the built-in design's styles (T117): a div's
+    // alignment reaches the paragraphs in it, and the sizes are 9.5 and
+    // 14 pt of the 11 pt root. A span takes none of them (D50).
     for direction in ["left", "center", "right"] {
-        base(&rules, &format!("div.{direction}"), "text-align", direction);
+        let style = format!("[data-style=\"{direction}\"]");
+        base(&rules, &style, "text-align", direction);
+        base(&rules, &format!("{style} p"), "text-align", "inherit");
+        assert_eq!(
+            decl(&rules, "", &format!("div.{direction}"), "text-align"),
+            None
+        );
     }
-    base(&rules, ".small", "font-size", ".85em");
-    base(&rules, ".large", "font-size", "1.25em");
+    base(&rules, "[data-style=\"small\"]", "font-size", "0.8636rem");
+    base(&rules, "[data-style=\"large\"]", "font-size", "1.2727rem");
+    assert_eq!(decl(&rules, "", ".small", "font-size"), None);
+    assert_eq!(decl(&rules, "", ".large", "font-size"), None);
     base(&rules, ".smallcaps", "font-variant", "small-caps");
 }
 
@@ -563,13 +577,30 @@ fn print_rules() {
     }
     print("body", "background", "var(--w-bg)");
     print("body", "color", "var(--w-text)");
-    for heading in ["h1", "h2", "h3"] {
-        print(heading, "break-after", "avoid");
+    // A heading stays whole and with the next block by the built-in
+    // design's keep (D44), not the print sheet's.
+    for heading in ["h1:where(:not(.title))", "h2", "h3"] {
+        builtin(&rules, heading, "break-inside", "avoid");
+        builtin(&rules, heading, "break-after", "avoid");
+        assert_eq!(decl(&rules, "@media print", heading, "break-after"), None);
+    }
+    // Code, callouts, list items, cells, tables and their figures break;
+    // images, other figures and equations do not (D45, D47). A callout's
+    // title, a cell's prompt, a caption above and a table's head stay
+    // with what follows.
+    for selector in ["figure.kind-image", "figure.kind-other", ".equation"] {
+        print(selector, "break-inside", "avoid");
+    }
+    for selector in ["figure", "table", "pre", ".callout", ".cell", "li"] {
+        assert_eq!(
+            decl(&rules, "@media print", selector, "break-inside"),
+            None
+        );
     }
     for selector in
-        ["figure", "table", "pre", ".callout", ".equation", ".cell", "li"]
+        [".callout-title", ".cell-prompt", "figcaption:first-child", "thead"]
     {
-        print(selector, "break-inside", "avoid");
+        print(selector, "break-after", "avoid");
     }
     print("p", "orphans", "3");
     print("p", "widows", "3");
@@ -832,6 +863,7 @@ fn showcase_builds_and_every_class_is_styled() {
         if class.starts_with("hl-")
             || class.starts_with("language-")
             || class == "callout-remark"
+            || HOOKS.contains(&class)
         {
             continue;
         }
@@ -879,9 +911,9 @@ fn assert_showcase_constructs(html: &Html) {
         ".callout-caution",
         ".callout-remark",
         ".columns > .column",
-        "div.center",
-        "div.small",
-        "div.large",
+        "div.center[data-style=\"center\"]",
+        "div.small[data-style=\"small\"]",
+        "div.large[data-style=\"large\"]",
         ".page-break",
     ] {
         assert!(

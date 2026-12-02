@@ -171,7 +171,8 @@ fn identity_wrappers_preserve_pdf_pages_and_text_positions() {
     let mut layouts = Vec::new();
     for content in [
         "First.\n\nSecond.\n",
-        ":::center\nFirst.\n:::\n\n:::columns\nSecond.\n:::\n",
+        ":::aside\nFirst.\n:::\n\n:::columns\nSecond.\n:::\n",
+        ":::center\nFirst.\n:::\n\nSecond.\n",
     ] {
         std::fs::write(&input, content).unwrap();
         let prepared = pipeline::prepare(&opts).unwrap();
@@ -184,4 +185,12 @@ fn identity_wrappers_preserve_pdf_pages_and_text_positions() {
         layouts.push(runs);
     }
     assert_eq!(layouts[0], layouts[1]);
+    // A built-in div class is no identity (T117): `center` moves "First."
+    // from the margin (70.87 pt) to the middle of the 453.54 pt line, and
+    // keeps every line where it was.
+    let (first, centred) = (&layouts[0][0], &layouts[2][0]);
+    assert!((first.1 - 70.87).abs() < 0.01, "{first:?}");
+    assert!(centred.1 > 250.0 && centred.1 < 297.64, "{centred:?}");
+    assert_eq!(first.2, centred.2);
+    assert_eq!(layouts[0][1..], layouts[2][1..]);
 }

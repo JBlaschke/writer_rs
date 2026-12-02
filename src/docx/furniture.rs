@@ -16,6 +16,7 @@ use crate::design::{
 use crate::error::{Error, Result};
 
 use super::images::{InlineDrawing, normal_scale, picture_graphic};
+use super::lines::WordLines;
 use super::package::Relationship;
 use super::reference::Reference;
 use super::validate::parse_xml;
@@ -303,7 +304,14 @@ fn furniture_paragraphs(
         props.set("w:rPr", mark.clone());
         let mut runs = String::new();
         if let Some(line) = left {
-            runs.push_str(&line_runs(line, furniture, size, family.as_deref()));
+            let lines = context.styles.lines();
+            runs.push_str(&line_runs(
+                line,
+                furniture,
+                size,
+                family.as_deref(),
+                lines,
+            ));
         }
         if !furniture.right_lines.is_empty() {
             props.set(
@@ -320,6 +328,7 @@ fn furniture_paragraphs(
                     furniture,
                     size,
                     family.as_deref(),
+                    context.styles.lines(),
                 ));
             }
         }
@@ -376,10 +385,18 @@ fn font_props(family: Option<&str>, size: Pt) -> Props {
 
 fn line_runs(
     line: &Line, furniture: &Furniture, size: Pt, family: Option<&str>,
+    lines: &WordLines,
 ) -> String {
-    let mut props = font_props(family, line.size.unwrap_or(size));
-    let bold = line.weight.unwrap_or(furniture.weight).0 >= 600;
+    let weight = line.weight.unwrap_or(furniture.weight);
     let italic = line.italic.unwrap_or(furniture.italic);
+    // The face the PDF sets the line in, by the name and the bits Word
+    // reaches it by (C77); without a readable file, `w:b` from 600 up (D52).
+    let face = family.and_then(|family| lines.face(family, weight, italic));
+    let (name, bold, italic) = match &face {
+        Some(face) => (Some(face.name.as_str()), face.bold, face.italic),
+        None => (family, weight.0 >= 600, italic),
+    };
+    let mut props = font_props(name, line.size.unwrap_or(size));
     for (tag, enabled) in
         [("w:b", bold), ("w:bCs", bold), ("w:i", italic), ("w:iCs", italic)]
     {

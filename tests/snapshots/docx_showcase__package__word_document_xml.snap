@@ -32,6 +32,7 @@ expression: snapshot
             </w:pPr>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -39,6 +40,7 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3325,6 +3327,7 @@ expression: snapshot
             <w:bookmarkStart w:id="14" w:name="_c09731d9e9a305fda45db37cf31fd839f72b1d6"/>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3332,6 +3335,7 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3339,6 +3343,7 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3346,6 +3351,7 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3353,6 +3359,7 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3360,6 +3367,7 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3368,6 +3376,7 @@ expression: snapshot
             <w:bookmarkEnd w:id="14"/>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3387,6 +3396,7 @@ expression: snapshot
             <w:bookmarkStart w:id="15" w:name="_98c0d0ce6bac9ce8e4faa3b85ddd6d30ba24396"/>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3394,6 +3404,7 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3401,6 +3412,7 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3408,6 +3420,7 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3415,6 +3428,7 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3422,6 +3436,7 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3430,6 +3445,7 @@ expression: snapshot
             <w:bookmarkEnd w:id="15"/>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3465,6 +3481,7 @@ expression: snapshot
                     <w:p>
                         <w:pPr>
                             <w:pStyle w:val="Compact"/>
+                            <w:keepNext/>
                             <w:jc w:val="left"/>
                         </w:pPr>
                         <w:r>
@@ -3479,6 +3496,7 @@ expression: snapshot
                     <w:p>
                         <w:pPr>
                             <w:pStyle w:val="Compact"/>
+                            <w:keepNext/>
                             <w:jc w:val="right"/>
                         </w:pPr>
                         <w:r>
@@ -3551,11 +3569,13 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="Caption"/>
+                <w:keepNext/>
                 <w:spacing w:before="385"/>
             </w:pPr>
             <w:bookmarkStart w:id="16" w:name="_84f1beeb7f8bf710c30079eca6c6044f3f1140d"/>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3563,6 +3583,7 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3570,6 +3591,7 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3577,6 +3599,7 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3584,6 +3607,7 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3591,6 +3615,7 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3599,6 +3624,7 @@ expression: snapshot
             <w:bookmarkEnd w:id="16"/>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3643,6 +3669,7 @@ expression: snapshot
             <w:bookmarkStart w:id="17" w:name="_0547f1167637ab2162c0784364215797e73d5f2"/>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3650,6 +3677,7 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3657,6 +3685,7 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3664,6 +3693,7 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3671,6 +3701,7 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3678,6 +3709,7 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>
@@ -3686,6 +3718,7 @@ expression: snapshot
             <w:bookmarkEnd w:id="17"/>
             <w:r>
                 <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                     <w:b/>
                     <w:bCs/>
                 </w:rPr>

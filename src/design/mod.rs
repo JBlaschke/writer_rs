@@ -1131,12 +1131,20 @@ pub fn normalise_style_key(name: &str) -> String {
 
 /// Selects a div style by custom-style first, then source-order classes.
 pub fn style_for<'a>(design: &'a Design, attrs: &Attrs) -> Option<&'a str> {
+    styles_named(design, attrs).next()
+}
+
+/// The design styles a div's custom-style and classes name, in
+/// [`style_for`]'s order, of which the first applies (D49).
+pub fn styles_named<'a>(
+    design: &'a Design, attrs: &Attrs,
+) -> impl Iterator<Item = &'a str> {
     attrs
         .pairs
         .get("custom-style")
         .into_iter()
         .chain(attrs.classes.iter())
-        .find_map(|name| {
+        .filter_map(|name| {
             let key = normalise_style_key(name);
             design
                 .styles

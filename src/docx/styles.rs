@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 use crate::design::Design;
 use crate::error::{Diagnostics, Error, Result};
 
-use super::lines::WordLines;
+use super::lines::{FaceQuery, WordLines};
 use super::validate::{XmlNode, parse_xml};
 use super::xml::{NS_W, Props, RPR, STYLE, XML_HEAD, escape};
 
@@ -310,6 +310,19 @@ pub struct StyleTable {
     /// the space before and after (twips) the paragraphs of one div keep
     /// between themselves (design.md §8.5).
     blocks: BTreeMap<String, (u32, u32)>,
+    /// The design styles of blocks with a keep key, by style id: whether
+    /// each keeps its block with the next and whether it keeps it together
+    /// (T117, C70). A div's, a block quote's or a callout's keeps belong to
+    /// the block, which `Emitter::styled_blocks` and `Emitter::callout` write
+    /// on each of its paragraphs, so the definition carries none.
+    keeps: BTreeMap<String, (bool, bool)>,
+    /// Layer 0's own div styles (`center`, `small`, ...) not written yet:
+    /// a document writes one when a div selects it ([`Self::div_style`]),
+    /// as it writes [`HEADER`] only with a header slot (T117).
+    deferred: BTreeSet<String>,
+    /// The design styles written in a face writer looked up for their
+    /// weight, by style id (C77, [`Self::face_query`]).
+    faces: BTreeMap<String, FaceQuery>,
 }
 
 impl StyleTable {
@@ -524,7 +537,8 @@ impl StyleTable {
     /// §2.3 character name (Verbatim Char, Callout Title) its character
     /// definition; any other name gets a custom definition based on Body
     /// Text. Layer 0's [`HEADER`], a custom name, is left out of a document
-    /// without a header slot, which has no use for it (T116).
+    /// without a header slot, which has no use for it (T116), and its other
+    /// custom names, the div classes, until a div selects one (T117).
     fn install_design_styles(
         &mut self, reference_names: &BTreeSet<(StyleKind, String)>,
     ) {
@@ -553,6 +567,14 @@ impl StyleTable {
                 self.names.insert((kind, name.to_lowercase()), id);
                 continue;
             }
+            if character.is_none()
+                && vocabulary_paragraph(name).is_none()
+                && !name.eq_ignore_ascii_case(HEADER)
+                && self.design.is_builtin(&["styles", name])
+            {
+                self.deferred.insert(name.clone());
+                continue;
+            }
             let id = if let Some(vocabulary) = character {
                 self.ensure(vocabulary, StyleKind::Character)
             } else if let Some(vocabulary) = vocabulary_paragraph(name) {
@@ -564,27 +586,59 @@ impl StyleTable {
             selected.push((name, id));
         }
         for (name, id) in selected {
-            let style = &styles[name];
-            // A block quote is a div of Block Text (C9), so its space keys
-            // are its outer margins too. A character style has no spaces.
-            let div = vocabulary_character(name).is_none()
-                && (!writer_selects(name)
-                    || vocabulary_paragraph(name) == Some("Block Text"));
-            if div
-                && (style.space_before.is_some() || style.space_after.is_some())
-            {
-                // Until the design's keys replace it, the definition has
-                // its base's spacing: Body Text's, for a custom name.
-                let inner = self.spacing_of(&id);
-                self.blocks.insert(id.clone(), inner);
-            }
-            let xml = super::design::style_xml(name, style, &self.design, self);
-            self.link_run_properties(&xml, reference_names);
-            self.replace_definition(&id, xml);
-            if styles[name].frame.is_some() {
-                self.framed.insert(name.clone());
-            }
+            self.format_design_style(name, &id, reference_names);
         }
+    }
+
+    /// Writes the design style `name`'s keys over its definition `id`.
+    fn format_design_style(
+        &mut self, name: &str, id: &str,
+        reference_names: &BTreeSet<(StyleKind, String)>,
+    ) {
+        let mut style = self.design.styles[name].clone();
+        // A block quote is a div of Block Text (C9), so its space keys are
+        // its outer margins too. A character style has no spaces.
+        let div = vocabulary_character(name).is_none()
+            && (!writer_selects(name)
+                || vocabulary_paragraph(name) == Some("Block Text"));
+        if div && (style.space_before.is_some() || style.space_after.is_some())
+        {
+            // Until the design's keys replace it, the definition has its
+            // base's spacing: Body Text's, for a custom name.
+            let inner = self.spacing_of(id);
+            self.blocks.insert(id.to_owned(), inner);
+        }
+        // C70: a div's, a quote's or a callout's keeps are its block's, not
+        // each paragraph's (design.md rows 5.8, 5.9).
+        let block = div || vocabulary_paragraph(name) == Some("Callout");
+        if block && (style.keep_with_next || style.keep_together) {
+            let keeps = (style.keep_with_next, style.keep_together);
+            self.keeps.insert(id.to_owned(), keeps);
+            style.keep_with_next = false;
+            style.keep_together = false;
+        }
+        let xml = super::design::style_xml(name, &style, &self.design, self);
+        let query = super::design::style_face(&style, &self.design, self, id);
+        if let Some((query, _)) = query {
+            self.faces.insert(id.to_owned(), query);
+        }
+        self.link_run_properties(&xml, reference_names);
+        self.replace_definition(id, xml);
+        if style.frame.is_some() {
+            self.framed.insert(name.to_owned());
+        }
+    }
+
+    /// The paragraph style of a div that selects `name`, a design style's
+    /// name or a `custom-style`: layer 0's div classes are written now,
+    /// on their first use (T117).
+    pub(crate) fn div_style(&mut self, name: &str) -> String {
+        let Some(name) = self.deferred.take(name) else {
+            return self.custom(name, StyleKind::Paragraph, None);
+        };
+        let id = self.custom(&name, StyleKind::Paragraph, None);
+        self.format_design_style(&name, &id, &BTreeSet::new());
+        id
     }
 
     /// Whether writer wrote the design style `name` with its frame, which a
@@ -598,6 +652,13 @@ impl StyleTable {
     /// themselves; `None` for every other style id (design.md §8.5).
     pub(crate) fn block_spacing(&self, id: &str) -> Option<(u32, u32)> {
         self.blocks.get(id).copied()
+    }
+
+    /// For the style of a design div, a block quote or a callout with a
+    /// keep key, whether it keeps its block with the next and whether it
+    /// keeps it together (C70); `None` for every other style id.
+    pub(crate) fn block_keeps(&self, id: &str) -> Option<(bool, bool)> {
+        self.keeps.get(id).copied()
     }
 
     /// The side `side` (`w:left`, `w:top`, ...) of the paragraph border a
@@ -721,6 +782,87 @@ impl StyleTable {
         })
     }
 
+    /// The alignment (`w:jc`) and size (`w:sz`, half-points) the styles of
+    /// style `id`'s `basedOn` chain set, each the nearest, short of the
+    /// first of `bases`: the text styles whose look an aligned or sized
+    /// div's replaces (C69).
+    pub(crate) fn own_look(
+        &self, id: &str, bases: &[String],
+    ) -> (Option<String>, Option<u32>) {
+        let mut look = (None, None);
+        self.in_chain(id, |tree, _| {
+            if tree
+                .attr("w:styleId")
+                .is_some_and(|id| bases.iter().any(|base| base == id))
+            {
+                return Some(());
+            }
+            if look.0.is_none() {
+                look.0 = child(tree, "w:pPr")
+                    .and_then(|node| child(node, "w:jc"))
+                    .and_then(|node| node.attr("w:val"))
+                    .map(str::to_owned);
+            }
+            if look.1.is_none() {
+                look.1 = child(tree, "w:rPr")
+                    .and_then(|node| child(node, "w:sz"))
+                    .and_then(|node| node.attr("w:val"))
+                    .and_then(|value| value.parse().ok());
+            }
+            None
+        });
+        look
+    }
+
+    /// The family (`w:rFonts` `w:ascii`) a run in style `id` gets from its
+    /// style: the nearest along the `basedOn` chain, else the document
+    /// defaults', else none.
+    pub(crate) fn family_of(&self, id: &str) -> Option<String> {
+        let family = |node: &XmlNode| {
+            child(node, "w:rPr")
+                .and_then(|node| child(node, "w:rFonts"))
+                .and_then(|node| node.attr("w:ascii"))
+                .map(str::to_owned)
+        };
+        self.in_chain(id, |tree, _| family(tree)).or_else(|| {
+            let tree = style_root(&self.source).ok()?;
+            let defaults = child(&tree, "w:docDefaults")?;
+            family(child(defaults, "w:rPrDefault")?)
+        })
+    }
+
+    /// Whether a run in style `id` is italic by its style: the nearest
+    /// `w:i` along the `basedOn` chain, else not.
+    pub(crate) fn italic_of(&self, id: &str) -> bool {
+        self.in_chain(id, |tree, _| {
+            let italic = child(tree, "w:rPr").and_then(|n| child(n, "w:i"))?;
+            let off = ["0", "false", "off"];
+            Some(italic.attr("w:val").is_none_or(|val| !off.contains(&val)))
+        })
+        .unwrap_or(false)
+    }
+
+    /// The weight, slant and family whose face writer looked up for the
+    /// design style `id`, or the nearest along its `basedOn` chain that has
+    /// one (C77): what a run in that style is set in, which Strong inside
+    /// it looks up 300 heavier (C78). `None` where no face was found.
+    pub(crate) fn face_query(&self, id: &str) -> Option<FaceQuery> {
+        self.in_chain(id, |tree, _| {
+            tree.attr("w:styleId").and_then(|id| self.faces.get(id)).cloned()
+        })
+    }
+
+    /// Whether the character style `id` or one along its `basedOn` chain
+    /// sets a size, which a run in it keeps.
+    pub(crate) fn sets_size(&self, id: &str) -> bool {
+        self.in_chain(id, |tree, _| {
+            child(tree, "w:rPr")
+                .and_then(|node| child(node, "w:sz"))
+                .map(|_| ())
+        })
+        .is_some()
+    }
+
     /// The exact line pitch (twips) a paragraph of style `id` gets from its
     /// style, or none at another line rule.
     pub(crate) fn exact_line_of(&self, id: &str) -> Option<u32> {
@@ -799,6 +941,9 @@ impl StyleTable {
             diagnostics: Diagnostics::new(),
             framed: BTreeSet::new(),
             blocks: BTreeMap::new(),
+            keeps: BTreeMap::new(),
+            deferred: BTreeSet::new(),
+            faces: BTreeMap::new(),
         };
         for node in tree.children.iter().filter(|node| node.name == "w:style") {
             let def = Definition::parse(xml, node)?;

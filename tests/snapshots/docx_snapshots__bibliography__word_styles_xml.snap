@@ -133,9 +133,7 @@ expression: snapshot
     <w:style w:type="paragraph" w:styleId="Footer">
         <w:name w:val="footer"/>
         <w:basedOn w:val="Normal"/>
-        <w:pPr>
-            <w:jc w:val="center"/>
-        </w:pPr>
+        <w:pPr/>
         <w:rPr>
             <w:color w:val="5C626D"/>
             <w:sz w:val="18"/>

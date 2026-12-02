@@ -53,6 +53,13 @@ PT_PER_PX = 0.75
 WORD_TOLERANCE = 0.3
 SCREEN_TOLERANCE = 0.3
 PRINT_TOLERANCE = 0.5
+# The screen's and the print's tolerance on the x rows of a line that a
+# design div centres or right-aligns (T117).
+X_TOLERANCE = 0.5
+# The screen layout's blocks whose aligned lines get those rows: a
+# paragraph's or heading's middle or end, and code's start.
+TEXT_BLOCKS = {"p", "h1", "h2", "h3", "h4", "h5", "h6"}
+CODE_BLOCKS = {"pre", "code"}
 # The style of Word's bibliography entries, whose x rows the table shows.
 BIBLIOGRAPHY = "bibliography"
 MEAN_TOLERANCE = 0.1
@@ -121,6 +128,48 @@ def build(doc, writer, out):
     return paths
 
 
+def wrapper(reference):
+    """`word.model`'s `wrap`: a line's texts as the `reference` lines
+    break it."""
+
+    def wrap(text):
+        """The reference lines that, joined, make `text`, when it takes
+        more than one. Where the text goes on to another page, the lines
+        between (the page's furniture, a table's repeated head) are passed
+        over (T117)."""
+        whole = squash(text)
+        for start, line in enumerate(reference):
+            if not line["full"] or not whole.startswith(line["full"]):
+                continue
+            parts = [line["text"]]
+            joined = line["full"]
+            page = line["page"]
+            index = start + 1
+            while joined != whole and index < len(reference):
+                ahead = [
+                    at for at in range(index, min(index + 8, len(reference)))
+                    if at == index or reference[at]["page"] != page
+                ]
+                found = next(
+                    (
+                        at for at in ahead
+                        if whole.startswith(joined + reference[at]["full"])
+                    ),
+                    None
+                )
+                if found is None:
+                    break
+                parts.append(reference[found]["text"])
+                joined += reference[found]["full"]
+                page = reference[found]["page"]
+                index = found + 1
+            if joined == whole and len(parts) > 1:
+                return parts
+        return None
+
+    return wrap
+
+
 def word_lines(doc, paths, reference):
     """Word's lines from the model, with line breaks borrowed from the
     reference layout, and its page geometry (`word.model`'s: the footnote
@@ -139,27 +188,8 @@ def word_lines(doc, paths, reference):
     known.update(metrics.lookup(names - known.keys(), dirs))
     measure = measurer(metrics.files(names, dirs))
 
-    def wrap(text):
-        """The reference lines that, joined, make `text`, when it takes
-        more than one."""
-        whole = squash(text)
-        for start, line in enumerate(reference):
-            if not line["full"] or not whole.startswith(line["full"]):
-                continue
-            parts = [line["text"]]
-            joined = line["full"]
-            for other in reference[start + 1:]:
-                if joined == whole:
-                    break
-                if not whole.startswith(joined + other["full"]):
-                    break
-                parts.append(other["text"])
-                joined += other["full"]
-            if joined == whole and len(parts) > 1:
-                return parts
-        return None
-
-    page, lines = word.model(paths["docx"], known, wrap, measure)
+    wrap = wrapper(reference)
+    page, lines, _ = word.model_keep(paths["docx"], known, wrap, measure)
     lines = [
         dict(line, key=key(line["text"]), full=squash(line["text"]))
         for line in lines if line["text"]
@@ -224,14 +254,16 @@ def key(text):
 
 
 def pdf_lines(path):
-    """The PDF's lines; `left` and `parts` (each (left, text)) in pt from
-    the page's left edge. A line that is only an endnote's link back (in
-    Chrome's printed PDF) is left out."""
+    """The PDF's lines; `left`, `right` (the last part's right end) and
+    `parts` (each (left, text)) in pt from the page's left edge. A line
+    that is only an endnote's link back (in Chrome's printed PDF) is left
+    out."""
     return [
         {
             "page": row["page"], "y": row["y"], "text": row["text"],
             "size": row["size"], "key": key(row["text"]),
             "full": squash(row["text"]), "left": row["left"],
+            "right": max(right for _, right, _, _ in row["parts"]),
             "parts": [(left, text) for left, _, _, text in row["parts"]],
         }
         for row in baselines.rows(path) if not link_only(row["text"])
@@ -239,9 +271,11 @@ def pdf_lines(path):
 
 
 def screen_lines(path):
-    """The screen layout's lines; `left` and `parts` in pt from the
-    measured element's content edge, `note` for a line of HTML's endnotes.
-    A line that is only an endnote's link back is left out."""
+    """The screen layout's lines; `left`, `right` and `parts` in pt from
+    the measured element's content edge, `note` for a line of HTML's
+    endnotes, `block` its block's tag and `styled` the design style of the
+    nearest div that has one (`data-style`). A line that is only an
+    endnote's link back is left out."""
     rows = json.loads(Path(path).read_text())
     return [
         {
@@ -250,6 +284,11 @@ def screen_lines(path):
             "style": row["style"] or row["className"] or row["block"],
             "key": key(row["text"]), "full": squash(row["text"]),
             "left": row.get("left", 0.0) * PT_PER_PX,
+            "right": max(
+                (right for _, right, _ in row.get("parts", [])),
+                default=row.get("left", 0.0)
+            ) * PT_PER_PX,
+            "block": row.get("block"), "styled": row.get("style"),
             "parts": [
                 (left * PT_PER_PX, text)
                 for left, _, text in row.get("parts", [])
@@ -379,6 +418,36 @@ def after_label(line, label, edge):
     return None
 
 
+def aligned(screen, aligns):
+    """Which x row a screen line gets when the design style of its nearest
+    styled div centres or right-aligns it (`aligns`: each style's
+    alignment by its casefolded name; T117): `start` for code, which
+    starts at the div's start in every format (C68), `middle` for a
+    centred paragraph's or heading's line, `end` for a right-aligned one,
+    else None. A list item's line, whose marker HTML does not read, and a
+    table's cells, which keep their column's alignment, get none."""
+    align = aligns.get((screen.get("styled") or "").casefold())
+    if align not in ("center", "right"):
+        return None
+    if screen.get("block") in CODE_BLOCKS:
+        return "start"
+    if screen.get("block") not in TEXT_BLOCKS:
+        return None
+    return "middle" if align == "center" else "end"
+
+
+def aligned_x(line, what, origin):
+    """Where `line` starts (`start`), has its middle (`middle`) or ends
+    (`end`), in pt from `origin`; None without a line."""
+    if line is None:
+        return None
+    if what == "start":
+        return line["left"] - origin
+    if what == "middle":
+        return (line["left"] + line["right"]) / 2 - origin
+    return line["right"] - origin
+
+
 def separator(strokes_found, line, previous):
     """The PDF's footnote separator above the first note line `line`: the
     nearest stroke of its page above it and below the line `previous`
@@ -395,7 +464,7 @@ def separator(strokes_found, line, previous):
     return max(found, key=lambda stroke: stroke["y"]) if found else None
 
 
-def table(name, sources, rules=None, edge=None):
+def table(name, sources, rules=None, edge=None, aligns=None):
     """The rows and the summary of one document, as text lines, the number
     of rows compared and the number of checks outside tolerance.
 
@@ -421,11 +490,17 @@ def table(name, sources, rules=None, edge=None):
     edge (the PDF's at `edge` from its page's left edge, as the print's),
     and, after a label, where its text starts. After a note's first line
     in Word, x rows compare Word's and the PDF's x of its number and of
-    its text after the number.
+    its text after the number. After a line that a design div centres or
+    right-aligns (`aligns`, `aligned`; T117), an x row compares the PDF's,
+    the screen's and the print's middle or end of it, or a code line's
+    start, from the text edge, the screen's and the print's within
+    X_TOLERANCE; Word's model has no x for them, and a note's line has no
+    such row (HTML's endnotes are an indented list, exception 1).
 
     Outside tolerance are each row with a fault, each printed baseline off
     the 0.75 pt grid and the printed mean gap when it is outside."""
     rules = rules or {}
+    aligns = aligns or {}
     pdf = sources.get("pdf") or []
     reference = pdf or sources.get("screen") or []
     others = {
@@ -467,7 +542,7 @@ def table(name, sources, rules=None, edge=None):
     ]
     checked = outside = 0
     print_gaps = []
-    shift = 0
+    shift = word_shift = 0
     last = None
 
     def row(values, faults, compared, label):
@@ -481,13 +556,15 @@ def table(name, sources, rules=None, edge=None):
             f"{fmt(values.get('print'))}  {verdict:<18} {label}"
         )
 
-    def compare(values, label, word_only=False):
-        """A row of values that the PDF's is the reference for."""
+    def compare(values, label, word_only=False, tolerance=None):
+        """A row of values that the PDF's is the reference for;
+        `tolerance`, when given, is the screen's and the print's."""
         faults = []
         compared = False
         limits = (
-            ("word", "W", WORD_TOLERANCE), ("screen", "H", SCREEN_TOLERANCE),
-            ("print", "Pr", PRINT_TOLERANCE)
+            ("word", "W", WORD_TOLERANCE),
+            ("screen", "H", tolerance or SCREEN_TOLERANCE),
+            ("print", "Pr", tolerance or PRINT_TOLERANCE)
         )
         for kind, letter, limit in limits[:1] if word_only else limits:
             if values.get(kind) is None or values.get("pdf") is None:
@@ -621,6 +698,25 @@ def table(name, sources, rules=None, edge=None):
             f"x: {short(line['text'])} (text)", True
         )
 
+    def aligned_rows(index):
+        """The x row of a line that a design div centres or right-aligns,
+        or of code in such a div."""
+        screen = get("screen", index)
+        if not pdf or edge is None or screen is None or noted(index):
+            return
+        what = aligned(screen, aligns)
+        if what is None:
+            return
+        line = reference[index]
+        compare(
+            {
+                "pdf": aligned_x(line, what, edge),
+                "screen": aligned_x(screen, what, 0.0),
+                "print": aligned_x(get("print", index), what, edge),
+            },
+            f"x: {short(line['text'])} ({what})", tolerance=X_TOLERANCE
+        )
+
     for index, line in enumerate(reference):
         values = dict.fromkeys(("word", "pdf", "screen", "scr+c", "print"))
         faults = []
@@ -634,6 +730,16 @@ def table(name, sources, rules=None, edge=None):
         ):
             shift = printed["page"] - line["page"]
             faults.append(f"Pr page {printed['page']}")
+            compared = True
+        # C80: Word's model puts the line on another page than the PDF,
+        # relative to the pages before (a page broken elsewhere).
+        modelled = get("word", index)
+        if (
+            pdf and modelled and modelled["anchored"] and not note
+            and modelled["page"] - line["page"] != word_shift
+        ):
+            word_shift = modelled["page"] - line["page"]
+            faults.append(f"W page {modelled['page']}")
             compared = True
         if furniture:
             values["pdf"] = line["y"]
@@ -721,6 +827,7 @@ def table(name, sources, rules=None, edge=None):
         row(values, faults, compared, label)
         if not furniture:
             x_rows(index)
+            aligned_rows(index)
     furniture_rule_rows()
     notes = ""
     printed = sources.get("print") or []
@@ -764,6 +871,19 @@ def text_edge(paths):
         return None
     margin = json.loads(design.read_text()).get("page", {}).get("margin")
     return (margin or {}).get("left")
+
+
+def alignments(paths):
+    """The alignment of each of the design's styles that sets one, by its
+    casefolded name, as HTML's `data-style` names a div's style."""
+    design = paths.get("design")
+    if design is None or not design.exists():
+        return {}
+    styles = json.loads(design.read_text()).get("styles") or {}
+    return {
+        name.casefold(): style["align"]
+        for name, style in styles.items() if style.get("align")
+    }
 
 
 def load_manifest(path, names):
@@ -895,7 +1015,7 @@ def main():
             if "pdf" in paths:
                 rules["pdf"] = strokes.horizontal(paths["pdf"])
             lines, checked, outside = table(
-                name, sources, rules, text_edge(paths)
+                name, sources, rules, text_edge(paths), alignments(paths)
             )
         except MEASURE_ERRORS as error:
             print(f"== {name}\nxfmt error: {error}")

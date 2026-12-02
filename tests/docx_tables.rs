@@ -744,8 +744,14 @@ fn the_table_style_holds_the_designs_rules_inset_and_head_row() {
     assert_eq!(numbers(table, "w:right", "w:w"), [143]);
     assert_eq!(numbers(table, "w:top", "w:w"), [0]);
     assert_eq!(numbers(table, "w:bottom", "w:w"), [0]);
-    let bold = "<w:tblStylePr w:type=\"firstRow\"><w:rPr><w:b/><w:bCs/>";
-    assert!(table.contains(bold));
+    // The head row in its weight's face, Libertinus Serif's bold (T117,
+    // C77).
+    let bold = concat!(
+        "<w:tblStylePr w:type=\"firstRow\"><w:rPr><w:rFonts ",
+        "w:ascii=\"Libertinus Serif\" w:cs=\"Libertinus Serif\" ",
+        "w:hAnsi=\"Libertinus Serif\"/><w:b/><w:bCs/>",
+    );
+    assert!(table.contains(bold), "{table}");
     assert!(!table.contains("w:shd"));
     assert!(!table.contains("w:vAlign"));
     // Word's own table style keeps its margins, which math.rs's frame uses.

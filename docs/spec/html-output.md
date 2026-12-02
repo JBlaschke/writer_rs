@@ -539,7 +539,8 @@ built-ins, `attrs` (a map → ` k="v"` pairs, escaped, `none` skipped), `json` (
 Helper paths (one resolver, `html::paths::resolve_helper_path`, also behind the `/__writer/asset/{*path}` route) are
 normalized (`/`, `\`, `.`, `..`; climbing out finds nothing), then resolved by first segment: `vendor/…` → the embedded
 vendor tree; `writer/…` → `assets/writer/`, and `writer/fonts/<face>.woff` → the WOFF files of `html::webfonts`
-(Libertinus Serif's four faces; DejaVu Sans Mono's Regular and Bold since T113, R13 D27);
+(Libertinus Serif's four faces, and its Semibold and Semibold Italic since T117; DejaVu Sans Mono's Regular and Bold
+since T113, R13 D27);
 `@<theme>/<path>` → that theme's root directory; else the chain's `assets/`, child first. Nothing found →
 `Error::Template` naming the path and where it looked.
 
@@ -557,6 +558,16 @@ vendor tree; `writer/…` → `assets/writer/`, and `writer/fonts/<face>.woff` �
 > (`features.code`: a code block, inline code or a notebook cell; `tokens_css`'s `code` argument), and its fallback
 > is `ui-monospace,monospace` (`webfonts::Family`). Inline code sets `features.code` since T113's HTML stage
 > (`markdown::collect_features`), so a page with inline code alone also gets the code theme's CSS (§5).
+
+> **Contract change (T117, 2026-12-02; design.md §0.4, C79).** `html::webfonts` also serves Libertinus Serif's
+> Semibold and Semibold Italic at weight 600, `writer/fonts/LibertinusSerif-{Semibold,SemiboldItalic}.woff` (226,640
+> and 266,536 B), made the same way. They are written only when weight 600 applies to text set in Libertinus Serif
+> (`webfonts::Face::semibold`, `html::design`'s `semibold`): a style at 600 whose `font`, or whose role's font, is
+> that family, a style with no `font` counting for the body's and the heading's family; `[design.title_block]
+> name_weight`, `[design.caption] label_weight` or `[design.table] header_weight` at 600 with their style's family
+> (`Author`, the caption styles, `Compact`), else the body's; or a header or footer line at 600 in its slot's family.
+> The family is compared without regard to case. A browser sets 600 in a semibold face where the family has one, as
+> Typst does, and in the bold face otherwise.
 
 > **Contract change (coordinator, 2026-11-01):** new helper `design_furniture(slot, variant)` (`slot`
 > `"header"` | `"footer"`, `variant` `"first"` | `"rest"`) returning the screen furniture of
@@ -708,7 +719,8 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
   DejaVu Sans Mono's two WOFF faces (+≈ 543 KB) when the page has code (`features.code`), the design's mono family is
   it and `[html] fonts = "embed"` (T113, R13 D27), Libertinus Serif's four WOFF
   faces (+≈ 1.25 MB) when the design's body or heading family is one writer serves and `[html] fonts = "embed"`
-  (T108); no `asset:` and no `/__writer/`
+  (T108), and its two semibold faces (+≈ 0.66 MB) when the design also names weight 600 (T117); no `asset:` and no
+  `/__writer/`
   substring remains (tested). **Site:** the same page with
   files under `assets/` (theme CSS `assets/theme-<hash>.css`). **Serve:** dev-server URLs (§4.2, §6.1), positions on,
   `live_reload()` scripts; the server keeps `RenderedDocument.theme_css` for `/__writer/theme.css` and, for
@@ -726,16 +738,18 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 | MathML (math-core or typst) with `mathml_font = "embed"` | +1,014,127 B (New Computer Modern Math, 760,576 B × 4/3, T113; Latin Modern Math's was +≈ 518 KB); `system`: +≈ 2 KB |
 | DejaVu Sans Mono with `features.code` and `[html] fonts = "embed"` (T113, R13 D27) | +≈ 543 KB (two WOFF faces, 406,900 B, as data URIs); `"system"`: 0 |
 | Libertinus Serif with `[html] fonts = "embed"` (T108) | +1,254,968 B (four WOFF faces, 941,224 B, as data URIs); T16 counts them apart and asserts ≤ 1,300,000 B; `"system"`: 0 |
+| Libertinus Serif's semibold faces, with a design weight of 600 (T117) | +657,572 B (two WOFF faces, 493,176 B, as data URIs); `"system"`: 0 |
 | images | bytes × 4/3 |
 
 ## 7. Default theme obligations — T19 (`assets/themes/default/`; T15 writes the first `theme.toml` and templates)
 - `theme.toml`: `name = "default"`; `[styles] entries = […]` (T19's CSS files; T15 starts with `[]`),
   `code_theme_dark = "OneHalfDark"` (no `code_theme` since T113: the design's `[design.code] theme` gives the light
   theme, §5); `[scripts] entries = []` (§3.2).
-- **Classes:** every class of `html::emit::MARKUP_CLASSES`, the directive classes `columns`, `column`, `center`,
-  `small`, `large` (markdown-dialect.md §5.5), the typst-frontend classes of typst-dialect.md §2.4
-  (`span.overline { text-decoration: overline }`, `span.highlight { background: var(--w-code-highlight) }`, distinct
-  from `.line.highlight`, and `div.left`/`div.center`/`div.right` setting `text-align`), resolve's
+- **Classes:** every class of `html::emit::MARKUP_CLASSES`, the directive classes `columns`, `column`
+  (markdown-dialect.md §5.5; `center`, `small` and `large` are the design's since T117, below), the typst-frontend
+  classes of typst-dialect.md §2.4 (`span.overline { text-decoration: overline }`, `span.highlight { background:
+  var(--w-code-highlight) }`, distinct from `.line.highlight`; `div.left`/`div.center`/`div.right` are the design's
+  since T117), resolve's
   `unresolved-reference` (references.md §4.7), the notebook classes `output-text`, `output-stream-stdout`,
   `output-stream-stderr`, `output-json` and `subcaption` (smaller text; notebook-mapping.md §4, §9), and the ANSI classes of notebook-mapping.md §5 (`ansi-<name>-fg|bg`,
   `ansi-<name>-intense-fg|bg` for its eight names, `ansi-bold|dim|italic|underline|strike|hidden`,
@@ -804,6 +818,28 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 > `colors.background` set, the design adds `@page { background-color: var(--w-bg) }` and `print-color-adjust: exact`
 > on `html` in print (C60), so the colour fills the printed sheet, margins included; the screen keeps `body`'s
 > background (D42). The theme's own `* { print-color-adjust: exact }` stays.
+
+> **Contract change (T117, 2026-12-02; R13 D44, D45, D49, D50; design.md §0.4, §8.2, §8.3).** The div classes
+> `center`, `left`, `right`, `small` and `large` are layer 0's design styles (`[data-style="center"]{text-align:center}`,
+> `[data-style="small"]{font-size:0.8636rem}` and `[data-style="large"]{font-size:1.2727rem}` at 11 pt: 0.85em and
+> 1.25em of `text.size`, written in rem so that a `small` div inside a `large` one is 9.5 pt too, as in the PDF and
+> Word; in the built-in part), so `theme.css` drops `div.left`, `div.center`, `div.right`, `.small` and `.large`: the
+> five apply to Markdown divs only, one style per div (the first class that names one), and raw HTML with these
+> classes, a `<div class="center">` or a `<span class="small">`, is plain, as in the PDF and Word (D50).
+> `span.overline` stays (T118). A style's `keep_with_next` writes `break-inside:avoid` beside `break-after:avoid`
+> (D44). In the print block above, read
+> ```css
+> .page-break { display: block; break-after: page; }
+> figure.kind-image, figure.kind-other, .equation { break-inside: avoid; }
+> .callout-title, .cell-prompt, figcaption:first-child, thead { break-after: avoid; }
+> ```
+> in place of `h1, h2, h3 { break-after: avoid; } .page-break { … }` and `figure, table, pre, .callout, .equation,
+> .cell, li { break-inside: avoid; }` (D45): code, callouts, list items, cells, tables and table and listing figures
+> break across pages, as in the PDF and Word, a caption above a table or listing stays with its body, a callout's
+> title and a cell's prompt with what follows and a table's head with its first row; table rows may split (D47);
+> headings keep with the next by layer 0's `keep_with_next`. `p { orphans: 3; widows: 3; }` stays for T118. In an
+> endnote a div's blocks are the note's (C75): the note gap apart and from the blocks around the div, a design div's
+> own larger space holding (`note_rules`).
 
 > **Contract change (T111, 2026-11-26; R13 §3.4 M8, §4.2, D11, D20, D21, D23).** The design's palette is the whole light palette:
 > `--w-border`, `--w-code-bg`, `--w-code-highlight`, `--w-error` and `--w-callout-*` are its tokens (design.md
