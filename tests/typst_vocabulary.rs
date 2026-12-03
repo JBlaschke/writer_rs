@@ -281,7 +281,7 @@ fn vocabulary_styles_set_writers_elements() {
         &p,
         "heading:[First]",
         &[("size", 14.0), ("above", 20.0), ("below", 6.0)],
-        &[("weight", "bold"), ("fill", "#0a2f41"), ("align", "left + top")],
+        &[("weight", "bold"), ("fill", "#0a2f41"), ("align", "start + top")],
     );
     assert!(!p["heading:[First]"]["justify"].as_bool().unwrap());
     assert!(flag(&p, "heading:[First]", "sticky"));
@@ -346,7 +346,7 @@ fn vocabulary_styles_set_writers_elements() {
         &p,
         "cell",
         &[("size", 9.0)],
-        &[("weight", "regular"), ("align", "left + top")],
+        &[("weight", "regular"), ("align", "start + top")],
     );
     assert!(!flag(&p, "cell", "justify"));
     expect(
@@ -369,7 +369,7 @@ fn title_parts_take_their_styles() {
         &p,
         "title",
         &[("size", 30.0)],
-        &[("weight", "regular"), ("align", "left + top")],
+        &[("weight", "regular"), ("align", "start + top")],
     );
     // Each part has its own alignment; none follows the title's (T109).
     expect(&p, "subtitle", &[("size", 11.0)], &[("align", "start + top")]);

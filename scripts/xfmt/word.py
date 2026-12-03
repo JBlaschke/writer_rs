@@ -17,9 +17,13 @@ not run.
   pt into a 10 pt note's first line, its 8.5 pt number raised 3.5 pt
   (2.16); `w:noSpaceRaiseLower` changes nothing. D36's 7 pt mark raised
   3 pt and number raised 2.5 pt stay inside their lines' boxes, as the
-  follow-up reading found (lift 0). A lowered run and
-  `w:vertAlign` are not modelled (Word grows a line holding a superscript
-  too, unevenly: T115's case-t-sup).
+  follow-up reading found (lift 0). A run lowered by a negative
+  `w:position` (D54's subscript, T118: 7 pt lowered 1.5 pt in the body)
+  reaches its lowering plus its (s - A) * size below the baseline, and
+  what that passes the line's descent is added below, after the line's
+  multiple (`box`; T118's Word record, exception 36: t118/l2's nine rows
+  outside tolerance). `w:vertAlign` is not modelled (Word grows a line
+  holding a superscript too, unevenly: T115's case-t-sup).
 - Between two paragraphs the larger of the upper one's space after and the
   lower one's space before holds; `w:contextualSpacing` drops a space
   between two paragraphs of one style.
@@ -164,6 +168,11 @@ not run.
   stop (`w:tabs`) or the hanging indent beyond the label's end, else the
   next default stop (`w:defaultTabStop`) beyond it and beyond the last
   custom stop. Tab alignments other than left are not modelled.
+- Widths are `measure`'s. Each piece of text says whether Word kerns it
+  (`w:kern` is the smallest size, in half points, that Word kerns a run
+  at, and none or 0 means no kerning), forms its standard ligatures
+  (`w14:ligatures`) and sets it in small capitals (`w:smallCaps`, drawn
+  as `small_caps` does) (T118); `measure` then shapes the piece so.
 
 Fonts: s and A of each family come from `metrics`, a dict family (lower
 case) -> (s, A)."""
@@ -173,6 +182,7 @@ import zipfile
 import xml.etree.ElementTree as ET
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+W14 = "{http://schemas.microsoft.com/office/word/2010/wordml}"
 M = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
 WP = "{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}"
 R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
@@ -242,6 +252,13 @@ class Props:
         # spacing (`w:spacing` in `w:rPr`), in twips.
         self.position = 0
         self.spacing = 0
+        # The smallest size Word kerns a run at (`w:kern`), in half
+        # points; None (or 0, as Word writes to turn it off) without it.
+        self.kern = None
+        # Whether Word forms the standard ligatures (`w14:ligatures`) and
+        # sets the run in small capitals (`w:smallCaps`).
+        self.ligatures = False
+        self.small_caps = False
 
     def copy(self):
         other = Props()
@@ -324,6 +341,16 @@ class Props:
         spacing = attr(rpr.find(W + "spacing"), "val")
         if spacing is not None:
             self.spacing = int(spacing)
+        kern = attr(rpr.find(W + "kern"), "val")
+        if kern is not None:
+            self.kern = int(kern)
+        ligatures = rpr.find(W14 + "ligatures")
+        if ligatures is not None:
+            value = ligatures.get(W14 + "val") or ""
+            self.ligatures = "standard" in value.lower() or value == "all"
+        small_caps = flag(rpr.find(W + "smallCaps"))
+        if small_caps is not None:
+            self.small_caps = small_caps
         fonts = rpr.find(W + "rFonts")
         family = attr(fonts, "ascii") or attr(fonts, "hAnsi")
         if family:
@@ -509,12 +536,14 @@ def new_line():
 def paragraph_lines(paragraph, styles, numbering=None, notes=None, own=None):
     """The paragraph's properties and its lines: each a dict with `text`,
     `fonts` (family, size in pt), `page_break` (a forced break follows
-    the line), `pieces` (its texts with their fonts, a tab as "\t"),
-    `spacing` (each piece's character spacing in pt), `refs` (the
-    footnotes it references: each the note's id and where its number
-    starts in the line's text without spaces) and `raised` (its
-    runs raised by `w:position`: family, size and raise in pt, and where
-    the run starts in the line's text without spaces).
+    the line), `pieces` (its texts, a tab as "\t", each with its font
+    and how Word sets it: family, size in pt, kerned, ligatures and small
+    caps, T118), `spacing` (each piece's character spacing in pt), `refs`
+    (the footnotes it references: each the note's id and where its number
+    starts in the line's text without spaces) and `raised` (its runs
+    raised or lowered by `w:position`: family, size and raise in pt,
+    negative when lowered, and where the run starts in the line's text
+    without spaces).
 
     `notes` maps a footnote's id to the number its reference shows, `own`
     is the number of the footnote the paragraph is in (its `w:footnoteRef`
@@ -538,24 +567,29 @@ def paragraph_lines(paragraph, styles, numbering=None, notes=None, own=None):
             styles.character(rprops, attr(rpr.find(W + "rStyle"), "val"))
             rprops.apply_rpr(rpr)
         font = (rprops.family, rprops.size / 2)
+        # A piece's font also says whether Word kerns it (T118), forms its
+        # ligatures and sets it in small capitals (T118's Word record).
+        kerned = bool(rprops.kern) and rprops.size >= rprops.kern
+        piece = (*font, kerned, rprops.ligatures, rprops.small_caps)
         raise_ = rprops.position / 2
         spacing = rprops.spacing * TWIP
         for item in run:
             line = lines[-1]
-            # A raised run's family, size, raise and place in the line.
+            # A raised or lowered run's family, size, raise (negative:
+            # lowered) and place in the line.
             lift = (*font, raise_, len(squash(line["text"])))
             if item.tag == W + "t":
                 line["text"] += item.text or ""
                 line["fonts"].append(font)
-                line["pieces"].append((item.text or "", font))
+                line["pieces"].append((item.text or "", piece))
                 line["spacing"].append(spacing)
-                if raise_ > 0:
+                if raise_ != 0:
                     line["raised"].append(lift)
             elif item.tag in (W + "tab", W + "noBreakHyphen", W + "sym"):
                 tab = item.tag == W + "tab"
                 line["text"] += " " if tab else "-"
                 line["fonts"].append(font)
-                line["pieces"].append(("\t" if tab else "-", font))
+                line["pieces"].append(("\t" if tab else "-", piece))
                 line["spacing"].append(spacing)
             elif item.tag in (W + "br", W + "cr"):
                 line["fonts"].append(font)
@@ -570,13 +604,13 @@ def paragraph_lines(paragraph, styles, numbering=None, notes=None, own=None):
                     at = len(squash(line["text"]))
                     line["refs"].append((attr(item, "id"), at))
                     line["text"] += number
-                    line["pieces"].append((number, font))
+                    line["pieces"].append((number, piece))
                     line["spacing"].append(spacing)
                     if raise_ > 0:
                         line["raised"].append(lift)
             elif item.tag == W + "footnoteRef" and own is not None:
                 line["text"] += own
-                line["pieces"].append((own, font))
+                line["pieces"].append((own, piece))
                 line["spacing"].append(spacing)
                 if raise_ > 0:
                     line["raised"].append(lift)
@@ -599,12 +633,15 @@ def paragraph_lines(paragraph, styles, numbering=None, notes=None, own=None):
 def box(props, fonts, metrics, raised=()):
     """(above, below) the baseline in pt, or None where the model has none
     (a font whose metrics are unknown, or `atLeast` above the natural
-    height). `raised` are the line's raised runs (family, size, raise),
-    each reaching its raise plus its ascent above the baseline."""
+    height). `raised` are the line's raised and lowered runs (family, size,
+    raise, negative when lowered): a raised run reaches its raise plus its
+    ascent above the baseline, a lowered run its lowering plus its descent
+    below it, and what that passes the line's descent adds below, after
+    the line's multiple (T118's Word record)."""
     if props.line is not None and props.rule == "exact":
         pitch = props.line * TWIP
         return 0.8 * pitch, 0.2 * pitch
-    ascent = descent = lifted = 0.0
+    ascent = descent = lifted = sunk = 0.0
     for family, size in fonts:
         known = metrics.get((family or "").lower())
         if known is None:
@@ -616,16 +653,38 @@ def box(props, fonts, metrics, raised=()):
         known = metrics.get((family or "").lower())
         if known is None:
             return None
-        lifted = max(lifted, raise_ + known[1] * size)
+        single, above = known
+        if raise_ > 0:
+            lifted = max(lifted, raise_ + above * size)
+        else:
+            sunk = max(sunk, -raise_ + (single - above) * size)
     natural = ascent + descent
+    grown = max(0.0, sunk - descent)
     if props.line is None or props.rule == "auto":
         multiple = (props.line or 240) / 240
         top = min(1.0, multiple) * ascent
-        return max(top, lifted), multiple * natural - top
+        return max(top, lifted), multiple * natural - top + grown
     pitch = props.line * TWIP
     if pitch <= natural:
-        return max(ascent, lifted), descent
+        return max(ascent, lifted), descent + grown
     return None
+
+
+def small_caps(text, size):
+    """Word's small capitals (`w:smallCaps`), which it draws synthetically
+    (T118's Word record: Libertinus Serif's own small capitals are not
+    used): the characters that are not capitals, spaces among them, as
+    capitals at 0.8 of the run's size rounded to a half point (9 pt at
+    11 pt). [(text, size in pt)] in the run's order."""
+    small = int(size * 0.8 * 2 + 0.5) / 2
+    parts = []
+    for char in text:
+        part = (char, size) if char.isupper() else (char.upper(), small)
+        if parts and parts[-1][1] == part[1]:
+            parts[-1] = (parts[-1][0] + part[0], part[1])
+        else:
+            parts.append(part)
+    return parts
 
 
 def picture_box(props, fonts, metrics, height):
@@ -957,8 +1016,8 @@ def label_of(line, props, measure, default):
 
 def parts_of(line, wrap):
     """A line's texts after `wrap` (one or more), each with the ids of
-    the footnotes referenced in it and its raised runs (family, size,
-    raise)."""
+    the footnotes referenced in it and its raised and lowered runs
+    (family, size, raise)."""
     text = " ".join(line["text"].split())
     parts = (wrap(text) if wrap else None) or [text]
     found = []
@@ -1402,9 +1461,9 @@ def model(path, metrics, wrap=None, measure=None, breaks=frozenset()):
     returns the texts of the lines a line of `text` takes (from another
     format's layout), else None for one line; each gets the same box.
     `measure(pieces)` gives the width in pt of a list of (text, (family,
-    size in pt)), or None; without it labels have no tab stop. `breaks`
-    are places, each (block, line_no), where a page ends early whatever
-    fits (`model_keep`'s).
+    size in pt, kerned, ligatures, small caps)), or None; without it
+    labels have no tab stop. `breaks` are places, each (block, line_no),
+    where a page ends early whatever fits (`model_keep`'s).
 
     A line is `first` when no line with text, picture or table row stands
     above it on its page: an empty paragraph (a separator before a table

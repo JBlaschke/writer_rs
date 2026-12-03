@@ -1,0 +1,22 @@
+# T118's inline probe (D63): the built-in design.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+superscript = true
+subscript = true
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false

@@ -27,6 +27,7 @@ use crate::ir::{
 };
 
 use crate::notebook::{ParseOptions, Selection};
+use crate::resolve::LangTag;
 
 use literals::{ContentValue, Env, Literal, LiteralError};
 
@@ -216,6 +217,13 @@ impl<'a> Context<'a> {
 
     fn callee(&self, expr: ast::Expr<'a>) -> Option<String> {
         self.env.resolve_callee(expr)
+    }
+
+    /// Whether the document's text runs right to left (D61), where Typst's
+    /// `start` is the right and `left` the end (D62).
+    fn right_to_left(&self) -> bool {
+        LangTag::effective(&self.meta, &self.config)
+            .is_some_and(|tag| tag.is_rtl())
     }
 
     fn content_blocks(&mut self, content: &ContentValue<'a>) -> Vec<Block> {

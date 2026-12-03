@@ -74,6 +74,8 @@ spec!(TextSpec {
     hyphenate: Option<bool>, widows: Option<u8>, orphans: Option<u8>,
     kerning: Option<bool>, ligatures: Option<bool>,
     measure: Option<String>, screen_scale: Option<f64>,
+    script_size: Option<String>, superscript_raise: Option<String>,
+    subscript_lower: Option<String>,
 });
 spec!(ColorsSpec {
     text: Option<String>, accent: Option<String>, muted: Option<String>,
@@ -436,10 +438,11 @@ pub struct Text {
     /// Whether words are hyphenated.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hyphenate: Option<bool>,
-    /// Fewest lines of a paragraph left alone at the top of a page.
+    /// Fewest lines of a paragraph at the top of a page: 1 lets a lone
+    /// line stand, 2 keeps two (D59).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub widows: Option<u8>,
-    /// Fewest lines of a paragraph left alone at the foot of a page.
+    /// Fewest lines of a paragraph at the foot of a page: 1 or 2 (D59).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub orphans: Option<u8>,
     /// Whether the font's kerning applies.
@@ -454,6 +457,18 @@ pub struct Text {
     /// How much larger HTML sets text on screen than in print.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub screen_scale: Option<f64>,
+    /// The size of a superscript or subscript: em of the text it sits in,
+    /// or a length, rounded to 0.5 pt (D54).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub script_size: Option<Raise>,
+    /// How far a superscript rises above the baseline of the text it sits
+    /// in (D54).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub superscript_raise: Option<Raise>,
+    /// How far a subscript drops below the baseline of the text it sits in
+    /// (D54).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subscript_lower: Option<Raise>,
 }
 
 /// Resolved colour tokens; unset tokens remain unset.

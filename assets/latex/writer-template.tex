@@ -102,7 +102,7 @@
 \BLOCK{endif}
 
 \title{\VAR{title}\BLOCK{if subtitle}\\[0.5em]\large \VAR{subtitle}\BLOCK{endif}}
-\author{\BLOCK{for a in authors}\VAR{a.name}\BLOCK{if a.affiliation}\\\small \VAR{a.affiliation}\BLOCK{endif}\BLOCK{if not loop.last} \and \BLOCK{endif}\BLOCK{endfor}}
+\author{\BLOCK{for a in authors}\VAR{a.name}\BLOCK{if a.affiliation}\\\small \VAR{a.affiliation}\BLOCK{endif}\BLOCK{if a.email}\\\small \VAR{a.email}\BLOCK{endif}\BLOCK{if a.id}\\\small \VAR{a.id}\BLOCK{endif}\BLOCK{if not loop.last} \and \BLOCK{endif}\BLOCK{endfor}}
 \date{\VAR{date}}
 
 \begin{document}

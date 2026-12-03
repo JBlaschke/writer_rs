@@ -28,8 +28,22 @@ expression: snapshot
     },
     "paragraph_spacing": 10.205,
     "justify": false,
+    "hyphenate": false,
+    "widows": 2,
+    "orphans": 2,
+    "kerning": true,
+    "ligatures": true,
     "measure": 462.0,
-    "screen_scale": 1.0909090909090908
+    "screen_scale": 1.0909090909090908,
+    "script_size": {
+      "em": 0.65
+    },
+    "superscript_raise": {
+      "em": 0.25
+    },
+    "subscript_lower": {
+      "em": 0.15
+    }
   },
   "colors": {
     "text": "#242424",

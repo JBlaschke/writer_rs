@@ -22,6 +22,7 @@ const TOP: &[&str] = &[
 const TEXT: &[&str] = &[
     "size", "line_height", "paragraph_spacing", "justify", "hyphenate",
     "widows", "orphans", "kerning", "ligatures", "measure", "screen_scale",
+    "script_size", "superscript_raise", "subscript_lower",
 ];
 
 /// Resolves a merged table; em lengths are of the style's size inside a
@@ -101,19 +102,23 @@ fn text_table(value: &Value) -> Result<Text> {
     }
     let size = font_size(map, "size", path, Pt(0.0))?;
     let em = size.unwrap_or_else(defaults::text_size);
+    // Typst's widow and orphan costs are on or off and Word has one switch
+    // that keeps two lines, so only 1 and 2 behave alike everywhere (D59).
     let lines = |key: &str| {
         optional(map, key, path, |value| {
             value
                 .as_u64()
-                .filter(|lines| *lines >= 1)
+                .filter(|lines| (1..=2).contains(lines))
                 .and_then(|lines| u8::try_from(lines).ok())
                 .ok_or_else(|| {
-                    Error::Config(format!(
-                        "expected a number of lines from 1 to 255, got {value}"
-                    ))
+                    Error::Config(
+                        "expected 1 or 2 lines: the PDF and Word keep at most two"
+                            .into(),
+                    )
                 })
         })
     };
+    let script = |key: &str| optional(map, key, path, super::elements::raise);
     Ok(Text {
         size,
         line_height: optional(map, "line_height", path, |value| {
@@ -128,6 +133,9 @@ fn text_table(value: &Value) -> Result<Text> {
         ligatures: boolean(map, "ligatures", path)?,
         measure: length(map, "measure", path, em)?,
         screen_scale: super::elements::positive(map, "screen_scale", path)?,
+        script_size: script("script_size")?,
+        superscript_raise: script("superscript_raise")?,
+        subscript_lower: script("subscript_lower")?,
     })
 }
 

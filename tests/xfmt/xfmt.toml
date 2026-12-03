@@ -370,3 +370,31 @@ config = "keep/writer.toml"
 [[doc]]
 source = "keep/k16.md"
 config = "keep/writer.toml"
+
+# T118's probes (t118/, C90), the built-in design in German (de-DE).
+# (l1) long compounds in three paragraphs, a tight list, a quote, a table
+# and a note: hyphenation is off by default (D60), so every format breaks
+# the lines at the same spaces and a hyphen anywhere would leave rows
+# unmatched. (l2) superscripts and subscripts (D54) in body lines, both
+# headings, a quote, a table cell and a note, each between plain lines:
+# no line grows. (l3) a paragraph of six lines at page 1's foot, two of
+# which fit, and after a forced break one at page 3's foot, four of which
+# fit: widows and orphans of two lines (D59) leave those breaks alone.
+# (l3b) widows and orphans of one line (l3b.toml), with one line's room at
+# page 1's foot and five at page 3's: one line stays alone, and one goes
+# on alone. The text has no f, whose ligatures Ghostscript garbles.
+[[doc]]
+source = "t118/l1.md"
+config = "t118/t118.toml"
+
+[[doc]]
+source = "t118/l2.md"
+config = "t118/t118.toml"
+
+[[doc]]
+source = "t118/l3.md"
+config = "t118/t118.toml"
+
+[[doc]]
+source = "t118/l3b.md"
+config = "t118/l3b.toml"

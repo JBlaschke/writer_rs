@@ -1,6 +1,5 @@
 ---
 source: tests/docx_snapshots.rs
-assertion_line: 224
 expression: snapshot
 ---
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -43,6 +42,12 @@ expression: snapshot
                     <w:t xml:space="preserve">j@example.com</w:t>
                 </w:r>
             </w:hyperlink>
+            <w:r>
+                <w:br/>
+            </w:r>
+            <w:r>
+                <w:t xml:space="preserve">0000-0000</w:t>
+            </w:r>
         </w:p>
         <w:p>
             <w:pPr>
@@ -116,13 +121,17 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
-                    <w:vertAlign w:val="subscript"/>
+                    <w:position w:val="-3"/>
+                    <w:sz w:val="14"/>
+                    <w:szCs w:val="14"/>
                 </w:rPr>
                 <w:t xml:space="preserve">subscript</w:t>
             </w:r>
             <w:r>
                 <w:rPr>
-                    <w:vertAlign w:val="superscript"/>
+                    <w:position w:val="6"/>
+                    <w:sz w:val="14"/>
+                    <w:szCs w:val="14"/>
                 </w:rPr>
                 <w:t xml:space="preserve">superscript</w:t>
             </w:r>

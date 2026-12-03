@@ -305,6 +305,7 @@ impl Emitter<'_> {
                 "<w:insideH w:val=\"nil\"/><w:insideV w:val=\"nil\"/></w:tblBorders>"
             ).into()),
             look: Some("<w:tblLook w:firstRow=\"0\" w:lastRow=\"0\" w:firstColumn=\"0\" w:lastColumn=\"0\" w:noHBand=\"1\" w:noVBand=\"1\" w:val=\"0600\"/>".into()),
+            bidi_visual: self.lang.is_rtl(),
             ..Default::default()
         };
         let width = self.available_width_twips();

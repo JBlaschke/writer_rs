@@ -47,10 +47,12 @@
         let titled = caption != none and caption != []
         let spec = applied-design("callout")
         if spec == none {
+            // The bar on the side the lines start at (D62).
+            let side = if right-to-left() { "right" } else { "left" }
             return block(
                 breakable: true, width: 100%, inset: 0.8em,
                 fill: accent.lighten(94%),
-                stroke: (left: 2pt + accent), radius: 2pt,
+                stroke: ((side): 2pt + accent), radius: 2pt,
             )[
                 #if titled {
                     strong(text(fill: accent, caption))

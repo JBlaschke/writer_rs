@@ -1,5 +1,6 @@
 """The Word model's tables (T114), footnotes (T115), headers and footers
-(T116) and keep rules (T117): T103's Word readings and DOCX built here.
+(T116), keep rules (T117) and kerning (T118): T103's Word readings and
+DOCX built here.
 
 Run from the repository root:
     python3 -B -I -m unittest discover -s scripts/xfmt -p 'test_*.py'
@@ -752,6 +753,38 @@ class Raised(Built):
         ])
         self.assertEqual([line["lift"] for line in lines], [0.0, 4.0, 0.0])
 
+    def test_a_lowered_run_grows_the_line_below(self):
+        # 10 pt type lowered 1.5 pt reaches 3.5 pt below the baseline,
+        # 1.5 pt past the line's 2 pt (T118's Word record); above, the
+        # line stays.
+        lines = self.lines(
+            f"<w:p>{run('L1', 'L2')}{self.raised('R', -3)}"
+            f"<w:r><w:br/></w:r>{run('L3')}</w:p>"
+        )
+        self.assertGaps(lines, [
+            (("L1", "L2R"), BELOW + ABOVE),
+            (("L2R", "L3"), BELOW + 1.5 + ABOVE),
+        ])
+        self.assertEqual([line["lift"] for line in lines], [0.0] * 3)
+
+    def test_d54_subscripts(self):
+        # D54's 7 pt subscript lowered 1.5 pt in 11 pt Libertinus Serif
+        # body text grows its line by 0.52 pt (Word read 0.54), H1's 13.5
+        # pt one lowered 3 pt in 20.5 pt type by 1.28 (read 1.03).
+        known = {"libertinus serif": (1.14, 0.894)}
+        family = "Libertinus Serif"
+        for size, script, lower, growth in [
+            (11.0, 7.0, 1.5, 0.516), (20.5, 13.5, 3.0, 1.278)
+        ]:
+            with self.subTest(size=size):
+                fonts = [(family, size), (family, script)]
+                plain = word.box(word.Props(), fonts, known)
+                grown = word.box(
+                    word.Props(), fonts, known, [(family, script, -lower)]
+                )
+                self.assertEqual(grown[0], plain[0])
+                self.assertAlmostEqual(grown[1] - plain[1], growth, 3)
+
     def test_within_the_line(self):
         # 4 pt type raised 4 pt reaches 8 pt, inside the 10 pt above.
         lines = self.lines(
@@ -1367,6 +1400,88 @@ class Record(unittest.TestCase):
                 self.assertAlmostEqual(gap, predicted, delta=0.01)
                 word_c = float(readings[key].split(";")[0].split()[1])
                 self.assertLess(abs(gap - word_c), 0.3)
+
+
+class Kerned(unittest.TestCase):
+    """Whether Word kerns a run's pieces: `w:kern` is the smallest size,
+    in half points, it kerns a run at, and 0 turns kerning off (T118)."""
+
+    @staticmethod
+    def flags(default, *runs):
+        """The kerned flag of each piece of a paragraph of `runs`, each its
+        `w:rPr` children, under docDefaults' `default`."""
+        old = '<w:sz w:val="20"/>\n</w:rPr></w:rPrDefault>'
+        new = f'<w:sz w:val="20"/>{default}\n</w:rPr></w:rPrDefault>'
+        styles = word.Styles(STYLES.replace(old, new))
+        body = "".join(
+            f"<w:r><w:rPr>{rpr}</w:rPr><w:t>FA1</w:t></w:r>" for rpr in runs
+        )
+        paragraph = word.ET.fromstring(f"<w:p {NS}>{body}</w:p>")
+        _, lines, _ = word.paragraph_lines(paragraph, styles)
+        return [font[2] for _, font in lines[0]["pieces"]]
+
+    def test_writers_default_kerns_every_size(self):
+        self.assertEqual(
+            self.flags('<w:kern w:val="2"/>', "", '<w:sz w:val="8"/>'),
+            [True, True]
+        )
+
+    def test_no_kerning_without_w_kern_or_at_zero(self):
+        self.assertEqual(self.flags("", ""), [False])
+        self.assertEqual(self.flags('<w:kern w:val="0"/>', ""), [False])
+        self.assertEqual(
+            self.flags('<w:kern w:val="2"/>', '<w:kern w:val="0"/>'),
+            [False]
+        )
+
+    def test_a_run_below_the_threshold(self):
+        self.assertEqual(
+            self.flags('<w:kern w:val="24"/>', "", '<w:sz w:val="24"/>'),
+            [False, True]
+        )
+
+
+class Shaped(unittest.TestCase):
+    """Whether Word forms a run's standard ligatures (`w14:ligatures`) and
+    sets it in small capitals (`w:smallCaps`), and its small capitals'
+    sizes (T118's Word record)."""
+
+    @staticmethod
+    def flags(default, *runs):
+        """The ligated and small-caps flags of each piece of a paragraph
+        of `runs`, each its `w:rPr` children, under docDefaults'
+        `default`."""
+        w14 = 'xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml"'
+        old = '<w:sz w:val="20"/>\n</w:rPr></w:rPrDefault>'
+        new = f'<w:sz w:val="20"/>{default}\n</w:rPr></w:rPrDefault>'
+        styles = word.Styles(
+            STYLES.replace(old, new).replace(NS, f"{NS} {w14}")
+        )
+        body = "".join(
+            f"<w:r><w:rPr>{rpr}</w:rPr><w:t>office</w:t></w:r>"
+            for rpr in runs
+        )
+        paragraph = word.ET.fromstring(f"<w:p {NS} {w14}>{body}</w:p>")
+        _, lines, _ = word.paragraph_lines(paragraph, styles)
+        return [font[3:] for _, font in lines[0]["pieces"]]
+
+    def test_ligatures_and_small_caps_flags(self):
+        standard = '<w14:ligatures w14:val="standardContextual"/>'
+        self.assertEqual(
+            self.flags(
+                standard, "", '<w14:ligatures w14:val="none"/>',
+                "<w:smallCaps/>", '<w:smallCaps w:val="0"/>'
+            ),
+            [(True, False), (False, False), (True, True), (True, False)]
+        )
+        self.assertEqual(self.flags("", ""), [(False, False)])
+
+    def test_small_caps_parts(self):
+        self.assertEqual(
+            word.small_caps("Ab cD", 11.0),
+            [("A", 11.0), ("B C", 9.0), ("D", 11.0)]
+        )
+        self.assertEqual(word.small_caps("x", 10.0), [("X", 8.0)])
 
 
 if __name__ == "__main__":

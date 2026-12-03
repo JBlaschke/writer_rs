@@ -317,14 +317,16 @@ fn inline_flags_styles_and_text_boundaries() {
         ("strikeout", "<w:strike/>"),
         ("underline", "<w:u w:val=\"single\"/>"),
         ("small_caps", "<w:smallCaps/>"),
-        ("subscript", "<w:vertAlign w:val=\"subscript\"/>"),
-        ("superscript", "<w:vertAlign w:val=\"superscript\"/>"),
+        // D54: the size and the shift of the body's scripts.
+        ("subscript", "<w:position w:val=\"-3\"/><w:sz w:val=\"14\"/>"),
+        ("superscript", "<w:position w:val=\"6\"/><w:sz w:val=\"14\"/>"),
         ("literal &lt;tag&gt;", "<w:rStyle w:val=\"VerbatimChar\"/>"),
         ("custom character", "<w:rStyle w:val=\"AccentText\"/>"),
         ("external link", "<w:rStyle w:val=\"Hyperlink\"/>"),
     ] {
         assert!(run(xml, text).contains(flag), "{text}: {flag}");
     }
+    assert!(!xml.contains("w:vertAlign"));
     assert!(
         xml.contains("<w:t xml:space=\"preserve\">Adjacent text runs</w:t>")
     );

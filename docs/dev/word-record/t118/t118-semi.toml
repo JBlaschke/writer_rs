@@ -1,0 +1,32 @@
+# T118's SemiBold probe (D53 in the D63 session): Source Sans 3 from the
+# system, a style at weight 600 and a header line at semibold.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = true
+
+[docx]
+update_fields = false
+
+[design.fonts]
+body = "Source Sans 3"
+heading = "Source Sans 3"
+
+[design.styles.Semi]
+weight = "semibold"
+
+[design.page.header]
+lines = ["HSH EFH"]
+weight = "semibold"

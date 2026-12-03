@@ -555,7 +555,7 @@ fn design_reference_covers_the_serialized_schema_shapes() {
         FurnitureSpec, ImageDetailsSpec, ImagesSpec, IndentSpec,
         LineDetailsSpec, LinksSpec, ListsSpec, MarginSidesSpec, MarginSpec,
         RuleDetailsSpec, SeparatorSpec, StyleSpec, TableRulesSpec, TablesSpec,
-        TitleBlockSpec,
+        TextSpec, TitleBlockSpec,
     };
     fn keys(
         value: &serde_json::Value, prefix: &str, into: &mut BTreeSet<String>,
@@ -627,8 +627,10 @@ fn design_reference_covers_the_serialized_schema_shapes() {
     // (src/design/mod.rs, `spec!`). The guide documents the style keys,
     // `[design.title_block]`, `[design.caption]`, `[design.image]`, the
     // palette's colours, `[design.links]`, `[design.lists]`, `fonts.math`,
-    // `[design.code]`, `[design.callout]`, `[design.table]` and
-    // `[design.footnotes]` so far; T122 documents the rest. A style key is
+    // `[design.code]`, `[design.callout]`, `[design.table]`,
+    // `[design.footnotes]` and the typography keys of `[design.text]` so
+    // far; T122 documents the rest (`text.measure` and
+    // `text.screen_scale`). A style key is
     // one row whatever its value's shape, and so are a padding and the six
     // callout colours; a table's two rule widths are a row each, and so are
     // the footnote separator's three keys.
@@ -684,6 +686,19 @@ fn design_reference_covers_the_serialized_schema_shapes() {
     };
     let footnotes = serde_json::to_value(footnotes).unwrap();
     keys(&footnotes, "footnotes", &mut expected);
+    let typography = TextSpec {
+        hyphenate: Some(false),
+        widows: Some(2),
+        orphans: Some(2),
+        kerning: Some(true),
+        ligatures: Some(true),
+        script_size: Some(String::new()),
+        superscript_raise: Some(String::new()),
+        subscript_lower: Some(String::new()),
+        ..TextSpec::default()
+    };
+    let typography = serde_json::to_value(typography).unwrap();
+    keys(&typography, "text", &mut expected);
     let text = read(&guide("configuration.md"));
     let heading = text.split_once("## `[design]`").unwrap().1;
     let section = heading.split_once("## Strictness").unwrap().0;

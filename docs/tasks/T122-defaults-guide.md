@@ -68,5 +68,30 @@ None: documentation.
   breaks in place in the PDF but moves first in Word and print (exception 3); readers of a DOCX
   need a looked-up face such as Source Sans 3 SemiBold installed.
 
+## From T118 (2026-12-03)
+- `docs/guide/configuration.md` now has:
+  - a paragraph on direction under the `lang` row: right to left for Typst's languages, with
+    no `dir` key;
+  - eight body-text rows: `text.hyphenate`, `widows`, `orphans`, `kerning`, `ligatures`,
+    `script_size`, `superscript_raise` and `subscript_lower`;
+  - paragraphs on hyphenation (code never hyphenates), widows and orphans (1 or 2) and the
+    scripts;
+  - the title block's id line and the stacked authors.
+- `docs/guide/outputs.md` has a Word paragraph: `de` becomes `de-DE`, code does not hyphenate,
+  and right-to-left runs carry their direction.
+- `tests/guide.rs` now expects the eight typography keys.
+- Still T122's:
+  - the Body text rows that read "Unset: …" for `size`, `line_height`, `paragraph_spacing` and
+    `justify`;
+  - `text.measure` and `text.screen_scale`, still left out of the guide test's expected keys.
+- The exceptions to list in user terms:
+  - Word keeps two lines or none at a page break, so one key at 1 and the other at 2 acts as 2
+    on both sides (exception 46).
+  - Word's code blocks wrap inside words (exception 47).
+  - A script the body font lacks, such as Arabic in the built-in fonts, uses each program's own
+    fallback font. Name a font with the script in `fonts.body` (exception 48).
+  - LaTeX keeps its own direction, hyphenation, widows, kerning, ligatures and scripts
+    (exception 49).
+
 ## Before hand-off
 - The coordinator lists the pages.

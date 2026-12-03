@@ -60,12 +60,8 @@ a:focus-visible { outline: 2px solid var(--w-accent); outline-offset: 3px; }
    Rule; T112). */
 
 /* The title block's look, its closing rule and the abstract's are the
-   design's (Title to Abstract, [design.title_block]). */
-.authors {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1em 2em;
-}
+   design's (Title to Abstract, [design.title_block]). The authors stand one
+   under another, as in the PDF and Word, each contact line on its own. */
 .author-affiliation, .author-email, .author-id { display: block; }
 
 /* The design puts a task's box where a bullet or a number sits (D25); the
@@ -145,7 +141,8 @@ span.overline { text-decoration: overline; }
    numbers in references keep one width. */
 .footnote-back { white-space: nowrap; }
 .citation, .ref { font-variant-numeric: tabular-nums; }
-.smallcaps { font-variant: small-caps; }
+/* Not the `font-variant` shorthand, which resets the root's ligatures. */
+.smallcaps { font-variant-caps: small-caps; }
 
 @media (max-width: 40rem) {
     [data-writer-document] { padding: 1.75rem 1rem 3rem; }

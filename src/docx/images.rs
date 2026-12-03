@@ -528,7 +528,8 @@ mod tests {
                 xml::CT_FOOTER,
             );
         }
-        crate::docx::finish_parts(&mut emitter, None, false).unwrap();
+        crate::docx::finish_parts(&mut emitter, None, false, Some(false))
+            .unwrap();
         let bytes =
             emitter.package.finish(&doc.meta, Some("en"), None).unwrap();
         let violations =

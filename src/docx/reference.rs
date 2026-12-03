@@ -463,9 +463,12 @@ pub(crate) const FOOTNOTE_PR: &str = r#"<w:footnotePr><w:footnote w:id="-1"/><w:
 /// The math properties are writer's, with `math_font` for equations (C19).
 /// A document with `notes` names its separator and continuation separator
 /// notes in [`FOOTNOTE_PR`]; a reference's own note properties are never
-/// copied.
+/// copied. Automatic hyphenation is `hyphenate`, written either way (D60),
+/// unless the reference sets its own, which wins (C85; `writer check`
+/// reports it); `None` writes none, for an ejected reference.
 pub(crate) fn settings_xml(
     reference: Option<&str>, update_fields: bool, math_font: &str, notes: bool,
+    hyphenate: Option<bool>,
 ) -> Result<String> {
     let builtin = vendor::get_str("docx/settings.xml")?;
     let builtin_tree = parse_xml(&builtin).map_err(Error::Other)?;
@@ -526,6 +529,12 @@ pub(crate) fn settings_xml(
                     &reference.expect("has parsed reference")
                         [child.range.clone()],
                 );
+            }
+        } else if *name == "w:autoHyphenation" {
+            if let Some(hyphenate) = hyphenate {
+                xml.push_str(&format!(
+                    r#"<w:autoHyphenation w:val="{hyphenate}"/>"#
+                ));
             }
         } else {
             for child in
@@ -653,8 +662,9 @@ mod tests {
         let reference = format!(
             r#"<w:settings xmlns:w="{NS_W}" xmlns:m="{NS_M}" xmlns:w14="urn:w14" xmlns:mc="urn:mc" mc:Ignorable="w14"><w:activeWritingStyle w:lang="en"/><w:activeWritingStyle w:lang="de"/><w:zoom w:percent="73"/><w:updateFields w:val="false"/><w:footnotePr/><w:endnotePr/><w:compat><w:compatSetting w:name="reference"/></w:compat><w:rsids><w:rsidRoot w:val="1234"/></w:rsids><m:mathPr><m:mathFont m:val="Ignored"/></m:mathPr><w14:docId w14:val="1"/></w:settings>"#
         );
-        let xml = settings_xml(Some(&reference), true, "Cambria Math", false)
-            .unwrap();
+        let xml =
+            settings_xml(Some(&reference), true, "Cambria Math", false, None)
+                .unwrap();
         let tree = parse_xml(&xml).unwrap();
         assert_eq!(tree.attrs["xmlns:w14"], "urn:w14");
         assert!(!xml.contains("mc:Ignorable"));
@@ -675,14 +685,15 @@ mod tests {
             2
         );
         assert!(
-            !settings_xml(Some(&reference), false, "Cambria Math", false)
+            !settings_xml(Some(&reference), false, "Cambria Math", false, None)
                 .unwrap()
                 .contains("w:updateFields")
         );
         // A document with notes names writer's separators, never the
         // reference's note properties, before w:compat.
-        let noted = settings_xml(Some(&reference), false, "Cambria Math", true)
-            .unwrap();
+        let noted =
+            settings_xml(Some(&reference), false, "Cambria Math", true, None)
+                .unwrap();
         assert_eq!(noted.matches("<w:footnotePr>").count(), 1);
         assert!(noted.contains(&format!("{FOOTNOTE_PR}<w:compat>")));
         assert!(!noted.contains("<w:footnotePr/>"));
@@ -694,6 +705,24 @@ mod tests {
             xml.find("<w:updateFields").unwrap()
                 < xml.find("<w:compat").unwrap()
         );
+        // Hyphenation is the key's, written either way after the tab stop
+        // (D60), and none in an ejected reference.
+        assert!(!xml.contains("w:autoHyphenation"));
+        for on in [false, true] {
+            let xml =
+                settings_xml(None, false, "Cambria Math", false, Some(on))
+                    .unwrap();
+            assert!(xml.contains(&format!(
+                r#"<w:defaultTabStop w:val="720"/><w:autoHyphenation w:val="{on}"/>"#
+            )));
+        }
+        // A reference's own wins (C85).
+        let own = reference.replace("<w:zoom", "<w:autoHyphenation/><w:zoom");
+        let xml =
+            settings_xml(Some(&own), false, "Cambria Math", false, Some(false))
+                .unwrap();
+        assert_eq!(xml.matches("w:autoHyphenation").count(), 1);
+        assert!(xml.contains("<w:autoHyphenation/>"));
     }
 
     #[test]

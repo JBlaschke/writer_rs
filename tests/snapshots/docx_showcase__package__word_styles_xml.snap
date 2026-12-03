@@ -3,19 +3,22 @@ source: tests/docx_showcase.rs
 expression: snapshot
 ---
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+<w:styles mc:Ignorable="w14" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml">
     <w:docDefaults>
         <w:rPrDefault>
             <w:rPr>
                 <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
                 <w:color w:val="23262B"/>
+                <w:kern w:val="2"/>
                 <w:sz w:val="22"/>
                 <w:szCs w:val="22"/>
-                <w:lang w:val="en"/>
+                <w:lang w:val="en-US"/>
+                <w14:ligatures w14:val="standardContextual"/>
             </w:rPr>
         </w:rPrDefault>
         <w:pPrDefault>
             <w:pPr>
+                <w:widowControl/>
                 <w:spacing w:after="253" w:line="337" w:lineRule="auto"/>
                 <w:jc w:val="left"/>
             </w:pPr>
@@ -532,6 +535,7 @@ expression: snapshot
                 <w:right w:color="F2F1EC" w:space="8" w:sz="2" w:val="single"/>
             </w:pBdr>
             <w:shd w:color="auto" w:fill="F2F1EC" w:val="clear"/>
+            <w:suppressAutoHyphens/>
             <w:wordWrap w:val="off"/>
             <w:spacing w:before="0" w:after="253" w:line="309" w:lineRule="auto"/>
             <w:ind w:left="190" w:right="190"/>
@@ -639,6 +643,7 @@ expression: snapshot
         <w:qFormat/>
         <w:rPr>
             <w:rFonts w:ascii="DejaVu Sans Mono" w:hAnsi="DejaVu Sans Mono" w:cs="DejaVu Sans Mono"/>
+            <w:noProof/>
             <w:sz w:val="20"/>
             <w:szCs w:val="20"/>
             <w:shd w:color="auto" w:fill="F2F1EC" w:val="clear"/>

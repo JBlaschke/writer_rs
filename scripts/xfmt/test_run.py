@@ -1,6 +1,7 @@
 """The table's x rows of lines that a design div centres or right-aligns,
 and of code in such a div; Word's model on another page than the PDF, and
-a line's wrap across a page turn (T117).
+a line's wrap across a page turn (T117). Word's widths with the font's
+kerning pairs (T118).
 
 Run from the repository root:
     python3 -B -I -m unittest discover -s scripts/xfmt -p 'test_*.py'
@@ -15,6 +16,7 @@ sys.path.insert(0, str(HERE))
 import run  # noqa: E402
 
 EDGE = 70.866
+FONTS = HERE.parents[1] / "vendor" / "typst-assets" / "files" / "fonts"
 ALIGNS = {"center": "center", "left": "left", "right": "right"}
 
 
@@ -212,6 +214,58 @@ class Pages(unittest.TestCase):
             pdf_line("TL3 TL4", 724.0, 0.0, 40.0),
         ]
         self.assertIsNone(run.wrapper(reference)("TL1 TL2 TL3 TL4"))
+
+
+class Measure(unittest.TestCase):
+    """`measurer`'s widths of Libertinus Serif at 11 pt, whose F,A pair
+    kerns by -59/1000 em and T,A by -49/1000 (test_metrics.py)."""
+
+    def setUp(self):
+        self.measure = run.measurer({
+            "libertinus serif": str(FONTS / "LibertinusSerif-Regular.otf")
+        })
+
+    def test_a_kerned_piece_takes_its_pairs(self):
+        plain = self.measure([("FA1 TA1", ("Libertinus Serif", 11.0))])
+        unkerned = self.measure([
+            ("FA1 TA1", ("Libertinus Serif", 11.0, False))
+        ])
+        kerned = self.measure([
+            ("FA1 TA1", ("Libertinus Serif", 11.0, True))
+        ])
+        self.assertEqual(plain, unkerned)
+        self.assertAlmostEqual(kerned - unkerned, -(59 + 49) * 0.011)
+
+    def test_a_ligated_piece_takes_its_ligatures(self):
+        # ffi is one glyph 62/1000 em narrower than f, f and i (T118's
+        # Word record: Word equals the PDF within 0.1 pt with
+        # `w14:ligatures`), and the pairs are the ligatures' glyphs'.
+        font = ("Libertinus Serif", 11.0, False, False)
+        plain = self.measure([("office", font)])
+        ligated = self.measure([("office", font[:2] + (False, True))])
+        self.assertAlmostEqual(plain - ligated, 62 * 0.011)
+        both = self.measure([("office FA", font[:2] + (True, True))])
+        alone = self.measure([("office FA", font[:2] + (False, True))])
+        self.assertAlmostEqual(both - alone, -59 * 0.011)
+
+    def test_small_caps_set_the_rest_smaller(self):
+        font = ("Libertinus Serif", 11.0)
+        small = self.measure([("Ab c", font + (False, False, True))])
+        parts = self.measure([
+            ("A", font), ("B C", ("Libertinus Serif", 9.0))
+        ])
+        self.assertAlmostEqual(small, parts)
+
+    def test_no_pair_across_pieces(self):
+        font = ("Libertinus Serif", 11.0, True)
+        whole = self.measure([("FA", font)])
+        split = self.measure([("F", font), ("A", font)])
+        self.assertAlmostEqual(split - whole, 59 * 0.011)
+
+    def test_a_family_or_character_it_lacks(self):
+        font = ("Libertinus Serif", 11.0, True)
+        self.assertIsNone(self.measure([("FA", ("Arial", 11.0, True))]))
+        self.assertIsNone(self.measure([("F" + chr(0x10FFFD), font)]))
 
 
 if __name__ == "__main__":

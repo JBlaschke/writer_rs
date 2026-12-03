@@ -691,13 +691,18 @@ fn wrapper<'a>(ctx: &mut Context<'a>, args: &Args<'a>, name: &str) -> Nodes {
         && let Some(dir) = args.pos(0)
         && let Some(value) = literal(ctx, dir)
     {
-        match tables::alignment(&value) {
+        let rtl = ctx.right_to_left();
+        match tables::alignment(&value, rtl) {
             Some(Some(align)) => {
-                let class = match align {
-                    crate::ir::Align::Left => "left",
-                    crate::ir::Align::Center => "center",
-                    crate::ir::Align::Right => "right",
-                    crate::ir::Align::Default => "",
+                // The classes are the start (`left`) and the end (`right`)
+                // of the text (D62), so a physical side turns with it.
+                let class = match (align, rtl) {
+                    (crate::ir::Align::Left, false) => "left",
+                    (crate::ir::Align::Right, true) => "left",
+                    (crate::ir::Align::Center, _) => "center",
+                    (crate::ir::Align::Right, false) => "right",
+                    (crate::ir::Align::Left, true) => "right",
+                    (crate::ir::Align::Default, _) => "",
                 };
                 if !class.is_empty() {
                     attrs.classes.push(class.into());

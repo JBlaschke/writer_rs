@@ -219,6 +219,11 @@ struct Emitter<'a> {
     assets: BTreeMap<String, String>,
     /// The links open around the inlines being written.
     links: usize,
+    /// The bare `_` and `*` delimiters open around the inlines being
+    /// written, innermost last. Typst closes the innermost at the next of
+    /// its kind, so an emphasis or strong nested in one of the same kind
+    /// takes the call form (C92). A content block starts afresh.
+    marks: Vec<char>,
 }
 
 impl<'a> Emitter<'a> {
@@ -241,6 +246,7 @@ impl<'a> Emitter<'a> {
             diagnostics: Diagnostics::new(),
             assets: BTreeMap::new(),
             links: 0,
+            marks: Vec::new(),
         }
     }
 
@@ -1210,6 +1216,18 @@ impl<'a> Emitter<'a> {
         Ok(last_expression)
     }
 
+    /// `inlines` inside a content block, where Typst's markup starts
+    /// afresh: no bare `_` or `*` around the block closes inside it.
+    fn content(
+        &mut self, inlines: &[Inline], indent: usize, single_line: bool,
+        definition: bool,
+    ) -> Result<bool> {
+        let marks = std::mem::take(&mut self.marks);
+        let last = self.inlines(inlines, indent, single_line, definition);
+        self.marks = marks;
+        last
+    }
+
     fn inline(
         &mut self, inline: &Inline, indent: usize, single_line: bool,
         definition: bool, previous: Option<char>, next: Option<char>,
@@ -1221,21 +1239,21 @@ impl<'a> Emitter<'a> {
             }
             Inline::Emph { inlines } | Inline::Strong { inlines } => {
                 let emph = matches!(inline, Inline::Emph { .. });
+                let mark = if emph { '_' } else { '*' };
                 let call = previous.is_some_and(char::is_alphanumeric)
-                    || next.is_some_and(char::is_alphanumeric);
+                    || next.is_some_and(char::is_alphanumeric)
+                    || self.marks.last() == Some(&mark);
                 if call {
                     self.write(if emph { "#emph[" } else { "#strong[" });
+                    self.content(inlines, indent, single_line, definition)?;
+                    self.write("]");
                 } else {
-                    self.write(if emph { "_" } else { "*" });
+                    self.write(&mark.to_string());
+                    self.marks.push(mark);
+                    self.inlines(inlines, indent, single_line, definition)?;
+                    self.marks.pop();
+                    self.write(&mark.to_string());
                 }
-                self.inlines(inlines, indent, single_line, definition)?;
-                self.write(if call {
-                    "]"
-                } else if emph {
-                    "_"
-                } else {
-                    "*"
-                });
                 Ok(call)
             }
             Inline::Strikeout { inlines }
@@ -1251,7 +1269,7 @@ impl<'a> Emitter<'a> {
                     _ => "smallcaps",
                 };
                 self.write(&format!("#{name}["));
-                self.inlines(inlines, indent, single_line, definition)?;
+                self.content(inlines, indent, single_line, definition)?;
                 self.write("]");
                 Ok(true)
             }
@@ -1284,7 +1302,7 @@ impl<'a> Emitter<'a> {
                     {
                         self.write(&format!("#link(<{target}>)["));
                         self.links += 1;
-                        self.inlines(inlines, indent, single_line, definition)?;
+                        self.content(inlines, indent, single_line, definition)?;
                         self.links -= 1;
                         self.write("]");
                         self.label(attrs, true);
@@ -1302,7 +1320,7 @@ impl<'a> Emitter<'a> {
                 ) {
                     self.write("[");
                     self.links += 1;
-                    self.inlines(inlines, indent, single_line, definition)?;
+                    self.content(inlines, indent, single_line, definition)?;
                     self.links -= 1;
                     self.write("]");
                 }
@@ -1326,6 +1344,7 @@ impl<'a> Emitter<'a> {
                 // link its marker sits in, so its citations link to their
                 // entries (D34) as in HTML and Word.
                 let links = std::mem::take(&mut self.links);
+                let marks = std::mem::take(&mut self.marks);
                 if let [block @ Block::Paragraph { inlines, .. }] =
                     blocks.as_slice()
                 {
@@ -1341,6 +1360,7 @@ impl<'a> Emitter<'a> {
                     self.indent(indent);
                 }
                 self.links = links;
+                self.marks = marks;
                 self.write("]");
                 if label.is_some()
                     && let Some(final_label) = self

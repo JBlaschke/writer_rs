@@ -322,6 +322,45 @@ fn code_expressions_keep_following_punctuation_and_word_boundaries() {
     assert!(text.contains("A.HelloB(group)C;tailxmiddleyboldz"), "{text}");
 }
 
+/// Typst closes a bare `_` or `*` at the next of its kind, so emphasis or
+/// strong nested in one of the same kind takes the call form (C92). One
+/// nested in the other kind, or inside a content block, stays bare.
+#[test]
+fn nested_emphasis_of_the_same_kind_takes_the_call_form() {
+    type Wrap = fn(Inlines) -> Inline;
+    let nested = |outer: Wrap, inner: Wrap| {
+        let inlines =
+            vec![Inline::text("a "), inner(text("b")), Inline::text(" c")];
+        Block::paragraph(vec![
+            Inline::text("P "),
+            outer(inlines),
+            Inline::text(" d"),
+        ])
+    };
+    let emph: Wrap = |inlines| Inline::Emph { inlines };
+    let strong: Wrap = |inlines| Inline::Strong { inlines };
+    let strike: Wrap = |inlines| Inline::Strikeout { inlines };
+    let doc = document(vec![
+        nested(emph, emph),
+        nested(strong, strong),
+        nested(emph, strong),
+        nested(strong, emph),
+        Block::paragraph(vec![
+            Inline::text("Q "),
+            emph(vec![strike(vec![emph(text("e"))])]),
+        ]),
+    ]);
+    let emitted = render(&doc);
+    for expected in [
+        "P _a #emph[b] c_ d", "P *a #strong[b] c* d", "P _a *b* c_ d",
+        "P *a _b_ c* d", "Q _#strike[_e_]_",
+    ] {
+        assert!(emitted.text.contains(expected), "{}", emitted.text);
+    }
+    let text = compile_text(&doc);
+    assert!(text.contains("Pabcd"), "{text}");
+}
+
 #[test]
 fn flattened_spans_preserve_a_nested_code_expression_terminator() {
     let doc = document(vec![Block::paragraph(vec![

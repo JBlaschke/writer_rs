@@ -77,6 +77,9 @@ whole `header` when all are absent. Title, subtitle and date are plain strings (
 ```
 `abstract-title` text: `meta.vars["abstract-title"]` when a string (pandoc's variable), else
 `term(&lang, Term::Abstract)`. Abstract blocks get no position attributes (spans relative to the YAML string).
+Since T118 (design.md §0.4, D57, D58) the authors stand one under another, as in the PDF and Word (`theme.css`'s
+flex row of `.authors` is gone), and the design's title-block rules set the affiliation, the email and the id each on a
+line of its own in the contact look (`affiliation_size`, `affiliation_color`); the markup is unchanged.
 
 ### 1.4 Blocks
 `C` = container content per W2; `INL` = inlines (§1.13).
@@ -353,8 +356,8 @@ else top-level. Inlines in anchor context (§1.1); no number span when `number` 
 | IR | HTML |
 |---|---|
 | `Text` | escaped text |
-| `Emph`, `Strong`, `Strikeout`, `Subscript`, `Superscript`, `Underline` | `<em>`, `<strong>`, `<del>`, `<sub>`, `<sup>`, `<u>` |
-| `SmallCaps` | `<span class="smallcaps">` |
+| `Emph`, `Strong`, `Strikeout`, `Subscript`, `Superscript`, `Underline` | `<em>`, `<strong>`, `<del>`, `<sub>`, `<sup>`, `<u>`; since T118 the design sizes and shifts `sub` and `sup` (`[design.text] script_size`, `superscript_raise`, `subscript_lower`; design.md §5.2, D54) |
+| `SmallCaps` | `<span class="smallcaps">` (`font-variant-caps: small-caps`, T118) |
 | `Code{text, attrs}` | `<code id class …>text</code>` (never highlighted) |
 | `Math` | §1.8 |
 | `Link{inlines, url, title, attrs}` | `<a id class href="URL" title="T" …>INL</a>` (`title` only when `Some`); content in anchor context |
@@ -510,6 +513,7 @@ pub fn recording_reads<R>(f: impl FnOnce() -> R) -> (R, BTreeSet<PathBuf>);   //
   "html": { "main": "<main data-writer-document>…", "title_block": "…", "body": "…", "footnotes": "…", "toc": "…" },
   "math": { "katex": true, "mathml": false, "typst_mathml": false, "image": false },   // Emitted.math
   "title": "GPU allocation", "lang": "en",   // meta.title, else the source stem; meta.lang, else config.document.lang, else "en"
+  "dir": "rtl",                              // T118 (C82): only when lang is right to left (LangTag::is_rtl); absent otherwise
   "theme": { "name": "mytheme", "chain": ["mytheme", "default"], "code_theme": "InspiredGitHub",
              "code_theme_dark": "OneHalfDark", "vars": { "accent": "#2a76dd" }, "scripts": ["@default/scripts/x.js"] },
   "build": { "mode": "build", "standalone": true, "live_reload": false, "id": 0, "version": "0.1.0" }
@@ -826,7 +830,7 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 > Word; in the built-in part), so `theme.css` drops `div.left`, `div.center`, `div.right`, `.small` and `.large`: the
 > five apply to Markdown divs only, one style per div (the first class that names one), and raw HTML with these
 > classes, a `<div class="center">` or a `<span class="small">`, is plain, as in the PDF and Word (D50).
-> `span.overline` stays (T118). A style's `keep_with_next` writes `break-inside:avoid` beside `break-after:avoid`
+> `span.overline` stays (T118 kept it, D56). A style's `keep_with_next` writes `break-inside:avoid` beside `break-after:avoid`
 > (D44). In the print block above, read
 > ```css
 > .page-break { display: block; break-after: page; }
@@ -837,7 +841,8 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 > .cell, li { break-inside: avoid; }` (D45): code, callouts, list items, cells, tables and table and listing figures
 > break across pages, as in the PDF and Word, a caption above a table or listing stays with its body, a callout's
 > title and a cell's prompt with what follows and a table's head with its first row; table rows may split (D47);
-> headings keep with the next by layer 0's `keep_with_next`. `p { orphans: 3; widows: 3; }` stays for T118. In an
+> headings keep with the next by layer 0's `keep_with_next`. `p { orphans: 3; widows: 3; }` stayed for T118, which
+> removed it. In an
 > endnote a div's blocks are the note's (C75): the note gap apart and from the blocks around the div, a design div's
 > own larger space holding (`note_rules`).
 
@@ -907,6 +912,36 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 > marker's raise, the browser's `vertical-align: super` at T115, is since its follow-up (D36) `[design.footnotes] raise`
 > at the size of the text around the mark as a `vertical-align` length in `rem` (0.2727rem, 3 pt, in body text at layer
 > 0; §1.11).
+
+> **Contract change (T118, 2026-12-03; R13 §2.9, D54–D62, C82–C84, C87; design.md §0.4, §5.2).** The typography
+> keys are the design's, written explicitly at layer 0:
+> - **One `html{}` rule** (C84) in the part of its keys: `-webkit-hyphens` and `hyphens` `manual` (`auto` with
+>   `text.hyphenate`), `orphans:2;widows:2`, `font-kerning:normal` and `font-variant-ligatures:common-ligatures`.
+>   The design's margin boxes inherit kerning and ligatures (`font-kerning:inherit;font-variant-ligatures:inherit`),
+>   and `.smallcaps` sets `font-variant-caps`, since the `font-variant` shorthand reset the ligatures.
+> - **Scripts** (D54, C87): `sup` and `sub` take `script_size` of the text around as `font-size` and
+>   `superscript_raise` or `subscript_lower` as a length `vertical-align`, with `line-height:0`. The size of the text
+>   around is the registered custom property `--_script-base` (`@property`, `inherits: true`), which every element sets
+>   to `1em` and a script inherits; each length is `round(calc(f * var(--_script-base) + 0.001pt),calc(1rem/22))` at
+>   11 pt (the divisor is twice `text.size` in points), a step of half a point in print that the screen scales as it
+>   scales every design length (D8):
+>   7 pt raised 3 pt or lowered 1.5 pt in body text at layer 0. The note marks' rules (`.footnote-ref`) still win.
+> - **Constant rules** (C83), whatever the design: `pre,code{-webkit-hyphens:manual;hyphens:manual}` (code never
+>   hyphenates), `pre,code,.katex{direction:ltr;unicode-bidi:isolate}` (code and KaTeX stay left to right in a
+>   right-to-left page), and the fixed furniture's grid `direction:ltr` with `[dir=rtl] .w-furniture>*{direction:rtl}`,
+>   so the header and footer keep their physical sides (D38) and each line runs in the page's direction.
+> - **Direction** (D61, C82): `document.html` writes `<html lang="…" dir="rtl">` when `lang` is right to left
+>   (Typst's list: ar dv fa he ks pa ps sd ug ur yi), and no `dir` otherwise (§4.1's `dir`). A span's or div's own
+>   `lang` and `dir` attributes still pass through (design.md exception 14).
+> - **Logical sides** (D62): the design CSS writes a style's indents, borders, bars and padding, the lists' and the
+>   definitions' indents and the bibliography's label column as logical properties (`margin-inline-start`,
+>   `padding-inline-start`, `border-inline-start`, `float:inline-start`, …), identical in a left-to-right page and
+>   mirrored in a right-to-left one.
+> - **The title block** (D58): `theme.css` drops `.authors { display: flex; flex-wrap: wrap; gap: 1em 2em; }`, so the
+>   authors stack (§1.3).
+> - **Print** (D59): in the print block above, read no `p { orphans: 3; widows: 3; }`: printed HTML keeps the design's
+>   two lines at a break, as the PDF and Word do (design.md §0.4; the harness's l3 and l3b).
+> - `span.overline` stays in `theme.css`; the PDF now draws its overline at the ascender too (D56).
 
 ## 8. Diagnostics
 | code | level | raised by | when |

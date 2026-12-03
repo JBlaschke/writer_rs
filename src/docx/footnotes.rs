@@ -407,6 +407,15 @@ impl Emitter<'_> {
     /// differs from the body's raise that Footnote Reference holds (D36).
     fn mark_raise(&self) -> Option<i32> {
         let body = self.design.text.size.unwrap_or_else(defaults::text_size);
+        let size = self.paragraph_size()?;
+        let raise = note_raise(self.design, Pt(f64::from(size) / 2.0));
+        (raise != note_raise(self.design, body)).then_some(raise)
+    }
+
+    /// The size (half-points) the style of the open paragraph gives its
+    /// text, which a note's mark (D36) and a script (D54) are measured
+    /// against.
+    pub(crate) fn paragraph_size(&self) -> Option<u32> {
         // A table's cells are Compact paragraphs that `table` writes itself,
         // so the paragraph last started is not theirs.
         let style = if self.containers.last() == Some(&Container::TableCell) {
@@ -414,9 +423,7 @@ impl Emitter<'_> {
         } else {
             self.content.body.paragraph_style()?
         };
-        let size = self.styles.size_of(style)?;
-        let raise = note_raise(self.design, Pt(f64::from(size) / 2.0));
-        (raise != note_raise(self.design, body)).then_some(raise)
+        self.styles.size_of(style)
     }
 
     pub(crate) fn footnote_inline(&mut self, inline: &Inline) {

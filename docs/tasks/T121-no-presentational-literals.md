@@ -76,5 +76,46 @@ None: an integration test.
   callout's top and bottom inset moved into `v(weak: false)` (callout.typ, D46) carry no
   design value.
 
+## From T118 (2026-12-03)
+- HTML (`src/html/design.rs`):
+  - `direction_rules` (C83) always writes `pre,code{-webkit-hyphens:manual;hyphens:manual}` and
+    `pre,code,.katex{direction:ltr;unicode-bidi:isolate}`.
+  - `FURNITURE_GRID` gains `direction:ltr` and `[dir=rtl] .w-furniture>*{direction:rtl}`.
+  - `script_rules` (C87) writes `@property --_script-base` (initial `0px`),
+    `*{--_script-base:1em}` and `:is(sup,sub){--_script-base:inherit;line-height:0}`. Its lengths
+    are `round(calc(f * var(--_script-base) + 0.001pt), calc(1rem/2s))`, falling back to a
+    `0.5pt` step without `text.size`. The `0.001pt` nudge makes a tie in points round up, as
+    `Raise::at` rounds it.
+  - The printed margin boxes add `font-kerning:inherit` and `font-variant-ligatures:inherit`
+    after their `font` shorthand.
+  - `typography_rules`' keywords (`manual`/`auto`, `normal`/`none`,
+    `common-ligatures`/`no-common-ligatures`) map booleans; they are not literals.
+  - `theme.css`'s `.smallcaps { font-variant-caps: small-caps; }` replaced the `font-variant`
+    shorthand, which reset the ligatures. The template writes `dir="rtl"` only for a
+    right-to-left `lang`.
+- The right-to-left languages: Typst's list (ar, dv, fa, he, ks, pa, ps, sd, ug, ur, yi). It is
+  written out in `design.typ`'s `rtl-languages`; `LangTag::is_rtl` (`src/resolve/l10n.rs`) reads
+  it through typst-library's `Lang::dir`. The unit test
+  `the_packages_right_to_left_list_is_typsts` (`l10n.rs`) keeps the two equal.
+- PDF:
+  - `typography` (`lib.typ`) gives `costs` of 100 % for 2 lines and 0 % for 1.
+  - `inline-layout` (`lib.typ`) sets `super` and `sub` with `typographic: false`.
+  - `show overline` measures the ascender of an "x".
+  - `show raw: set text(hyphenate: false)`.
+  - `raise-at`'s `0.5pt` grid (design.typ) is T115's, now also the scripts'.
+- Word:
+  - `w:kern w:val="2"` (kern from 1 pt) and `w14:ligatures w14:val="standardContextual"` in
+    `rPrDefault` (`src/docx/design.rs`).
+  - `WORD_LANGUAGES`, 35 region-qualified tags for a bare `lang` (`de` → `de-DE`;
+    `src/docx/mod.rs`).
+  - The highlight's run shading `w:val="clear" w:color="auto"` (`src/docx/inline.rs`; its fill
+    is `colors.highlight`).
+  - `src/docx/bidi.rs`'s strong right-to-left ranges (U+0590–U+08FF, U+FB1D–U+FDFF,
+    U+FE70–U+FEFF) and its neutral rules.
+  - `assets/docx/styles.xml`'s `Source Code` `w:suppressAutoHyphens` and `Verbatim Char`
+    `w:noProof`. `Source Code`'s `w:bidi w:val="0"` and its left `w:jc` under `justify` are
+    structure.
+- `print.css`'s `p { orphans: 3; widows: 3; }` is gone.
+
 ## Before hand-off
 - The coordinator lists the literals left after T119 and T120, and the files to scan.

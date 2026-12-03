@@ -85,8 +85,8 @@ fn layer_zeros_code_block_is_source_code_on_the_code_background() {
             "font-size:0.8636rem",
             "line-height:1.5",
             "padding-bottom:0.8636rem",
-            "padding-left:0.8636rem",
-            "padding-right:0.8636rem",
+            "padding-inline-end:0.8636rem",
+            "padding-inline-start:0.8636rem",
             "padding-top:0.8636rem",
             "tab-size:4",
             "text-align:start",
@@ -97,6 +97,19 @@ fn layer_zeros_code_block_is_source_code_on_the_code_background() {
         "{SCOPE}pre,{SCOPE}.cell,{SCOPE}.cell-prompt{{margin-block:0 1.15rem}}"
     );
     assert!(css.lines().any(|line| line == spacing), "{css}");
+    // Code and math stay left to right in a right-to-left page, and code
+    // never hyphenates (C83, D60).
+    for line in [
+        format!(
+            "{SCOPE}pre,{SCOPE}code{{-webkit-hyphens:manual;hyphens:manual}}"
+        ),
+        format!(
+            "{SCOPE}pre,{SCOPE}code,{SCOPE}.katex\
+             {{direction:ltr;unicode-bidi:isolate}}"
+        ),
+    ] {
+        assert!(css.lines().any(|found| found == line), "{line}");
+    }
 }
 
 #[test]
@@ -121,9 +134,10 @@ fn layer_zeros_line_numbers_and_highlight_span_the_block() {
                  background-color:var(--w-code-highlight)}}"
             ),
             format!(
-                "{SCOPE}pre .line.highlight{{margin-right:-0.8636rem;\
-                 padding-right:0.8636rem;margin-left:-0.8636rem;\
-                 padding-left:0.8636rem}}"
+                "{SCOPE}pre .line.highlight{{\
+                 margin-inline-end:-0.8636rem;padding-inline-end:0.8636rem;\
+                 margin-inline-start:-0.8636rem;\
+                 padding-inline-start:0.8636rem}}"
             ),
         ]
     );
@@ -164,8 +178,8 @@ fn layer_zeros_error_outputs_have_a_rule_on_a_tint() {
     // C23: a 1.5 pt rule in the error colour on a 7% tint of it.
     let frame = format!(
         "{SCOPE}pre.output-stream-stderr,{SCOPE}pre.output-error{{\
-         border-left:1.5pt solid var(--w-error);\
-         border-top-left-radius:0;border-bottom-left-radius:0;\
+         border-inline-start:1.5pt solid var(--w-error);\
+         border-start-start-radius:0;border-end-start-radius:0;\
          background-color:var(--w-error-bg,\
          color-mix(in srgb,var(--w-error) 7%,var(--w-bg)))}}"
     );
@@ -191,9 +205,9 @@ fn layer_zeros_callouts_have_a_bar_and_no_fill() {
                 "margin-top:1.5rem",
                 "margin-bottom:1.5rem",
                 "padding-top:0.85rem",
-                "padding-right:1.15rem",
+                "padding-inline-end:1.15rem",
                 "padding-bottom:0.85rem",
-                "padding-left:1.4rem",
+                "padding-inline-start:1.4rem",
                 "background-image:linear-gradient(var(--_callout),var(--_callout))",
                 "background-size:0.25rem 100%",
                 "background-repeat:no-repeat",
@@ -217,6 +231,9 @@ fn layer_zeros_callouts_have_a_bar_and_no_fill() {
         ]
     );
     assert!(!css.contains("border-left:0.25rem"));
+    // A background has no logical side: the bar moves to the right in a
+    // right-to-left page (D62).
+    assert_eq!(rule(&css, ".callout:dir(rtl)"), ["background-position-x:100%"]);
 }
 
 #[test]

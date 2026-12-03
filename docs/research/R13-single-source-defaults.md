@@ -433,8 +433,8 @@ and line numbers are main's at `5890724f`.
 | 0.6 | First paragraph | like the others | like the others | First Paragraph style, same spacing | – | yes | – | E |
 | 0.7 | First-line indent | 0 | 0 | 0 | 0 | yes | none | E |
 | 0.8 | Justification | ragged [e] | justified [w] lib.typ:543-545 | left [e] | justified | no | text.justify: HPW | E |
-| 0.9 | Hyphenation | none (`hyphens: manual`) [e] | on when justified, patterns from `lang` [e] | off [e] | on, English patterns always | no | none | M |
-| 0.10 | Kerning, ligatures | on [e] | on [e] | off: no `w:kern`, no `w14:ligatures` [e] | on | partly | none | E |
+| 0.9 | Hyphenation | none (`hyphens: manual`) [e]; T118: `text.hyphenate`, off, code never | on when justified, patterns from `lang` [e]; T118: off unless the key, independent of justify (D60) | off [e]; T118: `w:autoHyphenation` from the key, `w:lang` with its region | on, English patterns always; T118: unchanged (exception 49) | no; T118: yes, off by default (break points: exception 3) | none; T118: text.hyphenate: HPW | M |
+| 0.10 | Kerning, ligatures | on [e]; T118: written | on [e]; T118: written | off: no `w:kern`, no `w14:ligatures` [e]; T118: `w:kern` 2 and `standardContextual` in docDefaults | on | partly; T118: yes (Word's reading within 0.1–0.23 pt) | none; T118: text.kerning, ligatures: HPW | E |
 | 0.11 | Text colour | #23262b screen, #000 print [t] | black [w] | auto (black) [e] | black | partly | colors.text: HPW (Word rPrDefault only) | E |
 | 0.12 | Muted, accent and heading colours | muted #5c626d, accent #366b76 [t] theme.css:11-12 | black; muted and accent reach furniture only [w] | hard-coded 59636E, 0F4761, 1F2328 [w] | – | no | colors.muted: H; footer furniture H, P, W. colors.accent: H; furniture rules H, P, W | M |
 | 0.13 | Link colour | #235c93 [t] | black [e] | #0969DA [w] styles.xml:52 | #000099 | no | colors.link: HPW | E |
@@ -449,7 +449,7 @@ and line numbers are main's at `5890724f`.
 | 0.22 | Page number present | print only, not page 1 [t] print.css:1-2 | every page [w] | every page [w] | every page | partly | slots replace it | E |
 | 0.23 | Page number position | centred | centred | centred | centred | partly | – | M |
 | 0.24 | Page number font | 9 pt system-ui, black [t] | 11 pt body font, black [w][e] lib.typ:448 | 9 pt Calibri #59636E [w] styles.xml:46 | body font | no | slot text | E |
-| 0.25 | Widows, orphans | 2/2 screen, 3/3 print [e][t] print.css:7 | prevented [e] | no `w:widowControl`; Word's effective default is likely on, about 2 lines (u; T103 measures it) | penalties 150 | no | none | E |
+| 0.25 | Widows, orphans | 2/2 screen, 3/3 print [e][t] print.css:7; T118: 2/2 from the keys, print.css's rule gone | prevented [e]; T118: `costs` from the keys | no `w:widowControl`; Word's effective default is likely on, about 2 lines (u; T103 measures it); T118: `w:widowControl`, one switch (exception 46) | penalties 150 | no; T118: yes (l3, l3b) | none; T118: text.widows, orphans (1 or 2): HPW | E |
 | 0.26 | Keep rules | print: h1–h3 `break-after: avoid`; figures, tables, code, callouts and li not broken [t]; T117: the styles' keep keys, and print keeps image figures and equations whole (D45) | headings sticky [e]; T117: terms too (C72) | headings keepNext + keepLines [w]; T117: on every paragraph of a kept block (D44) | headings | partly; T117: yes | keep_*: HPW | M |
 | C | Text width | screen 504 pt, print 493.2 pt [t] theme.css:8 | 453.5 pt [w] | 451.3 pt [w] | 453.5 pt | no | via margins | M |
 
@@ -808,14 +808,14 @@ by the ascent minus the cap height, 0.92 mm here.
 | C | Div `.center` `.left` `.right` | text-align [t] theme.css:259-261; T117: layer 0's styles | ignored; T117: aligned | ignored; T117: `w:jc` | center only as the first class; T117: unchanged, `center` as any class, `left` and `right` ignored (design.md exception 42) | no; T117: yes (LaTeX: design.md exception 42) | none; fixable as default named styles; T117: styles: HPW | E |
 | C | Div `.small` `.large` | .85em / 1.25em [t] theme.css:262-263; T117: layer 0's styles | ignored; T117: 9.5 / 14 pt | ignored; T117: 19 / 28 half points | \small / \large | no; T117: yes (LaTeX: exception 42) | none; T117: styles: HPW | E |
 | C | `div.columns` | grid, 1.5em gap [t] theme.css:252-258 | stacked | stacked | stacked | no | none | M |
-| C | Superscript, subscript | 9.17 pt; a subscript grows the line to 18.9 pt [e] | the font's sups/subs glyphs; pitch unchanged [e] | `w:vertAlign` (u) | 8 pt | no | none | M |
-| C | Strike, underline, small caps | browser, from font metrics | from font metrics; smcp | `w:strike`, `w:u`; small caps synthesised (u) | ulem 0.4 pt | partly | none | M |
-| C | Overline, highlight (Typst sources) | overline; #fff0b3 | overline; #FFFD11 at 63 % alpha | both dropped | dropped | no | none | M |
+| C | Superscript, subscript | 9.17 pt; a subscript grows the line to 18.9 pt [e]; T118: 7 pt, +3 / −1.5 pt in the body, no growth (D54) | the font's sups/subs glyphs; pitch unchanged [e]; T118: 7 pt, +3 / −1.5 pt, `typographic: false` | `w:vertAlign` (u); T118: `w:sz` 14 and `w:position` +6 / −3; a lowered run grows the line 0.54 pt (exception 36) | 8 pt | no; T118: yes, every size and shift within 0.1 pt (Word's lowered-run growth apart) | none; T118: text.script_size, superscript_raise, subscript_lower: HPW | M |
+| C | Strike, underline, small caps | browser, from font metrics; T118: `font-variant-caps`, ligatures kept | from font metrics; smcp | `w:strike`, `w:u`; small caps synthesised (u); T118: read synthesised, lower case 5.9 pt high against smcp's 5.1 | ulem 0.4 pt | partly | none | M |
+| C | Overline, highlight (Typst sources) | overline; #fff0b3 | overline; #FFFD11 at 63 % alpha; T118: overline at the ascender (D56), `colors.highlight` (D55) | both dropped; T118: highlight as run shading in `colors.highlight` (D55), overline dropped (exception 8) | dropped | no; T118: highlight yes (shading 12.6 pt high in all three), overline PDF and HTML | none; T118: colors.highlight: HPW | M |
 | C | Hard line break | `<br>` | linebreak | `w:br` | `\\` | yes | – | E |
 | C | Page break | print `break-after` | pagebreak | pageBreakBefore | yes | yes | – | E |
-| C | Metadata | title, author, keywords, description, lang | Info and XMP | core.xml | pdftitle and pdflang only; prints keywords | yes (LaTeX no) | – | E |
-| C | Author email and id | both shown, muted | neither | email as a Hyperlink run | neither | no | none | E |
-| C | `lang` ar / de | LTR; no hyphenation | RTL from `lang`; German patterns | `w:lang` only, LTR (u) | LTR, English patterns | no | none | M |
+| C | Metadata | title, author, keywords, description, lang | Info and XMP | core.xml | pdftitle and pdflang only; prints keywords | yes (LaTeX no); T118: `{date}` as written and page numbers in Western digits in every language (D38) | – | E |
+| C | Author email and id | both shown, muted; T118: stacked authors (D58) | neither; T118: both, a line each in the contact look (D57) | email as a Hyperlink run; T118: email and id lines in the contact look | neither; T118: `\\\small` lines (C88) | no; T118: yes (Word's reading within 0.2 pt) | none; T118: title block: HPWL | E |
+| C | `lang` ar / de | LTR; no hyphenation; T118: `dir="rtl"` from `lang` (C82), logical sides (D62); hyphenation from the key | RTL from `lang`; German patterns; T118: sides mirrored (D62), hyphenation from the key | `w:lang` only, LTR (u); T118: `w:bidi`, `w:bidiVisual`, run-level `w:rtl`; `de-DE` | LTR, English patterns; T118: unchanged (exception 49) | no; T118: yes, the PDF's and printed HTML's markers, table and code within 0.4 pt (bidi details: exception 14; fonts: exception 48) | none; T118: lang: HPW | M |
 | C | page.columns = 2 | not applied | not applied | two columns, 36 pt gap | not applied | no | W | M |
 
 The critic's corrections, kept:
@@ -1302,9 +1302,9 @@ to 0.5 pt (D19) and spaces taken from the rounded size.
 | fonts.body, heading, mono, math | one shipped family, a sans companion, a mono and a math font (D7) | – | Charter, system-ui, Menlo, KaTeX / Libertinus, body, DejaVu, NCM Math / Calibri, Calibri Light, Consolas, Cambria Math |
 | text.line_height | 1.6 (D3) | pitch 17.6 pt; `w:line` 337 (Libertinus), 270 (Source Sans 3), 315 (Calibri) | 1.6 / 14.4 pt / 14.77 pt |
 | text.paragraph_spacing | 1.15em (D4) | 12.65 pt; Word after 253 twips; paragraph pitch 30.25 pt | 12.65 / 6.05 / 6 pt |
-| text.justify, hyphenate | false, false | – | off, off / on, on / off, off |
+| text.justify, hyphenate | false, false; as built (T118, D60): hyphenate independent of justify | – | off, off / on, on / off, off |
 | kerning, ligatures | on | – | on / on / off |
-| widows, orphans | 2, 2, written explicitly | – | 3 / prevented / likely on |
+| widows, orphans | 2, 2, written explicitly; as built (T118, D59): 1 or 2 only | – | 3 / prevented / likely on |
 | colors | text #23262b, muted #5c626d, accent #366b76, link #235c93, border #c8c9c3, code_bg #f2f1ec, highlight #fff0b3, error #cc0000; callouts as theme.css:17-21; background #ffffff | – | HTML theme values / black / hard-coded Word values |
 | page.paper, margin | a4, 25mm (D5) | 25 mm | 20/18 mm / 25 mm / 25.4 mm |
 | header/footer offset | 12.5mm, half the margin, to the line box (design.md §9.1, §9.4); as built (T116, D37): unset, so half of whatever margin applies, in all three | 12.5 mm | 4.2–12.0 pt / 30 % of the margin / 0.5in |
@@ -1331,7 +1331,7 @@ to 0.5 pt (D19) and spaces taken from the rounded size.
 | Footnotes | page foot in paged output; 0.9em; separator 33 % of the width, 0.5pt, border colour; marker 0.65em in the text colour, raised 0.25em of the text it sits in (D36, 2026-11-29, in place of T115's C45, 0.75em at the font's superscript offset; T115's C44: signed D20, markers are not recoloured, supersedes "in link colour"); note number 1em in (D32); a note's paragraphs the gap apart (D33) | 10 pt; 7 pt marker raised 3 pt (2.5 pt in a note); 10 pt | – |
 | Bibliography | 0.95em; 0.75em between entries; 2em label column and hanging indent (one value, `indent.hanging`, T115's C47); citations link to their entries (D34) | 10.5 pt; 7.88 pt; 21 pt | HTML |
 | Links, cross-references | link colour, underlined (0.06em at a 0.15em offset); print_url false (D11) | 0.66 pt at 1.65 pt | HTML |
-| Superscript, subscript | 0.75em; raise 0.35em, lower 0.15em; no line growth | 8.5 pt | – |
+| Superscript, subscript | 0.75em; raise 0.35em, lower 0.15em; no line growth; as built (T118, D54): 0.65em, raise 0.25em, lower 0.15em of the text around, each rounded half up to 0.5 pt (`text.script_size`, `superscript_raise`, `subscript_lower`) | 8.5 pt; as built 7 pt, +3 / −1.5 pt | – |
 | Image | 96 dpi default, max width 100 %, centred | – | – |
 
 Owner decisions on values, renumbered from the draft's D1–D10 (R12 holds
@@ -1360,8 +1360,9 @@ The others are D13–D15 (§4.6), D16 (§4.1), D17 (§3.4, M4), D18
 M11, T112), D27–D29 (§3.4 M7, rows 0.2 and 3.38, T113), D30–D31
 (§3.4 M10, T114), D32–D35 (§3.4 M12, rows 4.23–4.42, T115), D36
 (§3.4 M12, row 4.24, T115's follow-up), D37–D43 (§4.3, rows
-5.19–5.38, T116) and D44–D53 (§4.3, rows 0.26, 2.32, 4.14, 5.8, 5.9 and
-5.13 and §2.9's div classes, T117).
+5.19–5.38, T116), D44–D53 (§4.3, rows 0.26, 2.32, 4.14, 5.8, 5.9 and
+5.13 and §2.9's div classes, T117) and D54–D63 (§2.9, rows 0.9, 0.10 and
+0.25, §4.3, T118).
 
 **Signed 2026-11-23** (the owner; D13 and D14 on 2026-11-22):
 - As proposed: D3 1.6, D4 1.15em, D5 25 mm on every side in every
@@ -1566,11 +1567,85 @@ owner may still veto any of them):
 - D52, a family whose files writer cannot read keeps the family name and
   `w:b` from 600 up in Word (row 5.13).
 
-Open: D53, a reading in Word for T117 (the SemiBold face with 4 and with
-16 installed files, Strong inside it, the keep probes' page placements, a
-centred list's number and C38's separator). The owner has not allowed
-Word to be scripted or read for T117, so every Word value of T117 is
-`scripts/xfmt/word.py`'s model.
+D53, a reading in Word for T117 (the SemiBold face with 4 and with 16
+installed files, Strong inside it, the keep probes' page placements, a
+centred list's number and C38's separator), was open at T117's merge: the
+owner had not allowed Word to be scripted or read for T117, so every Word
+value of T117 is `scripts/xfmt/word.py`'s model. The owner approved it
+with D63, and T118's Word reading answered it (2026-12-03;
+docs/dev/docx-validation.md, "T118 Word record"): Word names "Source Sans
+3 SemiBold" for a weight-600 style and "Source Sans 3 Black" for Strong
+inside it (stems 1.32 and 1.94 pt against the PDF's 1.30 and 1.90); k1,
+k2, k4, k5b, k12e and k16 place every line on `word.py`'s and the PDF's
+page; a centred list's number stands 190.3 pt right of the PDF's
+(design.md exception 39). C38's separator was not read.
+
+**Chosen 2026-12-03 by the owner** (T118; asked as recommended):
+- D54, superscripts and subscripts take D36's route: `[design.text]
+  script_size = "0.65em"`, `superscript_raise = "0.25em"` and
+  `subscript_lower = "0.15em"`, each of the text the script sits in and
+  rounded half up to 0.5 pt: 7.0 pt, +3.0 / −1.5 in the body, 13.5, +5.0 /
+  −3.0 in Heading 1, 10.5, +4.0 / −2.5 in Heading 2, 6.5, +2.5 / −1.5 in
+  a note. An explicit size and baseline in the PDF, `w:sz` and
+  `w:position` in Word (never `w:vertAlign`), a length `vertical-align` in
+  HTML. The note marks keep their own model (D36).
+- D57, each author's email and id are shown in all formats, each on its
+  own line after the affiliation, in the contact look (`affiliation_size`
+  and `affiliation_color`, 10 pt #5C626D); the email stays a mailto link
+  with the line's look (D20), the id is plain text. No new keys and no
+  ORCID detection.
+- D58, HTML stacks the authors as the PDF and Word do (theme.css's flex
+  row of `.authors` goes).
+- D60, hyphenation is its own key, independent of `justify`; layer 0's
+  false is written explicitly in all three, so a justified PDF stops
+  hyphenating unless the key is on. When on, everything but code
+  hyphenates: headings, captions, notes, cells and links; code is exempt
+  (Typst's raw, HTML's `pre,code`, Word's `Source Code` and, after the
+  reading, `Verbatim Char`'s `w:noProof`). Word reads
+  `w:autoHyphenation` in settings.xml.
+- D63, a Word reading after the change, in one session: p2's `ar`,
+  `w:kern`, `w14:ligatures`, hyphenation in German, `w:widowControl` 0,
+  the scripts and whether a lowered run grows its line, the highlight's
+  shading, small caps, the author's id line, and T117's open D53.
+
+**Taken 2026-12-03 as recommended** (the coordinator, T118; the owner was
+told and may veto any of them):
+- D55, highlight is `colors.highlight` (#FFF0B3) in all three: the PDF's
+  `set highlight(fill:)`, HTML unchanged, Word's run shading
+  `<w:shd w:val="clear" w:color="auto" w:fill="FFF0B3"/>`.
+- D56, the PDF draws an overline at the ascender, where CSS does (a `show
+  overline` that leaves an explicit offset alone); Word stays design.md
+  exception 8.
+- D59, widows and orphans are 2 and 2 at layer 0, written explicitly in
+  all three; print.css's `p { orphans: 3; widows: 3; }` goes. A user may
+  give only 1 (a lone line may stand) or 2 (none does); anything else is
+  an error ("expected 1 or 2 lines: the PDF and Word keep at most two").
+  Word gets one switch, `w:widowControl` on if either is 2 (design.md
+  exception 46).
+- D61, the right-to-left languages are Typst's list (ar dv fa he ks pa ps
+  sd ug ur yi) through `LangTag::is_rtl`, so HTML and Word turn where the
+  PDF already turns. Direction follows `lang` only: no `dir` key.
+  Per-element `lang` and `dir` stay HTML's (design.md exception 14).
+- D62, a style's indents, borders and bars, the bibliography's label
+  column, the definitions' indent and alignment mirror with the text
+  (left = start, right = end) in a right-to-left document; page geometry
+  and the page furniture stay physical (D38). HTML's design CSS uses
+  logical properties; Typst flips the list marker, padding, strokes and
+  insets; Word adds `w:bidi`, and after the reading the bars at
+  `w:pBdr`'s right and the furniture swapped.
+
+The coordinator's C82–C92 (design.md §0.4, T118's paragraph) set out the
+rest: `dir="rtl"` on `<html>` only for those languages (C82); HTML's
+constant code, KaTeX and furniture direction rules (C83); one `html{}`
+rule for the typography (C84); a reference document's own
+`w:autoHyphenation` wins and `writer check` reports it (C85); no Typst
+`text(dir:)` (C86); HTML's script rules beside the note marks' (C87);
+LaTeX's author lines, its typography and direction its own (C88,
+design.md exception 49); type guards in the PDF's title block (C89); the
+harness's kerning, ligatures and four cases (C90); and T117's residuals,
+the PDF's kept block passing a last heading's stickiness on (C91) and
+emphasis inside italic text italic in the PDF, which retires design.md
+exception 45 (C92).
 
 ### 4.4 design.md §0.2 rewritten (proposed wording)
 
@@ -2144,6 +2219,36 @@ on T103, T117.
   (`hyphens: auto` in HTML); superscript and subscript sizes are equal.
 - **Before hand-off:** T103's widow reading in; the coordinator runs
   probe p2.
+- **Done. As built (2026-12-03; D54, D57, D58, D60 and D63 the owner's,
+  D55, D56, D59, D61 and D62 taken as recommended; C82–C92):** `APPLIED`
+  gains `TYPOGRAPHY` and so equals `Domains::ALL`; layer 0 adds
+  `script_size`, `superscript_raise` and `subscript_lower` beside the five
+  keys, and `widows` and `orphans` take 1 or 2 only. The PDF: `typography`
+  and `inline-layout` in lib.typ (hyphenation, kerning, ligatures, widow
+  and orphan costs, the scripts, highlight, overline at the ascender,
+  `show emph`), the sides mirrored in a right-to-left document, no
+  `text(dir:)`; `kept-block` passes a last heading's stickiness on (C91).
+  HTML: one `html{}` rule, the script rules with `--_script-base`, the
+  constant code, KaTeX and furniture direction rules, logical properties,
+  `dir="rtl"` from `lang`, stacked authors, and print.css's three-line
+  widows and orphans gone. Word: `w:kern`, `w14:ligatures` and
+  `w:widowControl` in docDefaults, `w:autoHyphenation` in settings.xml,
+  `w:lang` with its region, `w:noProof` on Verbatim Char, the scripts as
+  `w:sz` and `w:position`, highlight shading, the author id line, and
+  for right-to-left text `w:bidi`, `w:bidiVisual`, run-level `w:rtl`
+  (src/docx/bidi.rs), the bars at `w:pBdr`'s right and the furniture
+  mirrored. LaTeX: the email and id lines. Probe p2's `ar` is right to
+  left in all three; German hyphenation is off by default and on with the
+  key; the scripts' sizes and shifts are equal within 0.1 pt. The harness
+  adds kerning pairs, ligatures, Word's small caps and lowered-run growth
+  and the cases l1, l2, l3 and l3b: all 64 tables as recorded, 1638 rows
+  compared, 24 outside tolerance: l2's nine Word rows (design.md
+  exception 36) and the 15 recorded before T118. New exceptions 46–49; 45
+  retired. After review: the Typst emitter writes emphasis nested in
+  emphasis as `#emph[..]` (C92 from Markdown too); Word swaps an aligned
+  column's `w:jc` in right-to-left text, and the Typst dialect keeps
+  Typst's absolute `left` and `right` (D62); `authors: none` or `auto` is
+  no author in the PDF, as in HTML.
 
 **T119. HTML print: forced breaks and line-edge compensation.** S, or M
 if D18 compensates. Depends on T118; D18.

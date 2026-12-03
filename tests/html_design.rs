@@ -4,8 +4,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use writer::assets::emit::OutputMode;
-use writer::design::{Design, Layer, Origin, merge};
-use writer::html::design::{styles_css, vocabulary_css};
+use writer::design::{APPLIED, Design, Layer, Origin, defaults, merge};
+use writer::html::design::{defaults_css, styles_css, vocabulary_css};
 use writer::html::{self, BuildInfo, RenderInput, RenderedDocument};
 use writer::pipeline::{self, BuildOptions, Prepared};
 
@@ -387,10 +387,10 @@ fn vocabulary_styles_write_scoped_rules_in_a_fixed_order() {
         vocabulary_css(&vocabulary_design()),
         concat!(
             ":where([data-writer-document]) td:empty::before,:where([data-writer-document]) th:empty::before{content:\"\\200b\"}\n",
-            ":where([data-writer-document]) h1:where(:not(.title)),:where([data-writer-document]) .references-title{font-size:1.2727rem;color:#0a2f41;font-weight:700;text-align:left;margin-top:1.8182rem;margin-bottom:0.5455rem;break-inside:avoid;break-after:avoid}\n",
+            ":where([data-writer-document]) h1:where(:not(.title)),:where([data-writer-document]) .references-title{font-size:1.2727rem;color:#0a2f41;font-weight:700;text-align:start;margin-top:1.8182rem;margin-bottom:0.5455rem;break-inside:avoid;break-after:avoid}\n",
             ":where([data-writer-document]) h2{font-size:1.0909rem;line-height:1.2}\n",
             ":where([data-writer-document]) h1.unlisted,:where([data-writer-document]) h1.notoc,:where([data-writer-document]) .abstract h1{font-size:1.6364rem}\n",
-            ":where([data-writer-document]) p.toc-title{font-size:1.4545rem;color:#0a2f41;font-weight:400;text-align:left;margin-top:1.8182rem;margin-bottom:0.5455rem;break-inside:avoid;break-after:avoid}\n",
+            ":where([data-writer-document]) p.toc-title{font-size:1.4545rem;color:#0a2f41;font-weight:400;text-align:start;margin-top:1.8182rem;margin-bottom:0.5455rem;break-inside:avoid;break-after:avoid}\n",
             ":where([data-writer-document]) nav.toc>ol>li>a{display:block;font-weight:700;margin-top:0.5455rem}\n",
             ":where([data-writer-document]) nav.toc>ol,:where([data-writer-document]) nav.toc>ol>li{margin-top:0}\n",
             ":where([data-writer-document]) nav.toc>ol>li>ol>li>a{display:block;font-style:italic}\n",
@@ -398,11 +398,11 @@ fn vocabulary_styles_write_scoped_rules_in_a_fixed_order() {
             ":where([data-writer-document]) .kind-table>figcaption{font-weight:700}\n",
             ":where([data-writer-document]) .kind-image>figcaption,:where([data-writer-document]) .kind-other>figcaption{color:#575757}\n",
             ":where([data-writer-document]) .kind-other>:has(+figcaption){margin-bottom:0}\n",
-            ":where([data-writer-document]) th,:where([data-writer-document]) td{font-size:0.8182rem;text-align:left;padding-top:0.1818rem;padding-bottom:0.2727rem}\n",
-            ":where([data-writer-document]) .title{font-size:2.7273rem;font-weight:400;text-align:left;margin-top:3.6364rem}\n",
+            ":where([data-writer-document]) th,:where([data-writer-document]) td{font-size:0.8182rem;text-align:start;padding-top:0.1818rem;padding-bottom:0.2727rem}\n",
+            ":where([data-writer-document]) .title{font-size:2.7273rem;font-weight:400;text-align:start;margin-top:3.6364rem}\n",
             ":where([data-writer-document]) p.subtitle{font-size:1.1818rem}\n",
-            ":where([data-writer-document]) p.author{font-size:0.9091rem;text-align:left;margin-top:0;margin-bottom:0}\n",
-            ":where([data-writer-document]) .authors{margin-top:0.3636rem;margin-bottom:0.7273rem;justify-content:flex-start}\n",
+            ":where([data-writer-document]) p.author{font-size:0.9091rem;text-align:start;margin-top:0;margin-bottom:0}\n",
+            ":where([data-writer-document]) .authors{margin-top:0.3636rem;margin-bottom:0.7273rem}\n",
             ":where([data-writer-document]) p.date{font-size:0.8182rem;margin-bottom:1.0909rem}\n",
         )
     );
@@ -443,7 +443,7 @@ fn a_design_without_vocabulary_styles_writes_the_empty_cell_rule_alone() {
 }
 
 #[test]
-fn vocabulary_names_match_by_key_and_justified_authors_keep_their_row() {
+fn vocabulary_names_match_by_key_and_justified_authors_stay_stacked() {
     let named = design(serde_json::json!({
         "styles": {
             "heading-2": {"size": "12pt"},
@@ -519,7 +519,7 @@ fn title_block_parts_keep_their_own_alignment() {
         vocabulary_css(&aligned),
         concat!(
             ":where([data-writer-document]) td:empty::before,:where([data-writer-document]) th:empty::before{content:\"\\200b\"}\n",
-            ":where([data-writer-document]) .title{text-align:right}\n",
+            ":where([data-writer-document]) .title{text-align:end}\n",
             ":where([data-writer-document]) p.date{text-align:center}\n",
         )
     );
@@ -811,4 +811,180 @@ fn a_table_after_a_loose_items_text_keeps_its_own_space() {
         .find(|selector| selector.contains(":is("))
         .unwrap();
     assert!(specificity(selectors(table)[0]) > specificity(tight));
+}
+
+/// Layer 0 with `user`'s keys over it, as a project's `[design]` sets them.
+fn over_layer_0(user: serde_json::Value) -> Design {
+    merge(&[
+        defaults::layer(APPLIED),
+        Layer {
+            table: user.as_object().unwrap().clone(),
+            base_dir: Path::new(env!("CARGO_MANIFEST_DIR")),
+            origin: Origin::FrontMatter,
+        },
+    ])
+    .unwrap()
+}
+
+/// The root's typography rules in `css`, without its size.
+fn root_rules(css: &str) -> Vec<&str> {
+    css.lines()
+        .filter(|line| line.starts_with("html{"))
+        .filter(|line| !line.starts_with("html{font-size:"))
+        .collect()
+}
+
+/// C84: hyphenation, widows and orphans, kerning and ligatures are one
+/// rule on the root, which every block and the margin boxes inherit; each
+/// declaration is in the part of its key, hyphenation off written as the
+/// PDF and Word write it (D60), widows and orphans 2 (D59).
+#[test]
+fn the_typography_is_one_root_rule_in_the_part_of_each_key() {
+    let layer0 = over_layer_0(serde_json::json!({}));
+    assert_eq!(
+        root_rules(&defaults_css(&layer0)),
+        [concat!(
+            "html{-webkit-hyphens:manual;hyphens:manual;orphans:2;widows:2;",
+            "font-kerning:normal;font-variant-ligatures:common-ligatures}",
+        )]
+    );
+    assert_eq!(root_rules(&layout(&layer0)), Vec::<&str>::new());
+    let user = over_layer_0(serde_json::json!({"text": {
+        "hyphenate": true, "widows": 1, "kerning": false, "ligatures": false,
+    }}));
+    assert_eq!(root_rules(&defaults_css(&user)), ["html{orphans:2}"]);
+    assert_eq!(
+        root_rules(&layout(&user)),
+        [concat!(
+            "html{-webkit-hyphens:auto;hyphens:auto;widows:1;",
+            "font-kerning:none;font-variant-ligatures:no-common-ligatures}",
+        )]
+    );
+}
+
+/// The standalone page of `document`.
+fn page(document: &str) -> String {
+    let root = tempfile::tempdir().unwrap();
+    fs::write(root.path().join("document.md"), document).unwrap();
+    fs::write(root.path().join("writer.toml"), "[pdf]\nsystem_fonts = false\n")
+        .unwrap();
+    let opts = BuildOptions::new(root.path().join("document.md"));
+    let prepared = pipeline::prepare(&opts).unwrap();
+    let (rendered, _) = render(
+        &prepared,
+        &opts,
+        OutputMode::Standalone,
+        BuildInfo::build(true),
+    );
+    rendered.html
+}
+
+/// C82, D61: the page turns right to left where the PDF does, from the
+/// language alone, and a left-to-right page names no direction.
+#[test]
+fn a_right_to_left_language_turns_the_page() {
+    for (lang, root) in [
+        ("ar", "<html lang=\"ar\" dir=\"rtl\">"),
+        ("he-IL", "<html lang=\"he-IL\" dir=\"rtl\">"),
+        ("fa", "<html lang=\"fa\" dir=\"rtl\">"),
+        ("de", "<html lang=\"de\">"),
+    ] {
+        let html = page(&format!("---\nlang: {lang}\n---\n\nText.\n"));
+        assert!(html.contains(root), "{lang}");
+    }
+    assert!(page("Text.\n").contains("<html lang=\"en\">"));
+}
+
+/// C83, D60: code and KaTeX's math stay left to right and isolated from
+/// the text around them, and code never hyphenates, whatever the design.
+#[test]
+fn code_and_math_are_isolated_and_code_never_hyphenates() {
+    let scope = ":where([data-writer-document])";
+    let expected = [
+        format!(
+            "{scope} pre,{scope} code{{-webkit-hyphens:manual;hyphens:manual}}"
+        ),
+        format!(
+            "{scope} pre,{scope} code,{scope} .katex\
+             {{direction:ltr;unicode-bidi:isolate}}"
+        ),
+    ];
+    for user in [
+        serde_json::json!({}),
+        serde_json::json!({"text": {"hyphenate": true}}),
+    ] {
+        let css = defaults_css(&over_layer_0(user));
+        for line in &expected {
+            assert!(css.lines().any(|found| found == line), "{line}\n{css}");
+        }
+    }
+}
+
+/// D54, C87: superscripts and subscripts are 0.65 of the text they sit in,
+/// raised 0.25 em or lowered 0.15 em of it, each rounded to 0.5 pt (a
+/// 22nd of the 11 pt root), with no line grown; a registered property
+/// carries the size of the text around them. A key the user sets moves
+/// its rule after the theme, and a new text size the em ones.
+#[test]
+fn scripts_take_their_texts_size_rounded_to_half_points() {
+    let scope = ":where([data-writer-document])";
+    let base = "var(--_script-base) + 0.001pt";
+    let builtin = defaults_css(&over_layer_0(serde_json::json!({})));
+    for line in [
+        "@property --_script-base{syntax:\"<length>\";inherits:true;\
+         initial-value:0px}"
+            .to_string(),
+        format!("{scope} *{{--_script-base:1em}}"),
+        format!("{scope} :is(sup,sub){{--_script-base:inherit;line-height:0}}"),
+        format!(
+            "{scope} :is(sup,sub){{font-size:round(calc(0.65 * {base}),\
+             calc(1rem/22))}}"
+        ),
+        format!(
+            "{scope} sup{{vertical-align:round(calc(0.25 * {base}),\
+             calc(1rem/22))}}"
+        ),
+        format!(
+            "{scope} sub{{vertical-align:calc(-1 * \
+             round(calc(0.15 * {base}),calc(1rem/22)))}}"
+        ),
+    ] {
+        assert!(
+            builtin.lines().any(|found| found == line),
+            "{line}\n{builtin}"
+        );
+    }
+    let scripts = |css: &str| -> Vec<String> {
+        css.lines()
+            .filter(|line| {
+                [" :is(sup,sub){", " sup{", " sub{"]
+                    .iter()
+                    .any(|head| line.contains(head))
+            })
+            .map(String::from)
+            .collect()
+    };
+    let layer0 = layout(&over_layer_0(serde_json::json!({})));
+    assert_eq!(scripts(&layer0), Vec::<String>::new());
+    // A length is fixed: 3 pt of the 12 pt root.
+    let user = over_layer_0(serde_json::json!({
+        "text": {"size": "12pt", "superscript_raise": "3pt"}
+    }));
+    let builtin = defaults_css(&user);
+    assert!(builtin.contains("@property --_script-base{"));
+    assert!(!builtin.contains("sup{vertical-align"), "{builtin}");
+    assert_eq!(
+        scripts(&layout(&user)),
+        [
+            format!(
+                "{scope} :is(sup,sub){{font-size:round(calc(0.65 * {base}),\
+                 calc(1rem/24))}}"
+            ),
+            format!("{scope} sup{{vertical-align:0.25rem}}"),
+            format!(
+                "{scope} sub{{vertical-align:calc(-1 * \
+                 round(calc(0.15 * {base}),calc(1rem/24)))}}"
+            ),
+        ]
+    );
 }

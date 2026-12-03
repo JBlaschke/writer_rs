@@ -207,7 +207,9 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
-                    <w:vertAlign w:val="subscript"/>
+                    <w:position w:val="-3"/>
+                    <w:sz w:val="14"/>
+                    <w:szCs w:val="14"/>
                 </w:rPr>
                 <w:t xml:space="preserve">subscript</w:t>
             </w:r>
@@ -216,7 +218,9 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
-                    <w:vertAlign w:val="superscript"/>
+                    <w:position w:val="6"/>
+                    <w:sz w:val="14"/>
+                    <w:szCs w:val="14"/>
                 </w:rPr>
                 <w:t xml:space="preserve">superscript</w:t>
             </w:r>

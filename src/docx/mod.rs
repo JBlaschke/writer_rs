@@ -1,6 +1,7 @@
 //! DOCX package construction and OOXML output (docx-output.md §1).
 //! Owner: T04. Stub created by T00.
 
+mod bidi;
 pub mod body;
 mod code;
 mod columns;
@@ -271,7 +272,11 @@ pub fn write(
             xml::CT_FOOTER,
         );
     }
-    finish_parts(&mut emitter, reference.as_ref(), has_notes)?;
+    // An ejected reference leaves hyphenation to the documents built with
+    // it, whose key it would otherwise override (C85).
+    let hyphenate =
+        (!opts.all_styles).then(|| design::hyphenate(emitter.design));
+    finish_parts(&mut emitter, reference.as_ref(), has_notes, hyphenate)?;
     emitter.diagnostics.extend(emitter.styles.take_diagnostics());
     let bytes = emitter.package.finish(
         &doc.meta,
@@ -293,6 +298,28 @@ fn document_language<'a>(doc: &'a Document, config: &'a Config) -> &'a str {
         .unwrap_or("en")
 }
 
+/// The languages Word gets for a bare tag: Word for Mac hyphenates `de-DE`
+/// but not `de` (T118's Word record), so a bare tag gains its main region. A
+/// tag with a region or script, and any other language, stays as written.
+const WORD_LANGUAGES: &[&str] = &[
+    "af-ZA", "be-BY", "bg-BG", "ca-ES", "cs-CZ", "cy-GB", "da-DK", "de-DE",
+    "el-GR", "en-US", "es-ES", "et-EE", "fi-FI", "fr-FR", "hr-HR", "hu-HU",
+    "is-IS", "it-IT", "ka-GE", "lt-LT", "lv-LV", "mn-MN", "nb-NO", "nl-NL",
+    "nn-NO", "pl-PL", "pt-BR", "ro-RO", "ru-RU", "sk-SK", "sl-SI", "sq-AL",
+    "sv-SE", "tr-TR", "uk-UA",
+];
+
+/// The run language Word gets for `tag`: see [`WORD_LANGUAGES`].
+fn word_language(tag: &str) -> String {
+    WORD_LANGUAGES
+        .iter()
+        .find(|code| {
+            code.split_once('-')
+                .is_some_and(|(bare, _)| bare.eq_ignore_ascii_case(tag))
+        })
+        .map_or_else(|| tag.to_owned(), |code| (*code).to_owned())
+}
+
 fn prepare_emitter<'a>(
     doc: &'a Document, assets: &'a AssetRegistry,
     renderer: &'a mut dyn Renderer, opts: &DocxOptions<'a>,
@@ -312,7 +339,7 @@ fn prepare_emitter<'a>(
         )?,
         None => StyleTable::generated_with_lines(opts.design, lines),
     };
-    styles.set_lang(language);
+    styles.set_lang(&word_language(language));
     let numbering = reference_result(
         Numbering::from_reference(
             reference.and_then(|r| r.numbering_xml.as_deref()),
@@ -383,9 +410,15 @@ fn reference_result<T>(result: Result<T>, path: Option<&Path>) -> Result<T> {
 
 fn finish_parts(
     emitter: &mut Emitter<'_>, reference: Option<&reference::Reference>,
-    has_notes: bool,
+    has_notes: bool, hyphenate: Option<bool>,
 ) -> Result<()> {
     let namespaces = document_namespaces(reference);
+    // Word orders a right-to-left document's words by its runs' `w:rtl`.
+    if emitter.lang.is_rtl() {
+        let directions = bidi::Directions::new(&emitter.styles);
+        emitter.body = directions.mark(&emitter.body);
+        emitter.notes = directions.mark(&emitter.notes);
+    }
     let document = format!(
         "{}<w:document{namespaces}><w:body>{}{}</w:body></w:document>",
         xml::XML_HEAD,
@@ -412,6 +445,7 @@ fn finish_parts(
         emitter.config.docx.update_fields,
         &design::math_font(emitter.design),
         has_notes || !emitter.notes.is_empty(),
+        hyphenate,
     )?;
     emitter.package.insert(
         "word/settings.xml",
@@ -619,7 +653,7 @@ pub mod xml {
         "w:webHidden", "w:color", "w:spacing", "w:w", "w:kern", "w:position",
         "w:sz", "w:szCs", "w:highlight", "w:u", "w:effect", "w:bdr", "w:shd",
         "w:fitText", "w:vertAlign", "w:rtl", "w:cs", "w:em", "w:lang",
-        "w:eastAsianLayout", "w:specVanish", "w:oMath",
+        "w:eastAsianLayout", "w:specVanish", "w:oMath", "w14:ligatures",
     ];
 
     /// Schema child order for `TBLPR`.
@@ -1150,6 +1184,14 @@ pub mod xml {
             self
         }
 
+        /// Removes every child of this name.
+        pub fn remove(&mut self, name: &'static str) -> &mut Self {
+            if let Some(rank) = self.rank(name) {
+                self.children.retain(|(index, _, _)| *index != rank);
+            }
+            self
+        }
+
         /// Whether no property children have been added.
         pub fn is_empty(&self) -> bool {
             self.children.is_empty()
@@ -1286,8 +1328,6 @@ pub mod xml {
         pub underline: bool,
         /// Complete `w:shd` element.
         pub shading: Option<String>,
-        /// Vertical alignment value.
-        pub vert_align: Option<&'static str>,
         /// Font size in half points.
         pub size: Option<u32>,
         /// What `fonts` and the weight bits were looked up by, when a face
@@ -1333,7 +1373,6 @@ pub mod xml {
                 val(&mut props, "w:u", Some("single"));
             }
             raw(&mut props, "w:shd", &self.shading);
-            val(&mut props, "w:vertAlign", self.vert_align);
             props.to_xml()
         }
     }
@@ -1355,6 +1394,8 @@ pub mod xml {
         pub look: Option<String>,
         /// Complete `w:tblCaption` element.
         pub caption: Option<String>,
+        /// Columns run from the right, in a right-to-left document (D61).
+        pub bidi_visual: bool,
     }
 
     impl TableProps {
@@ -1362,6 +1403,7 @@ pub mod xml {
         pub fn to_xml(&self) -> String {
             let mut props = Props::new("w:tblPr", TBLPR);
             val(&mut props, "w:tblStyle", self.style.as_deref());
+            flag(&mut props, "w:bidiVisual", self.bidi_visual);
             raw(&mut props, "w:tblW", &self.width);
             raw(&mut props, "w:tblInd", &self.indent);
             raw(&mut props, "w:tblBorders", &self.borders);
@@ -1606,7 +1648,6 @@ mod tests {
             position: Some(-3),
             underline: true,
             shading: Some("<w:shd/>".into()),
-            vert_align: Some("subscript"),
             size: Some(20),
             ..Default::default()
         };
@@ -1615,7 +1656,7 @@ mod tests {
             [
                 "w:rStyle", "w:rFonts", "w:b", "w:bCs", "w:i", "w:iCs",
                 "w:smallCaps", "w:strike", "w:color", "w:spacing",
-                "w:position", "w:sz", "w:szCs", "w:u", "w:shd", "w:vertAlign",
+                "w:position", "w:sz", "w:szCs", "w:u", "w:shd",
             ]
         );
         let table = TableProps {
@@ -1626,12 +1667,13 @@ mod tests {
             layout_fixed: true,
             look: Some("<w:tblLook/>".into()),
             caption: Some("<w:tblCaption/>".into()),
+            bidi_visual: true,
         };
         assert_eq!(
             children(&table.to_xml()),
             [
-                "w:tblStyle", "w:tblW", "w:tblInd", "w:tblBorders",
-                "w:tblLayout", "w:tblLook", "w:tblCaption",
+                "w:tblStyle", "w:bidiVisual", "w:tblW", "w:tblInd",
+                "w:tblBorders", "w:tblLayout", "w:tblLook", "w:tblCaption",
             ]
         );
         assert_eq!(
@@ -1662,5 +1704,15 @@ mod tests {
         assert_eq!(TableProps::default().to_xml(), "");
         assert_eq!(RowProps::default().to_xml(), "");
         assert_eq!(CellProps::default().to_xml(), "");
+    }
+
+    #[test]
+    fn word_language_adds_the_main_region() {
+        assert_eq!(super::word_language("de"), "de-DE");
+        assert_eq!(super::word_language("EN"), "en-US");
+        assert_eq!(super::word_language("de-AT"), "de-AT");
+        assert_eq!(super::word_language("sr-Latn"), "sr-Latn");
+        assert_eq!(super::word_language("ar"), "ar");
+        assert_eq!(super::word_language("x"), "x");
     }
 }

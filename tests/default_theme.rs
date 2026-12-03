@@ -122,7 +122,8 @@ fn tables_are_booktabs_like() {
     for cell in ["th", "td"] {
         builtin(&rules, cell, "vertical-align", "top");
         builtin(&rules, cell, "padding-inline", "0.65rem");
-        builtin(&rules, cell, "text-align", "left");
+        // Left is the text's start, the right in a right-to-left page (D62).
+        builtin(&rules, cell, "text-align", "start");
     }
     builtin(&rules, "th", "font-weight", "700");
     for rule in &rules {
@@ -165,6 +166,8 @@ fn tables_are_booktabs_like() {
             }
         }
     }
+    // A column's alignment is a physical side, as Typst's `left` and
+    // `right` are in the PDF, in right-to-left text too (D62).
     for (class, value) in
         [("left", "left"), ("center", "center"), ("right", "right")]
     {
@@ -185,7 +188,7 @@ fn code_rules() {
         ("font-size", "0.8636rem"),
         ("line-height", "1.5"),
         ("padding-top", "0.8636rem"),
-        ("padding-left", "0.8636rem"),
+        ("padding-inline-start", "0.8636rem"),
         ("border-radius", "0.25rem"),
         ("margin-block", "0 1.15rem"),
         ("tab-size", "4"),
@@ -227,7 +230,7 @@ fn code_rules() {
     // A highlighted line is filled across the box, its padding included.
     let lit = "pre .line.highlight";
     builtin(&rules, lit, "background-color", "var(--w-code-highlight)");
-    for side in ["left", "right"] {
+    for side in ["inline-start", "inline-end"] {
         builtin(&rules, lit, &format!("margin-{side}"), "-0.8636rem");
         builtin(&rules, lit, &format!("padding-{side}"), "0.8636rem");
     }
@@ -291,8 +294,8 @@ fn callouts_have_an_edge_per_kind() {
         ("margin-top", "1.5rem"),
         ("margin-bottom", "1.5rem"),
         ("padding-top", "0.85rem"),
-        ("padding-right", "1.15rem"),
-        ("padding-left", "1.4rem"),
+        ("padding-inline-end", "1.15rem"),
+        ("padding-inline-start", "1.4rem"),
         (
             "background-image",
             "linear-gradient(var(--_callout),var(--_callout))",
@@ -310,6 +313,8 @@ fn callouts_have_an_edge_per_kind() {
             &format!("var(--w-callout-{kind})"),
         );
     }
+    // The bar is at the text's start, the right in a right-to-left page.
+    builtin(&rules, ".callout:dir(rtl)", "background-position-x", "100%");
     builtin(&rules, ".callout-title", "font-family", "var(--w-font-heading)");
     builtin(&rules, ".callout-title", "font-weight", "700");
     builtin(&rules, ".callout-title", "margin-bottom", "0.4rem");
@@ -339,11 +344,13 @@ fn bibliography_hangs_and_aligns() {
     // column; the theme keeps no literal of its own.
     let rules = rules(&css());
     let column = "1.9091rem";
-    builtin(&rules, ".hanging-indent .csl-entry", "padding-left", column);
-    builtin(&rules, ".hanging-indent .csl-entry", "text-indent", "-1.9091rem");
-    builtin(&rules, ".csl-left-margin", "float", "left");
+    // The label column is at the text's start (D62).
+    let entry = ".hanging-indent .csl-entry";
+    builtin(&rules, entry, "padding-inline-start", column);
+    builtin(&rules, entry, "text-indent", "-1.9091rem");
+    builtin(&rules, ".csl-left-margin", "float", "inline-start");
     builtin(&rules, ".csl-left-margin", "min-width", column);
-    builtin(&rules, ".csl-right-inline", "margin-left", column);
+    builtin(&rules, ".csl-right-inline", "margin-inline-start", column);
     builtin(&rules, ".csl-entry", "font-size", "0.9545rem");
     builtin(&rules, ".csl-entry", "margin-bottom", "0.7159rem");
     builtin(&rules, ".csl-entry::after", "clear", "both");
@@ -357,10 +364,11 @@ fn bibliography_hangs_and_aligns() {
 fn bibliography_prefixes_do_not_stack_hanging_indents() {
     let rules = rules(&css());
     let left = ".hanging-indent .csl-left-margin";
-    builtin(&rules, left, "margin-left", "-1.9091rem");
+    builtin(&rules, left, "margin-inline-start", "-1.9091rem");
     builtin(&rules, ".csl-left-margin", "text-indent", "0");
     builtin(&rules, ".csl-right-inline", "text-indent", "0");
-    builtin(&rules, ".hanging-indent .csl-right-inline", "margin-left", "0");
+    let inline = ".hanging-indent .csl-right-inline";
+    builtin(&rules, inline, "margin-inline-start", "0");
 }
 
 #[test]
@@ -428,9 +436,12 @@ fn typst_frontend_rules() {
     // The div classes are the built-in design's styles (T117): a div's
     // alignment reaches the paragraphs in it, and the sizes are 9.5 and
     // 14 pt of the 11 pt root. A span takes none of them (D50).
-    for direction in ["left", "center", "right"] {
+    // Left and right are the text's start and end (D62).
+    for (direction, align) in
+        [("left", "start"), ("center", "center"), ("right", "end")]
+    {
         let style = format!("[data-style=\"{direction}\"]");
-        base(&rules, &style, "text-align", direction);
+        base(&rules, &style, "text-align", align);
         base(&rules, &format!("{style} p"), "text-align", "inherit");
         assert_eq!(
             decl(&rules, "", &format!("div.{direction}"), "text-align"),
@@ -441,7 +452,9 @@ fn typst_frontend_rules() {
     base(&rules, "[data-style=\"large\"]", "font-size", "1.2727rem");
     assert_eq!(decl(&rules, "", ".small", "font-size"), None);
     assert_eq!(decl(&rules, "", ".large", "font-size"), None);
-    base(&rules, ".smallcaps", "font-variant", "small-caps");
+    // Small caps keep the root's ligatures, which `font-variant` resets.
+    base(&rules, ".smallcaps", "font-variant-caps", "small-caps");
+    assert_eq!(decl(&rules, "", ".smallcaps", "font-variant"), None);
 }
 
 #[test]
@@ -483,7 +496,8 @@ fn notebook_rules() {
             "background-color",
             "var(--w-error-bg,color-mix(in srgb,var(--w-error) 7%,var(--w-bg)))",
         );
-        builtin(&rules, selector, "border-left", "1.5pt solid var(--w-error)");
+        let rule = "1.5pt solid var(--w-error)";
+        builtin(&rules, selector, "border-inline-start", rule);
     }
     base(&rules, ".subcaption", "font-size", ".85em");
 }
@@ -602,8 +616,11 @@ fn print_rules() {
     {
         print(selector, "break-after", "avoid");
     }
-    print("p", "orphans", "3");
-    print("p", "widows", "3");
+    // Widows and orphans are the design's, on the root (D59, C84).
+    for name in ["orphans", "widows"] {
+        assert_eq!(decl(&rules, "@media print", "p", name), None);
+        base(&rules, "html", name, "2");
+    }
     print(".no-print", "display", "none");
     // Printed HTML keeps its contents (D10).
     assert_eq!(decl(&rules, "@media print", "nav.toc", "display"), None);

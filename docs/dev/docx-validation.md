@@ -1936,6 +1936,333 @@ predictions above); case-x2 through `ruleind 31`; t116-bg's Save as PDF
 selectable in the body or asks for alt text; case-z's and case-x's
 page 3.
 
+## T118 Word record
+
+Taken on 2026-12-03 in Word for Mac 16.115.3 on macOS 26.7 (25G229), in
+Print Layout with Word's dark page at 500 %, under D63: the owner allowed
+scripting Word to read T118's typography, with the rules of T115's
+follow-up (D63 also covers T117's open D53 questions). The display scale
+changed between documents: 2 (0.1 pt per pixel) for most, 1 (0.2 pt) for
+t118-ar, t118-ar-rtl, the three t118-de builds and t118-in's two
+variants. Inputs: tests/xfmt case-t, l2, l3, l3b, k1, k2, k4, k5b, k12e
+and k16; t115/t115-foot.md; docs/dev/word-record/w02-widows.docx; and
+the task's probes in docs/dev/word-record/t118: t118-ar (p2's ar with
+the contents and the furniture), t118-in (kerned pairs, ligatures, the
+authors' email and id lines, a centred list), t118-de (German compounds,
+inline code and a code block, built three ways: layer 0, `text.hyphenate`
+and `text.justify`), t118-hl (highlight and small caps, a Typst source)
+and t118-semi (a weight-600 style). Variants come from t118/variant.py
+(README "T118 Word record"). All were built by this branch's release
+binary (writer 0.3.1, v0.3.1-50-g62d7502d-dirty) and opened one at a
+time as scratch copies with Libertinus Serif and DejaVu Sans Mono
+embedded under families of their own (w02-widows and t118-semi: none);
+no math font was embedded. t118/readings.json holds every reading
+(2 072) next to its predictions: `scripts/xfmt/word.py` through
+t115/model.py where it has a model, the PDF of the same build, and the
+printed HTML in the row's note.
+
+- x reads 0.09–0.23 left of the PDF throughout (the page outline's
+  convention, as in T115 and T116); not corrected.
+- The embedded Libertinus Serif is Regular only, so Word emboldens bold
+  text itself: titles, author names and headings read narrower than the
+  PDF's real bold. These rows are flagged in readings.json but are a
+  test artefact, not a finding.
+- Word's spelling and grammar marks draw under repeated words and
+  "hefh"; ink bottoms read up to 1.3 low where they show (t118-hl,
+  t118-semi), not flagged as findings.
+
+Readings, in pt from the page's top and left edge, the prediction in
+brackets (Word's model; the PDF); a difference is reading minus
+prediction.
+
+1. **Right-to-left (p2's ar).** As built (`w:bidi` on every body
+   paragraph, `w:jc` left, no `w:rtl`), Word puts each block on the side
+   the PDF and the printed HTML do: paragraphs, headings and list items
+   start at the right margin (FirstParagraph's start at 520.75), list
+   bullets and numbers at the right, the definitions and the quote
+   indented from the right, the TOC entries at the right with their
+   numbers at the left after a dot leader (read with `tocnum`, since the
+   PAGEREF results are empty in the scratch copies), the `w:bidiVisual`
+   table's first column at the right (356.30, the second at 127.85), the
+   footnote separator at the right, and the code block (`w:bidi` 0) at
+   the left margin (70.75). The display equation is centred and reads
+   x²+y=3 left to right, as in the PDF. Four things differ:
+   - **Text order.** Without any `w:rtl`, Word sets each mixed run's
+     pieces (Arabic words, digits, Latin) left to right: the line's last
+     run, "و 0.4.0 في سنة 2026.", shows و at its left end, where the PDF
+     and the printed HTML show 2026: Arabic runs need `w:rtl`. With
+     rPrDefault's `w:rtl` (t118-ar-rtl) the body lines read in the
+     PDF's order and "HTML/PDF/Word" keeps its order (as it also does
+     without), but
+     inline code loses its order (`f(x);`'s semicolon moves) and the
+     footer's "FL 1" mixes with the Arabic. With run-level `w:rtl` on
+     the Arabic pieces and the neutrals resolved as the bidi algorithm
+     does (`resolve`, inline code taken as Latin), every line, inline
+     code, inline OMML, the header and the footer read as in the PDF
+     and the printed HTML, except the note's mark: Word shows "¹.2026"
+     where the PDF and HTML show "2026.¹" (the period before the mark
+     resolves right-to-left in Word's run).
+   - **The quote and callout bars.** Block Text's and Callout's left
+     paragraph border draws on the left (the end side) under `w:bidi`;
+     moved to `w:pBdr`'s right (`barswap`), Word draws it at the right,
+     as the PDF does.
+   - **The furniture.** Under `w:bidi`, Word mirrors the header and
+     footer: the header aligned left (`w:jc` left) shows at the right,
+     and the footer's lines and right_lines change sides. Swapping the
+     header's `w:jc` and the footer's runs around the tab (`furnswap`),
+     or giving the furniture paragraphs `w:bidi` 0 (`furnltr`), puts
+     them where the PDF does (D38: physical sides).
+   - **The Arabic font.** Word sets the Arabic in Times New Roman (no
+     `w:cs` font is written), the PDF in Muna and the printed HTML in
+     Geeza Pro (system fallbacks; exception 48). On t118-ar-res's page
+     1 (bands, 90 rows), lines 1–12 sit within −3.1..+0.8 of the PDF,
+     and lines 13–21 lower, their tops +1.7..+2.9 and bottoms up to
+     +4.1: Times New Roman's Arabic is taller. Line ends on the left
+     differ by up to −15.7 (widths).
+2. **Kerning.** writer now writes `w:kern`. The note marks after a kerned
+   pair: TA1 129.83 [129.82; 129.99], FA1 128.43 [128.47; 128.65]: −0.17
+   and −0.23 against the PDF (T115b: +0.43 and +0.57), the model within
+   0.05 (with word.py's pairs). All 27 marks of case-t and t115-foot read
+   within −0.29..−0.08 of the PDF and −0.09..+0.16 of the model. Without
+   `w:kern` (case-t-nokern) TA1 reads 130.43 [130.36 unkerned; 129.99]:
+   +0.43 against the PDF. On t118-in, HK1's "FAT TAV" and HK2's "WAVE"
+   read within −0.20..−0.02 of the PDF with `w:kern`; without, HK1's
+   words sit +1.14..+3.05 right of the PDF, HK2's +2.19..+2.38.
+3. **Ligatures.** With `w14:ligatures`, the words after "office",
+   "fluffy" and "fifty" (HL1–HL3) start within −0.10..−0.09 of the PDF:
+   Word forms the ligatures. Without them (t118-in-nolig), "office" ends
+   0.50 later and the next word starts 0.63 later (+0.54 against the
+   PDF), "fluffy" 1.06 and 1.03 (+0.94), "fifty" 0.56 and 0.53 (+0.44).
+   word.py has no ligature model: it measures unligated advances.
+4. **Hyphenation** (t118-de, German, `w:lang` "de"; breaks rows).
+   Layer 0 (`w:autoHyphenation` false): Word's lines match the PDF's in
+   count and ends for "Die" (6) and "Grund" (4). With `text.hyphenate`
+   (`w:autoHyphenation` true), Word does not hyphenate at all: "Die" 6
+   lines [5], its ends "der", "Bundesverfassungsgericht", … against the
+   PDF's "Rechtsschutzversicherungs-", "Kraftfahrzeughaft-", "entschei-",
+   "Geschwindigkeitsbegren-". With `w:lang` "de-DE" (`lang de de-DE`)
+   Word hyphenates and matches the PDF's line ends for "Die" (5) and
+   "Grund" (4), but it also hyphenates inside inline code: "Absatz" 3
+   lines [5], its first ending "…aufbewahrungs-". With `w:noProof` on
+   Verbatim Char as well (`codenoproof`), "Absatz" is back to 4 lines
+   and the code is whole. "Absatz" reads 4 lines [5] in every build:
+   the PDF sets inline code as a box, whose line ends differ from a
+   plain flow; Word's ends follow the words. The code block's three
+   lines break inside words in Word ("Rechtsschutzversiche|",
+   `w:wordWrap` off) and after "+" in the PDF. Under `text.justify`
+   (`w:jc` both in pPrDefault), Word keeps the greedy line ends and the
+   PDF changes 2 of 10 ("Die" line 4, "Grund" line 1); Word also
+   justifies the Source Code paragraphs and the headings, which set no
+   `w:jc` of their own.
+5. **Widow control** (w02-widows). With `w:widowControl w:val="0"` in
+   pPrDefault (`widow0`), the paragraphs that set nothing follow it: test
+   1's HB1 stays alone on page 1 with HB2 … HB5 on page 2 [off: HB2
+   first on p2], test 2's HD5 alone on page 4 [off: HD5] (as built, all
+   of HB on p2 and HD4 first on p4). HF and HK (`w:widowControl` on) and
+   HM and HP (off) do not move. l3 and l3b: every line's page matches
+   word.py and the PDF (pages rows, no flag).
+6. **Scripts** (l2; exception 36). Every raise equals the run's
+   `w:position` and the PDF's within 0.1: body and quote +3.0 and −1.6
+   [+3.0, −1.5; same], H1 +5.0 and −3.0 [+5.0, −3.0], H2 +4.1 and −2.5
+   [+4.0, −2.5], the cell +3.0 and −1.6, the note +2.6 and −1.6 [+2.5,
+   −1.5]; the 7 pt script glyphs 4.3 high [PDF 4.3]. A line holding a
+   lowered run grows; a raised-only line does not: the next baseline's
+   step is +0.54 after the body's SA1 and SA3 (30.80 [30.26]), +0.59
+   after the cell's SC1 (29.20 [28.61]), +0.54 after the quote's SQ1,
+   +1.03 after H1's SH1 (31.50 [30.47]) and +0.98 after H2's SH2 (26.90
+   [25.92]); after SA2 (raised only) 30.20 [30.26]. The growth adds up:
+   PA6 at 686.20 [681.76; 681.70] (+4.45), so NA2's note moves to page 2
+   and Word's notes on page 1 sit lower: NA1 742.00 [720.97; 721.00], the
+   last line SN1 763.60 [742.48; 742.50]. The growth is about the
+   lowered run's descent beyond the line's: (script size × 0.246 +
+   lowering) − line size × 0.246 gives 0.52 for the body (read 0.54),
+   1.28 for H1 (1.03) and 1.15 for H2 (0.98).
+7. **Highlight and small caps** (t118-hl). The shading spans the font's
+   ascent and descent, not the line pitch: 12.6 high [12.54 (894 + 246
+   of 1000 at 11 pt); PDF 12.6; printed HTML 12.8–12.9], HH1's from
+   184.4 to 197.0 [184.35 to 196.89; 184.5 to 197.1], HH2's two lines
+   17.6 apart [17.61; 17.6] with 5.0 between the shadings. Small caps
+   are Word's own (scaled capitals): the lower-case letters' ink is 5.9
+   high [PDF 5.1, the font's smcp; printed HTML 5.3], capitals 7.2 [7.1];
+   "hefh" starts −0.92 and the next word −1.89 against the PDF. word.py
+   has no small-caps model.
+8. **The author lines** (t118-in, D57). The name, affiliation, email and
+   id lines of both authors read within 0.2 of the model and the PDF;
+   the step after the last id line 66.9 [67.15; 67.1].
+9. **D53.**
+   - The SemiBold face (t118-semi). Word's object model names "Source
+     Sans 3 SemiBold" for the Semi style's runs (`w:b` 0) and "Source
+     Sans 3 Black" for Strong inside it; the stems read 1.32 [PDF and
+     HTML 1.30] and 1.94 [1.90] (the PDF and HTML also take the Black
+     face), the header line at semibold 1.32 [1.30], Regular 0.96 [0.90]
+     and Bold 1.69 [1.60]. Word draws stems about 0.02–0.09 thicker on
+     its dark page; x within −0.23..−0.09.
+   - k1, k2, k4, k5b, k12e and k16: every line's page and each page's
+     first line match word.py and the PDF (pages rows, 0 flags).
+   - A centred list (exception 39, t118-in's HC1, HC2): Word sets the
+     number beside the centred text, at 276.53 [PDF 86.25; printed HTML
+     85.85]: +190.3.
+   - C38's separator: not read (low priority).
+
+Flags (|difference| over 0.3 in y or 0.5 in x, against the model or the
+PDF):
+
+- **ar, the text order** (as built and under rPrDefault's `w:rtl`):
+  Arabic word order, inline code and the footer's mixed line, above.
+  Cause: no run-level `w:rtl`.
+- **ar, the bars and the furniture** on the wrong side under `w:bidi`.
+  Cause: `w:pBdr`'s left and the furniture's `w:jc` and tab order are
+  logical in a bidi paragraph, and writer writes them as physical.
+- **ar, the period before the note mark** ("¹.2026"). Cause: the bidi
+  algorithm's W4/N1 across the mark run; the resolve variant gives the
+  period right-to-left.
+- **ar-res's lines 13–21** +1.7..+4.1 and the line ends up to −15.7
+  (bands, 55 rows). Cause: Times New Roman's Arabic against Muna.
+- **ar's table**, the second column's text end −2.4 against the PDF.
+  Cause not known; likely the Arabic font's widths.
+- **The footnote separator** 151.00 long [149.70; 149.67] on every page
+  (5 rows), its centre −0.32 against the PDF on case-t, and the first
+  note line 14.80 below it [14.69; 14.44]: exception 32, as in T115.
+- **t115-foot**: FR1 moves to page 2, so page 2's and 3's lines read
+  +30.04..+30.25 against both, and the notes +21.44..+21.64 against the
+  PDF (38 rows): exception 32's early page end, as in T115's follow-up.
+- **Without `w:kern`**: TA1 +0.43 against the PDF (not flagged), HK1 and
+  HK2 +1.14..+3.05 (t118-in-nokern). Fixed by `w:kern`.
+- **Without `w14:ligatures`**: the next word +0.44..+0.94 against the
+  PDF (t118-in-nolig). word.py: no ligatures (model − Word up to
+  −1.03 with them on).
+- **Hyphenation** (46 breaks rows): under "de" Word does not hyphenate
+  ("Die" 6 lines [5]; 6 line ends); under de-DE inline code hyphenates
+  ("Absatz" 3 [5]); "Absatz" 4 [5] in every build; the code block's line
+  ends; 2 of 10 justified line ends. Causes: Word's hyphenation needs a
+  region-qualified `w:lang`; `w:suppressAutoHyphens` is paragraph-only
+  (exception 47); the PDF's inline-code box; Word's greedy breaking.
+- **Scripts** (35 rows): l2's baselines from PA1 on +1.03..+4.45 and
+  pitches +0.54..+1.03 against both (word.py grows no line); NA1 and SN1
+  +21.0 and NA2 on page 2; H1's and H2's script glyph x −4.6..−7.7 and
+  heights +0.3..+0.4 against the PDF (synthetic bold).
+- **t118-hl**: HH2's second shading bottom 245.0 [244.69; 244.9] (+0.31
+  against the model; Word's grid); small caps: "hefh" −0.92 and the next
+  word −1.89, lower-case ink +0.8 (Word's synthetic small caps).
+- **t118-in**: the centred list's number +190.3 (exception 39); the
+  title +3.06 and −3.78 and the author names +1.1 and −1.49 at their
+  ends (synthetic bold); the title's top −0.4.
+- **l2's rules** (bands) end 159.2 short: the captures' right edge (l2
+  was read without `--right`), not Word.
+- **Ink bottoms** +1.2..+1.3 on t118-semi's and t118-hl's lines with
+  repeated words: Word's grammar marks.
+
+No other reading is flagged.
+
+Answers:
+
+1. Right-to-left: the sides hold under `w:bidi` with `w:jc` left
+   (paragraphs, headings, lists and their markers, definitions, the
+   `w:bidiVisual` table, the TOC's tabs, the footnote separator, code at
+   `w:bidi` 0, OMML). Word needs run-level `w:rtl` on Arabic runs with
+   the neutrals resolved (rPrDefault's `w:rtl` alone breaks inline code
+   and the footer); the bars need `w:pBdr`'s right; the furniture needs
+   its `w:jc` and tab order swapped (or `w:bidi` 0); the Arabic font is
+   Times New Roman unless a `w:cs` font is written.
+2. Kerning: with `w:kern`, TA1 −0.17 and FA1 −0.23 against the PDF, the
+   model within 0.05.
+3. Ligatures: with `w14:ligatures`, Word equals the PDF within 0.1;
+   without, a word with fi/ff/fl is 0.5–1.0 wider; word.py lacks them.
+4. Hyphenation: Word hyphenates German only under "de-DE" (not "de"),
+   then matches the PDF's line ends, but hyphenates inline code unless it
+   has `w:noProof`; justify: 2 of 10 line ends differ; Word justifies code
+   and headings.
+5. Widows: `w:widowControl` 0 in pPrDefault turns it off (HB2, HD5 open
+   their pages as predicted); l3 and l3b match word.py.
+6. Scripts: raises equal `w:position` and the PDF; lowered runs grow the
+   line by 0.54 (body, quote), 0.59 (cell), 1.03 (H1), 0.98 (H2), which
+   word.py does not model; l2's drift reaches +4.45 and moves a note.
+7. Highlight: the shading is 12.6 high (ascent plus descent) at a pitch
+   of 17.6, as in the PDF; small caps are synthetic in Word (ink 5.9
+   against 5.1).
+8. The author lines: within 0.2; the step after the id line 66.9 [67.15;
+   67.1].
+9. D53: Word uses the real SemiBold and Black faces (stems 1.32, 1.94
+   against 1.30, 1.90); k1–k16 match; the centred list's number +190.3
+   (exception 39); C38 not read.
+
+Recommended (for the coordinator; the reading changed nothing in src/,
+scripts/xfmt or the expected tables):
+
+- DOCX, right-to-left: write `w:rtl` on each run's right-to-left pieces
+  with the neutrals resolved over the paragraph (digits after Latin
+  letters Latin, neutrals between Latin Latin, the rest right-to-left),
+  Verbatim Char always Latin, instead of rPrDefault's `w:rtl`; and look
+  at the period before a note mark (W4 across the mark).
+- DOCX, right-to-left: Block Text's and Callout's bar as `w:pBdr`'s
+  right under `w:bidi`; the furniture under `w:bidi` with its `w:jc`
+  swapped and its tab parts in reverse order, or `w:bidi` 0 on the
+  furniture paragraphs.
+- DOCX: an Arabic (complex-script) font in `w:rFonts`' `w:cs` when the
+  design names one (exception 48 otherwise).
+- DOCX: a region-qualified `w:lang` (de → de-DE at least) so that Word
+  hyphenates; `w:noProof` on Verbatim Char so that inline code does not
+  hyphenate; an explicit `w:jc` (left or start) on Source Code and the
+  headings so that justify in pPrDefault does not reach them.
+- word.py: ligatures (the font's liga within a run under
+  `w14:ligatures`); line growth for a lowered run (its descent plus the
+  lowering beyond the line's descent; heading lines read 0.2 under the
+  sum); Word's synthetic small caps.
+- design.md: exception 36 gains the lowered-run growth (Word only);
+  exception 39 stands (+190.3); exception 32's separator and early page
+  end stand; the PDF's inline-code box under hyphenation ("Absatz") as a
+  PDF-side difference.
+
+Copies: t118-091413-t118-ar, t118-092026-t118-ar-rtl,
+t118-093249-t118-ar-fix, t118-093346-t118-ar-ltrf,
+t118-093806-t118-ar-split, t118-094233-t118-ar-res, t118-094700-case-t,
+t118-094713-t115-foot, t118-094752-case-t-nokern, t118-094859-case-t,
+t118-095015-t118-in, t118-095037-t118-in-nolig,
+t118-095054-t118-in-nokern, t118-095214-t118-in,
+t118-095253-t118-in-nolig, t118-095323-t118-in-nokern,
+t118-095656-t118-de, t118-095811-t118-de, t118-095926-t118-de,
+t118-100334-t118-de-hDE, t118-100514-t118-de-hDEn,
+t118-100644-w02-widows, t118-100652-w02-widows-0,
+t118-100712-w02-widows, t118-100729-w02-widows-0, t118-100814-l3,
+t118-100832-l3b, t118-100927-k1, t118-100938-k2, t118-100948-k4,
+t118-100957-k5b, t118-101010-k12e, t118-101022-k16, t118-101110-l2,
+t118-101839-t118-hl and t118-102419-t118-semi (all .docx) were each
+opened alone, read, closed by their names without saving and deleted.
+Word stayed running; no other document was touched (t116-184736-case-w
+and the others open in Word were left alone).
+
+Acted on in T118 (the Word side only; no PDF or HTML change; not read
+again in Word):
+
+- Run-level `w:rtl` with the neutrals resolved over the paragraph, as
+  the `resolve` variant (`src/docx/bidi.rs`; code blocks resolve left to
+  right); the bars at `w:pBdr`'s right in a right-to-left document
+  (appended styles and a quote's bar carried as a paragraph's own); the
+  furniture mirrored as `furnswap` (a tabbed line keeps `w:jc` left and
+  is written right column, tab, left column; other lines and the
+  furniture image swap left and right).
+- `w:lang` region-qualified for a bare tag (`de` → `de-DE`, `en` →
+  `en-US`, a table of 35 languages); `w:noProof` on Verbatim Char;
+  `<w:jc w:val="left"/>` on Source Code under `text.justify`.
+- word.py: the standard ligatures (`metrics.shaper`, GSUB `liga`, then
+  the kerning pairs between the glyphs), the lowered run's growth below
+  (sunk − descent, added after the line's multiple: 0.52 for l2's body
+  against 0.54 read, 1.28 for H1 against 1.03) and Word's synthetic small
+  caps (the rest at 0.8 of the size, rounded to a half point). l2's
+  table was re-recorded (docs/dev/xfmt-harness.md).
+- Not acted on: the headings' `w:jc` under justify (the PDF does not
+  justify headings, HTML does: a PDF↔HTML question first); the period
+  before a note mark ("¹.2026"); a `w:cs` font (exception 48); code
+  inside a right-to-left quote (its bar, from the quote's left side, is
+  not mirrored); ar's table column (−2.4), C38, l1 and the k-cases'
+  ligature widths, left to a follow-up reading.
+- After the review (not read in Word): an aligned Markdown column keeps
+  its physical side, as in the PDF and printed HTML, so a right-to-left
+  document swaps the cell's `w:jc` (`:---` writes `right`, `---:`
+  `left`; a column without one keeps Compact's start), on the reading
+  above that `w:jc` is logical under `w:bidi`. The follow-up reading
+  should check it on an `ar` table with `|:---|:---:|---:|---|`.
+
 ## Manual release checklist
 
 These checks are **not performed by the automated tests**. Before each release,

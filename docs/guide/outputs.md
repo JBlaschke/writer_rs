@@ -122,6 +122,16 @@ background is a behind-text picture anchored in the header. A page color from
 color behind every page; white draws none.
 Font files are not embedded; Word selects the declared family by name.
 
+Word gets the document's language with its main region when `lang` names
+only a language, so `de` becomes `de-DE` and `en` becomes `en-US`: Word for
+Mac hyphenates German only under a region. Give the region yourself, such as
+`de-AT`, to choose another. Inline code and code blocks never hyphenate, and
+a justified document leaves code lines at their start, in Word as in the PDF
+and HTML. In a right-to-left language each run of Word's text carries its
+direction, so mixed text reads in the same order as in the PDF and HTML,
+inline code stays left to right, quote and callout bars stand at the start
+of the line, and the header and footer stay on the sides the PDF puts them.
+
 `[design.page] columns` sets the body in two or more columns, with the title
 block, an optional lead section and each figure across the full width. See
 [columns in Word](configuration.md#columns-in-word).

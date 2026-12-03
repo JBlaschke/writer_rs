@@ -3,14 +3,14 @@ source: tests/docx_snapshots.rs
 expression: snapshot
 ---
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+<w:styles xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" mc:Ignorable="w14">
     <w:docDefaults>
         <w:rPrDefault>
             <w:rPr>
                 <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>
                 <w:sz w:val="22"/>
                 <w:szCs w:val="22"/>
-                <w:lang w:val="en"/>
+                <w:lang w:val="en-US"/>
             </w:rPr>
         </w:rPrDefault>
         <w:pPrDefault>
@@ -98,6 +98,7 @@ expression: snapshot
                 <w:right w:color="F2F1EC" w:space="8" w:sz="2" w:val="single"/>
             </w:pBdr>
             <w:shd w:color="auto" w:fill="F2F1EC" w:val="clear"/>
+            <w:suppressAutoHyphens/>
             <w:wordWrap w:val="off"/>
             <w:spacing w:after="253" w:before="0"/>
             <w:ind w:left="190" w:right="190"/>

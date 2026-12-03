@@ -168,18 +168,24 @@ fn layer_zeros_note_and_bibliography_rules_precede_the_theme() {
             ),
             rule(
                 &[".csl-left-margin"],
-                "float:left;text-indent:0;min-width:1.9091rem"
+                "float:inline-start;text-indent:0;min-width:1.9091rem"
             ),
-            rule(&[".csl-right-inline"], "text-indent:0;margin-left:1.9091rem"),
+            rule(
+                &[".csl-right-inline"],
+                "text-indent:0;margin-inline-start:1.9091rem"
+            ),
             rule(
                 &[".hanging-indent .csl-entry"],
-                "padding-left:1.9091rem;text-indent:-1.9091rem"
+                "padding-inline-start:1.9091rem;text-indent:-1.9091rem"
             ),
             rule(
                 &[".hanging-indent .csl-left-margin"],
-                "margin-left:-1.9091rem"
+                "margin-inline-start:-1.9091rem"
             ),
-            rule(&[".hanging-indent .csl-right-inline"], "margin-left:0"),
+            rule(
+                &[".hanging-indent .csl-right-inline"],
+                "margin-inline-start:0"
+            ),
         ]
     );
     // Nothing of the notes' or the bibliography's is the user's at layer 0.
@@ -239,7 +245,7 @@ fn each_note_key_moves_its_own_declaration_after_the_theme() {
             }}}),
             vec![rule(
                 &[".footnotes>ol>li"],
-                "margin-left:1.8182rem;margin-right:3.6364rem",
+                "margin-inline-start:1.8182rem;margin-inline-end:3.6364rem",
             )],
         ),
         (
@@ -278,14 +284,14 @@ fn each_note_key_moves_its_own_declaration_after_the_theme() {
             json!({"styles": {"Bibliography": {"indent": {"hanging": "3em"}}}}),
             vec![
                 rule(&[".csl-left-margin"], "min-width:2.8636rem"),
-                rule(&[".csl-right-inline"], "margin-left:2.8636rem"),
+                rule(&[".csl-right-inline"], "margin-inline-start:2.8636rem"),
                 rule(
                     &[".hanging-indent .csl-entry"],
-                    "padding-left:2.8636rem;text-indent:-2.8636rem",
+                    "padding-inline-start:2.8636rem;text-indent:-2.8636rem",
                 ),
                 rule(
                     &[".hanging-indent .csl-left-margin"],
-                    "margin-left:-2.8636rem",
+                    "margin-inline-start:-2.8636rem",
                 ),
             ],
         ),
@@ -295,7 +301,8 @@ fn each_note_key_moves_its_own_declaration_after_the_theme() {
         assert_eq!(note_lines(&layout(&user)), expected, "{keys}");
         // Layer 0 keeps the structural rules.
         let builtin = defaults_css(&user);
-        assert!(builtin.contains(".csl-left-margin{float:left"), "{keys}");
+        let label = ".csl-left-margin{float:inline-start";
+        assert!(builtin.contains(label), "{keys}");
         assert!(builtin.contains("{margin-inline:0 auto;border:0"), "{keys}");
     }
 }
@@ -386,18 +393,20 @@ fn paragraph_styles_take_first_line_and_hanging_indents() {
     // div to the first line of a list or code block in it, where Word and
     // the PDF indent only the style's paragraphs.
     assert!(has("[data-style=\"Lead\"]>p{text-indent:2rem}"), "{css}");
-    assert!(has("[data-style=\"Hang\"]{margin-left:1rem}"), "{css}");
-    assert!(has(
-        "[data-style=\"Hang\"]>p{padding-left:2rem;text-indent:-2rem}"
-    ));
+    // Left is the text's start, the right in a right-to-left page (D62).
+    let hang = "[data-style=\"Hang\"]";
+    assert!(has(&format!("{hang}{{margin-inline-start:1rem}}")), "{css}");
+    assert!(has(&format!(
+        "{hang}>p{{padding-inline-start:2rem;text-indent:-2rem}}"
+    )));
     // The border's gap stays the div's padding; the hanging indent is the
     // paragraphs' own.
     assert!(has(concat!(
-        "[data-style=\"Boxed\"]{border-left:1pt solid currentColor;",
-        "padding-left:0.5455rem}"
+        "[data-style=\"Boxed\"]{border-inline-start:1pt solid currentColor;",
+        "padding-inline-start:0.5455rem}"
     )));
     assert!(has(
-        "[data-style=\"Boxed\"]>p{padding-left:1rem;text-indent:-1rem}"
+        "[data-style=\"Boxed\"]>p{padding-inline-start:1rem;text-indent:-1rem}"
     ));
     for line in css.lines().filter(|line| line.contains("text-indent")) {
         assert!(line.contains("]>p{"), "{line}");
@@ -412,9 +421,10 @@ fn paragraph_styles_take_first_line_and_hanging_indents() {
         css.contains(&rule(&["blockquote>p"], "text-indent:1rem")),
         "{css}"
     );
-    assert!(
-        css.contains(&rule(&["dd>p"], "padding-left:1rem;text-indent:-1rem"))
-    );
+    assert!(css.contains(&rule(
+        &["dd>p"],
+        "padding-inline-start:1rem;text-indent:-1rem"
+    )));
     for line in css.lines().filter(|line| line.contains("text-indent")) {
         assert!(line.contains(">p{"), "{line}");
     }

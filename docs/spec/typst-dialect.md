@@ -146,15 +146,15 @@ only). A required argument missing or of the wrong shape is `E-TYP-ARG-INVALID`;
 | `figure(body, caption:, kind:, numbering:)` | `Figure { kind, caption, body, attrs }` | kind: explicit `image`→Image, `table`→Table, `raw`→Listing, any string→Other + `W-TYP-FIGURE-KIND`; else from body (a content block holding only one such child counts as that child): `image(..)`→Image, `table(..)`→Table, `Raw`/`raw(..)`/`listing(..)`→Listing, anything else (incl. `Equation`) → Other; a body not matching ir.md §2.2's shape for the kind → Other; `numbering: none` → class `unnumbered` (references.md §2.3) · *placement, scope, gap, outlined* (`supplement`, other `numbering` values warn) |
 | `image(path, width:, height:, alt:)` | `Paragraph[Image]` at block level; inside `box(..)` → inline `Image` | path `Str` or `path(Str)`, relative to the file (`/x` = World root, §6.1), registered with `AssetRegistry::register_file`; missing → `missing-asset` (markdown-dialect.md §4.3); width/height `Numeric` in pt/mm/cm/in/em or `%` → `attrs.pairs` (`"70%"`, `"3cm"`), `auto` → none; alt `Str` → `[Text]` · *fit, scaling, format, page* |
 | `std.layout(region => image(path, width: calc.min(..), ..))` | as `image(..)`, without a width | writer's own form of an image with a natural size (design.md §4.5, T110), at block level or inside `box(..)`: the closure's body must be one `image(..)` call, whose `calc.min(..)` width is dropped and whose other arguments map as for `image`; any other `std.layout(..)` is `E-TYP-ARG-INVALID` |
-| `table(columns:, align:, ..cells)` | `Table` | columns: `Int` n, or an array of tracks (`auto` → `width: None`; `x%` → `Some(x/100)`; all-`fr` arrays → `fr/sum`); align: one alignment or an array per column (`left`/`start`→Left, `center`→Center, `right`/`end`→Right, `auto`→Default; `x + y` takes the horizontal part); cells fill a column×row grid row-major honouring colspan/rowspan, short last row padded with empty cells; cell content must be one paragraph (else paragraphs joined with `LineBreak`, other blocks dropped, `W-TYP-TABLE-CELL`); `Str` cells → `Text` · *rows, stroke, inset, fill, gutter, column-gutter, row-gutter* |
+| `table(columns:, align:, ..cells)` | `Table` | columns: `Int` n, or an array of tracks (`auto` → `width: None`; `x%` → `Some(x/100)`; all-`fr` arrays → `fr/sum`); align: one alignment or an array per column, as a physical side (`left`→Left, `center`→Center, `right`→Right, `auto`→Default; `start`→Left and `end`→Right, swapped in a right-to-left document, T118 D62; `x + y` takes the horizontal part; a `table.cell`'s `align` alike); cells fill a column×row grid row-major honouring colspan/rowspan, short last row padded with empty cells; cell content must be one paragraph (else paragraphs joined with `LineBreak`, other blocks dropped, `W-TYP-TABLE-CELL`); `Str` cells → `Text` · *rows, stroke, inset, fill, gutter, column-gutter, row-gutter* |
 | `writer-table(head:, body:, foot:, ..)` / `writer-th(cell)` | `Table`, as `table(..)` / a `TableCell` with `header: true` | writer's own calls (§5.4; T114): `writer-table` takes `table`'s arguments and lays the table out in the design's look, its row counts *head, body, foot* silent (the sections give them); `writer-th` wraps a cell, its content or a `table.cell(..)[..]`, outside the head rows (a row header, D31), takes one positional cell (`E-TYP-ARG-INVALID` otherwise; a named argument is `W-TYP-ARG-IGNORED`, as for any call); alone, outside a table, it is `E-TYP-ARG-INVALID` as `table.cell` is |
 | `table.header(..cells)`, `table.footer(..cells)`, `table.cell(colspan:, rowspan:, align:)[..]` | `head` / `foot` rows, `TableCell` | `header: true` for header cells · *repeat, fill, stroke, inset*; `x:`/`y:` warn |
 | `table.hline(..)`, `table.vline(..)`, `v(..)`, `h(..)`, `colbreak(..)` | nothing | silent |
 | `quote(block:, attribution:)[..]` | `block: true` → `BlockQuote`; else `Text("“") + inlines + Text("”")` | `attribution` warns |
 | `list(tight:, ..items)`, `enum(start:, tight:, ..items)`, `terms(..terms.item(t, d))` | `List` / `DefinitionList` | items are content blocks walked as blocks |
-| `align(dir)[..]`, `block[..]`, `par[..]`, `box[..]`, `text(..)[..]` | `Div { classes: [dir] }` for `left`/`center`/`right` else `Div {}`; `par` → its blocks; `box`/`text` → `Span { attrs: {} }` | all other args silent |
+| `align(dir)[..]`, `block[..]`, `par[..]`, `box[..]`, `text(..)[..]` | `Div { classes: [dir] }` for `left`/`center`/`right` else `Div {}`, where the class `left` is the text's start and `right` its end (D62): `start`→`left`, `end`→`right`; `left`/`right` are absolute and swap in a right-to-left document (T118); `par` → its blocks; `box`/`text` → `Span { attrs: {} }` | all other args silent |
 | `strong`, `emph`, `underline`, `strike`, `smallcaps`, `super`, `sub` `[..]` | `Strong`, `Emph`, `Underline`, `Strikeout`, `SmallCaps`, `Superscript`, `Subscript` | |
-| `overline[..]`, `highlight[..]` | `Span { classes: ["overline"] }` / `["highlight"]` | |
+| `overline[..]`, `highlight[..]` | `Span { classes: ["overline"] }` / `["highlight"]` | in the PDF (T118, D55, D56), `writer-doc` draws an overline without an explicit offset at the font's ascender, as CSS does, and fills a highlight with the design's `colors.highlight`; Word shades a highlight's runs and has no overline (design.md exception 8) |
 | `writer-unresolved[..]` | `Span { classes: ["unresolved-reference"] }`, references.md §4.7's placeholder | writer's own call for `[?label]` (§5.6; T111, R13 D21) |
 | `raw(text, lang:, block:)` | `Code` / `CodeBlock` | text must be `Str` |
 | `heading(level:, numbering:, outlined:)[..]` | `Heading` (level default 1, > 6 as §2.2); `numbering: none` → class `unnumbered`; `outlined: false` → class `notoc` (references.md §2.2) | *bookmarked* |
@@ -461,6 +461,44 @@ citation-locale `title:` of the bibliography the package places.
 > its box, so a callout split across pages has none at the break (D46), and `Callout`'s
 > `keep_together` keeps it whole through `kept-block`.
 
+> **Contract change (T118, 2026-12-03, package `0.7.0`; R13 D54–D56, D59–D62; design.md §0.4,
+> §6, C86, C89, C91, C92).** `writer-doc`'s arguments are unchanged; the built-in design
+> (`writer-defaults.json`) gains `text.hyphenate` (false), `widows` and `orphans` (2), `kerning`
+> and `ligatures` (true) and the scripts (`script_size` 0.65em, `superscript_raise` 0.25em,
+> `subscript_lower` 0.15em), so a template that calls `writer-doc` without writer's input gets
+> them too.
+> - `typography` (lib.typ) sets `text(hyphenate:, kerning:, ligatures:, costs:)` from the design:
+>   hyphenation is explicit, so `par(justify: true)` no longer turns it on (D60); a widow or
+>   orphan of 2 costs 100%, of 1 0% (D59). `show raw: set text(hyphenate: false)` keeps code
+>   whole; links hyphenate with the text when the key is on.
+> - `inline-layout` sets `super` and `sub` as `typographic: false` with the design's size and
+>   baseline at the surrounding text's size, each rounded half up to 0.5 pt (`raise-at`,
+>   design.typ; D54): 7 pt raised 3 pt or lowered 1.5 pt in 11 pt text. A `super` or `sub` that
+>   sets `typographic: false`, a size or a baseline of its own is left alone, which keeps the
+>   footnote marks' model (D36). It also sets `highlight(fill: colors.highlight)` (D55), draws an
+>   `overline` without an explicit offset at the ascender (D56) and sets `emph` italic, so
+>   emphasis inside italic text stays italic as in HTML and Word (C92, design.md exception 45
+>   retired).
+> - Direction follows `lang` alone: `writer-doc` leaves `text(dir:)` at `auto` (C86), so Typst's
+>   own right-to-left languages turn the text and `raw` keeps code left to right. design.typ
+>   exports `rtl-languages`, `right-to-left()` and `mirrored`: in a right-to-left document a
+>   style's padding, indents and side borders swap sides, `style-rules`' `align` reads left and
+>   right as start and end (D62), a list's marker is `align(end)` in its indent, definitions and
+>   footnote entries indent from the right, and the furniture's grid stays left to right with each
+>   column in the text's direction (D38's physical sides). Callouts put their bar on the start
+>   side. Code is not mirrored. A table column's `left` and `right` stay physical, as HTML's
+>   `.align-left` and `.align-right` and Word's swapped `w:jc` do.
+> - The frontend reads the document's direction from its `lang` (`writer-doc.with(lang:)` or the
+>   configuration; an included file takes its includer's): `#align(left)` and `#align(right)` are
+>   absolute, so in a right-to-left document they become the end (`right`) and start (`left`)
+>   classes, and a table's `start` and `end` become its physical right and left.
+> - The title block guards each author field's type (C89: `affiliation: auto` no longer fails),
+>   reads `authors: none` or `auto` as no authors (`author-list`; `author` then stands alone)
+>   and sets the affiliation, the email (a link with the line's look) and the id (D57) on lines of
+>   their own in the contact look.
+> - `kept-block` keeps a block with the next when its last heading keeps with the next
+>   (`last-heading-sticks`, C91), as Word and printed HTML do.
+
 ### 4.3 Callouts, numbering, figures
 - `callout(kind: "note", title: auto, body)`: `title: auto` → the dictionary word for the kind
   (below; "Note", "Tip", "Important", "Warning", "Caution" in English; other kinds: the kind with
@@ -675,7 +713,9 @@ spaces, final newline.
 
 ### 5.5 Inlines
 `Text` escaped; `Emph`/`Strong` → `_.._`/`*..*`, or `#emph[..]`/`#strong[..]` when a letter or digit
-touches either side; `Strikeout` `#strike[..]`, `Subscript` `#sub[..]`, `Superscript` `#super[..]`,
+touches either side or when it sits directly in a bare `_.._`/`*..*` of its own kind, which Typst
+would close at its first delimiter (T118, C92; a content block such as `#link(..)[..]` starts
+afresh); `Strikeout` `#strike[..]`, `Subscript` `#sub[..]`, `Superscript` `#super[..]`,
 `Underline` `#underline[..]`, `SmallCaps` `#smallcaps[..]`; `Code` → `` `t` `` (no backtick, no
 newline, no class) else `#raw("t")` (`lang:` = the first class, if any); `Math` → `$src$` / `#mi(a)`
 (`a`, pre-flight and fallback `$#raw("<source>")$` as §5.4); `Link` → `#link("url")[..]` (body

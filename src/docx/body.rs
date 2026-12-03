@@ -88,7 +88,7 @@ pub(crate) struct BodyState {
     /// The size (half-points) the open paragraph's runs take from
     /// [`Self::looks`], where neither the run nor its character style sets
     /// one.
-    run_size: Option<u32>,
+    pub(crate) run_size: Option<u32>,
     /// The face the open paragraph's style was looked up in, where it sets
     /// a weight (C77), which Strong inside it looks up 300 heavier (C78).
     /// A table's cell paragraphs, which `start_paragraph` does not write,
@@ -219,8 +219,12 @@ impl Emitter<'_> {
                 self.close_title(&mut props);
             }
             // A last line of contact details is set in their size, as the
-            // PDF and HTML set it: Word's paragraph mark joins that line.
-            if author.affiliation.is_some() || author.email.is_some() {
+            // PDF and HTML set it: Word's paragraph mark joins that line,
+            // an id's alone too (D57).
+            if author.affiliation.is_some()
+                || author.email.is_some()
+                || author.id.is_some()
+            {
                 props.mark =
                     Some(contact.to_xml()).filter(|xml| !xml.is_empty());
             }
@@ -254,6 +258,17 @@ impl Emitter<'_> {
                     }],
                     &contact,
                 );
+            }
+            // The id is plain text on a line of its own (D57).
+            if let Some(id) = &author.id {
+                let line =
+                    if author.affiliation.is_some() || author.email.is_some() {
+                        break_after(&contact)
+                    } else {
+                        break_after(&name)
+                    };
+                self.buffer().push_str(&line);
+                self.body_text(id, &contact);
             }
             self.end_paragraph();
         }
@@ -1380,7 +1395,16 @@ impl Emitter<'_> {
             return;
         }
         if let Some(left) = self.styles.border_side(&quote, "w:left") {
-            props.border = Some(format!("<w:pBdr>{left}</w:pBdr>"));
+            // Word draws `w:pBdr`'s sides where they say, also in a
+            // right-to-left paragraph, so the bar moves to its start
+            // there, as the quote style's own does (D62, T118's Word
+            // record).
+            let bar = if self.lang.is_rtl() {
+                super::styles::mirrored_side(&left)
+            } else {
+                left
+            };
+            props.border = Some(format!("<w:pBdr>{bar}</w:pBdr>"));
         }
     }
 

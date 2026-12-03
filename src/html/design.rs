@@ -390,6 +390,7 @@ pub fn defaults_css(design: &Design) -> String {
              -webkit-print-color-adjust:exact}}\n",
         );
     }
+    direction_rules(&mut css);
     rules(&mut css, design, Part::Builtin);
     css.push_str(&styles_part(design, Part::Builtin));
     css.push_str(&vocabulary_part(design, Part::Builtin));
@@ -440,6 +441,8 @@ fn rules(css: &mut String, design: &Design, part: Part) {
             css_pt(size),
         );
     }
+    typography_rules(css, design, part);
+    script_rules(css, design, part);
     // The alignment sits on the document and is inherited, so `.title-block`
     // and `div.center` still align their paragraphs. The paragraph rule has
     // one element's specificity: it replaces a theme's `p` margin and beats
@@ -519,6 +522,62 @@ fn rules(css: &mut String, design: &Design, part: Part) {
         let _ = writeln!(css, "@page{{{}}}", page.join(";"));
     }
     link_rules(css, design, part);
+}
+
+/// What a right-to-left page needs whatever the design says (C83): code and
+/// KaTeX's math stay left to right and isolated from the text around them,
+/// as Typst sets them in the PDF, and code never hyphenates (D60). The
+/// screen furniture's are [`FURNITURE_GRID`]'s. A left-to-right page renders
+/// as it would without them.
+fn direction_rules(css: &mut String) {
+    push_rule(
+        css,
+        &["pre", "code"],
+        &["-webkit-hyphens:manual".into(), "hyphens:manual".into()],
+    );
+    push_rule(
+        css,
+        &["pre", "code", ".katex"],
+        &["direction:ltr".into(), "unicode-bidi:isolate".into()],
+    );
+}
+
+/// Hyphenation, widows and orphans, kerning and ligatures on the root
+/// element (C84), which every block inherits and the printed page's margin
+/// boxes too, each declaration in the part of its key: hyphenation off is
+/// written as the PDF and Word write it (D60); a widow or orphan of 1 lets a
+/// lone line stand and 2 keeps two (D59); `common-ligatures` is Typst's
+/// pair, liga and clig, and leaves the contextual alternates on, as Typst's
+/// `ligatures: false` does with `no-common-ligatures`.
+fn typography_rules(css: &mut String, design: &Design, part: Part) {
+    let text = &design.text;
+    let ours = |key: &str| Part::of(design, &[&["text", key]]) == part;
+    let mut root = Vec::new();
+    if let Some(hyphenate) = text.hyphenate.filter(|_| ours("hyphenate")) {
+        let value = if hyphenate { "auto" } else { "manual" };
+        root.push(format!("-webkit-hyphens:{value}"));
+        root.push(format!("hyphens:{value}"));
+    }
+    for (key, lines) in [("orphans", text.orphans), ("widows", text.widows)] {
+        if let Some(lines) = lines.filter(|_| ours(key)) {
+            root.push(format!("{key}:{lines}"));
+        }
+    }
+    if let Some(kerning) = text.kerning.filter(|_| ours("kerning")) {
+        let value = if kerning { "normal" } else { "none" };
+        root.push(format!("font-kerning:{value}"));
+    }
+    if let Some(ligatures) = text.ligatures.filter(|_| ours("ligatures")) {
+        let value = if ligatures {
+            "common-ligatures"
+        } else {
+            "no-common-ligatures"
+        };
+        root.push(format!("font-variant-ligatures:{value}"));
+    }
+    if !root.is_empty() {
+        let _ = writeln!(css, "html{{{}}}", root.join(";"));
+    }
 }
 
 /// The lists' spaces and geometry (R13 §3.4 M4 and M11), each rule in the
@@ -902,10 +961,12 @@ fn text_declarations(style: &Style, units: Units) -> Vec<String> {
         declarations.push(format!("letter-spacing:{}", units.len(spacing)));
     }
     if let Some(align) = style.align {
+        // A style's left and right are the text's start and end, which a
+        // right-to-left page mirrors, as Typst and Word do (D62).
         let value = match align {
-            Align::Left => "left",
+            Align::Left => "start",
             Align::Center => "center",
-            Align::Right => "right",
+            Align::Right => "end",
             Align::Justify => "justify",
         };
         declarations.push(format!("text-align:{value}"));
@@ -933,11 +994,14 @@ fn space_declarations(
 /// first-line indent as `text-indent`; a hanging indent pads the left side
 /// by its width and pulls each first line back by as much (C47). These are
 /// for an element that is a paragraph itself; a container's paragraphs take
-/// the last two (`container_indent`).
+/// the last two (`container_indent`). Left and right are the text's start
+/// and end, logical properties that a right-to-left page mirrors (D62).
 fn box_declarations(style: &Style, units: Units) -> Vec<String> {
     let mut declarations = Vec::new();
     let indent = style.indent.unwrap_or_default();
-    for (side, value) in [("left", indent.left), ("right", indent.right)] {
+    for (side, value) in
+        [("inline-start", indent.left), ("inline-end", indent.right)]
+    {
         if let Some(value) = value {
             declarations.push(format!("margin-{side}:{}", units.len(value)));
         }
@@ -952,16 +1016,16 @@ fn box_declarations(style: &Style, units: Units) -> Vec<String> {
         let sides: &[&str] = match border.side {
             BorderSide::Top => &["top"],
             BorderSide::Bottom => &["bottom"],
-            BorderSide::Left => &["left"],
-            BorderSide::Right => &["right"],
-            BorderSide::All => &["top", "right", "bottom", "left"],
+            BorderSide::Left => &["inline-start"],
+            BorderSide::Right => &["inline-end"],
+            BorderSide::All => &["top", "inline-end", "bottom", "inline-start"],
         };
         for side in sides {
             declarations.push(format!("border-{side}:{line}"));
             if let Some(gap) = border.gap {
                 match *side {
                     "top" => padding.top = Some(gap),
-                    "right" => padding.right = Some(gap),
+                    "inline-end" => padding.right = Some(gap),
                     "bottom" => padding.bottom = Some(gap),
                     _ => padding.left = Some(gap),
                 }
@@ -976,9 +1040,9 @@ fn box_declarations(style: &Style, units: Units) -> Vec<String> {
     }
     for (side, value) in [
         ("top", padding.top),
-        ("right", padding.right),
+        ("inline-end", padding.right),
         ("bottom", padding.bottom),
-        ("left", padding.left),
+        ("inline-start", padding.left),
     ] {
         if let Some(value) = value {
             declarations.push(format!("padding-{side}:{}", units.len(value)));
@@ -1208,7 +1272,7 @@ fn vocabulary_part(design: &Design, part: Part) -> String {
                 .unwrap_or(Pt(0.0));
             indent.left = indent.left.map(|left| Pt(left.0 - parent.0));
             let indent = Style { indent: Some(indent), ..Style::default() };
-            let mut declarations = vec!["padding-left:0".to_string()];
+            let mut declarations = vec!["padding-inline-start:0".to_string()];
             declarations.extend(box_declarations(&indent, units));
             push_rule(&mut css, &[&list], &declarations);
         }
@@ -1430,9 +1494,9 @@ fn code_rules(
                 css,
                 &["pre.output-stream-stderr", "pre.output-error"],
                 &[
-                    "border-left:1.5pt solid var(--w-error)".into(),
-                    "border-top-left-radius:0".into(),
-                    "border-bottom-left-radius:0".into(),
+                    "border-inline-start:1.5pt solid var(--w-error)".into(),
+                    "border-start-start-radius:0".into(),
+                    "border-end-start-radius:0".into(),
                     concat!(
                         "background-color:var(--w-error-bg,",
                         "color-mix(in srgb,var(--w-error) 7%,var(--w-bg)))"
@@ -1483,13 +1547,13 @@ fn code_rules(
         let mut sides = Vec::new();
         for (side, value) in [
             ("top", padding.top),
-            ("right", padding.right),
+            ("inline-end", padding.right),
             ("bottom", padding.bottom),
-            ("left", padding.left),
+            ("inline-start", padding.left),
         ] {
             if let Some(value) = value {
                 pre.push(format!("padding-{side}:{}", units.len(value)));
-                if matches!(side, "left" | "right") {
+                if side.starts_with("inline") {
                     sides.push((side, units.len(value)));
                 }
             }
@@ -1546,7 +1610,8 @@ fn code_style_line_height(design: &Design) -> Option<LineHeight> {
 
 /// Callouts in `Callout`, `Callout Title` and `[design.callout]` (R13
 /// §4.3, D26; T113, C24), each in the part of its keys: the callout's
-/// spaces, its padding and its kind's bar on the left, drawn as a
+/// spaces, its padding and its kind's bar at the text's start (the left,
+/// the right in a right-to-left page, D62), drawn as a
 /// background `border_width` wide so that the text sits exactly the bar and
 /// the padding in, as in Word and the PDF (a CSS border would snap to whole
 /// device pixels); a tint of the kind's colour behind it when `fill` is
@@ -1602,12 +1667,12 @@ fn callout_rules(
     if let Some(padding) = callout.padding.filter(|_| ours("padding")) {
         for (side, value) in [
             ("top", padding.top),
-            ("right", padding.right),
+            ("inline-end", padding.right),
             ("bottom", padding.bottom),
-            ("left", padding.left),
+            ("inline-start", padding.left),
         ] {
             if let Some(value) = value {
-                let value = if side == "left" {
+                let value = if side == "inline-start" {
                     Pt(value.0 + width.0)
                 } else {
                     value
@@ -1640,6 +1705,14 @@ fn callout_rules(
         declarations.push(format!("border-radius:{}", units.len(radius)));
     }
     push_rule(css, &[".callout"], &declarations);
+    // A background has no logical position.
+    if ours("border_width") && width.0 > 0.0 {
+        push_rule(
+            css,
+            &[".callout:dir(rtl)"],
+            &["background-position-x:100%".into()],
+        );
+    }
     if let Some(title) = style("Callout Title") {
         push_rule(css, &[".callout-title"], &block_declarations(&title, units));
     }
@@ -1811,7 +1884,9 @@ fn note_rules(
         // HTML's numbered list keeps in its own column (exception 1).
         let indent = text.indent.unwrap_or_default();
         let mut sides = Vec::new();
-        for (side, value) in [("left", indent.left), ("right", indent.right)] {
+        for (side, value) in
+            [("inline-start", indent.left), ("inline-end", indent.right)]
+        {
             if let Some(value) = value {
                 sides.push(format!("margin-{side}:{}", units.len(value)));
             }
@@ -1974,6 +2049,73 @@ fn mark_raise_rules(css: &mut String, design: &Design, part: Part) {
     }
 }
 
+/// Superscripts and subscripts for the keys `part` holds (D54, C87):
+/// `[design.text] script_size` of the text they sit in, raised by
+/// `superscript_raise` or lowered by `subscript_lower`, each rounded to
+/// 0.5 pt, half up, as the PDF and Word round them ([`Raise::at`]), with no
+/// line grown. A registered property carries each element's own size to its
+/// scripts, which take their parent's; the small nudge makes `round()`, which
+/// rounds a tie up, round a length that is a tie in points up. The step is
+/// 0.5 pt in rem of `text.size`, so that the screen scales the printed
+/// values as it scales every design length and a note mark (D8). The marks'
+/// own rules ([`mark_raise_rules`]) outrank these.
+fn script_rules(css: &mut String, design: &Design, part: Part) {
+    let text = &design.text;
+    let scripts = [
+        ("script_size", text.script_size, ":is(sup,sub)", "font-size"),
+        ("superscript_raise", text.superscript_raise, "sup", "vertical-align"),
+        ("subscript_lower", text.subscript_lower, "sub", "vertical-align"),
+    ];
+    if scripts.iter().all(|(_, value, ..)| value.is_none()) {
+        return;
+    }
+    let units = Units::of(design);
+    if part == Part::Builtin {
+        css.push_str(
+            "@property --_script-base{syntax:\"<length>\";inherits:true;\
+             initial-value:0px}\n",
+        );
+        push_rule(css, &["*"], &["--_script-base:1em".into()]);
+        push_rule(
+            css,
+            &[":is(sup,sub)"],
+            &["--_script-base:inherit".into(), "line-height:0".into()],
+        );
+    }
+    let step = units.size.map_or_else(
+        || "0.5pt".into(),
+        |size| format!("calc(1rem/{})", number(size.0 * 2.0)),
+    );
+    for (key, value, selector, property) in scripts {
+        let Some(value) = value else {
+            continue;
+        };
+        // An em value rounds at the text's size, whose step is in rem.
+        let mut paths = vec![["text", key]];
+        if matches!(value, Raise::Em(_)) {
+            paths.push(["text", "size"]);
+        }
+        let paths: Vec<&[&str]> = paths.iter().map(|path| &path[..]).collect();
+        if Part::of(design, &paths) != part {
+            continue;
+        }
+        let length = match value {
+            Raise::Em(em) => format!(
+                "round(calc({} * var(--_script-base) + 0.001pt),{step})",
+                number(em)
+            ),
+            Raise::Pt(_) => units.len(value.at(Pt(0.0))),
+        };
+        // A subscript's shift is a drop.
+        let length = if key == "subscript_lower" {
+            format!("calc(-1 * {length})")
+        } else {
+            length
+        };
+        push_rule(css, &[selector], &[format!("{property}:{length}")]);
+    }
+}
+
 /// The places a mark can sit in text of a style that may set its own size
 /// (D36): each style, the style whose place a mark there otherwise takes
 /// its rule from in the cascade (none: `.footnote-ref`'s), and the
@@ -2048,13 +2190,13 @@ fn bibliography_rules(
             &[".csl-entry::after"],
             &["content:\"\";display:block;clear:both".into()],
         );
-        label.push("float:left".to_string());
+        label.push("float:inline-start".to_string());
         label.push("text-indent:0".to_string());
         text.push("text-indent:0".to_string());
     }
     if let Some(column) = &column {
         label.push(format!("min-width:{column}"));
-        text.push(format!("margin-left:{column}"));
+        text.push(format!("margin-inline-start:{column}"));
     }
     push_rule(css, &[".csl-left-margin"], &label);
     push_rule(css, &[".csl-right-inline"], &text);
@@ -2062,19 +2204,19 @@ fn bibliography_rules(
         push_rule(
             css,
             &[".hanging-indent .csl-entry"],
-            &[format!("padding-left:{column};text-indent:-{column}")],
+            &[format!("padding-inline-start:{column};text-indent:-{column}")],
         );
         push_rule(
             css,
             &[".hanging-indent .csl-left-margin"],
-            &[format!("margin-left:-{column}")],
+            &[format!("margin-inline-start:-{column}")],
         );
     }
     if part == Part::Builtin {
         push_rule(
             css,
             &[".hanging-indent .csl-right-inline"],
-            &["margin-left:0".into()],
+            &["margin-inline-start:0".into()],
         );
     }
 }
@@ -2111,8 +2253,9 @@ fn title_block_rules(
         &["p.subtitle"],
         &block_declarations(&part_style("Subtitle"), units),
     );
-    // The authors share one block: its edges take the style's spaces, and
-    // each author's own margin gives way to them.
+    // The authors share one block, one author under another as in the PDF
+    // and Word (D58): its edges take the style's spaces, and each author's
+    // own margin gives way to them.
     let author = part_style("Author");
     let mut declarations = text_declarations(&author, units);
     if author.space_before.is_some() {
@@ -2122,17 +2265,8 @@ fn title_block_rules(
         declarations.push("margin-bottom:0".into());
     }
     push_rule(css, &["p.author"], &declarations);
-    let mut authors =
+    let authors =
         space_declarations(&author, units, "margin-top", "margin-bottom");
-    let place = match author.align {
-        Some(Align::Left) => Some("flex-start"),
-        Some(Align::Center) => Some("center"),
-        Some(Align::Right) => Some("flex-end"),
-        Some(Align::Justify) | None => None,
-    };
-    if let Some(place) = place {
-        authors.push(format!("justify-content:{place}"));
-    }
     push_rule(css, &[".authors"], &authors);
     push_rule(
         css,
@@ -2457,9 +2591,13 @@ fn furniture_align(align: crate::design::Align) -> &'static str {
     }
 }
 
-/// The screen furniture's layout, for the slots a layer above layer 0 set.
+/// The screen furniture's layout, for the slots a layer above layer 0 set:
+/// its sides are the page's, left to right in any language (D62, D38), and
+/// its lines run in the page's direction (C83).
 const FURNITURE_GRID: &str = "\
-.w-furniture{display:grid;grid-template-columns:1fr auto;gap:0 1em}\n\
+.w-furniture{display:grid;grid-template-columns:1fr auto;gap:0 1em;\
+direction:ltr}\n\
+[dir=rtl] .w-furniture>*{direction:rtl}\n\
 .w-furniture[data-align=left]{text-align:left}\n\
 .w-furniture[data-align=center]{text-align:center}\n\
 .w-furniture[data-align=right]{text-align:right}\n\
@@ -2889,6 +3027,9 @@ fn margin_boxes(
                 props.extend(image_props.iter().cloned());
             }
             props.push(font.clone());
+            // The `font` shorthand resets these: the root's (C84) again.
+            props.push("font-kerning:inherit".into());
+            props.push("font-variant-ligatures:inherit".into());
             if let Some(color) = furniture.color {
                 props.push(format!("color:{}", css_color(color)));
             }

@@ -115,9 +115,11 @@ pub struct Footnotes {
     pub raise: Option<Raise>,
 }
 
-/// A mark's raise (`[design.footnotes] raise`): em of the text the mark
-/// sits in, so that it differs between body text, a caption and a note,
-/// or a fixed length. Serialized as `{"em": 0.25}` or `{"pt": 3.0}`.
+/// A mark's raise (`[design.footnotes] raise`), or a superscript's or
+/// subscript's size or shift (`[design.text] script_size`,
+/// `superscript_raise` and `subscript_lower`, D54): em of the text the mark
+/// or script sits in, so that it differs between body text, a caption and a
+/// note, or a fixed length. Serialized as `{"em": 0.25}` or `{"pt": 3.0}`.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Raise {
@@ -128,9 +130,9 @@ pub enum Raise {
 }
 
 impl Raise {
-    /// The raise above text of `size`, rounded to 0.5 pt, half up, as
-    /// font sizes are (D19), so that Word's half-point `w:position` holds
-    /// it exactly (D36).
+    /// The length at text of `size`, rounded to 0.5 pt, half up, as font
+    /// sizes are (D19), so that Word's half-point `w:position` and `w:sz`
+    /// hold it exactly (D36, D54).
     pub fn at(self, size: Pt) -> Pt {
         let length = match self {
             Self::Em(em) => em * size.0,
@@ -432,7 +434,7 @@ fn footnotes(value: &Value, em: Pt, colors: &Colors) -> Result<Footnotes> {
 
 /// A non-negative raise: em of the text the mark sits in, kept as a
 /// multiple, or a length in points.
-fn raise(value: &Value) -> Result<Raise> {
+pub(super) fn raise(value: &Value) -> Result<Raise> {
     let text = value.as_str().ok_or_else(|| {
         Error::Config(format!("{}, got {value}", parse::LENGTH))
     })?;

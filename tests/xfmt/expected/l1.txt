@@ -1,0 +1,31 @@
+== l1
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: GA1 Die Grundstücksve… (FirstParagraph)
+  17.61   17.60   17.60   17.60   17.25  ok                 GA1 Die Grundstücksve… → Landesverwaltungsämte… (FirstParagraph)
+  17.61   17.60   17.60   17.60   18.00  ok                 Landesverwaltungsämte… → Bundesverwaltungsgeri… (FirstParagraph)
+  17.61   17.60   17.60   17.60   17.25  ok                 Bundesverwaltungsgeri… → Abwasserbeseitigungsa… (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.75  ok                 Abwasserbeseitigungsa… → GB1 Lebensversicherun… (BodyText)
+  17.61   17.60   17.60   17.60   17.25  ok                 GB1 Lebensversicherun… → Handelsregistereintra… (BodyText)
+  17.61   17.60   17.60   17.60   18.00  ok                 Handelsregistereintra… → Gesundheitsministeriu… (BodyText)
+  17.61   17.60   17.60   17.60   17.25  ok                 Gesundheitsministeriu… → Hochwasserschutzmaßna… (BodyText)
+  30.26   30.25   30.25   30.25   30.00  ok                 Hochwasserschutzmaßna… → GC1 Bezirksschornstei… (BodyText)
+  17.61   17.60   17.60   17.60   18.00  ok                 GC1 Bezirksschornstei… → Mindestlohnerhöhungsb… (BodyText)
+  17.61   17.60   17.60   17.60   17.25  ok                 Mindestlohnerhöhungsb… → Naturschutzbehörden d… (BodyText)
+  30.26   30.25   30.25   30.25   30.75  ok                 Naturschutzbehörden d… → • GL1 Rechtsanwaltsve… (ListItem)
+  20.36   20.35   20.34   20.34   20.25  ok                 • GL1 Rechtsanwaltsve… → • GL2 Arbeitnehmerübe… (ListItem)
+  20.36   20.35   20.34   20.34   20.25  ok                 • GL2 Arbeitnehmerübe… → • GL3 Güterverkehrsun… (ListItem)
+  30.26   30.25   30.25   30.25   30.00  ok                 • GL3 Güterverkehrsun… → GQ1 Die Rechtsanwalts… (BlockText)
+  17.61   17.60   17.60   17.60   18.00  ok                 GQ1 Die Rechtsanwalts… → die Grundstücksverkeh… (BlockText)
+  17.61   17.60   17.60   17.60   17.25  ok                 die Grundstücksverkeh… → Landesbehörden. (BlockText)
+  41.11   41.10   41.10   41.10   41.25  ok                 Landesbehörden. → GT1 Spalte GT2 Spalte (Compact)
+  29.36   29.35   29.34   29.34   29.25  ok                 GT1 Spalte GT2 Spalte → GU1 Zelle GU2 Zelle (Compact)
+  28.61   28.60   28.59   28.59   28.50  ok                 GU1 Zelle GU2 Zelle → GV1 Zelle GV2 Zelle (Compact)
+  41.11   41.10   41.10   41.10   41.25  ok                 GV1 Zelle GV2 Zelle → GZ1 Ende. (FirstParagraph)
+ 733.29  733.52       -       -       -  ok                 p1 rule: y (PDF 0.50 #c8c9c3, Word 0.50 C8C9C3)
+ 149.70  149.67       -       -       -  ok                 p1 rule: length
+ 189.28  189.41       -       -       -  ok                 GZ1 Ende. → 1GN1 Die Anmerkung ne… (FootnoteText)
+  10.00   10.00       -       -       -  ok                 x: 1GN1 Die Anmerkung ne… (number)
+  13.77   13.75       -       -       -  ok                 x: 1GN1 Die Anmerkung ne… (text)
+  16.01   16.00   15.98   15.98   15.75  ok                 1GN1 Die Anmerkung ne… → Grundstücksverkehrsge… (FootnoteText)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: l1: 28 gaps checked, 0 outside tolerance; print: 24 baselines, 0 off the 0.75 pt grid, mean gap after c -0.02 pt against the PDF over 21 gaps ok

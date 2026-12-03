@@ -23,7 +23,9 @@ use super::{Design, Layer, Origin, Pt};
 /// since T113; tables and the Compact style of their cells since T114;
 /// footnotes, their marks and the bibliography since T115; the page
 /// furniture, its print mode and the Header and Footer styles since T116;
-/// the div classes since T117.
+/// the div classes since T117; the typography (hyphenation, widows and
+/// orphans, kerning, ligatures and the superscripts' and subscripts' size
+/// and shifts) since T118, which leaves every group applied.
 pub const APPLIED: Domains = Domains::TEXT
     .union(Domains::FONTS)
     .union(Domains::COLORS)
@@ -41,7 +43,8 @@ pub const APPLIED: Domains = Domains::TEXT
     .union(Domains::TABLES)
     .union(Domains::FOOTNOTES)
     .union(Domains::PAGE_NUMBERS)
-    .union(Domains::DIV_CLASSES);
+    .union(Domains::DIV_CLASSES)
+    .union(Domains::TYPOGRAPHY);
 
 /// A set of key groups of the built-in design, one bit per group.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -102,8 +105,9 @@ impl Domains {
     /// (a div takes one style: nest divs to combine them). Switched on by
     /// T117.
     pub const DIV_CLASSES: Self = Self(1 << 17);
-    /// `text.hyphenate`, `widows`, `orphans`, `kerning` and `ligatures`.
-    /// Switched on by T118.
+    /// `text.hyphenate`, `widows`, `orphans`, `kerning`, `ligatures`,
+    /// `script_size`, `superscript_raise` and `subscript_lower`. Switched
+    /// on by T118.
     pub const TYPOGRAPHY: Self = Self(1 << 18);
     /// Every group.
     pub const ALL: Self = Self((1 << 19) - 1);
@@ -183,7 +187,8 @@ pub fn group(path: &[&str]) -> Domains {
     match path {
         [
             "text",
-            "hyphenate" | "widows" | "orphans" | "kerning" | "ligatures",
+            "hyphenate" | "widows" | "orphans" | "kerning" | "ligatures"
+            | "script_size" | "superscript_raise" | "subscript_lower",
         ] => Domains::TYPOGRAPHY,
         ["text", ..] => Domains::TEXT,
         ["fonts", "math", ..] => Domains::MATH_FONT,

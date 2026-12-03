@@ -171,6 +171,20 @@ pub fn docx_shadowed(
     if tokens && tree.children.iter().any(|node| node.name == "w:docDefaults") {
         parts.push("document defaults".to_string());
     }
+    // A reference's own automatic hyphenation wins over the key (C85).
+    let hyphenation = reference
+        .settings_xml
+        .as_deref()
+        .and_then(|xml| crate::docx::validate::parse_xml(xml).ok())
+        .is_some_and(|settings| {
+            settings
+                .children
+                .iter()
+                .any(|node| node.name == "w:autoHyphenation")
+        });
+    if hyphenation && design.is_user(&["text", "hyphenate"]) {
+        parts.push("hyphenation".to_string());
+    }
     let mut names = Vec::new();
     for name in design.styles.keys().filter(|name| user(&["styles", name])) {
         if tree

@@ -3,7 +3,8 @@
 use std::collections::BTreeMap;
 
 use crate::design::{
-    BackgroundPages, Color, Design, LineHeight, Pt, Weight, defaults,
+    BackgroundPages, Color, Design, LineHeight, Pt, Raise, Text, Weight,
+    defaults,
 };
 
 use super::lines::{FaceQuery, WordFace, WordLines};
@@ -135,13 +136,80 @@ fn run_props(
     if defaults && let Some(color) = design.colors.text {
         props.set("w:color", property("w:color", &[("w:val", hex(color))]));
     }
+    if defaults {
+        // Kerning from 1 pt up and the standard ligatures, each written
+        // when on and dropped when off, with any the source had (T118).
+        if switch(design, |text| text.kerning) {
+            props.set("w:kern", property("w:kern", &[("w:val", "2".into())]));
+        } else {
+            props.remove("w:kern");
+        }
+        if switch(design, |text| text.ligatures) {
+            let value = ("w14:val", "standardContextual".into());
+            props.set("w14:ligatures", property("w14:ligatures", &[value]));
+        } else {
+            props.remove("w14:ligatures");
+        }
+    }
     props.to_xml()
+}
+
+/// A `[design.text]` switch: the design's, else layer 0's.
+fn switch(design: &Design, key: impl Fn(&Text) -> Option<bool>) -> bool {
+    key(&design.text)
+        .or_else(|| key(&defaults::builtin().text))
+        .unwrap_or(false)
+}
+
+/// Whether Word hyphenates the document: `text.hyphenate`, else layer 0's
+/// (D60).
+pub(crate) fn hyphenate(design: &Design) -> bool {
+    switch(design, |text| text.hyphenate)
+}
+
+/// A superscript's or a subscript's size and `w:position`, in half-points,
+/// in text of `size` half-points: `text.script_size` and
+/// `text.superscript_raise` or `text.subscript_lower` of that text, each
+/// the design's, else layer 0's, and rounded to 0.5 pt (D54).
+pub(crate) fn script(
+    design: &Design, size: u32, superscript: bool,
+) -> (u32, i32) {
+    let around = Pt(f64::from(size) / 2.0);
+    let at = |key: fn(&Text) -> Option<Raise>| {
+        key(&design.text)
+            .or_else(|| key(&defaults::builtin().text))
+            .map_or(0, |length| half_points(length.at(around)))
+    };
+    let position = if superscript {
+        at(|text| text.superscript_raise) as i32
+    } else {
+        -(at(|text| text.subscript_lower) as i32)
+    };
+    (at(|text| text.script_size), position)
 }
 
 fn paragraph_defaults(
     node: &XmlNode, design: &Design, line: Option<(u32, &str)>,
 ) -> String {
     let mut props = seeded("w:pPr", PPR, Some(node));
+    // Word's one switch keeps two lines at either end of a page; it is off
+    // only when both keys let a lone line stand (D59, exception 46).
+    let kept = |key: fn(&Text) -> Option<u8>| {
+        key(&design.text)
+            .or_else(|| key(&defaults::builtin().text))
+            .expect("layer 0 sets text.widows and text.orphans")
+    };
+    let control = [kept(|text| text.widows), kept(|text| text.orphans)]
+        .into_iter()
+        .any(|lines| lines > 1);
+    props.set(
+        "w:widowControl",
+        if control {
+            property("w:widowControl", &[])
+        } else {
+            property("w:widowControl", &[("w:val", "0".into())])
+        },
+    );
     if design.text.line_height.is_some()
         || design.text.paragraph_spacing.is_some()
     {
@@ -877,6 +945,12 @@ fn paint_code(style: &mut XmlNode, name: &str, design: &Design) {
                 ("w:right", &code.inset_right().to_string()),
             ],
         );
+        // Justified text leaves code at its start, as HTML's `pre` and the
+        // PDF's raw do: Word would justify a wrapped line (T118's Word
+        // record).
+        if design.text.justify == Some(true) {
+            set_attrs(descend(ppr, &["w:jc"]), &[("w:val", "left")]);
+        }
     }
     if let Some((_, key)) =
         CALLOUTS.iter().find(|(callout, _)| *callout == name)
@@ -978,6 +1052,18 @@ pub(crate) fn mix(over: &str, under: &str, amount: f64) -> String {
         (under + (over - under) * amount).round() as u8
     });
     hex(Color(mixed))
+}
+
+/// A paragraph style's definition with `<w:bidi w:val="0"/>`: writer's
+/// Source Code stays left to right in a right-to-left document, as the
+/// PDF's raw and HTML's code do (D61).
+pub(crate) fn left_to_right(definition: &str) -> String {
+    let (wrapped, _) = wrapper(definition);
+    let root = parse_xml(&wrapped).expect("writer style definition is valid");
+    let original = root.children.into_iter().next().expect("one style");
+    let mut style = original.clone();
+    set_attrs(descend(&mut style, &["w:pPr", "w:bidi"]), &[("w:val", "0")]);
+    preserved(&style, &original, &wrapped)
 }
 
 /// Sets attributes of `node`, keeping its others.

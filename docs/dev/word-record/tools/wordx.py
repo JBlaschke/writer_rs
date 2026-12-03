@@ -20,13 +20,18 @@ retried.
       character, Word's `vertical position relative to page` (the line
       top), `horizontal position relative to page` (the text start) and
       page; with --chars also every character's x of the first paragraph
-      whose text starts with that tag (fonts are read after the captures,
-      below). <out dir>/name holds the copy's name.
+      whose text starts with that tag, and with --charpos P1,P2 every
+      character's line top, x and page of each paragraph whose text
+      starts with one of the comma-separated prefixes (T118: line ends,
+      sides and order); fonts are read after the captures, below.
+      <out dir>/name holds the copy's name.
   wordx.py shoot <out dir> [--captures N] [--step K] [--right] [--skip S]
       Captures the copy's window (screencapture -l, the window only) at the
       top of the document (with --skip, S small scrolls below it: T115's
       fourth page) and after each K small scrolls further down:
-      c0.png, c1.png, ...; with --right also r0.png, r1.png, ... scrolled
+      c0.png, c1.png, ..., scrolled fully left (since T118: Word opens a
+      centred or RTL document scrolled to its insertion point);
+      with --right also r0.png, r1.png, ... scrolled
       fully right at the same height (T113: a box's right edge, read from
       the page's right edge); writes params.json (zoom, scale, step). A
       capture that fails is tried again after a minute, at most twice,
@@ -51,6 +56,14 @@ retried.
       fields are updated (F9, in memory only) and the footers read
       again. Each query in its own `try`, nothing clicked; into
       word.json's `furniture`.
+  wordx.py format <out dir>
+      After the captures (T118): each paragraph's alignment, left, right
+      and first-line indents, widow control and hyphenation, and the
+      document's automatic hyphenation, each in its own `try`; then, each
+      in an osascript call of its own that may fail without stopping the
+      reading, the paragraphs' first character's complex-script and
+      other fonts and kerning. Word's dictionary has no reading order.
+      Into word.json's `format`.
   wordx.py savepdf <out dir>
       Word's own Save as PDF of the copy (T116): into the scratch folder
       as <copy stem>.pdf (an HFS path: a POSIX one hangs Word), then
@@ -60,8 +73,9 @@ retried.
       its lock file.
   wordx.py read <in.docx> <out dir> [options]
       open, shoot, fonts (with any of its options), links (with --links),
-      furniture (with --furniture), savepdf (with --pdf) and close in
-      turn; close runs whatever happens.
+      furniture (with --furniture), format (with --format), savepdf (with
+      --pdf) and close in turn; close runs whatever happens. --captures 0
+      takes no captures but the probe (object-model readings, T118).
 
 Every osascript call first checks that Word is running (`pgrep -x`), so
 that no call launches it, and none follows a timeout, -609, -600 or -1712
@@ -349,6 +363,25 @@ def do_query(source, out, options):
         chars = {
             "text": first["text"], "x": [at[offset][1] for offset in offsets]
         }
+    charpos = {}
+    prefixes = [p for p in options.get("--charpos", "").split(",") if p]
+    for paragraph in paragraphs:
+        prefix = next(
+            (p for p in prefixes if paragraph["text"].startswith(p)), None
+        )
+        if prefix is None:
+            continue
+        offsets = list(range(paragraph["start"], paragraph["end"]))
+        at = {}
+        for first in range(0, len(offsets), 150):
+            at.update(where(name, offsets[first:first + 150]))
+        charpos[f"{paragraph['index']}:{prefix}"] = {
+            "index": paragraph["index"], "start": paragraph["start"],
+            "text": paragraph["text"],
+            "top": [at[offset][0] for offset in offsets],
+            "x": [at[offset][1] for offset in offsets],
+            "page": [at[offset][2] for offset in offsets],
+        }
     version = osascript(
         'tell application "Microsoft Word" to return version', timeout=60
     )
@@ -357,7 +390,7 @@ def do_query(source, out, options):
         "scale": scale, "pt_per_px": 100 / (zoom_set * scale),
         "word": version,
         "embedded": options.get("--families", "--embed" in sys.argv),
-        "paragraphs": paragraphs, "chars": chars,
+        "paragraphs": paragraphs, "chars": chars, "charpos": charpos,
     }
     (out / "word.json").write_text(json.dumps(
         result, indent=1, ensure_ascii=False
@@ -494,6 +527,10 @@ def do_shoot(out, options):
         name=quoted(name), move="set vertical percent scrolled of w to 0"
     ))
     osascript(SCROLL.format(name=quoted(name), move="small scroll w up 400"))
+    # Word opens a document scrolled to show its insertion point, which
+    # in a centred or right-to-left first paragraph is not the page's
+    # left edge: the c captures start fully left (T118).
+    osascript(RIGHT.format(name=quoted(name), side="to left"))
     skip = int(options.get("--skip", 0))
     if skip:
         osascript(SCROLL.format(
@@ -936,6 +973,127 @@ def do_savepdf(out):
     print("saved", target, target.stat().st_size, "bytes")
 
 
+FORMAT = """
+tell application "Microsoft Word"
+    set d to document "{name}"
+    set acc to ""
+    try
+        set acc to acc & "hyphenation{sep}" & (auto hyphenation of d) ¬
+            & linefeed
+    on error msg
+        set acc to acc & "hyphenation{sep}ERR " & msg & linefeed
+    end try
+    repeat with i from 1 to (count paragraphs of d)
+        set txt to "para{sep}" & i
+        set f to missing value
+        try
+            set f to paragraph format of (text object of paragraph i of d)
+        end try
+        try
+            set txt to txt & "{sep}" & ((alignment of f) as string)
+        on error msg
+            set txt to txt & "{sep}ERR " & msg
+        end try
+        try
+            set txt to txt & "{sep}" & (paragraph format left indent of f) ¬
+                & "{sep}" & (paragraph format right indent of f) & "{sep}" ¬
+                & (first line indent of f)
+        on error msg
+            set txt to txt & "{sep}ERR " & msg & "{sep}{sep}"
+        end try
+        try
+            set txt to txt & "{sep}" & (widow control of f)
+        on error msg
+            set txt to txt & "{sep}ERR " & msg
+        end try
+        try
+            set txt to txt & "{sep}" & (hyphenation of f)
+        on error msg
+            set txt to txt & "{sep}ERR " & msg
+        end try
+        set acc to acc & txt & linefeed
+    end repeat
+    return acc
+end tell
+"""
+
+# The first character's fonts and kerning, each query on its own: a
+# failure that is not one of FATAL is recorded and the reading goes on.
+OPTIONAL = {
+    "complex_font": "(complex script name of font object of r)",
+    "other_font": "(other name of font object of r)",
+    "kerning": "(kerning of font object of r)",
+}
+
+EACH = """
+tell application "Microsoft Word"
+    set d to document "{name}"
+    set acc to ""
+    repeat with i from 1 to (count paragraphs of d)
+        try
+            set s to start of content of text object of paragraph i of d
+            set r to create range d start s end (s + 1)
+            set acc to acc & i & "{sep}" & {term} & linefeed
+        on error msg
+            set acc to acc & i & "{sep}ERR " & msg & linefeed
+        end try
+    end repeat
+    return acc
+end tell
+"""
+
+
+def do_format(out):
+    """Paragraph formats through Word's object model (T118): sides under
+    w:bidi, widow control and hyphenation, without captures."""
+    name = (out / "name").read_text().strip()
+    info = json.loads((out / "word.json").read_text())
+    answer = osascript(
+        FORMAT.format(name=quoted(name), sep=SEP), timeout=300
+    )
+    rows = {}
+    found = {}
+    for row in answer.splitlines():
+        cells = row.split(SEP)
+        if cells[0] == "hyphenation":
+            found["auto_hyphenation"] = cells[1]
+        elif cells[0] == "para":
+            rows[int(cells[1])] = {
+                "alignment": cells[2], "left": cells[3], "right": cells[4],
+                "first": cells[5], "widow": cells[6], "hyphenation": cells[7],
+            }
+    for key, term in OPTIONAL.items():
+        try:
+            answer = osascript(EACH.format(
+                name=quoted(name), sep=SEP, term=term
+            ), timeout=300)
+        except Stop as error:
+            if STATE["dead"]:
+                raise
+            found[key] = f"unavailable: {error}"
+            continue
+        for row in answer.splitlines():
+            if SEP in row:
+                index, value = row.split(SEP, 1)
+                rows.setdefault(int(index), {})[key] = value
+    for paragraph in info["paragraphs"]:
+        paragraph["format"] = rows.get(paragraph["index"], {})
+    info["format"] = found
+    (out / "word.json").write_text(json.dumps(
+        info, indent=1, ensure_ascii=False
+    ))
+    print("format:", found)
+    for paragraph in info["paragraphs"]:
+        shown = paragraph["format"]
+        print(
+            f"{paragraph['index']:3} {shown.get('alignment', ''):<24} "
+            f"L {shown.get('left', ''):>5} R {shown.get('right', ''):>5} "
+            f"F {shown.get('first', ''):>5} W {shown.get('widow', ''):<5} "
+            f"H {shown.get('hyphenation', ''):<5} "
+            f"{shown.get('complex_font', '')[:22]:<22} {paragraph['text'][:20]}"
+        )
+
+
 def do_close(out):
     """Closes the copy by its exact name without saving and deletes it;
     after Word stopped answering it asks nothing (the copy stays, and the
@@ -978,6 +1136,8 @@ def main():
             do_links(pathlib.Path(args[0]))
         elif command == "furniture":
             do_furniture(pathlib.Path(args[0]))
+        elif command == "format":
+            do_format(pathlib.Path(args[0]))
         elif command == "savepdf":
             do_savepdf(pathlib.Path(args[0]))
         elif command == "read":
@@ -992,6 +1152,8 @@ def main():
                     do_links(out)
                 if "--furniture" in sys.argv:
                     do_furniture(out)
+                if "--format" in sys.argv:
+                    do_format(out)
                 if "--pdf" in sys.argv:
                     do_savepdf(out)
             finally:

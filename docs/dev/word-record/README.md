@@ -1411,3 +1411,231 @@ python3 -B $R/t116/read.py $R/t116/readings.json --date 2026-11-29 \
   (t116-bg) stays open in Word and, with its lock file, in
   ~/Documents/writer-spacing-scratch: close it without saving and
   delete both. Word stayed running; no other document was touched.
+
+## T118 Word record
+
+T118 (writer's built-in typography: right-to-left text, kerning,
+ligatures, hyphenation, widow control, raised and lowered scripts,
+highlight, small caps, the author lines and T117's SemiBold face) was
+read in Word on 2026-12-03 under D63 (Word 16.115.3, macOS 26.7
+(25G229), zoom 500 %, display scale 2 or 1 per document, as below):
+docs/dev/docx-validation.md's "T118 Word record" lists the readings,
+flags and answers; t118/readings.json holds every row (2 072, in the
+sections kern, pages, scripts, marks, stems, bands, breaks, widows
+and sides) next to its predictions (Word's model through t115/model.py
+where it has one, the PDF, and the printed HTML in a row's note). The
+probes in t118 are the task's own; these inputs are built, not
+committed:
+
+| File | Source | What it probes | Scale |
+|---|---|---|---|
+| t118-ar.docx | t118/t118-ar.md, t118-ar.toml | p2's ar: heading, wrapped paragraph, lists, quote, definitions, table (`w:bidiVisual`), code, inline code and OMML, a note, the contents, a header aligned left, footer lines with right_lines | 1 |
+| t118-ar-rtl.docx | t118-ar through t118/variant.py `rtl` | rPrDefault's `w:rtl` | 1 |
+| t118-ar-fix.docx | `rtl + codeltr + barswap + furnswap + fieldltr + tocnum` | rPrDefault's `w:rtl` with LTR inline code and fields, the bars and the furniture swapped | 2 |
+| t118-ar-ltrf.docx | `furnltr + tocnum` | LTR furniture paragraphs (`w:bidi` 0) | 2 |
+| t118-ar-split.docx | `split + barswap + furnswap + tocnum` | run-level `w:rtl` at each change of strong direction | 2 |
+| t118-ar-res.docx | `resolve + barswap + furnswap + tocnum` | run-level `w:rtl` with the neutrals resolved, inline code Latin | 2 |
+| case-t.docx | tests/xfmt/case-t.md, case-t.toml | TA1's note mark after a kerned T–A | 2 |
+| case-t-nokern.docx | case-t through `nokern` | the same without `w:kern` | 2 |
+| t115-foot.docx | t115/t115-foot.md, tests/xfmt/case-t.toml | FA1's mark after F–A; 22 notes | 2 |
+| t118-in.docx | t118/t118-in.md, t118-in.toml | kerned pairs (HK1, HK2), ligatures (HL1–HL3), the authors' email and id lines (D57), a centred list (exception 39) | 2 |
+| t118-in-nolig.docx, t118-in-nokern.docx | t118-in through `nolig`, `nokern` | the same without `w14:ligatures`, without `w:kern` | 1 |
+| t118-de.docx | t118/t118-de.md with t118-de.toml, t118-de-h.toml, t118-de-j.toml | German compounds, a list, a table, inline code, a code block: layer 0 (no hyphenation), `text.hyphenate`, `text.justify` | 1 |
+| t118-de-hDE.docx, t118-de-hDEn.docx | the t118-de-h.toml build through `lang de de-DE` (and `+ codenoproof`) | `w:lang` de-DE; `w:noProof` on Verbatim Char | 2 |
+| w02-widows.docx, w02-widows-0.docx | committed here; the second through `widow0` | `w:widowControl w:val="0"` in pPrDefault (W1, W2) | 2 |
+| l2.docx, l3.docx, l3b.docx | tests/xfmt/t118 | scripts in body, H1, H2, quote, cell and note; widows and orphans (l1 built, not read) | 2 |
+| k1, k2, k4, k5b, k12e, k16 (.docx) | tests/xfmt/keep | D53's page placements (k8 built, not read) | 2 |
+| t118-hl.docx | t118/t118-hl.typ with t118-in.toml | highlight shading (D55) on one line and over two; small caps | 2 |
+| t118-semi.docx | t118/t118-semi.md, t118-semi.toml | a Semi style at weight 600 (Source Sans 3 SemiBold, `w:b` 0), Strong inside it, a header line at semibold | 2 |
+
+```sh
+cargo build --release
+S=$TMPDIR/t118-impl-e
+R=docs/dev/word-record
+T=$R/t118
+python3 -B scripts/xfmt/run.py --out $S/xfmt case-t l1 l2 l3 l3b \
+    k1 k2 k4 k5b k12e k16 k8
+python3 -B scripts/xfmt/run.py --out $S/xfmt-foot \
+    --doc $R/t115/t115-foot.md --config tests/xfmt/case-t.toml
+# the same with --doc $T/<name>.md --config $T/<config>.toml into
+# $S/xfmt-<config> for t118-in, t118-semi, t118-ar and t118-de (with
+# t118-de.toml, t118-de-h.toml and t118-de-j.toml); t118-hl is Typst,
+# which run.py does not take:
+mkdir -p $S/hl
+for t in docx pdf html; do
+    target/release/writer --quiet build --config $T/t118-in.toml \
+        $T/t118-hl.typ --to $t -o $S/hl/t118-hl.$t
+done
+# its printed HTML: run.run_chrome([{html: $S/hl/t118-hl.html, lines:
+# $S/hl-print/screen.json, pdf: $S/hl-print/print.pdf, media: "print",
+# root: run.DEFAULT_ROOT, width: text_width / run.PT_PER_PX}])
+mkdir -p $S/var
+A=$S/xfmt-t118-ar/t118-ar/t118-ar.docx
+python3 -B $T/variant.py $A $S/var/t118-ar-rtl.docx rtl
+python3 -B $T/variant.py $A $S/var/t118-ar-fix.docx \
+    rtl + codeltr + barswap + furnswap + fieldltr + tocnum
+python3 -B $T/variant.py $A $S/var/t118-ar-ltrf.docx furnltr + tocnum
+python3 -B $T/variant.py $A $S/var/t118-ar-split.docx \
+    split + barswap + furnswap + tocnum
+python3 -B $T/variant.py $A $S/var/t118-ar-res.docx \
+    resolve + barswap + furnswap + tocnum
+python3 -B $T/variant.py $S/xfmt-t118-in/t118-in/t118-in.docx \
+    $S/var/t118-in-nolig.docx nolig
+python3 -B $T/variant.py $S/xfmt-t118-in/t118-in/t118-in.docx \
+    $S/var/t118-in-nokern.docx nokern
+python3 -B $T/variant.py $S/xfmt/case-t/case-t.docx \
+    $S/var/case-t-nokern.docx nokern
+python3 -B $T/variant.py $R/w02-widows.docx $S/var/w02-widows-0.docx widow0
+python3 -B $T/variant.py $S/xfmt-t118-de-h/t118-de/t118-de.docx \
+    $S/var/t118-de-hDE.docx lang de de-DE
+python3 -B $T/variant.py $S/xfmt-t118-de-h/t118-de/t118-de.docx \
+    $S/var/t118-de-hDEn.docx lang de de-DE + codenoproof
+F="Libertinus Serif,DejaVu Sans Mono"
+python3 -B $R/tools/wordx.py read $A $S/read-ar --families "$F" \
+    --tag t118 --zoom 500 --captures 18 --step 8 --right --fonts \
+    --furniture --format --charpos "هذه,الماء,الدالة,print,المصطلح,تعريف"
+# every reading: pgrep -x "Microsoft Word" first, --families "$F" --tag
+# t118 --zoom 500 --step 8, and
+#   ar-rtl: --captures 18 --right --format --furniture;
+#   ar-fix, ar-split, ar-res: --captures 18 --right (ar-ltrf 9);
+#   case-t (read-t): --captures 9 --fonts; case-t-nokern: --captures 9;
+#   t115-foot (read-foot): --captures 27;
+#   t118-in and its variants: --captures 9 --right --fonts --format
+#     --charpos HK1,HK2,HL1,HL2,HL3,HC1,HC2,HI1,HI2;
+#   t118-de (read-de, read-de-h, read-de-j): --captures 6 --right --format
+#     --charpos "Die,Grund,Haft,Lebens,Zust,Absatz,x =,Text,Eine";
+#     de-hDE: --captures 3 ... --charpos "Die,Grund,Absatz,x ="; de-hDEn:
+#     --captures 3 ... --charpos "Die,Absatz";
+#   w02-widows, w02-widows-0: no --families, --captures 0 --format
+#     --charpos HB1,HD1,HF1,HK1,HM1,HP1;
+#   l3, l3b: --captures 0 --charpos PA1,PB1,PC1,PD1; the k files:
+#     --captures 0 --charpos KA1,LA01,KC1;
+#   l2: --captures 9;
+#   t118-hl: --captures 6 --right --format --fonts --charpos
+#     HH1,HH2,HS1,HS2;
+#   t118-semi: no --families, --captures 4 --right --fonts --charfonts
+#     HB1,HM1 --format --furniture --charpos HR1,HB1,HM1
+mkdir -p $S/bands $S/var-built
+python3 -B $T/bands.py $S/read-in $S/bands/in.json \
+    --pdf pdf=$S/xfmt-t118-in/t118-in/t118-in.pdf \
+    --pdf html=$S/xfmt-t118-in/t118-in/print.pdf
+python3 -B $T/bands.py $S/read-in-nolig $S/bands/in-nolig.json \
+    --pages 1 --gap 2.0
+python3 -B $T/bands.py $S/read-in-nokern $S/bands/in-nokern.json \
+    --pages 1 --gap 2.0
+B=$S/xfmt-t118-ar/t118-ar
+python3 -B $T/bands.py $S/read-ar-res $S/bands/ar-res-p.json \
+    --pdf pdf=$B/t118-ar.pdf --pdf print=$B/print.pdf --pages 1 --gap 4.5
+python3 -B $T/bands.py $S/read-l2 $S/bands/l2.json \
+    --pdf pdf=$S/xfmt/l2/l2.pdf --pages 1 --gap 4.5
+python3 -B $T/bands.py $S/read-hl $S/bands/hl.json \
+    --pdf pdf=$S/hl/t118-hl.pdf --pdf print=$S/hl-print/print.pdf \
+    --pages 1 --gap 1.5
+X=$S/xfmt-t118-semi/t118-semi
+python3 -B $T/bands.py $S/read-semi $S/bands/semi.json \
+    --pdf pdf=$X/t118-semi.pdf --pdf print=$X/print.pdf --pages 1 --gap 1.5
+# case-t's folder copied to $S/var-built/case-t with the nokern variant
+# as case-t.docx; then, each into readings.json:
+J="$T/readings.json --date 2026-12-03"
+python3 -B $T/read.py $J kern case-t $S/read-t $S/xfmt/case-t \
+    t115-foot $S/read-foot $S/xfmt-foot/t115-foot \
+    --plain case-t-nokern $S/read-t-nokern $S/var-built/case-t
+python3 -B $T/read.py $J pages --source tests/xfmt/t118 \
+    l3 $S/read-l3 $S/xfmt/l3 l3b $S/read-l3b $S/xfmt/l3b \
+    --source tests/xfmt/keep k1 $S/read-k1 $S/xfmt/k1 \
+    k2 $S/read-k2 $S/xfmt/k2 k4 $S/read-k4 $S/xfmt/k4 \
+    k5b $S/read-k5b $S/xfmt/k5b k12e $S/read-k12e $S/xfmt/k12e \
+    k16 $S/read-k16 $S/xfmt/k16
+python3 -B $T/read.py $J scripts l2 $S/read-l2 $S/xfmt/l2 tests/xfmt/t118
+python3 -B $T/read.py $J marks t118-hl $S/read-hl $S/hl/t118-hl.pdf \
+    $S/hl-print/print.pdf $S/hl/t118-hl.docx
+python3 -B $T/read.py $J stems t118-semi $S/read-semi $X/t118-semi.pdf \
+    $X/print.pdf
+python3 -B $T/read.py $J bands t118-in $S/bands/in.json \
+    t118-in-nolig $S/bands/in-nolig.json:$S/bands/in.json \
+    t118-in-nokern $S/bands/in-nokern.json:$S/bands/in.json \
+    t118-ar-res $S/bands/ar-res-p.json l2 $S/bands/l2.json \
+    t118-hl $S/bands/hl.json t118-semi $S/bands/semi.json
+python3 -B $T/read.py $J breaks --source $T \
+    de-false $S/read-de $S/xfmt-t118-de/t118-de \
+    de-true $S/read-de-h $S/xfmt-t118-de-h/t118-de \
+    de-DE $S/read-de-hDE $S/xfmt-t118-de-h/t118-de \
+    de-DE-noproof $S/read-de-hDEn $S/xfmt-t118-de-h/t118-de \
+    de-justify $S/read-de-j $S/xfmt-t118-de-j/t118-de
+python3 -B $T/read.py $J widows w02-widows $S/read-w02 \
+    w02-widows-0 $S/read-w02-0
+python3 -B $T/read.py $J sides t118-ar $S/read-ar t118-ar-rtl $S/read-ar-rtl \
+    t118-ar-fix $S/read-ar-fix t118-ar-ltrf $S/read-ar-ltrf \
+    t118-ar-split $S/read-ar-split t118-ar-res $S/read-ar-res
+```
+
+- **The display** changed between documents (wordx.py's `scale`: 2 for
+  most, 1 for t118-ar, t118-ar-rtl, the three t118-de builds and
+  t118-in's two variants), so 500 % gives 0.1 or 0.2 pt per pixel.
+  Word showed its dark page (paper grey 38, text light) and dims header
+  and footer content. A first case-t reading at scale 1
+  (t118-094700-case-t) failed sheet.py's overlap check ("capture c6: no
+  overlap found") and was read again at scale 2.
+- **Scrolling.** Word kept centred and right-to-left documents scrolled
+  right, so the c captures missed the page's left outline: wordx.py now
+  scrolls fully left before each c capture. t118-ar-res's first capture
+  still starts at x 149, so its page 1 header is not in the captures.
+  l2 was read without `--right`: its captures end at x 366, so its full
+  width rules read 159.2 short (bands rows, not a Word difference).
+- **Squiggles.** Word's spelling and grammar marks ("EFH EFH", "hefh")
+  draw under words in the captures, so a line's ink bottom reads up to
+  1.3 low where they show; the stems read a row a quarter of the cap
+  height above the baseline and the words come from the PDF's segments.
+- **Synthetic bold.** As in T115 and T116, the embedded Libertinus Serif
+  is Regular only, so Word emboldens titles, author names and headings
+  itself: they read narrower than the PDF's real bold (the title +3.06
+  at its left end and −3.78 at its right, author names +1.1 and −1.49,
+  script glyphs in headings x −4.6..−7.7, heights +0.3..+0.4). A test
+  artefact, not flagged as a finding.
+- **t118/read.py** (new) holds one section per question, each storing its
+  rows under its own key in readings.json: `kern` (t115b/confirm.py's
+  rows with word.py's pair model for a mark's x; `--plain` keeps a
+  variant's model unkerned), `pages`, `scripts` (raises and heights of
+  script glyphs, baselines and pitches; Word's lines pair with the
+  PDF's in order by their left ink edge), `marks` (shading runs down a
+  column, small caps), `stems` (half-peak stem widths along one row),
+  `bands`, `breaks` (line counts and line ends of the --charpos
+  paragraphs against the PDF's lines), `widows` and `sides`. Its
+  docstring lists each.
+- **t118/bands.py** (new) prints a reading's ink lines and their
+  segments, and those of PDFs rendered at the same scale, as JSON;
+  **t118/sheet.py** (new) stitches wordx.py's captures into pages and
+  renders PDFs by Ghostscript, its cache keyed by the PDF's path and
+  change time (two builds' print.pdf share a stem).
+- **t118/variant.py** (new) builds the variants above; its docstring
+  lists the modes (rtl, nolig, nokern, widow0, hyphen, codeltr, barswap,
+  furnswap, furnltr, fieldltr, tocnum, split, resolve, lang,
+  codenoproof), which combine with `+`.
+- **tools/wordx.py** gains `read --charpos P1,P2` (each character's line
+  top, x and page in the paragraphs starting with those prefixes: line
+  ends, sides and order), `format` (and `read --format`: each
+  paragraph's alignment, indents, widow control and hyphenation, the
+  document's automatic hyphenation, the first character's
+  complex-script font and kerning, into word.json's `format`),
+  `--captures 0` (the object model only), and scrolls fully left after
+  its "small scroll up" before each c capture.
+- **Not read:** C38's separator (low priority), l1 and k8 (built).
+- **Copies and cleanup.** Each copy was opened alone under a name
+  starting t118- in ~/Documents/writer-spacing-scratch, read, closed by
+  its name without saving and deleted: t118-091413-t118-ar,
+  t118-092026-t118-ar-rtl, t118-093249-t118-ar-fix,
+  t118-093346-t118-ar-ltrf, t118-093806-t118-ar-split,
+  t118-094233-t118-ar-res, t118-094700-case-t, t118-094713-t115-foot,
+  t118-094752-case-t-nokern, t118-094859-case-t, t118-095015-t118-in,
+  t118-095037-t118-in-nolig, t118-095054-t118-in-nokern,
+  t118-095214-t118-in, t118-095253-t118-in-nolig,
+  t118-095323-t118-in-nokern, t118-095656-t118-de (layer 0),
+  t118-095811-t118-de (hyphenate), t118-095926-t118-de (justify),
+  t118-100334-t118-de-hDE, t118-100514-t118-de-hDEn,
+  t118-100644-w02-widows, t118-100652-w02-widows-0,
+  t118-100712-w02-widows, t118-100729-w02-widows-0, t118-100814-l3,
+  t118-100832-l3b, t118-100927-k1, t118-100938-k2, t118-100948-k4,
+  t118-100957-k5b, t118-101010-k12e, t118-101022-k16, t118-101110-l2,
+  t118-101839-t118-hl and t118-102419-t118-semi (all .docx). No t118-
+  file is left in the folder. Word stayed running; t116-184736-case-w
+  and the other documents open in Word were not touched.

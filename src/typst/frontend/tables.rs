@@ -211,17 +211,21 @@ fn track_widths(values: &[Literal<'_>]) -> Option<Vec<Option<f32>>> {
         .collect()
 }
 
-/// Horizontal component; vertical-only values inherit the column's alignment.
-pub(super) fn horizontal(symbol: &str) -> Option<Align> {
-    symbol.split('+').map(str::trim).find_map(|part| match part {
-        "left" | "start" => Some(Align::Left),
-        "center" => Some(Align::Center),
-        "right" | "end" => Some(Align::Right),
+/// Horizontal component, as a physical side: `start` and `end` are the
+/// right and the left in right-to-left text, as Typst lays them out (D62).
+/// Vertical-only values inherit the column's alignment.
+pub(super) fn horizontal(symbol: &str, rtl: bool) -> Option<Align> {
+    symbol.split('+').map(str::trim).find_map(|part| match (part, rtl) {
+        ("left", _) | ("start", false) | ("end", true) => Some(Align::Left),
+        ("center", _) => Some(Align::Center),
+        ("right", _) | ("end", false) | ("start", true) => Some(Align::Right),
         _ => None,
     })
 }
 
-pub(super) fn alignment(value: &Literal<'_>) -> Option<Option<Align>> {
+pub(super) fn alignment(
+    value: &Literal<'_>, rtl: bool,
+) -> Option<Option<Align>> {
     match value {
         Literal::Auto => Some(None),
         Literal::Symbol(symbol) => {
@@ -237,7 +241,7 @@ pub(super) fn alignment(value: &Literal<'_>) -> Option<Option<Align>> {
                 }
             }
             (horizontal_count <= 1 && vertical_count <= 1)
-                .then(|| horizontal(symbol))
+                .then(|| horizontal(symbol, rtl))
         }
         _ => None,
     }
@@ -253,8 +257,11 @@ fn apply_alignment<'a>(
         Literal::Array(values) => values,
         value => vec![value],
     };
-    let Some(alignments) =
-        values.iter().map(alignment).collect::<Option<Vec<_>>>()
+    let rtl = ctx.right_to_left();
+    let Some(alignments) = values
+        .iter()
+        .map(|value| alignment(value, rtl))
+        .collect::<Option<Vec<_>>>()
     else {
         invalid(
             ctx,
@@ -315,7 +322,7 @@ fn cell_of<'a>(
         if let Some(expr) = args.named("align")
             && let Some(value) = literal(ctx, expr)
         {
-            match alignment(&value) {
+            match alignment(&value, ctx.right_to_left()) {
                 Some(align) => cell.align = align,
                 None => invalid(
                     ctx,
@@ -670,8 +677,20 @@ mod tests {
             None
         );
         assert_eq!(track_widths(&[numeric(0.0, ast::Unit::Fr)]), None);
-        assert_eq!(horizontal("top + right"), Some(Align::Right));
-        assert_eq!(alignment(&Literal::Symbol("horizon".into())), Some(None));
-        assert_eq!(alignment(&Literal::Auto), Some(None));
+        assert_eq!(horizontal("top + right", false), Some(Align::Right));
+        let horizon = Literal::Symbol("horizon".into());
+        assert_eq!(alignment(&horizon, false), Some(None));
+        assert_eq!(alignment(&Literal::Auto, false), Some(None));
+        // `left` and `right` are physical; `start` and `end` turn with the
+        // text (D62).
+        for (symbol, ltr, rtl) in [
+            ("left", Align::Left, Align::Left),
+            ("right", Align::Right, Align::Right),
+            ("start", Align::Left, Align::Right),
+            ("end + top", Align::Right, Align::Left),
+        ] {
+            assert_eq!(horizontal(symbol, false), Some(ltr), "{symbol}");
+            assert_eq!(horizontal(symbol, true), Some(rtl), "{symbol}");
+        }
     }
 }

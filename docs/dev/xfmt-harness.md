@@ -132,7 +132,14 @@ For each document of `tests/xfmt/xfmt.toml`:
    by 1.77 pt and a note's numbered line by 2.16 (Word read +1.74..+1.94
    and +2.09..+2.29); D36's 7 pt marks raised 3 pt (2.5 in a note) stay
    inside the line's box, so at writer's defaults the growth is 0. Each
-   line records the growth as `lift`. `w:vertAlign` is not modelled. A
+   line records the growth as `lift`. D54's superscripts (T118: 7 pt
+   raised 3 pt in the body) stay inside the line's box too. A lowered
+   run (`w:position` below 0, D54's subscripts) grows the box below the
+   baseline by what its lowering plus its descent pass the line's
+   descent, added after the line's multiple (T118's Word record: the
+   body's 7 pt subscript lowered 1.5 pt read 0.54 pt, modelled 0.52;
+   H1's 1.03, modelled 1.28; H2's 0.98, modelled 1.15). `w:vertAlign`
+   is not modelled. A
    note's first line also has `text_x`, where its text starts: the
    line's start plus the number's advance, since Word applies no
    character spacing on the number's run, plus the white space after it
@@ -158,8 +165,40 @@ For each document of `tests/xfmt/xfmt.toml`:
    label's end of the custom stops (`w:tabs`), the hanging indent's stop
    at the left indent, and the default stops (`w:defaultTabStop` of
    `word/settings.xml`, 720 twips without it) beyond the last custom
-   stop. The label's width is the sum of its characters' advances in the
-   font's file (`metrics.advances`, no kerning).
+   stop. The label's width is that of its text set as Word sets the run
+   (`metrics.shaper`): its glyphs' advances in the font's file, after
+   the font's standard ligatures where Word forms them, and where Word
+   kerns the run, the font's kerning pairs between those glyphs (T118,
+   below).
+
+   Word kerns a run when its size is at least `w:kern`'s value (in half
+   points; none or 0 turns kerning off). writer writes `w:kern w:val="2"`
+   in docDefaults since T118, so every run is kerned. The model then adds
+   the font's pairs within each piece of text, as `metrics.kerning` reads
+   them from the font's GPOS `kern` feature (glyph and class pairs,
+   extension lookups included), or from a legacy `kern` table in a font
+   without them. These are the pairs Typst and Chrome apply: in a Typst
+   PDF and Chrome's printed PDF of Libertinus Serif all 55 gaps between a
+   probe's characters were the advances plus these pairs, as were the 35
+   of Source Sans 3 in a Typst PDF. Pairs across two runs are not added.
+   Kerning moves x only: no table row changed with it, since no label or
+   note number in the reference documents holds a kerned pair. A body
+   mark's x moves: the model put t115-foot's FA1 mark 0.655 pt right of
+   the PDF's, and with the F,A pair (-0.649 pt at 11 pt) 0.006; case-t's
+   TA1 mark went from 0.547 to 0.008 with the T,A pair (-0.539 pt).
+
+   Word forms a run's standard ligatures under `w14:ligatures` (writer
+   writes `standardContextual` in docDefaults since T118). The model
+   then forms the font's GSUB `liga` ligatures within each piece
+   (`metrics.ligatures`), each lookup over the piece in turn, before it
+   adds the pairs between the resulting glyphs, as Typst and Chrome do:
+   T118's Word reading found Word's widths within 0.1 pt of the PDF's
+   with them and 0.5 to 1.0 pt wider without (office, fluffy and fifty
+   at 11 pt; the model gives 0.68, 1.23 and 0.56). Under `w:smallCaps`
+   Word draws small capitals synthetically, not the font's own: the
+   characters that are not capitals, spaces among them, as capitals at
+   0.8 of the run's size rounded to a half point (`word.small_caps`; 9
+   pt at 11 pt, a width read within 0.03 pt of the model's).
 
    Tables (T114) are laid out row by row, and nothing collapses at a
    table's edges: the paragraph above keeps its whole space after and the
@@ -413,6 +452,12 @@ only reads it.
   own handling of a kept block taller than a page (the model gives up
   only the page that the chain fills) may differ in Word. Widow control
   is taken as on wherever `w:widowControl` does not turn it off.
+- **Scripts, kerning and ligatures** (T118): a lowered run's growth is
+  fitted to the body's line; in headings Word grows the line 0.2 to 0.3
+  pt less than the model (H1 1.03 against 1.28, H2 0.98 against 1.15),
+  and a table cell's 0.59 was read once. Kerning and ligatures are
+  formed within a run only; a ligature lookup's flags (marks to skip)
+  are not read.
 - **`atLeast` line heights** are used only when the height is at most the
   natural one; otherwise the line gets no Word value.
 - **Footnotes** are modelled as above, but only the last note a line
@@ -767,6 +812,26 @@ offset 0, `wp:extent` 7560310 × 10692130 EMU (A4), `a:stretch` and
   term kept with its description (C72); (k16) a div kept together
   around a list, code and a table. Their `W page N` and `Pr page N`
   rows, and the page-top rows, show where each format breaks.
+- `t118/l1.md` to `t118/l3b.md` (tables `l1`, `l2`, `l3` and `l3b`,
+  under `t118/t118.toml`, and `t118/l3b.toml` for l3b): T118's probes
+  (C90) in German (`de-DE`) with the built-in design. (l1) Long
+  compounds in three paragraphs, a tight list, a quote, a table and a
+  note: hyphenation is off by default (D60), so every format breaks at
+  the same spaces, and a hyphen would change a line's key and leave rows
+  unmatched. (l2) Superscripts and subscripts (D54) in body lines, both
+  headings, a quote, a table cell and a note, each between plain
+  lines: every pitch is the plain one (body 30.25 pt in the PDF, 30.00
+  in print), where print gave 33.08 before T118; in Word a line with a
+  subscript grows below (exception 36), its `W+` rows modelled from
+  T118's Word record. (l3) A paragraph of six
+  lines at page 1's foot with two lines' room and, after a forced break,
+  one at page 3's foot with four lines' room: widows and orphans of two
+  lines (D59) leave those breaks alone, so page 2 starts with PA3 and
+  page 4 with PB5 in every format (print.css's old 3 moved both). (l3b)
+  Widows and orphans of one line, with one line's room at page 1's foot
+  and five at page 3's: PC1 stays alone at page 1's foot and PD6 goes
+  alone to page 4's top. Their text has no f, whose ligatures
+  Ghostscript's text garbles.
 
 Each document's table is kept in `tests/xfmt/expected/<name>.txt`. The
 tables were recorded with writer at ead21e88 and Chrome 157.0.8103.79 on
@@ -810,8 +875,20 @@ pt under 25 mm margins and 824.52 / 824.49 / 824.25 on R12's 10 mm
 probes, Word / PDF / print; no body row moved), and with T116's review
 fixes (case-x4 added; no other table moved), and with T117's under
 Chrome 158.0.8127.107 (case-y, case-y2 and the 18 keep probes k1 to k16
-added; no other table moved, case-f's included): 60 tables, 1656 lines
-in all. 1461 rows are compared, and 15 are outside tolerance: printed
+added; no other table moved, case-f's included), and with T118's
+harness stage under the same Chrome (l1, l2, l3 and l3b added; no other
+table moved: T118's scripts, widows, orphans and hyphenation change no
+line of the other documents, and the kerning the model now adds changes
+no x row, since no label or note number holds a kerned pair), and
+with T118's Word stage (l2 recorded again: Word's model now grows a line
+that holds a lowered run, as Word does, so l2's six lines after a
+subscript are 0.52 to 1.28 pt longer in Word than in the PDF (exception
+36), its note's number line 0.65, and the notes area and its rule 0.64
+higher, which leaves the body's last line 5.23 closer to the first
+note; no other table moved, ligatures and small capitals included,
+since no label or note number holds a ligature or small capitals): 64
+tables, 1845 lines in all. 1638 rows are compared, and 24 are outside
+tolerance: l2's nine above, and printed
 HTML's first line after the forced page breaks of p5 (`Pr+17.43`) and p6
 (`Pr+12.14`), case-s's top row in print (`Pr-0.62`, above), p10's
 figure caption on screen (`H-3.98`, below), case-x4's header rule on
@@ -869,10 +946,21 @@ note readings N1 to N4, D24 and D25), against the gaps predicted there
 and Word's readings. `scripts/xfmt/test_run.py` checks the table's x
 rows of aligned lines (T117): which lines get one, where each is and
 the 0.5 pt tolerance; and the `W page N` fault and the PDF's line breaks
-taken across a page turn. `scripts/xfmt/test_metrics.py` checks that a
-face is found by its typographic family and by the family Word names it
-by (T117). They need Python only, and neither CI nor `cargo test` runs
-them. From the repository root:
+taken across a page turn; and Word's widths with the font's kerning
+pairs within a piece, not across two (T118), with the standard
+ligatures and in Word's small capitals (T118's Word record).
+`scripts/xfmt/test_metrics.py` checks that a face is found by its
+typographic family and by the family Word names it by (T117), and the
+kerning pairs it reads (T118): F,A and T,A in Libertinus Serif (-59 and
+-49 thousandths of an em), no pair for a label's or a note number's
+characters, Source Sans 3's extension lookups with glyph and class
+pairs, none in DejaVu Sans Mono, and a legacy `kern` table in a font
+built by the test; and Libertinus Serif's standard ligatures (office,
+fluffy, fifty) with the pairs taken between the ligatures' glyphs.
+`test_word.py` also checks when a run is kerned (`w:kern`, T118), when
+it is ligated (`w14:ligatures`) or in small capitals (`w:smallCaps`),
+the small capitals' sizes, and a lowered run's growth. They need Python
+only, and neither CI nor `cargo test` runs them. From the repository root:
 
 ```sh
 python3 -B -I -m unittest discover -s scripts/xfmt -p 'test_*.py'
@@ -884,12 +972,12 @@ python3 -B -I -m unittest discover -s scripts/xfmt -p 'test_*.py'
 |---|---|
 | `scripts/xfmt/run.py` | The runner: builds, measures, matches, prints the tables |
 | `scripts/xfmt/word.py` | Word's model from the DOCX's XML |
-| `scripts/xfmt/test_word.py` | Unit tests of Word's table, footnote, furniture and keep model |
-| `scripts/xfmt/test_run.py` | Unit tests of the table's x rows, `W page N` and the borrowed line breaks |
-| `scripts/xfmt/test_metrics.py` | Unit tests of finding a font file by name ID 16 or 1 |
+| `scripts/xfmt/test_word.py` | Unit tests of Word's table, footnote, furniture and keep model, of kerned, ligated and small-caps runs and of lowered runs |
+| `scripts/xfmt/test_run.py` | Unit tests of the table's x rows, `W page N`, the borrowed line breaks and shaped widths |
+| `scripts/xfmt/test_metrics.py` | Unit tests of finding a font file by name ID 16 or 1, of the kerning pairs and of the ligatures |
 | `scripts/xfmt/baselines.py` | PDF baselines through Ghostscript; usable on its own |
 | `scripts/xfmt/strokes.py` | A PDF's horizontal strokes (the footnote separator); usable on its own |
-| `scripts/xfmt/metrics.py` | s and A of font files, and their advances; usable on its own |
+| `scripts/xfmt/metrics.py` | s and A of font files, their advances, kerning pairs and ligatures; usable on its own |
 | `scripts/xfmt/cdp.mjs` | The DevTools client and Chrome's lifetime |
 | `scripts/xfmt/cdp-print.mjs` | Screen lines and printed PDF for a list of pages |
 | `scripts/xfmt/cdp-eval.mjs` | One script evaluated in one page |

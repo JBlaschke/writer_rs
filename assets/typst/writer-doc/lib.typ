@@ -43,8 +43,12 @@
     auto
 }
 
+// The authors as a list of dictionaries. `none` and `auto` give none, as
+// in HTML, and leave `author` to stand alone.
 #let author-list(author, authors) = {
-    let values = if type(authors) == str { (authors,) } else { authors }
+    let values = if type(authors) == str { (authors,) }
+        else if authors in (none, auto) { () }
+        else { authors }
     if values.len() == 0 and author != none { values = (author,) }
     values.map(value => if type(value) == str { (name: value,) } else { value })
 }
@@ -53,9 +57,10 @@
 // paragraph per author and `Date`, each in its own style, and the rule that
 // closes the block (`[design.title_block]`), `rule_gap` under the last
 // part's last line with `space_after` below it, as Word draws a paragraph's
-// bottom border. An author's name has the block's `name_weight`, the
-// affiliation and email lines its affiliation size and colour. Needs
-// context.
+// bottom border. An author's name has the block's `name_weight`; the
+// affiliation, email and id lines, each on its own line in that order, its
+// affiliation size and colour (D57). A key without text (`none`, `auto`)
+// draws no line (C89). Needs context.
 #let title-block(meta, design, pitch) = {
     let spec = design-get(design, "title_block", (:))
     let key(name) = spec.at(name, default: none)
@@ -74,14 +79,19 @@
     for author in meta.authors {
         let lines = (text(..name-face, author.at("name", default: "")),)
         let affiliation = author.at("affiliation", default: none)
-        if affiliation != none { lines.push(text(..contact, affiliation)) }
+        if type(affiliation) in (str, content) {
+            lines.push(text(..contact, affiliation))
+        }
         let email = author.at("email", default: none)
-        if email != none {
+        if type(email) == str {
             // The email keeps the contact line's look (R13 D20).
             lines.push(text(
                 ..contact, [#link("mailto:" + email, email)<writer-plain>]
             ))
         }
+        // The id as written, plain text as in HTML and Word (D57).
+        let id = author.at("id", default: none)
+        if type(id) in (str, content) { lines.push(text(..contact, id)) }
         parts.push(("Author", lines.join(linebreak())))
     }
     if meta.date != none {
@@ -297,13 +307,19 @@
                     image(img.path, width: width)))
         }
         #if spec.right_lines.len() > 0 {
+            // `lines` at the left and `right_lines` at the right in either
+            // direction (D38, D62): the grid's columns run left to right,
+            // and each column's lines keep the document's direction.
+            let outer = text.dir
+            let column(items) = {
+                set text(dir: outer)
+                items.map(item => furniture-line(item, spec)).join(linebreak())
+            }
+            set text(dir: ltr)
             grid(
                 columns: (1fr, auto), column-gutter: 1em,
                 align: (left + top, right + top),
-                spec.lines.map(item => furniture-line(item, spec))
-                    .join(linebreak()),
-                spec.right_lines.map(item => furniture-line(item, spec))
-                    .join(linebreak()),
+                column(spec.lines), column(spec.right_lines),
             )
         } else if spec.lines.len() > 0 {
             align(furniture-align(spec.align),
@@ -429,6 +445,33 @@
 #let above-mark(style) = metadata((writer-above: style))
 #let below-mark(style) = metadata((writer-below: style))
 
+// Whether `body` ends with a heading that keeps with the next block: one
+// whose style does not turn `keep_with_next` off. A block kept together
+// passes it on, so that the heading stays with what follows the block, as
+// in Word and printed HTML (C91). Needs context.
+#let last-heading-sticks(design, body) = {
+    let skipped = (parbreak, linebreak, metadata, [ ].func())
+    let last = body
+    while true {
+        if last.func() == [].func() {
+            let children = last.children.filter(
+                child => child.func() not in skipped
+            )
+            if children.len() == 0 { return false }
+            last = children.last()
+        } else if last.has("child") { last = last.child }
+        else { break }
+    }
+    if last.func() != heading { return false }
+    let level = last.at("level", default: auto)
+    if level == auto {
+        let offset = last.at("offset", default: heading.offset)
+        level = last.at("depth", default: 1) + offset
+    }
+    let spec = design-style(design, "Heading " + str(level))
+    style-value(spec, "keep_with_next") != false
+}
+
 // A body block in one of `design`'s named styles (design.md §8), or `body`
 // itself when the style is unknown. A style without a space, box or keep
 // key (`rules.block` empty: `center`, `small`, ...) is no block of its own:
@@ -464,7 +507,9 @@
             },
             below: if spec.space_after != none { spec.space_after * 1pt }
                 else if modelled { par.spacing } else { auto },
-            sticky: spec.keep_with_next,
+            sticky: spec.keep_with_next or (
+                spec.keep_together and last-heading-sticks(design, body)
+            ),
             width: 100%,
             ..style-box(spec),
         )
@@ -581,8 +626,8 @@
 // block's space above.
 //
 // M11: an item's text starts `lists.indent` (I) from its parent's text, and
-// its marker ends `lists.marker_gap` (G) before it, right-aligned in a box
-// I - G wide. Every level counts, bulleted or numbered, and the bullets
+// its marker ends `lists.marker_gap` (G) before it, aligned to the end of a
+// box I - G wide. Every level counts, bulleted or numbered, and the bullets
 // cycle by level (C1): each list and enum hands the next bullet to the lists
 // inside it, so a list keeps a marker it did not get from the design, as a
 // template sets one. A task list's items take their box as the marker
@@ -599,8 +644,10 @@
     let marker-gap = points("marker_gap")
     let bullets = design-get(design, "lists.bullets", ())
     let geometry = indent != none and marker-gap != none
+    // The marker ends at the box's end, next to the text, in either
+    // direction (D62).
     let marker-box(marker) = if geometry {
-        box(width: calc.max(0pt, indent - marker-gap), align(right, marker))
+        box(width: calc.max(0pt, indent - marker-gap), align(end, marker))
     } else { marker }
     // Each level's marker carries its level: content equality compares the
     // metadata, so `next` finds the level below by depth, as Word's levels
@@ -951,11 +998,14 @@
             if key in around { reset.insert(key, around.at(key)) }
         }
         let terms = it.children.map(item => item.term)
+        // The term moves back to the side the lines start at (D62).
+        let back = if right-to-left() { (right: -hanging) }
+            else { (left: -hanging) }
         set text(..entry-text)
         show strong: shown => if shown.body in terms {
             block(
                 width: 100%, sticky: true, above: 0pt, below: 0pt,
-                pad(left: -hanging, text(..reset, ..term-text, shown.body)),
+                pad(..back, text(..reset, ..term-text, shown.body)),
             )
         } else { shown }
         it
@@ -1124,10 +1174,11 @@
 // number take `Footnote Reference`'s size, raised by `[design.footnotes]
 // raise` at the size of the text around them (`note-raise`) instead of set
 // in the font's superscript glyphs, so that neither grows a line, in the
-// text colour (D20, C44, D36). A superscript in the note's text
-// keeps the body's typographic look, as in Word and HTML: the rule finds
-// the number by the structure Typst 0.15 gives an entry (a superscript
-// around a direct link), which needs checking again on a Typst bump.
+// text colour (D20, C44, D36). A superscript in the note's text takes
+// the scripts' look at the note's size (`inline-layout`, D54): the rule
+// finds the number by the structure Typst 0.15 gives an entry (a
+// superscript around a direct link), which needs checking again on a Typst
+// bump.
 // Typst's own show-set rule for an entry, 0.85em and a leading of 0.5em,
 // yields only to show-set rules on it.
 #let note-layout(design, model, body) = {
@@ -1179,12 +1230,67 @@
             }
         }
         if left == 0pt and right == 0pt { it }
+        // The style's left is the start: the right in RTL text (D62).
+        else if right-to-left() { pad(left: right, right: left, it) }
         else { pad(left: left, right: right, it) }
     }
     show footnote: it => context {
         set super(..raised())
         it
     }
+    body
+}
+
+// Scripts, highlights, overlines and emphasis (T118). A superscript or a
+// subscript takes `text.script_size` of the text around it and moves up by
+// `text.superscript_raise` or down by `text.subscript_lower` of that text,
+// each rounded to 0.5 pt as Word holds them, in place of the font's script
+// glyphs, so that the formats agree and no line grows (D54). A script whose
+// source sets its size or baseline, or turns `typographic` off, keeps its
+// own look, as a note's mark does (D36). A highlight fills in
+// `colors.highlight` (D55); an overline sits at the font's ascender, where
+// CSS draws it, unless it has its own offset (D56). Emphasis is italic in
+// italic text too, as in HTML and Word, where Typst's own would turn
+// upright (C92).
+#let inline-layout(settings, body) = {
+    let size = settings.at("script-size", default: none)
+    let raise = settings.at("superscript-raise", default: none)
+    let lower = settings.at("subscript-lower", default: none)
+    let scripted = (size, raise, lower).any(value => value != none)
+    let own(it) = (
+        not it.typographic or it.at("size", default: auto) != auto
+            or it.at("baseline", default: auto) != auto
+    )
+    // The script's arguments at the size of the text around it; `up` is
+    // -1 for a superscript, whose baseline moves up.
+    let script(shift, up) = {
+        let args = (typographic: false)
+        let amount = raise-at(size)
+        if amount != none { args.insert("size", amount) }
+        let amount = raise-at(shift)
+        if amount != none { args.insert("baseline", up * amount) }
+        args
+    }
+    show super: it => if not scripted or own(it) { it } else {
+        context super(..script(raise, -1), it.body)
+    }
+    show sub: it => if not scripted or own(it) { it } else {
+        context sub(..script(lower, 1), it.body)
+    }
+    let fill = settings.at("highlight", default: none)
+    set highlight(fill: fill) if fill != none
+    show overline: it => if it.offset != auto { it } else {
+        context {
+            let ascender = measure(
+                text(top-edge: "ascender", bottom-edge: "baseline", "x")
+            ).height
+            overline(
+                stroke: it.stroke, offset: -ascender, extent: it.extent,
+                evade: it.evade, background: it.background, it.body,
+            )
+        }
+    }
+    show emph: it => text(style: "italic", it.body)
     body
 }
 
@@ -1218,6 +1324,8 @@
     // to the next note of which the box holds a part. A display equation
     // puts the leading between its rows: it keeps Typst's for this pitch.
     show footnote.entry: set par(leading: 0pt)
+    // The scripts' rules wrap the notes', which set the marks' own (D36).
+    show: inline-layout.with(settings)
     show: note-layout.with(settings.design, model)
     show math.equation.where(block: true): set par(leading: model.leading)
     // A display equation has `Equation`'s spaces above and below (R13 §4.3,
@@ -1382,6 +1490,30 @@
     furniture-layout(meta, settings, body)
 }
 
+// The typography keys as `text`'s arguments, each written out at layer 0
+// whatever Typst's own default (T118): hyphenation independent of the
+// justification (D60), widows and orphans as costs, 1 line allowing a lone
+// line and 2 none (D59), kerning and ligatures. A key without a value
+// keeps Typst's.
+#let typography(settings) = {
+    let args = (:)
+    let hyphenate = settings.at("hyphenate", default: none)
+    if hyphenate != none { args.insert("hyphenate", hyphenate) }
+    for key in ("kerning", "ligatures") {
+        let value = settings.at(key, default: none)
+        if value != none { args.insert(key, value) }
+    }
+    let costs = (:)
+    for (key, cost) in (("widows", "widow"), ("orphans", "orphan")) {
+        let lines = settings.at(key, default: none)
+        if lines != none {
+            costs.insert(cost, if lines > 1 { 100% } else { 0% })
+        }
+    }
+    if costs.len() > 0 { args.insert("costs", costs) }
+    args
+}
+
 #let layout(meta, settings, body) = {
     set document(
         title: meta.title,
@@ -1399,11 +1531,17 @@
         ..if settings.text-fill != none { (fill: settings.text-fill) }
     )
     set par(justify: settings.justify)
+    set text(..typography(settings))
     // No punctuation hangs past a line's end, so that a centred or
     // right-aligned line ends where HTML's and Word's do (C73).
     set text(overhang: false)
     show std.math.equation: set text(font: settings.math-font)
     show raw: set text(font: settings.mono-font)
+    // Code never hyphenates, whatever `text.hyphenate` says (D60).
+    show raw: set text(hyphenate: false)
+    // A link hyphenates with the text around it when the key is on, as in
+    // HTML, where Typst's own rule keeps it whole.
+    show link: set text(hyphenate: true) if settings.hyphenate == true
     design-state.update(settings.design)
     citation-locale.update(settings.cite-locale)
     if settings.heading-font != none {
@@ -1498,6 +1636,19 @@
         justify: if justify == auto {
             from-design("text.justify")
         } else { justify },
+        // The typography keys (T118): hyphenation, its own key whatever the
+        // justification (D60), the lines a paragraph keeps at a page's
+        // bottom and top (D59), kerning, ligatures and the scripts' size
+        // and shifts in em of the text around them (D54).
+        hyphenate: from-design("text.hyphenate"),
+        widows: from-design("text.widows"),
+        orphans: from-design("text.orphans"),
+        kerning: from-design("text.kerning"),
+        ligatures: from-design("text.ligatures"),
+        script-size: from-design("text.script_size"),
+        superscript-raise: from-design("text.superscript_raise"),
+        subscript-lower: from-design("text.subscript_lower"),
+        highlight: colour("colors.highlight"),
         margin: chosen-margin,
         text-fill: if text-fill == auto {
             colour("colors.text")

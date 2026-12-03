@@ -39,22 +39,17 @@ When no layer declares `[design]`, every backend produces byte-identical output 
    and page-number placeholders, with a first-page variant.
 
 ### 0.2 Invariants
-Since T108 (2026-11-23) §0.4's invariants hold for the domains in `APPLIED` (text, fonts, colours
-and page geometry), and the PDF lays every element out in §0.3's model. The first two invariants
-below still describe the domains no task has switched on yet (§0.4's table).
+§0.4's invariants hold for every domain: since T118 (2026-12-03) `APPLIED` equals
+`Domains::ALL`, and the PDF lays every element out in §0.3's model (since T108). The two old
+invariants, "Absent means unchanged" and "Unset means the backend's default", are retired; §0.4's
+table records when each domain left them.
 
-- **One set of defaults** (applied domains). writer's built-in design (layer 0, §1.1) is the
-  lowest layer, so every build has a declared design: a document without `[design]` gets the
-  built-in body text, fonts, colours, paper and margins in every backend. A key a layer leaves
-  unset takes the value of the layer below, ending at the built-in design.
-- **Absent means unchanged** (domains not yet applied). A design is *declared* when the merged
-  `[design]` map (§1.2) has at least one key; *user-declared* when a layer above layer 0 has
-  one. A domain outside `APPLIED` emits nothing of §5–§9 for a design that does not set it.
-- **Unset means the backend's default** (domains not yet applied). An unset key is not emitted:
-  HTML keeps the theme's CSS value, Typst keeps `writer-doc`'s built-in default
-  (typst-dialect.md §4.2) and DOCX keeps the built-in `styles.xml` value (docx-output.md §2.2).
-  Keys are independent; the example in §11 sets what it needs. The one exception is the built-in
-  heading font, which follows a declared `fonts.body` (§1.1, T108).
+- **One set of defaults.** writer's built-in design (layer 0, §1.1) is the lowest layer, so every
+  build has a declared design: a document without `[design]` gets the built-in design in every
+  backend. A key a layer leaves unset takes the value of the layer below, ending at the built-in
+  design. A design is *user-declared* when a layer above layer 0 has a key; that flag serves
+  `writer check` and provenance only. The exceptions of §0.4 are the only presentational values a
+  backend owns.
 - **Escape hatches win.** Theme CSS entries override design tokens (§5.4); explicit `writer-doc`
   arguments and template code override the design input (§6.3); a reference document's styles,
   section and header/footer parts override generated ones (§7.3). The design fills what the
@@ -120,13 +115,15 @@ of their own so that their lines keep a pitch (§6.2). Since T108 that holds for
 without `[design]` too. The tasks of §0.4's table bring the rest into the model; §0.4 lists the
 residuals.
 
-### 0.4 One set of defaults (M9; T102–T123; in force for the domains of T108, T109, T110, T111, T112, T113, T114, T115, T116, T117 and T120)
-**In force domain by domain.** This section records a contract change that milestone M9 makes
+### 0.4 One set of defaults (M9; T102–T123; in force for every domain since T118)
+**In force.** This section records a contract change that milestone M9 makes
 (`docs/research/R13-single-source-defaults.md`). The owner signed it on 2026-11-22 (R13 decisions
 D13, the built-in design applies to every document, and D14, package `0.6.0`; T123 moved the
 package to `0.7.0` on 2026-11-23), decisions D3–D19 on 2026-11-23, D20–D26 on 2026-11-26,
 D27–D29 on 2026-11-27, D30–D35 on 2026-11-28 and D36–D43 on 2026-11-29; D44–D52 were taken
-on 2026-12-02 as recommended (the owner said continue), and D53 is open. T105 added the built-in
+on 2026-12-02 as recommended (the owner said continue); on 2026-12-03 the owner chose D54, D57,
+D58, D60 and D63, and D55, D56, D59, D61 and D62 were taken as recommended (the owner may veto
+them); D53 was read in Word in T118 (D63). T105 added the built-in
 design as layer 0 (§1.1's contract-change box); T108 (2026-11-23) applies text, fonts, colours
 and page geometry, T109 (2026-11-23) headings, the title block, abstract and contents, T110
 (2026-11-26) captions, the space around figures and every image's natural size, T111
@@ -135,15 +132,15 @@ quotes, rules and definitions, T113 (2026-11-27) code blocks, inline code, the m
 callouts and notebook cells, T114 (2026-11-28) tables, T115 (2026-11-28) footnotes and the
 bibliography, T116 (2026-11-29) the page furniture, page numbers and the page background colour,
 T117 (2026-12-02) the div classes, the keep rules and Word's face from `font` plus `weight`,
-and T120 (2026-11-23) the LaTeX
-template's text, fonts, page, colours, language and metadata. Until the
-task named for a domain below has merged, §0.2's "Absent means unchanged" and "Unset means the
-backend's default" hold for that domain as written.
+T118 (2026-12-03) hyphenation, widows and orphans, kerning, ligatures, the scripts' size and
+shifts, the direction that follows `lang` and the inline details, and T120 (2026-11-23) the
+LaTeX template's text, fonts, page, colours, language and metadata. Every domain is applied:
+§0.2 states the invariants below and no longer the old two.
 
 §0.3 gives a declared design one layout in Word, the PDF and HTML. A document without
 `[design]`, which is most documents, still gets each backend's own fonts, sizes, colours, margins
 and spaces, and so three unrelated looks (R13 §1). M9 makes writer's own defaults a design that
-every backend renders. The proposed invariants, which replace §0.2 (R13 §4.4):
+every backend renders. The invariants, which replaced §0.2's (R13 §4.4):
 
 - **One set of defaults.** writer's built-in design (`src/design/defaults/`) is the lowest layer
   (§1.1) and sets every key. With nothing declared, every backend renders the built-in design.
@@ -171,11 +168,11 @@ the theme's CSS." becomes "The model applies to every document (§0.2): without 
 built-in design applies (§0.4).", and its "Scope" paragraph grows as each element joins the
 model, ending with "§0.4 lists the residuals".
 
-**When, domain by domain.** T105 adds the built-in layer (`Origin::Builtin`), the
+**When, domain by domain (a record).** T105 added the built-in layer (`Origin::Builtin`), the
 `user_declared` flag and the view `Design::view(APPLIED)` that the backends read. `APPLIED` lists
-the domains whose built-in values reach the backends; T105 leaves it empty, so no output changes
-and §0.2 as written still describes every build. Each task below switches its domains on, and
-from its merge the old invariants no longer hold for them:
+the domains whose built-in values reach the backends; T105 left it empty, so no output changed.
+Each task below switched its domains on, and from its merge the old invariants no longer held
+for them. T118 switched on the last one, so `APPLIED` equals `Domains::ALL`:
 
 | Task | Domains switched on | Old statements retired for them |
 |---|---|---|
@@ -189,7 +186,7 @@ from its merge the old invariants no longer hold for them:
 | T115 | footnotes, bibliography (`FOOTNOTES`: `[design.footnotes]` and the styles `Footnote Text`, `Footnote Reference` and `Bibliography`) | footnotes outside §0.3's Scope; Typst's own bibliography and its back-links in the PDF; the endnotes' and references' literals in `theme.css`; open point 16 for footnotes |
 | T116 | furniture, page numbers, page background (`PAGE_NUMBERS`: layer 0's footer slot, `page.print` and the `Header` and `Footer` styles; the unset offsets; `colors.background` on the printed page and in Word) | open point 3 (a background picture in Word); §9.1's built-in furniture of each backend and its "line spacing Word adds above the text"; §9.3's "an undeclared design renders nothing, so the template's output is unchanged"; §9.4's 30 % offsets |
 | T117 | div classes (`DIV_CLASSES`: layer 0's `center`, `left`, `right`, `small` and `large`), keep rules, Word's face from `font` plus `weight` | open point 15; §8.3's `break-after` alone for `keep_with_next`; §8.5's keeps on the style, and its bold from 600 where the face is readable; the theme's div-class rules and its blanket print keeps |
-| T118 | language, hyphenation, widows, inline details | the engines' own hyphenation and widow defaults |
+| T118 | typography (`TYPOGRAPHY`: `text.hyphenate`, `widows`, `orphans`, `kerning`, `ligatures`, `script_size`, `superscript_raise` and `subscript_lower`), direction from `lang`, highlight, overline, author email and id | the engines' own hyphenation, widow, kerning, ligature and script defaults; print.css's three-line widows and orphans; HTML's flex row of authors; §0.2's old invariants and this table's per-domain reading; exception 45 |
 | T119 | HTML print | none; it decides how exception 11 is stated (R13 D18) |
 | T120 | LaTeX: text, fonts, page, colours, lang and metadata | LaTeX's independence of `[design]` |
 
@@ -813,9 +810,10 @@ and HTML apply them:
   Word's model grows each note's numbered line 0.27 pt, with 12 pt text (8.0 raised 3.0 in 11 pt
   notes) 0.32, and with a 9 pt Footnote Text (7.0 raised 2.5) 0.71; body lines and the PDF and
   HTML keep their pitch (exception 36). A superscript in a note's text (`^2^`, a superscript
-  citation style's numbers) keeps the body's typographic look at the note's size, as in Word and
-  HTML: the PDF's rule raises the entry's number alone, which it finds by the structure Typst
-  0.15 gives an entry (a superscript around a direct link).
+  citation style's numbers) keeps the body's look at the note's size, as in Word and HTML (since
+  T118 D54's size and raise of the note's text, 6.5 pt raised 2.5): the PDF's rule raises the
+  entry's number alone, which it finds by the structure Typst 0.15 gives an entry (a superscript
+  around a direct link).
 - **The bibliography** (C46, C47, C50). Entries are Bibliography's size and space after (pitch
   16.80 pt within an entry, 24.675 pt from entry to entry; Word's 24.708 with `w:after` 158),
   and its `indent.hanging` is both the label column and the hanging indent (21 pt): a numeric
@@ -908,9 +906,9 @@ pt after one digit and 0.38 after two; the bibliography and its links read as in
 added a second case of Word ending a page one line early (t115-foot's FR1) and the rule's
 offset with thirteen note lines (exception 32), and a mark's x after a kerned pair at a line's
 start (FA1 +0.57 pt against the PDF, TA1 +0.43): the PDF kerns and Word, without `w:kern`,
-does not, which T118 owns (`text.kerning`). No model or product change followed;
-`docs/dev/word-record/t115/variant.py` gained `after`, the probe that exception 32 names for
-the early page end.
+does not, which T118 owned (`text.kerning`; Word kerns since T118). No model or product change
+followed; `docs/dev/word-record/t115/variant.py` gained `after`, the probe that exception 32
+names for the early page end.
 
 **Furniture, page numbers and the page background (T116, 2026-11-29; R13 §2.8 rows 5.19–5.32,
 §4.3, D6, D37–D43; the coordinator's C58–C67, all in force).** `APPLIED` gains `PAGE_NUMBERS`:
@@ -943,7 +941,9 @@ sets no offset (C66). Word, the PDF and printed HTML apply them:
   before the `{page}`/`{pages}` split, for every format, and `writer dump --design` shows the
   filled text. Any other `{…}` stays literal. The Typst package expands only `{page}` and
   `{pages}` (typst-dialect.md, T116's note). A document value that itself holds `{page}` becomes a
-  counter (a limit, not checked).
+  counter (a limit, not checked). In every language, right-to-left ones included, `{date}` stays
+  as written and `{page}` and `{pages}` are Western digits (`1`, `2`, …): no format localises
+  them (settled in T118, 2026-12-03; R13 §2.9's metadata row).
 - **D39 and C63, the lines' font.** A slot's lines take the `Header` or `Footer` style's font
   and line height, else the body's (layer 0 sets neither): the PDF's `furniture-slot` as since
   package `0.4.0`; Word's line runs (`w:rFonts`), and a paragraph-mark `rPr` and the tab run
@@ -1054,7 +1054,8 @@ PDF export of the page colour, and case-z's and case-x's page 3.
 **Div classes, keep rules and Word's faces (T117, 2026-12-02; R13 §2.8 rows 5.8, 5.9 and 5.13,
 §2.9's div-class rows, rows 0.26, 2.32 and 4.14; D44–D53; the coordinator's C68–C81, all in
 force).** The owner answered "continue" in place of choosing, so D44–D52 were taken 2026-12-02
-as recommended; the owner said continue, and may still veto any of them. D53 is open. `APPLIED`
+as recommended; the owner said continue, and may still veto any of them. D53 was open until
+T118's Word reading (below). `APPLIED`
 gains `DIV_CLASSES`: layer 0's styles `center`, `left` and `right` (`align`), `small` (`size =
 "0.85em"`, 9.5 pt) and `large` (`1.25em`, 14 pt), none with a space, box or keep key. So `:::
 center` is centred and `::: small` is 9.5 pt in Word, the PDF and HTML, and the theme's
@@ -1068,7 +1069,7 @@ apply them:
   (`design-style-multiple`, §10) when a target other than LaTeX is selected.
 - **D50, divs only.** The five are styles of Markdown divs. The theme's span rules go with the
   div rules, so raw HTML with these classes, a `<div class="center">` or a `<span
-  class="small">`, is plain, as in the PDF and Word; `span.overline` stays (T118).
+  class="small">`, is plain, as in the PDF and Word; `span.overline` stays (T118 kept it, D56).
 - **C68 and C73, the PDF.** `writer-styled` makes no block for a style without a space, box or
   keep key (`rules.block` empty): its text keys and alignment reach what the div holds, between
   paragraph breaks, and the blocks at its edges keep their own spaces, as HTML's margins
@@ -1101,8 +1102,8 @@ apply them:
   captions, cells, nested divs and callouts), and the outermost frame releases its last
   paragraph when it closes, unless it keeps with the next. A last paragraph whose style keeps
   with the next (a heading) keeps it, so the block stays with the next one, as printed HTML's
-  `break-after: avoid` on a last child reaches its div; the PDF's `kept-block` does not pass a
-  last heading's stickiness on (not settled). Table rows in a frame get `w:cantSplit`, and a
+  `break-after: avoid` on a last child reaches its div; the PDF's `kept-block` did not pass a
+  last heading's stickiness on until T118 (C91). Table rows in a frame get `w:cantSplit`, and a
   head row `w:keepNext` when a row follows; `Callout`'s keep keys reach the whole callout. The
   definitions of div styles, `Block Text` (a quote is a div, C9) and `Callout` no longer carry
   `w:keepNext` or `w:keepLines`; the other vocabulary styles (headings, `Title`, `Definition
@@ -1211,16 +1212,136 @@ Sans 3 faces installed, the header lines become "Source Sans 3 SemiBold" with `<
 w:val="0"/>`, and `Abstract Title` and `Definition Term` gain `w:rFonts` "Source Sans 3" beside
 their `w:b`.
 
-D53, a reading in Word, is open: the owner has not allowed Word to be scripted or read for
-T117, so every Word value above is `word.py`'s model. A reading would check the SemiBold face
-with 4 and with 16 installed files and Strong inside it; the page placements of k1, k2, k4, k5b,
-k12e and k16; a centred list's number (exception 39); and C38's separator (exception 23).
+D53, a reading in Word, was open at T117's merge: the owner had not allowed Word to be scripted
+or read for T117, so every Word value above is `word.py`'s model. T118's Word reading (D63,
+2026-12-03; docs/dev/docx-validation.md, "T118 Word record") answered it: Word names "Source Sans
+3 SemiBold" for a weight-600 style's runs and "Source Sans 3 Black" for Strong inside it, whose
+stems read 1.32 and 1.94 pt against the PDF's and HTML's 1.30 and 1.90; k1, k2, k4, k5b, k12e and
+k16 place every line on the page `word.py` and the PDF do; a centred list's number stands 190.3
+pt right of the PDF's (exception 39). C38's separator was not read (exception 23).
 
-The new wording of §0.2 is written in before T108's hand-off, with the old invariants kept for
-the domains not yet in `APPLIED`, except the PDF's spacing, which T108 puts under §0.3 for every
-element; T118 is the last domain switch and the list of domains then goes. (Planned for T105's
-hand-off; moved on 2026-11-22, because T105 merged with `APPLIED` empty and the old invariants
-still describe every build.) T102 (harness), T103 (Word record), T104 (HTML paragraph rule), T106
+**Language, hyphenation, widows and inline details (T118, 2026-12-03; R13 §2.9 rows 811–820,
+§4.3; D54–D63; the coordinator's C82–C92, all in force).** The owner chose D54, D57 with D58,
+D60 and D63; D55, D56, D59, D61 and D62 were taken as recommended, and the owner may veto them.
+`APPLIED` gains `TYPOGRAPHY`, the last group, so it equals `Domains::ALL`: layer 0's
+`[design.text]` `hyphenate = false`, `widows = 2`, `orphans = 2`, `kerning = true`, `ligatures =
+true`, `script_size = "0.65em"`, `superscript_raise = "0.25em"` and `subscript_lower = "0.15em"`
+(§2.2), each written explicitly in Word, the PDF and HTML.
+- **D54, superscripts and subscripts.** D36's route, as for the note marks: a script is
+  `script_size` of the text it sits in, raised by `superscript_raise` or lowered by
+  `subscript_lower` of that text, each rounded half up to 0.5 pt (`Raise::at`): 7.0 pt, +3.0 /
+  −1.5 in the body; 13.5, +5.0 / −3.0 in a 20.5 pt Heading 1; 10.5, +4.0 / −2.5 in Heading 2;
+  6.5, +2.5 / −1.5 in a note. The PDF: `show super` and `show sub` with `typographic: false`, an
+  explicit size and baseline (`inline-layout`, lib.typ; `raise-at`, design.typ), leaving a script
+  that sets its own alone. HTML: `sup` and `sub` at a length `vertical-align` and `line-height:
+  0`, the size of the text around carried by a registered `--_script-base` and rounded with
+  `round()` to `1rem / (2 × text.size)` (C87; `.footnote-ref` still wins). Word: `w:sz` and
+  `w:position` in half points on the run (body 14 / +6 / −3, Heading 1 27 / +10 / −6, Heading 2
+  21 / +8 / −5, Heading 3 17 / +7 / −4, a note 13 / +5 / −3), never `w:vertAlign`. The note
+  marks keep `Footnote Reference` (D36).
+- **D55, highlight.** `colors.highlight` (#FFF0B3) in all three: the PDF's `set highlight(fill:)`,
+  HTML's `span.highlight` (`--w-code-highlight`, unchanged), and Word's run shading `<w:shd
+  w:val="clear" w:color="auto" w:fill="FFF0B3"/>`.
+- **D56, overline.** The PDF draws an overline at the font's ascender, where CSS draws
+  `span.overline` (`show overline`, leaving one with an explicit offset alone). Word has none
+  (exception 8).
+- **D57 and D58, the authors.** Each author's affiliation, email and id stand on lines of their
+  own under the name, in the contact look (`[design.title_block] affiliation_size` and
+  `affiliation_color`, 10 pt #5C626D at layer 0); the email stays a mailto link with the line's
+  look (D20), the id is plain text. HTML stacks the authors as the PDF and Word do (theme.css's
+  flex row of `.authors` is gone). The PDF's title block guards each field's type (C89), which
+  fixes `affiliation: auto`, and reads `authors: none` or `auto` as no authors, as HTML does,
+  where the PDF alone had failed (a review fix). LaTeX adds the email and id as `\\\small`
+  lines in `\author` (C88).
+- **D59, widows and orphans.** 1 or 2 lines, anything else an error ("expected 1 or 2 lines: the
+  PDF and Word keep at most two"). The PDF sets Typst's `costs` (`widow` and `orphan` 100 % for
+  2, 0 % for 1; `typography`, lib.typ), HTML `orphans` and `widows` on `html`, Word
+  `w:widowControl` in `pPrDefault` (exception 46). print.css's `p { orphans: 3; widows: 3; }` is
+  gone.
+- **D60, hyphenation.** Its own key, independent of `justify`, off at layer 0 in all three, so a
+  justified PDF no longer hyphenates unless the key is on. When on, every text hyphenates but
+  code: headings, captions, notes, cells and links (`show link: set text(hyphenate: true)`) do;
+  code does not (Typst's `show raw: set text(hyphenate: false)`, HTML's constant `pre,code`
+  rule, Word's `w:suppressAutoHyphens` on `Source Code` and `w:noProof` on `Verbatim Char`).
+  Word reads `w:autoHyphenation` in `settings.xml`, where a reference document's own value wins
+  and `writer check` reports it (C85), and hyphenates only under a region-qualified `w:lang`, so
+  writer writes `de-DE` for `de` and `en-US` for `en` (a table of 35 languages).
+- **Kerning and ligatures.** One switch each: Typst's `kerning` and `ligatures`, HTML's
+  `font-kerning` and `font-variant-ligatures` (C84: one `html{}` rule with the hyphenation, the
+  widows and the orphans, which the margin boxes inherit), Word's `w:kern w:val="2"` and
+  `w14:ligatures` `standardContextual` in `rPrDefault`. HTML's `.smallcaps` sets
+  `font-variant-caps`, since the `font-variant` shorthand reset the ligatures.
+- **D61 and C82, direction.** It follows `lang` alone, with Typst's list of right-to-left
+  languages (ar, dv, fa, he, ks, pa, ps, sd, ug, ur, yi; `LangTag::is_rtl`, design.typ's
+  `rtl-languages`); there is no `dir` key. HTML writes `dir="rtl"` on `<html>` only for those
+  (the template's `dir`); the PDF leaves `text(dir:)` at `auto` (C86), so code stays left to
+  right; Word writes `w:lang`'s `w:bidi`, `w:bidi` in `pPrDefault` (0 on `Source Code`),
+  `w:bidiVisual` on tables and `w:rtl` on each right-to-left piece of a run, the neutrals
+  resolved over the paragraph (`src/docx/bidi.rs`, after the reading). C83: code and KaTeX are
+  isolated left to right in HTML (`pre,code,.katex{direction:ltr;unicode-bidi:isolate}`), and
+  the furniture's grid is laid out left to right with each line in the page's direction.
+- **D62, sides.** A style's indents, borders and bars, its padding, the bibliography's label
+  column and the definitions' indent mirror with the text (left = start, right = end); page
+  geometry and the furniture stay physical (D38's `align`, `lines` and `right_lines`). HTML's
+  design CSS uses logical properties, which render identically left to right; the PDF's list
+  marker is `align(end)`, and `style-box` and `style-rules` swap sides in a right-to-left
+  document, as the definitions and footnote entries do; Word puts the quote's and callout's bar
+  at `w:pBdr`'s right and swaps the furniture's alignment and its tab's columns (after the
+  reading). Code is not mirrored. A Markdown table column's alignment (`:---`, `---:`) is a
+  physical side in all three, as before T118: the PDF's `left` and `right`, HTML's
+  `.align-left` and `.align-right`; Word swaps the cell's `w:jc` under `w:bidi`, as it does the
+  furniture's (review fix; Word not read yet). The Typst dialect keeps Typst's sides: a
+  source's `#align(left)` and `#align(right)` are absolute, so in a right-to-left document they
+  become the end and start classes, and a table's `start` and `end` its physical right and left.
+- **C91 and C92, T117's residuals.** The PDF's `kept-block` keeps a block with the next when its
+  last heading keeps with the next (`last-heading-sticks`), as Word and printed HTML do; emphasis
+  inside italic text stays italic in the PDF (`show emph`), as in HTML and Word, which retires
+  exception 45. The Typst emitter writes emphasis nested in emphasis (and strong in strong) as
+  `#emph[..]` (`#strong[..]`), since Typst closes a bare `_` at the next one.
+- **C90, the harness.** `metrics.py` reads kerning pairs (GPOS and legacy `kern`) and standard
+  ligatures (GSUB `liga`); `word.py` reads `w:kern`, `w14:ligatures` and `w:smallCaps` and grows
+  a line that holds a lowered run (exception 36); the cases `t118/l1` (long compounds), `l2`
+  (scripts), `l3` (widows and orphans of 2) and `l3b` (of 1) (docs/dev/xfmt-harness.md).
+
+Measured. Probe p2's `ar`, PDF / printed HTML: headings, paragraphs and items start at the right
+margin (0.00 / −0.36 pt from it, the glyph's overhang), the bullet 18.14 / 17.77 and the number
+14.47 / 14.09 pt from it, the code block at the left margin (its text 9.50 / 9.65 pt in, the
+padding), the footer's lines at the left and its right lines at the right, `f(x);` and the
+equations in order. p2's `de`: no hyphenated line end at layer 0 or under `justify` in any
+format; with `text.hyphenate`, 6 in the PDF and 3 in printed HTML, none in code. The scripts of
+l2: every size and shift within 0.01 pt of the values above in the PDF and print, and every pitch
+the plain one (30.25 pt in the PDF, 30.00 in print, where print gave 33.08 before). l3 and l3b:
+page 2 starts with PA3 and page 4 with PB5 in every format (print.css's three lines moved both),
+and widows and orphans of 1 leave PC1 alone at page 1's foot and send PD6 alone to page 4. The
+authors stand one under another in HTML, as in the PDF. All 64 tables read as recorded: 1845
+lines, 1638 rows compared, 24 outside tolerance (l2's nine Word rows of exception 36 and the 15
+recorded before T118), no earlier table moved. The built-in letter keeps every line in the PDF
+(331/331 and 104/104 text spans identical) and in HTML (33/33/24 and 13/13/8 rows identical); its
+Word styles gain the typography defaults. `tests/typst_typography.rs`,
+`tests/docx_typography.rs`, `tests/html_design.rs`, `tests/design_defaults.rs` and the snapshots
+check the rest.
+
+T118's Word reading (D63, 2026-12-03; docs/dev/docx-validation.md, "T118 Word record"): under
+`w:bidi` with `w:jc` left, Word puts paragraphs, headings, lists and their markers, the
+definitions, the `w:bidiVisual` table, the contents' tabs, the footnote separator and OMML on
+the PDF's sides, and code (`w:bidi` 0) at the left. It needed run-level `w:rtl` for the Arabic
+word order (rPrDefault's `w:rtl` broke inline code and the footer), `w:pBdr`'s right for the
+bars and the furniture swapped; writer does all three since. Kerning: TA1's and FA1's marks −0.17
+and −0.23 pt against the PDF (+0.43 and +0.57 without `w:kern`). Ligatures: within 0.1 pt of the
+PDF (0.5 to 1.0 pt wider without). Hyphenation: Word hyphenated German only under `de-DE`, then
+matched the PDF's line ends, and hyphenated inline code until `w:noProof`. `w:widowControl` 0
+turns widow control off. Every raise equals `w:position` and the PDF's within 0.1 pt; a line
+with a lowered run grows (exception 36). The highlight's shading is 12.6 pt high, as in the PDF.
+Word's small caps are synthetic (ink 5.9 pt against the font's 5.1). The author lines read within
+0.2 pt. Not settled: the period before a note mark in right-to-left text (exception 14), a `w:cs`
+font for Arabic (exception 48), the headings' `w:jc` under `justify` (the PDF leaves headings
+ragged where HTML justifies them: a PDF↔HTML question first), code inside a right-to-left quote
+(Word's bar stays on the quote's left), ar's table column (−2.4 pt), C38's separator and l1 in
+Word.
+
+§0.2's new wording went in at T108's hand-off with the old invariants kept for the domains not
+yet in `APPLIED`; T118 switched on the last domain, and §0.2 dropped them (2026-12-03). T102
+(harness), T103 (Word record), T104 (HTML paragraph rule), T106
 (bundled line metrics), T107 (package `0.6.0`, R13 D14), T121 (guard test) and T122 (guide)
 change no default.
 
@@ -1262,7 +1383,17 @@ names; R13 §5 gives the reasons and the measurements.
    (`kept-block`, so that none of it runs past the page's bottom), while Word and printed HTML
    first move it to a new page (k9: the PDF's page 2 starts inside the block, at KA21, where
    Word's model and print start the block itself); and a table row of many lines splits at
-   different lines (k5c: 2 + 4 lines in the PDF and print, 3 + 3 in Word's model).
+   different lines (k5c: 2 + 4 lines in the PDF and print, 3 + 3 in Word's model). Three cases
+   T118 measured: a word longer than the line, with hyphenation off (layer 0), overflows the
+   measure in the PDF (a heading of one long German compound runs past the margin, cells
+   overlap), where Chrome breaks it without a hyphen (`overflow-wrap`) and Word breaks it
+   anywhere; with `text.hyphenate` each engine has its own patterns, so the PDF and printed HTML
+   hyphenate most of the same words but not all (p2's `de`: 6 hyphenated line ends in the PDF, 3
+   in print); and the PDF sets inline code as a box, whose line ends differ from a plain flow,
+   so a paragraph with inline code can take a line more in the PDF than in Word, whose ends
+   follow the words (t118-de's "Absatz": 5 lines in the PDF, 4 in Word in every build). Under
+   `justify` Word keeps its greedy line ends where Typst's optimal breaking moves some (2 of 10
+   in t118-de).
 4. **Fonts in Word** that cannot be embedded: a licence that forbids it, CFF-only families,
    builds with embedding off (open point 1; R13 §5 item 4).
 5. **KaTeX.** Under `[math] html = "katex"` HTML keeps KaTeX's fonts and its 1.21em size; the
@@ -1299,7 +1430,8 @@ names; R13 §5 gives the reasons and the measurements.
    all three (C39: `w:tblInd` 305 twips at layer 0; T114's Word record: the rules' left end at
    15.27 pt against `w:tblInd`'s 15.25, the cell text at 22.41 against HTML's and the PDF's
    22.40).
-8. **Overline in Word**: Word has no run property for it (R13 §5 item 8).
+8. **Overline in Word**: Word has no run property for it (R13 §5 item 8). The PDF and HTML draw
+   it at the font's ascender (T118, D56).
 9. **Per-line overrides in HTML margin boxes**: one string and one font per box; per-line
    weights need `print = "fixed"` (§9.3; R13 §5 item 9). Fixed mode has limits of its own
    (T116): its repeated `rest` furniture is a `position: fixed` box, which Chrome places in the
@@ -1333,8 +1465,17 @@ names; R13 §5 gives the reasons and the measurements.
     `width = "content"` with given and automatic widths mixed, Chrome reads a percentage column
     as a share of the table, not of the text width.
 13. **Frames and text wrap** (§8.6): Typst does not wrap text around floats (R13 §5 item 13).
-14. **Right-to-left details.** Direction follows `lang`; each engine's bidi details stay its own
-    (R13 §5 item 14).
+14. **Right-to-left details.** Direction follows `lang` (T118, D61: Typst's list of right-to-left
+    languages in all three); each engine's bidi details stay its own (R13 §5 item 14). A
+    per-element `lang` or `dir` (a span's or a div's attribute) turns the direction in HTML
+    alone; the PDF and Word follow the document's `lang` only. Neutral characters (spaces,
+    punctuation, digits) between right-to-left and left-to-right text take each engine's
+    resolution: Word's runs carry `w:rtl` from writer's own pass over the paragraph
+    (`src/docx/bidi.rs`, inline code taken as left to right), Typst and Chrome run the Unicode
+    bidi algorithm. T118's Word reading found one difference: a period before a note mark at a
+    right-to-left line's end shows as "¹.2026" in Word, where the PDF and HTML show "2026.¹".
+    Code inside a right-to-left quote keeps Word's bar on the quote's left (not mirrored), and
+    ar's table puts its second column's text end 2.4 pt from the PDF's (cause not known).
 15. **Word half points**, only if R13 D19 is rejected: up to 0.25 pt per font size (R13 §5
     item 15).
 16. **Syntax tokenisation.** HTML and Word share two_face 0.5.2's grammars, Typst 0.15.1 uses
@@ -1428,7 +1569,7 @@ names; R13 §5 gives the reasons and the measurements.
     kept this exception as it stands (D48; k8: Word model 80.68, PDF 90.05, print 91.50 at
     page 3's top), and a callout split across pages is sliced in all three (D46), so only its
     first part has the top padding and only its last the bottom one; C38's separator and the
-    top border wait for a Word reading (D53).
+    top border wait for a Word reading (D53; T118's reading left C38 unread).
 24. **The equation's box** (T113, C27). `Equation`'s 1.5em above and below hold in every
     format, each counted from its own box: the PDF's from Typst's equation frame, MathML's from
     the `math` element's line box, whose baseline sits about 2.3 pt higher in it (case-m: 29.60
@@ -1581,6 +1722,15 @@ names; R13 §5 gives the reasons and the measurements.
     moves Word's rule 1.61, 1.89 and 3.84 pt. Exact em arithmetic puts note numbers 0.0015 em of the
     body over the limit (a raise of 0.25 × 0.9 = 0.225 em against 0.894 × (0.9 − 0.65) = 0.2235 em),
     and layer 0 fits only because 9.9 rounds to 10.0 pt and 7.15 to 7.0.
+    T118's superscripts (D54: 7 pt raised 3 pt in the body) stay inside the line too, but Word
+    also grows a line that holds a **lowered** run, below the baseline, by about what the run's
+    lowering plus its descent pass the line's descent; a raised-only line does not grow. Read in
+    Word (T118's record, l2): the next baseline 0.54 pt lower after a body or quote line with a
+    subscript, 0.59 after a table cell's, 1.03 after Heading 1's and 0.98 after Heading 2's,
+    where the PDF and HTML keep the pitch; the growth adds up, so l2's last body line sits 4.45 pt
+    lower than the PDF's and a note moves to page 2. `scripts/xfmt/word.py` models it (0.52 for
+    the body, 1.28 for Heading 1 and 1.15 for Heading 2); l2's nine Word rows outside tolerance
+    are this exception.
 
 37. **Furniture taller than its margin** (T116, D41). When a header's or footer's image, gap,
     lines and rule reach from its offset past the margin, Word moves the body's edge to make
@@ -1602,7 +1752,8 @@ names; R13 §5 gives the reasons and the measurements.
     number with its text, as one line (`w:jc` on the item's paragraph), where the PDF and HTML
     keep the marker in the list's indent (the PDF's at 18.14 pt from the margin) and centre the
     text alone. The items' baselines agree (20.36 / 20.35 / 20.34 pt apart); x is not compared
-    for list items. Not read in Word (D53).
+    for list items. Read in Word (T118's record, D53): the number stands beside the centred text,
+    276.53 pt from the margin against the PDF's 86.25 and printed HTML's 85.85 (+190.3).
 40. **`Header` and `Footer` paragraphs in the body, in Word** (T117, D51). A div styled
     `Header` or `Footer` takes the furniture style in Word, whose spaces are 0 and 0 (written
     for the header and footer parts, §8.5), where HTML and the PDF space its paragraphs as body
@@ -1641,10 +1792,37 @@ names; R13 §5 gives the reasons and the measurements.
     the border, and HTML could put the gap inside the box. A plain spaced div around a table
     agrees, with the table among paragraphs or at the div's start and two paragraphs after it
     (case-y2's `boxed`, every gap within 0.01 pt in Word's model).
-45. **Emphasis inside italic text** (T117). Typst's `emph` toggles italic, so in the PDF
-    emphasis inside italic text (an italic style, or emphasis nested in emphasis) is upright,
-    where HTML's `em` and Word's `w:i` set it italic again. Not measured: the harness compares
-    baselines, not faces.
+45. **Emphasis inside italic text** (T117). Retired by T118 (C92, 2026-12-03): the PDF's
+    `show emph` sets emphasis italic, so emphasis inside italic text (an italic style, or
+    emphasis nested in emphasis) stays italic in all three, as HTML's `em` and Word's `w:i` set
+    it. Typst's `emph` had toggled it upright. From a Markdown source the emitter writes the
+    inner emphasis as `#emph[..]`, since Typst closes a bare `_` at the next one and would leave
+    the inner text upright between two emphases. The number stays.
+46. **Word's widow control is one switch** (T118, D59). `w:widowControl` keeps two lines at both
+    ends of a page break, or none: writer writes it on when `text.widows` or `text.orphans` is 2
+    and `w:val="0"` only when both are 1. With one key at 1 and the other at 2, Word keeps two
+    lines on the side set to 1 too, where the PDF's `costs` and HTML's `widows` and `orphans`
+    let a lone line stand there. Read in Word (T118's record, w02-widows): `w:val="0"` in
+    `pPrDefault` turns it off for every paragraph that sets nothing.
+47. **Inline code and hyphenation in Word** (T118, D60). `w:suppressAutoHyphens` is a paragraph
+    property, so it exempts `Source Code` but not inline code inside a hyphenated paragraph.
+    Resolved for Word's own hyphenation by `w:noProof` on `Verbatim Char`, which T118's Word
+    reading showed keeps inline code whole under `de-DE` (without it "Absatz" took 3 lines and
+    broke inside the code). A code block in Word wraps inside words (`w:wordWrap` off), where
+    the PDF breaks it at spaces and after "+" (exception 3).
+48. **Scripts the body font lacks** (T118). A character the design's fonts do not hold (Arabic in
+    Libertinus Serif) takes each engine's fallback: the PDF Typst's (Muna among the system fonts,
+    or another font Typst finds), printed HTML the browser's (Geeza Pro on macOS) and Word Times
+    New Roman, since `w:rFonts`' `w:cs` names the design's font, which lacks the script, and
+    writer names no complex-script font of its own. In T118's Word record Times New Roman's
+    Arabic is taller: lines 13 to 21 of the ar probe's first page sit 1.7 to 4.1 pt lower than
+    the PDF's, and line ends differ by up to 15.7 pt. Naming a font with the script in
+    `fonts.body` (or a style's `font`) makes the three agree.
+49. **LaTeX's typography** (T118, C88). The sample LaTeX template keeps the article class's
+    direction, hyphenation patterns, widow and club penalties, kerning, ligatures and scripts:
+    it reads no `text.hyphenate`, `widows`, `orphans`, `kerning`, `ligatures` or script key, and
+    no right-to-left setup follows `lang`. It shows each author's email and id under the name
+    (D57), as the other formats do.
 
 **Colour literals that stay** (T111, T113; T121's allowlist, checked by
 `tests/palette_literals.rs`): the syntax theme, `assets/typst/writer-doc/writer.tmTheme`
@@ -1696,8 +1874,9 @@ native Typst document are not a design source either (§6.6).
 >   `with_design_layers` pushes layer 0 first; `merge` records `Origin::Builtin` for its keys.
 >   A built-in style takes the spelling of a user style with the same normalised name (§8.1), so
 >   `[design.styles.heading-1]` adds to the built-in `Heading 1` instead of colliding with it.
-> - **Schema additions (R13 §4.2).** `text.hyphenate`, `widows`, `orphans` (lines, ≥ 1),
->   `kerning`, `ligatures`, `measure` (Length) and `screen_scale` (a number > 0);
+> - **Schema additions (R13 §4.2).** `text.hyphenate`, `widows`, `orphans` (lines, 1 or 2
+>   since T118, D59), `kerning`, `ligatures`, `measure` (Length) and `screen_scale` (a
+>   number > 0); T118 adds `text.script_size`, `superscript_raise` and `subscript_lower` (D54);
 >   `fonts.math`; `colors.border`, `code_bg`, `highlight` and `error`, which are colour tokens
 >   too, and `colors.callout = { note, tip, important, warning, caution, other }`; the style keys
 >   `case` (`"upper"` or `"smallcaps"`), `letter_spacing` (signed Length), `indent` (a Length
@@ -1736,9 +1915,11 @@ native Typst document are not a design source either (§6.6).
 >   `Horizontal Rule`, `Definition Term` and `Definition`) and T113 `CODE | CALLOUTS |
 >   MATH_FONT` (`[design.code]`, `[design.callout]` and `fonts.math`, and the styles `Source
 >   Code`, `Verbatim Char`, `Cell Prompt`, `Callout`, `Callout Title` and `Equation`), T114
->   `TABLES` (`[design.table]` and the `Compact` style of table cells) and T115 `FOOTNOTES`
+>   `TABLES` (`[design.table]` and the `Compact` style of table cells), T115 `FOOTNOTES`
 >   (`[design.footnotes]` and the styles `Footnote Text`, `Footnote Reference` and
->   `Bibliography`). Some
+>   `Bibliography`), T116 `PAGE_NUMBERS`, T117 `DIV_CLASSES` and T118 `TYPOGRAPHY` (the
+>   `text` keys `hyphenate` to `subscript_lower`), which leaves `APPLIED` equal to
+>   `Domains::ALL`. Some
 >   groups' values name another group's colour tokens (`Domains::needs`); a test keeps
 >   `APPLIED` closed under them.
 > - **The view and two flags.** The design the pipeline resolves is the view
@@ -1827,6 +2008,16 @@ size              = "11pt"     # Length; default unset (HTML: theme; PDF 11pt; D
 line_height       = 1.35       # LineHeight; default unset (HTML: theme; PDF: leading 0.65em; DOCX: the asset's line 264, 1.1 Calibri single lines)
 paragraph_spacing = "3.6mm"    # Length between paragraphs; default unset (HTML: theme; PDF: par spacing 1.2em; DOCX: 0)
 justify           = false      # bool; default unset (HTML: theme, i.e. off; PDF: true; DOCX: off)
+# The typography keys (TYPOGRAPHY, T118); layer 0's values shown, written explicitly in every format:
+hyphenate         = false      # bool, independent of justify (D60); when true every text but code hyphenates
+widows            = 2          # 1 or 2 lines (D59): 2 keeps a paragraph's last two lines together at a
+orphans           = 2          # page's top, orphans its first two at a page's foot; 1 lets a lone line stand;
+                               # any other number is an error; Word has one switch for both (exception 46)
+kerning           = true       # bool: the font's kerning pairs
+ligatures         = true       # bool: the font's standard ligatures
+script_size       = "0.65em"   # Length; em of the text a superscript or subscript sits in (D54)
+superscript_raise = "0.25em"   # Length; em of the surrounding text; each value rounded half up to 0.5 pt:
+subscript_lower   = "0.15em"   # 7 pt, +3 / -1.5 pt in 11 pt body text; never Word's w:vertAlign
 
 [design.colors]                # Color each; default unset (HTML: theme tokens; PDF: black text; DOCX: black text)
 text       = "#242424"         # body text
@@ -2340,6 +2531,17 @@ In this order:
 | `colors.error` | `--w-error` | `#rrggbb` (T111); the theme mixes `--w-error-bg` from it and `--w-bg` |
 | `colors.callout.<kind>` | `--w-callout-<kind>` | `#rrggbb` for `note`, `tip`, `important`, `warning`, `caution` and `other` (T111) |
 
+   The typography keys (T118) are no tokens: they are rules after the tokens, in the part of the
+   layer that sets them. `text.hyphenate`, `widows`, `orphans`, `kerning` and `ligatures` are one
+   `html{}` rule (`hyphens: manual` or `auto` with `-webkit-hyphens`, `orphans`, `widows`,
+   `font-kerning: normal` or `none`, `font-variant-ligatures: common-ligatures` or
+   `no-common-ligatures`; C84), which the margin boxes inherit (§9.3). `text.script_size`,
+   `superscript_raise` and `subscript_lower` are the `sup` and `sub` rules: `font-size` and a
+   length `vertical-align`, each `round()`ed to 0.5 pt of the text around, carried by the
+   registered property `--_script-base`, with `line-height: 0` (C87). A constant part, whatever
+   the design, keeps code from hyphenating (`pre,code{hyphens:manual}`) and isolates code and
+   KaTeX left to right (`pre,code,.katex{direction:ltr;unicode-bidi:isolate}`, C83).
+
    Family names are quoted with `"` (an embedded `"` is escaped `\"`). The default theme's dark
    block (`@media (prefers-color-scheme: dark)`, html-output.md §7) comes later in the stylesheet
    and still wins in dark mode; a theme that wants design colours in both schemes overrides that
@@ -2491,6 +2693,10 @@ design, which wins over the built-in design (typst-dialect.md §4.2's middle run
 | `text.line_height` | §0.3's line box: `set text(top-edge: a, bottom-edge: −d)` and `set par(leading: 0pt)`, see "Lines and blocks" below (package `0.5.0`). Packages `0.3.0` and `0.4.0` set `par(leading: pitch − cap height)` instead, which gave the same pitch but hung every block from its capitals, so the spaces around a block were measured from other edges than Word's and HTML's |
 | `text.paragraph_spacing` | `set par(spacing: P * 1pt)` and `set block(above: 0pt, below: P * 1pt)`, with every paragraph's spacing carried by a block ("Lines and blocks" below; package `0.5.0`). Packages `0.3.0` and `0.4.0` set `par(spacing: L + P)` |
 | `text.justify` | `set par(justify: J)` |
+| `text.hyphenate` | `set text(hyphenate: H)`, explicit, so `justify` no longer turns it on; `show raw: set text(hyphenate: false)`; `show link: set text(hyphenate: true)` while true (T118, D60) |
+| `text.widows`, `text.orphans` | `set text(costs: (widow: W, orphan: O))`: 100% for 2, 0% for 1 (T118, D59) |
+| `text.kerning`, `text.ligatures` | `set text(kerning: K, ligatures: L)` (T118) |
+| `text.script_size`, `superscript_raise`, `subscript_lower` | `show super` and `show sub`: `super(typographic: false, size:, baseline:)` at the size of the surrounding text, rounded half up to 0.5 pt (`raise-at`, design.typ); a `super` or `sub` that sets `typographic: false`, its own size or its own baseline is left alone (T118, D54) |
 | `colors.text` | `set text(fill: rgb(C))`; math renditions (`src/typst/render.rs`) take it too (T111) |
 | `colors.link`, `links.underline` | `show link` and `show ref` (a resolved reference; a citation keeps its look): `text(fill: rgb(C))` and, while `underline` is true, `underline(evade: false)` at the font's own thickness and offset (T111, R13 D20). The title block's email (labelled `<writer-plain>`) keeps its contact line's look; outline entries and footnote markers are no `link` elements, and a link, reference or `writer-unresolved` that a heading repeats in the contents is left plain by the `writer-in-contents` state that `show outline.entry` sets (D23) |
 | `colors.error` | `writer-unresolved` (typst-dialect.md §5.6): an unresolved reference or citation in the colour, underlined like a link (T111, D21) |
@@ -2756,7 +2962,11 @@ the generator rewrites these elements of the asset's XML (docx-output.md §2.2�
 | `text.size` | `rPrDefault` `w:sz`/`w:szCs` = half-points; styles whose `w:sz` is relative to the body in §2.3 (footnotes, code) are scaled by `new/22` and rounded to even half-points; the headings, the title block (T109) and the captions (T110) have no `w:sz` in the asset and take their size from layer 0's styles, whose em sizes follow `text.size` (§8.5) |
 | `text.line_height` | `pPrDefault/w:spacing` `w:line` = `round(240 × n / s)` with `w:lineRule="auto"`, or twips with `w:lineRule="exact"`. Word's `auto` rule multiplies the font's single line, not its size; `s` is that line in ems (§7.4) for the body font, else for the family the document defaults' `w:rFonts w:ascii` names. A Word line is then `n × size` as in HTML, and still scales with each paragraph's size. For 1.35 in Source Sans 3 (single line 1.424) `w:line` is 228; `round(1.35 × 240)` = 324 drew 7.5 mm lines at 11 pt |
 | `text.paragraph_spacing` | `pPrDefault/w:spacing` `w:after` = twips, and Body Text's `w:spacing` becomes `w:before="0"` `w:after` = twips (its §2.3 `sp 120/120` would otherwise override the default); First Paragraph, based on Body Text, inherits it. Body paragraphs are therefore the spacing apart, with none before them, as HTML's `margin-block: 0 <spacing>` and Typst's `par(spacing:)` set them. Every other §2.3 style keeps its own `sp b/a` values (Compact, List Item, captions, headings, …); one without them inherits the default `w:after`, except `footer`, whose lines sit together (§9.5) |
-| `text.justify` | `pPrDefault/w:jc` `both` when true (`left` when false) |
+| `text.justify` | `pPrDefault/w:jc` `both` when true (`left` when false); `Source Code` keeps `w:jc` `left` under it (T118) |
+| `text.hyphenate` | `settings.xml`'s `<w:autoHyphenation w:val="true"/>` or `"false"` (a reference document's own value wins, and `writer check` reports it, C85); `Source Code` has `w:suppressAutoHyphens` and `Verbatim Char` `w:noProof`; Word hyphenates only under a region-qualified `w:lang`, so a bare tag gains its region (`de` → `de-DE`; T118) |
+| `text.widows`, `text.orphans` | `pPrDefault/w:widowControl`, on when either is 2, `w:val="0"` when both are 1 (exception 46; T118) |
+| `text.kerning`, `text.ligatures` | `rPrDefault/w:kern w:val="2"` and `w14:ligatures w14:val="standardContextual"`, each left out when false (T118) |
+| `text.script_size`, `superscript_raise`, `subscript_lower` | a superscript's or subscript's run: `w:sz` and `w:position` in half points at the size of the text around it (body 14 / +6 / −3 at layer 0), never `w:vertAlign` (T118, D54) |
 | `colors.text` | `rPrDefault/w:color` (inserted) = hex without `#`; Table's top, bottom and header rules (T111) |
 | `colors.link`, `links.underline` | Hyperlink style `w:color` = hex, and `w:u w:val="single"` while `underline` is true (none when false); a resolved reference's runs take the Hyperlink style, the title block's email does not; code in a link or reference (Verbatim Char) carries the colour and the line as run properties (T111, R13 D20) |
 | `colors.error` | an unresolved reference's or citation's runs: `w:color` and, while `links.underline` is true, `w:u single` (T111, D21); a stderr or error output's 1.5 pt left border and, 7% of it over `colors.background`, its lines' fill (T113, C23) |
@@ -3897,7 +4107,7 @@ references parts, nothing is generated (§7.3).
 | `design-font-family` | warning | `check --target pdf`: a declared family (with no files) is not in the World's font book after §6.5 (`FontBook::contains_family` queried with a lower-case family name, matching Typst font selection) |
 | `design-style-unused` | warning | a `[design.styles]` name that no `Div` of the document selects (§8.2) and that writer's own paragraphs do not select (`docx::styles::writer_selects`: a docx-output.md §2.3 paragraph name or `Header`, §8.1); evaluated on the resolved IR |
 | `design-style-multiple` | warning | T117 (C81, D49): a `Div` whose `custom-style` and classes name more than one `[design.styles]` name (§8.2's matching, layer 0's div classes included); only the first applies in HTML, the PDF and Word (LaTeX applies every class, §0.4 exception 42), and nesting one div in another combines them. Once per such div, at its line, and only when a target other than LaTeX is selected; evaluated on the resolved IR, notes included |
-| `design-shadowed` | note | per target: a `[docx] reference_doc` whose `sectPr` or style names override design keys (names the parts: "page setup", "styles: Recipient, Date", "header/footer"); a `[pdf] template` that does not import `@writer/doc` while a design is declared |
+| `design-shadowed` | note | per target: a `[docx] reference_doc` whose `sectPr` or style names override design keys (names the parts: "page setup", "styles: Recipient, Date", "header/footer"; "hyphenation" when its `settings.xml` has a `w:autoHyphenation` and a layer above layer 0 sets `text.hyphenate`, T118, C85); a `[pdf] template` that does not import `@writer/doc` while a design is declared |
 | `design-furniture-key` | warning | T116 (C67): a header or footer line names a document key (`{title}`, `{subtitle}`, `{author}`, `{date}`, `{meta.KEY}`) that the document does not set or leaves empty, so it prints nothing; once per key and variant (`page.footer` where both variants are one, else `page.footer.first` / `.rest`), read from the slots before the pipeline fills the keys (`Design::view(APPLIED)`) |
 | `design-furniture-overflow` | warning | T116 (D41, exception 37): a header or footer variant reaches past its margin from its offset (`Page::offsets`): the image (its width's height, else its natural height), the image's gap when lines follow, the lines at the `Header`/`Footer` style's line height (else `text.line_height`), the taller of the two columns, and a rule's 0.3 em plus its width. Word moves the body's edge; the PDF and HTML draw over the body. Layer 0 alone never triggers it |
 Config errors of §4.4 fail `check` and `build` alike. `check` without `--target` runs the
@@ -4125,9 +4335,14 @@ so an edit elsewhere keeps the Libraries.
     before, where R12 measured an undeclared `Heading 3` at 29.0, 30.9 and 42.7 pt). What
     stays outside is listed as §0.4's exceptions: a bordered or boxed div around a table
     (exception 44), a keep-only div's edges in the PDF (41), text keys other than alignment and
-    size inherited in Word (43), emphasis inside italic text (45), LaTeX (21, 34, 38, 42), and
-    the page breaks themselves (3).
+    size inherited in Word (43), LaTeX (21, 34, 38, 42, 49), and the page breaks themselves (3).
+    T118 retired emphasis inside italic text (45, C92).
     Recommended: settle exception 44 with a Word reading (R13 D53).
+17. **Headings under `justify`** (T118's Word reading). With `text.justify` the PDF leaves
+    headings ragged, HTML justifies a heading that wraps (an `h1` in the probe), and
+    Word justifies every heading, since `w:jc` `both` sits in `pPrDefault` and the heading styles
+    set no `w:jc`. Recommended: decide the PDF and HTML first (the owner's priority), then give
+    Word's headings an explicit `w:jc` to match, as `Source Code` has since T118.
 
 ## Verified API hints (for the task files; each says where it was read)
 - `typst::text::FontInfo::iter(data: &[u8]) -> impl Iterator<Item = FontInfo>` and

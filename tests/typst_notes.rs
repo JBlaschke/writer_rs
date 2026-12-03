@@ -414,12 +414,12 @@ fn a_design_dictionary_s_raise_takes_every_form() {
     }
 }
 
-/// A superscript in a note keeps the body's look, typographic at the
-/// note's size on its baseline, as in Word and HTML; only the note's own
-/// number takes `Footnote Reference`'s raised 7 pt (C45, D36). So does a
-/// citation of a superscript style.
+/// A superscript takes the scripts' look at the size of its text (D54):
+/// 7 pt raised 3 pt in the body and 6.5 pt raised 2.5 pt in a note, as in
+/// Word and HTML; the note's own number keeps `Footnote Reference`'s 7 pt
+/// (D36). So does a citation of a superscript style.
 #[test]
-fn superscripts_in_a_note_keep_their_own_look() {
+fn superscripts_in_a_note_take_the_scripts_look() {
     let config =
         format!("{}[markdown]\nsuperscript = true\n", references("nature"));
     let body = "TA1 m^2^ EFH [@ua].[^1]\n\n[^1]: NA1 m^2^ EFH [@ua].\n";
@@ -429,15 +429,16 @@ fn superscripts_in_a_note_keep_their_own_look() {
     let number = raised(runs, "NA1", "1");
     assert_at(number.size, MARK_SIZE, "the note's number");
     assert_at(number.left, EDGE + 10.0, "the note number's x");
-    for (line, size) in [("TA1", 11.0), ("NA1", NOTE_SIZE)] {
-        let baseline = find(runs, line).baseline;
+    for (line, size, raise) in [("TA1", 7.0, 3.0), ("NA1", 6.5, 2.5)] {
+        let start = find(runs, line);
         for text in ["2", "1"] {
-            let on_line = runs.iter().find(|run| {
+            let script = runs.iter().find(|run| {
                 run.text.trim() == text
-                    && (run.baseline - baseline).abs() < TOLERANCE
+                    && run.left > start.left
+                    && (start.baseline - run.baseline - raise).abs() < TOLERANCE
             });
-            let run = on_line.unwrap_or_else(|| {
-                panic!("no {text:?} on {line:?}'s baseline: {runs:#?}")
+            let run = script.unwrap_or_else(|| {
+                panic!("no {text:?} {raise} pt above {line:?}: {runs:#?}")
             });
             assert_at(run.size, size, &format!("{text} on {line}"));
         }

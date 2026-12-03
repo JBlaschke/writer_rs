@@ -79,6 +79,27 @@ that Chrome uses, besides s and A.
   k9, a div kept together taller than a page, which print moves to page 2 where the PDF breaks it
   in place (exception 3).
 
+## From T118 (2026-12-03)
+- `print.css` lost `p { orphans: 3; widows: 3; }` (D59). Widows and orphans now come from the
+  design CSS's one `html{}` rule (`typography_rules`, `src/html/design.rs`, C84), 2 and 2 at
+  layer 0, with `hyphens`, `font-kerning` and `font-variant-ligatures`. The printed margin boxes
+  inherit it; their `font` shorthand is followed by `font-kerning:inherit` and
+  `font-variant-ligatures:inherit`. t118's l3 and l3b put PA3, PB5, PC1 and PD6 on the PDF's
+  pages in print; the three-line rule had moved PA3 and PB5.
+- The forced break is unchanged (`.page-break`, `print.css:3`). l3 and l3b cross one
+  (`::: pagebreak`), and print breaks where the PDF does.
+- A right-to-left document (`lang` in Typst's list: ar, dv, fa, he, ks, pa, ps, sd, ug, ur, yi)
+  has `dir="rtl"` on `<html>` (the template's `dir`, from `src/html/context.rs`; C82). The design
+  CSS's sides are logical properties (D62), so they render as before left to right and from the
+  right margin in `ar`. Probe p2's `ar`, PDF / print: text starts 0.00 / −0.36 pt from the right
+  margin, the bullet 18.14 / 17.77, the number 14.47 / 14.09, and the code text 9.50 / 9.65 pt in
+  from the left margin. If T119 corrects x as well as c, the correction must follow the line's
+  direction. The furniture stays physical: footer lines at the left, right lines at the right.
+- `print.css`'s `.cell-prompt { text-align: left; }` is still a physical side and was not
+  measured right to left.
+- Scripts no longer grow a printed line: `sup` and `sub` have `line-height: 0` and a length
+  `vertical-align` (C87). l2's pitch is 30.00 pt in print against the PDF's 30.25; it was 33.08.
+
 ## Before hand-off
 - D18 decided (state c per style as exception 11, or generate the shift).
 - The coordinator generates c per style from §3.2's probe and checks it on a screen with two

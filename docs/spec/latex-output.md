@@ -861,7 +861,7 @@ where there is none (§2.3).
 \BLOCK{endif}
 
 \title{\VAR{title}\BLOCK{if subtitle}\\[0.5em]\large \VAR{subtitle}\BLOCK{endif}}
-\author{\BLOCK{for a in authors}\VAR{a.name}\BLOCK{if a.affiliation}\\\small \VAR{a.affiliation}\BLOCK{endif}\BLOCK{if not loop.last} \and \BLOCK{endif}\BLOCK{endfor}}
+\author{\BLOCK{for a in authors}\VAR{a.name}\BLOCK{if a.affiliation}\\\small \VAR{a.affiliation}\BLOCK{endif}\BLOCK{if a.email}\\\small \VAR{a.email}\BLOCK{endif}\BLOCK{if a.id}\\\small \VAR{a.id}\BLOCK{endif}\BLOCK{if not loop.last} \and \BLOCK{endif}\BLOCK{endfor}}
 \date{\VAR{date}}
 
 \begin{document}
@@ -913,7 +913,13 @@ The design (T120, §2.2's `design`; verified on 2026-11-23 with pdflatex, xelate
   `\tableofcontents` in `linkcolor=writertext` and `\@makefnmark` in `\color{writertext}`, so a contents block in
   the body takes it too (D23, D20). LaTeX takes the colours only: no underline (D22).
 - **Text.** `\raggedright` follows `\begin{document}` when `justify` is false; `\parskip` is the design's
-  paragraph spacing and the paragraph indent is parskip's 0pt.
+  paragraph spacing and the paragraph indent is parskip's 0pt. The typography keys (`text.hyphenate`, `widows`,
+  `orphans`, `kerning`, `ligatures` and the scripts' size and shifts) and the direction that follows a right-to-left
+  `lang` are not applied: the article class's hyphenation patterns, widow and club penalties, kerning, ligatures and
+  `\textsuperscript`/`\textsubscript` stay, left to right (T118, C88, design.md exception 49).
+- **Title block.** `\author` sets each author's name, then, each when present, the affiliation, the email and the
+  id (T118, D57) as `\\\small` lines under it, as the other formats show them; authors are joined by `\and`. The
+  email is plain text, not a link.
 - **Labels and metadata.** `\AtBeginDocument` renames figures, tables, the contents, the abstract and the
   bibliography (`\refname`, which plain BibTeX and biblatex's `\printbibliography` both use), and the listing name of
   listings and of the preamble's `writerlisting` caption type. These renames run at `\begin{document}`, after the

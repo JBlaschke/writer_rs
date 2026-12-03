@@ -1,0 +1,25 @@
+# T118's probes (tests/xfmt/t118): German text with the built-in design,
+# whose hyphenation is off (D60), superscripts and subscripts (D54), and
+# widows and orphans of two lines (D59). The text has no f, so that no
+# ligature garbles Ghostscript's text.
+[document]
+lang = "de-DE"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+superscript = true
+subscript = true
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false

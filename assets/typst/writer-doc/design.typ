@@ -262,22 +262,52 @@
     opts
 }
 
-// A note mark's or a note number's raise above the baseline of the text it
-// sits in (D36): `[design.footnotes] raise`, rounded to half a point as
-// Word's `w:position` is; `none` without the key. The design JSON gives
-// `(em: n)`, em of that text's size, or `(pt: n)` (design.md §3.3); a
-// template's dictionary may also give a length or a number of points. A
-// dictionary laid over the built-in design keeps the built-in's `em` beside
-// a `pt` it gives, so `pt` wins, as an exact line height wins over a
-// multiple. Needs context.
-#let note-raise(design) = {
-    let raise = design-get(design, "footnotes.raise", none)
-    if raise == none { return none }
-    let amount = if type(raise) == dictionary {
-        if "pt" in raise { raise.pt * 1pt } else { raise.em * text.size }
-    } else if type(raise) == length { raise.to-absolute() }
-    else { raise * 1pt }
+// A length in ems of the text it sits in, at that text's size, rounded half
+// up to half a point as Word's half-point `w:position` and `w:sz` hold it
+// (D36, D54; writer's `Raise::at`); `none` for `none`. The design JSON
+// gives `(em: n)` or `(pt: n)` (design.md §3.3); a template's dictionary
+// may also give a length or a number of points. A dictionary laid over the
+// built-in design keeps the built-in's `em` beside a `pt` it gives, so `pt`
+// wins, as an exact line height wins over a multiple. Needs context.
+#let raise-at(value) = {
+    if value == none { return none }
+    let amount = if type(value) == dictionary {
+        if "pt" in value { value.pt * 1pt } else { value.em * text.size }
+    } else if type(value) == length { value.to-absolute() }
+    else { value * 1pt }
     calc.round(amount / 0.5pt) * 0.5pt
+}
+
+// A note mark's or a note number's raise above the baseline of the text it
+// sits in (D36): `[design.footnotes] raise` at that text's size
+// (`raise-at`); `none` without the key. Needs context.
+#let note-raise(design) = raise-at(design-get(design, "footnotes.raise", none))
+
+// The languages Typst sets right to left (D61): typst-library's `Lang::dir`,
+// which writer's `LangTag::is_rtl` follows for HTML and Word. A unit test
+// (l10n.rs, `the_packages_right_to_left_list_is_typsts`) keeps them equal.
+#let rtl-languages = (
+    "ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi",
+)
+
+// Whether the text in effect runs right to left: its direction where one is
+// set, else its language's, as Typst resolves `auto`. Needs context.
+#let right-to-left() = {
+    if text.dir == auto { text.lang in rtl-languages } else { text.dir == rtl }
+}
+
+// `sides` with its `left` and `right` swapped, the other keys kept: a
+// style's sides in text that runs right to left, where a style's left is
+// the side its lines start at (D62), as HTML's logical properties and
+// Word's `w:bidi` paragraphs read them.
+#let mirrored(sides) = {
+    if type(sides) != dictionary { return sides }
+    let swapped = sides
+    for (from, to) in (("left", "right"), ("right", "left")) {
+        let _ = swapped.remove(to, default: none)
+        if from in sides { swapped.insert(to, sides.at(from)) }
+    }
+    swapped
 }
 
 // A block without height that carries `below` as its space below. Typst
@@ -410,7 +440,8 @@
 // which is the padding on a side without a gap or a border. Typst centres a
 // stroke on the block's edge, which a negative outset moves in by the
 // indent and half the width; the fill stays inside the indent with it. An
-// unset border colour is the text's. Needs context.
+// unset border colour is the text's. In text that runs right to left the
+// style's left and right sides swap (D62, `mirrored`). Needs context.
 #let style-box(spec) = {
     let sides = ("top", "right", "bottom", "left")
     let length(lengths, side) = {
@@ -418,8 +449,13 @@
             else { lengths.at(side, default: none) }
         if value == none { none } else { value * 1pt }
     }
+    let flip = right-to-left()
     let padding = style-value(spec, "padding")
     let indent = style-value(spec, "indent")
+    if flip {
+        padding = mirrored(padding)
+        indent = mirrored(indent)
+    }
     let border = style-value(spec, "border")
     let bordered = ()
     let line = none
@@ -432,6 +468,9 @@
         line = width + if colour == none { text.fill } else { rgb(colour) }
         gap = length(border, "gap")
         let side = border.at("side", default: "all")
+        if flip and side in ("left", "right") {
+            side = if side == "left" { "right" } else { "left" }
+        }
         bordered = if side == "all" { sides } else { (side,) }
     }
     let inset = (:)
@@ -525,8 +564,10 @@
     (
         text: (: ..face, ..edges), par: par,
         block: (: ..block, ..style-box(spec)), case: style-value(spec, "case"),
+        // A style's left is the side its lines start at, its right where
+        // they end, in either direction (D62).
         align: if align in ("left", "center", "right") {
-            ((left: left, center: center, right: right).at(align),)
+            ((left: start, center: center, right: end).at(align),)
         } else { () },
     )
 }

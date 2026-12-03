@@ -3,7 +3,6 @@
   .page-break { display: block; break-after: page; }
   figure.kind-image, figure.kind-other, .equation { break-inside: avoid; }
   .callout-title, .cell-prompt, figcaption:first-child, thead { break-after: avoid; }
-  p { orphans: 3; widows: 3; }
   .no-print { display: none; } pre { white-space: pre-wrap; }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

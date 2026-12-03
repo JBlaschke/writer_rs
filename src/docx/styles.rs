@@ -10,7 +10,7 @@ use crate::error::{Diagnostics, Error, Result};
 
 use super::lines::{FaceQuery, WordLines};
 use super::validate::{XmlNode, parse_xml};
-use super::xml::{NS_W, Props, RPR, STYLE, XML_HEAD, escape};
+use super::xml::{NS_W, PPR, Props, RPR, STYLE, XML_HEAD, escape};
 
 /// WordprocessingML style category, used together with the style's name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -200,6 +200,10 @@ pub(crate) fn vocabulary_character(name: &str) -> Option<&'static str> {
 /// design or a reference defines it. The footer lines use §2.3's `footer`.
 pub const HEADER: &str = "Header";
 
+/// The built-in id of Source Code, which stays left to right in a
+/// right-to-left document (D61).
+const CODE: &str = "SourceCode";
+
 /// Whether writer's own paragraphs select a design style of this name.
 ///
 /// §2.3 paragraph names qualify by normalised key, as the design installs
@@ -323,6 +327,9 @@ pub struct StyleTable {
     /// The design styles written in a face writer looked up for their
     /// weight, by style id (C77, [`Self::face_query`]).
     faces: BTreeMap<String, FaceQuery>,
+    /// The document's language runs right to left ([`Self::set_lang`]):
+    /// writer's Source Code, appended now or later, stays left to right.
+    rtl: bool,
 }
 
 impl StyleTable {
@@ -944,6 +951,7 @@ impl StyleTable {
             keeps: BTreeMap::new(),
             deferred: BTreeSet::new(),
             faces: BTreeMap::new(),
+            rtl: false,
         };
         for node in tree.children.iter().filter(|node| node.name == "w:style") {
             let def = Definition::parse(xml, node)?;
@@ -1032,7 +1040,11 @@ impl StyleTable {
                 );
             }
         }
-        let raw = super::design::apply_tokens(&raw, &self.design, &self.lines);
+        let mut raw =
+            super::design::apply_tokens(&raw, &self.design, &self.lines);
+        if self.rtl && def.id == CODE {
+            raw = super::design::left_to_right(&raw);
+        }
         self.appended.push(raw);
         id
     }
@@ -1126,33 +1138,53 @@ impl StyleTable {
         unreachable!("a finite style table cannot occupy all suffixes")
     }
 
-    /// Edits only the default run language, adding missing parents if needed.
+    /// Edits the default run language, adding missing parents if needed.
+    ///
+    /// A right-to-left language (D61) also names the complex scripts'
+    /// language (`w:bidi`), turns the default paragraph with `<w:bidi/>`,
+    /// unless the source has a `w:bidi` there already, and keeps writer's
+    /// Source Code left to right. It adds no `w:rtl`, which would turn
+    /// every run's neutrals, not only the paragraph (T118).
     pub fn set_lang(&mut self, lang: &str) {
+        self.rtl = crate::resolve::LangTag::parse(lang)
+            .is_some_and(|tag| tag.is_rtl());
+        self.default_lang(lang, "w:val");
+        if self.rtl {
+            self.default_lang(lang, "w:bidi");
+            self.default_bidi();
+            let code = self
+                .id_for("Source Code", StyleKind::Paragraph)
+                .map(str::to_owned);
+            for raw in &mut self.appended {
+                if code.is_some()
+                    && code.as_deref() == appended_id(raw).as_deref()
+                {
+                    *raw = super::design::left_to_right(raw);
+                }
+            }
+        }
+        self.append_at = self
+            .source
+            .rfind("</w:styles>")
+            .expect("language insertion preserves the styles root");
+    }
+
+    /// Sets the default run language's `attribute`, adding `w:lang` and its
+    /// missing parents if needed.
+    fn default_lang(&mut self, lang: &str, attribute: &str) {
         // Constructors validate this XML; each edit below inserts escaped XML.
         let tree =
             style_root(&self.source).expect("style source remains valid");
-        let value = format!("<w:lang w:val=\"{}\"/>", escape(lang));
+        let value = format!("<w:lang {attribute}=\"{}\"/>", escape(lang));
         if let Some(defaults) = child(&tree, "w:docDefaults") {
             if let Some(run_default) = child(defaults, "w:rPrDefault") {
                 if let Some(props) = child(run_default, "w:rPr") {
                     if let Some(language) = child(props, "w:lang") {
                         set_attribute(
-                            &mut self.source, language, "w:val", lang,
+                            &mut self.source, language, attribute, lang,
                         );
                     } else {
-                        let rank = RPR
-                            .iter()
-                            .position(|name| *name == "w:lang")
-                            .expect("w:lang is in RPR");
-                        let before = props
-                            .children
-                            .iter()
-                            .find(|node| {
-                                RPR.iter()
-                                    .position(|name| *name == node.name)
-                                    .is_some_and(|index| index > rank)
-                            })
-                            .map(|node| node.range.start);
+                        let before = before_rank(props, RPR, "w:lang");
                         insert_child(&mut self.source, props, &value, before);
                     }
                 } else {
@@ -1178,17 +1210,53 @@ impl StyleTable {
             let before = tree.children.first().map(|node| node.range.start);
             insert_child(&mut self.source, &tree, &value, before);
         }
-        self.append_at = self
-            .source
-            .rfind("</w:styles>")
-            .expect("language insertion preserves the styles root");
+    }
+
+    /// Adds `<w:bidi/>` to the default paragraph properties, with any
+    /// missing parent, unless they have a `w:bidi` already.
+    fn default_bidi(&mut self) {
+        let tree =
+            style_root(&self.source).expect("style source remains valid");
+        // `default_lang` has added the document defaults if they were
+        // missing.
+        let Some(defaults) = child(&tree, "w:docDefaults") else {
+            return;
+        };
+        let bidi = "<w:bidi/>";
+        match child(defaults, "w:pPrDefault") {
+            Some(paragraph) => match child(paragraph, "w:pPr") {
+                Some(props) if child(props, "w:bidi").is_some() => {}
+                Some(props) => {
+                    let before = before_rank(props, PPR, "w:bidi");
+                    insert_child(&mut self.source, props, bidi, before);
+                }
+                None => {
+                    let value = format!("<w:pPr>{bidi}</w:pPr>");
+                    insert_child(&mut self.source, paragraph, &value, None);
+                }
+            },
+            None => {
+                let value = format!(
+                    "<w:pPrDefault><w:pPr>{bidi}</w:pPr></w:pPrDefault>"
+                );
+                insert_child(&mut self.source, defaults, &value, None);
+            }
+        }
     }
 
     /// Serializes preserved reference XML followed by appended definitions.
+    ///
+    /// In a right-to-left document the appended paragraph styles' left and
+    /// right borders swap, since Word draws `w:pBdr`'s sides where they say
+    /// (T118's Word record); a reference's own styles keep theirs.
     pub fn to_xml(&self) -> String {
         let mut xml = self.source[..self.append_at].to_owned();
         for style in &self.appended {
-            xml.push_str(style);
+            if self.rtl {
+                xml.push_str(&mirrored_borders(style));
+            } else {
+                xml.push_str(style);
+            }
         }
         xml.push_str(&self.source[self.append_at..]);
         xml
@@ -1213,6 +1281,99 @@ fn style_root(source: &str) -> Result<XmlNode> {
 
 fn child<'a>(node: &'a XmlNode, name: &str) -> Option<&'a XmlNode> {
     node.children.iter().find(|node| node.name == name)
+}
+
+/// The source offset of `props`' first child that comes after `name` in
+/// the schema `order`, where a new `name` child goes; `None` appends it.
+fn before_rank(props: &XmlNode, order: &[&str], name: &str) -> Option<usize> {
+    let rank = |name: &str| order.iter().position(|own| *own == name);
+    let own = rank(name).expect("the child is in its schema order");
+    props
+        .children
+        .iter()
+        .find(|node| rank(&node.name).is_some_and(|index| index > own))
+        .map(|node| node.range.start)
+}
+
+/// The schema order of `w:pBdr`'s sides.
+const PBDR: &[&str] =
+    &["w:top", "w:left", "w:bottom", "w:right", "w:between", "w:bar"];
+
+/// A style definition whose paragraph border has its left and right sides
+/// swapped, in schema order, unless the style stays left to right
+/// (`<w:bidi w:val="0"/>`, Source Code) or draws neither side.
+///
+/// Word reads `w:ind`'s left and right as the start and the end of a
+/// right-to-left paragraph, but draws `w:pBdr`'s sides where they say: a
+/// quote's or a callout's bar on the left would stand at the end of the
+/// line (T118's Word record). A style's borders mirror with its text, as
+/// in the PDF and HTML (D62).
+fn mirrored_borders(raw: &str) -> String {
+    let prefix = format!("<root xmlns:w=\"{NS_W}\">");
+    let wrapper = format!("{prefix}{raw}</root>");
+    let Ok(root) = parse_xml(&wrapper) else {
+        return raw.to_owned();
+    };
+    let Some(props) =
+        root.children.first().and_then(|style| child(style, "w:pPr"))
+    else {
+        return raw.to_owned();
+    };
+    let left_to_right = child(props, "w:bidi")
+        .and_then(|bidi| bidi.attr("w:val"))
+        .is_some_and(|value| matches!(value, "0" | "false" | "off"));
+    let border = child(props, "w:pBdr").filter(|border| {
+        border
+            .children
+            .iter()
+            .any(|side| side.name == "w:left" || side.name == "w:right")
+    });
+    let Some(border) = border.filter(|_| !left_to_right) else {
+        return raw.to_owned();
+    };
+    let mut sides = border
+        .children
+        .iter()
+        .map(|side| mirrored_side(&wrapper[side.range.clone()]))
+        .collect::<Vec<_>>();
+    sides.sort_by_key(|side| {
+        PBDR.iter()
+            .position(|name| side.starts_with(&format!("<{name}")))
+            .unwrap_or(PBDR.len())
+    });
+    let offset = prefix.len();
+    format!(
+        "{}{}{}",
+        &raw[..border.open_end - offset],
+        sides.concat(),
+        &raw[border.close_start - offset..],
+    )
+}
+
+/// A `w:pBdr` side's element with its left and right swapped; any other
+/// side as it is.
+pub(crate) fn mirrored_side(side: &str) -> String {
+    let swap = |from: &str, to: &str| {
+        let tail = &side[1 + from.len()..];
+        let tail = tail.replacen(&format!("</{from}>"), &format!("</{to}>"), 1);
+        format!("<{to}{tail}")
+    };
+    for (from, to) in [("w:left", "w:right"), ("w:right", "w:left")] {
+        let open = format!("<{from}");
+        if side.starts_with(&open)
+            && side[open.len()..].starts_with([' ', '/', '>'])
+        {
+            return swap(from, to);
+        }
+    }
+    side.to_owned()
+}
+
+/// The `w:styleId` of an appended style definition.
+fn appended_id(raw: &str) -> Option<String> {
+    let wrapper = format!("<root xmlns:w=\"{NS_W}\">{raw}</root>");
+    let root = parse_xml(&wrapper).ok()?;
+    root.children.first()?.attr("w:styleId").map(str::to_owned)
 }
 
 fn insert_child(

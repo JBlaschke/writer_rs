@@ -102,7 +102,7 @@ styles without changing the document structure.
   rule under its last part (`Title` to `Abstract`, `[design.title_block]`).
 - `.title` — Main title.
 - `.subtitle` — Secondary title text.
-- `.authors` — Wrapping group of authors.
+- `.authors` — The authors, one under another, as in the PDF and Word.
 - `.author` — One author's metadata.
 - `.author-name` — Author's name.
 - `.author-affiliation` — Affiliation on its own line.
@@ -169,7 +169,8 @@ styles without changing the document structure.
   around it (one rule for the body, one for each heading, caption or
   other place whose size gives another raise), in the text colour.
 - `.footnote-back` — Compact backlink to a footnote's source.
-- `.smallcaps` — Small capitals.
+- `.smallcaps` — Small capitals, through `font-variant-caps` so that the
+  design's ligature setting still applies.
 - `.cell` — Notebook cell; positioning context, spaced by the design.
 - `.cell-input` — Notebook input and its prompt.
 - `.cell-prompt` — Muted monospace prompt (`Cell Prompt`), in the left
@@ -188,7 +189,8 @@ The theme also supports these directive, typst and notebook classes:
 
 - `.columns` — Equal grid columns, stacked on narrow screens.
 - `.column` — Column that allows code and equations to scroll within it.
-- `.overline` — Overlined inline text.
+- `.overline` — Overlined inline text, the line at the font's ascender as
+  in the PDF.
 - `.unresolved-reference` — Unresolved-reference placeholder.
 - `.output-text` — Plain notebook output.
 - `.output-stream-stdout` — Standard-output code block.
@@ -226,7 +228,14 @@ as in the PDF and Word, and it appears in print only. A footer the design
 declares replaces it, and an empty `[design.page.footer]` removes it.
 Browsers other than Chrome may omit margin-box page numbers.
 `.no-print` content is hidden. `.page-break` forces a new page, and headings
-stay with the following content through the design's styles. As in the PDF
+stay with the following content through the design's styles. A paragraph
+keeps at least two lines at the foot and at the top of a page, from the
+design's `widows` and `orphans` (1 lets a single line stand), as in the PDF
+and Word: `print.css` no longer sets three. Hyphenation, kerning and
+ligatures follow the design's `[design.text]` keys on screen and in print,
+and a right-to-left `lang` turns the page (`dir="rtl"` on `<html>`) while
+code and equations stay left to right and the header and footer keep the
+sides the design names. As in the PDF
 and Word, code, callouts, list items, notebook cells, tables and table and
 listing figures may break across pages: a table's head row repeats, a caption
 above a table or listing stays with it, and a callout's title and a cell's

@@ -42,6 +42,10 @@ pub(crate) struct PartContext<'a> {
     /// The document defaults' space after a paragraph, in twips.
     default_after: u32,
     page_size: (u32, u32),
+    /// A right-to-left document: Word mirrors `w:jc` and the tab's sides
+    /// in its `w:bidi` paragraphs, so the furniture is written mirrored to
+    /// stay where the PDF puts it (D38, T118's Word record).
+    rtl: bool,
 }
 
 /// Generates all declared furniture, the page background picture and the
@@ -72,6 +76,7 @@ pub(crate) fn generate(
         body_size,
         default_after: default_after(&styles_xml),
         page_size: super::design::page_size(design, &emitter.config.pdf.paper),
+        rtl: emitter.lang.is_rtl(),
     };
     let background = design.page.background.as_ref();
     let first_only = background
@@ -220,6 +225,11 @@ fn furniture_part(
         })
         .transpose()?
         .unwrap_or_else(|| "<w:p/>".into());
+    let body = if context.rtl {
+        super::bidi::Directions::new(context.styles).mark(&body)
+    } else {
+        body
+    };
     let picture = fill
         .picture
         .map(|background| background_run(background, context, &mut part))
@@ -287,10 +297,15 @@ fn furniture_paragraphs(
         let mut props = Props::new("w:pPr", PPR);
         props
             .set("w:pStyle", property("w:pStyle", &[("w:val", style.clone())]));
-        props.set(
-            "w:jc",
-            property("w:jc", &[("w:val", alignment(align).into())]),
-        );
+        // A line with a tab keeps its start alignment: right to left, the
+        // right column comes first and the tab takes the line to the left.
+        let tabbed = context.rtl && right.is_some();
+        let jc = if tabbed {
+            alignment(align)
+        } else {
+            physical(align, context.rtl)
+        };
+        props.set("w:jc", property("w:jc", &[("w:val", jc.into())]));
         // The paragraph mark and the tab between the columns share the
         // line, so they take the line's size and font: the style's (the
         // footer's 8.5 pt) would set the pitch of lines in another size
@@ -303,15 +318,14 @@ fn furniture_paragraphs(
         let mark = font_props(family.as_deref(), Pt(mark)).to_xml();
         props.set("w:rPr", mark.clone());
         let mut runs = String::new();
+        let mut left_runs = String::new();
         if let Some(line) = left {
             let lines = context.styles.lines();
-            runs.push_str(&line_runs(
-                line,
-                furniture,
-                size,
-                family.as_deref(),
-                lines,
-            ));
+            left_runs =
+                line_runs(line, furniture, size, family.as_deref(), lines);
+        }
+        if !tabbed {
+            runs.push_str(&left_runs);
         }
         if !furniture.right_lines.is_empty() {
             props.set(
@@ -322,14 +336,22 @@ fn furniture_paragraphs(
                 ),
             );
             if let Some(line) = right {
-                runs.push_str(&format!("<w:r>{mark}<w:tab/></w:r>"));
-                runs.push_str(&line_runs(
+                let right_runs = line_runs(
                     line,
                     furniture,
                     size,
                     family.as_deref(),
                     context.styles.lines(),
-                ));
+                );
+                let tab = format!("<w:r>{mark}<w:tab/></w:r>");
+                if tabbed {
+                    runs.push_str(&right_runs);
+                    runs.push_str(&tab);
+                    runs.push_str(&left_runs);
+                } else {
+                    runs.push_str(&tab);
+                    runs.push_str(&right_runs);
+                }
             }
         }
         xml.push_str(&format!("<w:p>{}{runs}</w:p>", props.to_xml()));
@@ -594,16 +616,8 @@ fn image_paragraph(
     // Word's own paragraph spacing.
     let after = image.gap.map_or(context.default_after, super::design::twips);
     let mut props = furniture_props(style, after, (240, "auto"));
-    props.set(
-        "w:jc",
-        property(
-            "w:jc",
-            &[(
-                "w:val",
-                alignment(image.align.unwrap_or(furniture.align)).into(),
-            )],
-        ),
-    );
+    let jc = physical(image.align.unwrap_or(furniture.align), context.rtl);
+    props.set("w:jc", property("w:jc", &[("w:val", jc.into())]));
     Ok(format!("<w:p>{}{drawing}</w:p>", props.to_xml()))
 }
 
@@ -872,6 +886,16 @@ fn alignment(align: Align) -> &'static str {
         Align::Center => "center",
         Align::Right => "right",
         Align::Justify => "both",
+    }
+}
+
+/// The `w:jc` that puts a line on `align`'s physical side: Word reads
+/// left and right as start and end in a right-to-left paragraph.
+fn physical(align: Align, rtl: bool) -> &'static str {
+    match (align, rtl) {
+        (Align::Left, true) => "right",
+        (Align::Right, true) => "left",
+        _ => alignment(align),
     }
 }
 

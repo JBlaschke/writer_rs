@@ -89,7 +89,7 @@ fn layer_zeros_table_rules_precede_the_theme() {
     assert!(has_rule(
         &builtin,
         &["th", "td"],
-        "text-align:left;padding-top:0.5rem;padding-bottom:0.5rem"
+        "text-align:start;padding-top:0.5rem;padding-bottom:0.5rem"
     ));
     assert!(has_rule(
         &builtin,

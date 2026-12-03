@@ -9,6 +9,7 @@ use serde_json::{Map, Value};
 use super::emit::{self, EmitOptions, Emitted};
 use super::{BuildMode, RenderInput};
 use crate::error::{Diagnostics, Result};
+use crate::resolve::LangTag;
 use crate::theme::Theme;
 
 /// Builds the JSON context exposed to document templates.
@@ -51,10 +52,13 @@ pub(crate) fn build_context(
     });
     context.insert("title".into(), title.into());
     let lang = document.meta.lang.as_deref().unwrap_or(&config.document.lang);
-    context.insert(
-        "lang".into(),
-        if lang.is_empty() { "en" } else { lang }.into(),
-    );
+    let lang = if lang.is_empty() { "en" } else { lang };
+    context.insert("lang".into(), lang.into());
+    // The page turns right to left where the PDF does, from the language
+    // alone (D61); a left-to-right page names no direction (C82).
+    if LangTag::parse(lang).is_some_and(|tag| tag.is_rtl()) {
+        context.insert("dir".into(), "rtl".into());
+    }
     context.insert("theme".into(), theme_json(input.theme, input.design)?);
     context.insert("build".into(), to_json(&input.build)?);
     Ok((emitted, Value::Object(context)))

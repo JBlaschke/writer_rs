@@ -178,7 +178,7 @@ impl StyleTable {
     /// default "Body Text" / "Body Text Char" / "Table" by kind (pandoc's rule for paragraph and character styles;
     /// Table is writer's). `ensure` of an unknown name → this.
     pub fn custom(&mut self, name: &str, kind: StyleKind, based_on: Option<&str>) -> String;
-    pub fn set_lang(&mut self, lang: &str);                            // w:lang w:val in w:docDefaults/w:rPrDefault/w:rPr
+    pub fn set_lang(&mut self, lang: &str);                            // w:lang w:val (Word's language, §6.3) in w:docDefaults/w:rPrDefault/w:rPr; RTL also bidi (§6.3)
     pub fn to_xml(&self) -> String;
 }
 ```
@@ -207,6 +207,15 @@ No `asciiTheme`/`hAnsiTheme`/`eastAsiaTheme`/`cstheme`/`themeColor`/`themeShade`
 (V17), no theme part. `rPrDefault` = `<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="{lang}"/>`,
 `pPrDefault` = `<w:spacing w:after="0" w:line="264" w:lineRule="auto"/>`; fonts H = `Calibri Light`, M =
 `Consolas` (`ascii`/`hAnsi`/`cs`); one `w:default="1"` per type (Normal, Default Paragraph Font, Normal Table).
+The root binds `w14` and `mc` with `mc:Ignorable="w14"` (T118). A declared design's `rPrDefault` gains
+`<w:kern w:val="2"/>` from `text.kerning` and `<w14:ligatures w14:val="standardContextual"/>` from
+`text.ligatures`, each dropped when the key is false, and `pPrDefault` gains `<w:widowControl/>`, or
+`<w:widowControl w:val="0"/>` when `text.widows` and `text.orphans` are both 1: Word has one switch,
+which keeps two lines at either end (T118, D59, design.md exception 46). Source Code's `pPr` has
+`<w:suppressAutoHyphens/>` and Verbatim Char's `rPr` `<w:noProof/>`: code never hyphenates (D60; T118's
+Word record found that Word hyphenates inline code without `w:noProof`). Under `text.justify`, Source
+Code's `pPr` also has `<w:jc w:val="left"/>`, so that Word does not justify a wrapped code line, as the
+PDF's raw and HTML's `pre` do not (T118's Word record).
 
 > **Contract change (coordinator, 2026-11-01):** design tokens edit the built-in XML, not replace
 > it: `rPrDefault` fonts/size/colour, `pPrDefault` spacing and justification, the heading and code
@@ -247,7 +256,7 @@ No `asciiTheme`/`hAnsiTheme`/`eastAsiaTheme`/`cstheme`/`themeColor`/`themeShade`
 | footer | Footer | p | Normal | — | — | | sz 18, color `muted` (no `jc` since T117, D51: the furniture's lines write their own) |
 | Default Paragraph Font | DefaultParagraphFont | c | — | — | — | | default, semiHidden, unhideWhenUsed, uiPriority 1 |
 | Body Text Char | BodyTextChar | c | DefaultParagraphFont | — | BodyText | | — |
-| Verbatim Char | VerbatimChar | c | DefaultParagraphFont | — | — | ✓ | font M, sz 20 szCs 20, shd clear (the design's: fill `[design.code] background`, T113 C15; no padding, square; Word shades the line's tallest ascent to its deepest descent, Libertinus Serif 11 pt's on a body line, not the run's own: case-l's LH1 400.60..413.20 against DejaVu Sans Mono 10 pt's 401.12..412.76, T113's Word record) |
+| Verbatim Char | VerbatimChar | c | DefaultParagraphFont | — | — | ✓ | font M, noProof (T118), sz 20 szCs 20, shd clear (the design's: fill `[design.code] background`, T113 C15; no padding, square; Word shades the line's tallest ascent to its deepest descent, Libertinus Serif 11 pt's on a body line, not the run's own: case-l's LH1 400.60..413.20 against DejaVu Sans Mono 10 pt's 401.12..412.76, T113's Word record) |
 | Section Number | SectionNumber | c | BodyTextChar | — | — | ✓ | — |
 | Footnote Reference | FootnoteReference | c | BodyTextChar | — | — | | vertAlign superscript (the design's since T115, C45, D36: sz 14 from 0.65em and a `w:position` raise, `[design.footnotes] raise` at the body's size, 6 half points at 11 pt, in place of `vertAlign`, which would shrink the run again; no colour, C44) |
 | Hyperlink | Hyperlink | c | BodyTextChar | — | — | | color `link`, u single while `links.underline` |
@@ -412,14 +421,14 @@ opens the document gets one before it too, holding its space before (design.md �
 | Inline | XML |
 |---|---|
 | `Text` | `<w:r>[rPr]<w:t xml:space="preserve">…</w:t></w:r>`; `\t` → `<w:tab/>`, `\n` → space; adjacent runs with identical rPr merge |
-| `Emph`/`Strong`/`Strikeout`/`Underline`/`SmallCaps`/`Subscript`/`Superscript` | rPr `i iCs` / `b bCs` / `strike` / `u single` / `smallCaps` / `vertAlign subscript\|superscript`, accumulated through nesting |
+| `Emph`/`Strong`/`Strikeout`/`Underline`/`SmallCaps`/`Subscript`/`Superscript` | rPr `i iCs` / `b bCs` / `strike` / `u single` / `smallCaps` / `sz szCs` and `position`, accumulated through nesting. A script (T118, D54) takes `text.script_size` of the size of the text around it (the run's own, its character style's, its container's, else its paragraph style's: Compact in a table cell) and moves up by `text.superscript_raise` or down by `text.subscript_lower` of that size, each rounded half up to 0.5 pt (`Raise::at`, `design::script`); never `w:vertAlign`, which would set the font's own script size and offset. At layer 0's sizes: body, quote and cell 14 / +6 / −3 half points, Heading 1 27 / +10 / −6, Heading 2 21 / +8 / −5, Heading 3 17 / +7 / −4, a note 13 / +5 / −3 |
 | `Code` · `Math` | rStyle Verbatim Char (text as `Text`) · §4.15 |
 | `Link` (url not `#…`) | `<w:hyperlink r:id="{rel}" [w:tooltip="{title}"] w:history="1">` + runs with rStyle Hyperlink |
 | `Link` (`#x`) | `<w:hyperlink w:anchor="{resolve::anchor(x)}" w:history="1">` + runs in rStyle Hyperlink; no bookmark → §4.9 |
 | `Image` · `FootnoteRef` · `Ref`, `Cite` | `image_run` (§4.16) · `NOTEREF` field (§4.8) · §4.9 |
 | `Footnote` | `<w:r><w:rPr><w:rStyle w:val="{Footnote Reference}"/></w:rPr><w:footnoteReference w:id="{id}"/></w:r>` (§4.8; nested in a footnote: hoisted, §4.8) |
 | `LineBreak` / `SoftBreak` | `<w:r><w:br/></w:r>` / a space |
-| `Span` | `custom-style` pair → rStyle `custom(name, Character, None)`; `id` → bookmark around its runs (so do `Code`, `Link`, `Image` with an `id`, §4.9) |
+| `Span` | `custom-style` pair → rStyle `custom(name, Character, None)`; class `highlight` → run shading `<w:shd w:val="clear" w:color="auto" w:fill="{colors.highlight}"/>` (T118, D55); `id` → bookmark around its runs (so do `Code`, `Link`, `Image` with an `id`, §4.9) |
 | `Raw { format: "openxml" }` | inserted verbatim inside the paragraph (§4.7 check); other formats dropped |
 
 The innermost character style wins (Code → Verbatim Char, Link → Hyperlink, Span, Callout Title);
@@ -439,7 +448,9 @@ direct flags accumulate.
 Before the body, from `DocMeta` (plain text runs; DocMeta strings are not Markdown): `Title`,
 `Subtitle`, one `Author` paragraph per author (`name`, then `<w:br/>` + affiliation, then
 `<w:br/>` + email as a `mailto:` hyperlink without the Hyperlink style, so it keeps the line's look (T111,
-R13 D20), each when present), `Date`, then, when `abstract_` is
+R13 D20), then `<w:br/>` + id as plain text (T118, D57), each when present; the affiliation, the email and
+the id take the contact look, `affiliation_size` and `affiliation_color`, and so does the paragraph mark
+when any of them ends the paragraph), `Date`, then, when `abstract_` is
 `Some`, an `Abstract Title` paragraph (`meta.vars["abstract-title"]` when a string, else
 `term(&lang, Term::Abstract)`, html-output.md §1.3) and the abstract's blocks in the Abstract container.
 When there is a `Title`, each top-level body `Div` whose design style has a frame with
@@ -742,8 +753,9 @@ emitter keeps an occupancy grid: a cell takes the next free column, `colspan > 1
 grid columns free is padded with empty `w:tc`s (one empty Compact paragraph each); cells beyond the
 grid are dropped with `unsupported-construct` (V15 holds for ragged notebook tables). `tcPr` always has
 `<w:tcW w:w="{Σ spanned grid}" w:type="dxa"/>`. Cell content: one Compact paragraph with
-`<w:jc w:val="left|center|right"/>` from `cell.align`, else the column's, none for `Default`;
-`header: true` cells in body rows get direct `b bCs`.
+`<w:jc w:val="left|center|right"/>` from `cell.align`, else the column's, none for `Default`; in a
+right-to-left document `left` and `right` swap, so the text keeps the physical side the PDF and
+HTML give it (§6.3, design.md D62); `header: true` cells in body rows get direct `b bCs`.
 
 > **Contract change (T114, 2026-11-28; design.md §0.4, D30, D31, C31–C40):** the table takes
 > `[design.table]` (`TableLook::of`, each key the design's, else layer 0's) and the Table style
@@ -913,7 +925,7 @@ ECMA-376 Part 1 (§17.9, §20.4, §22.1, recalled), the `m:*Pr` rows cross-check
 element emission order of Word's own `mathml2omml.xsl` (in Word.app's Resources).
 ```rust
 pub const PPR: &[&str] = &["w:pStyle","w:keepNext","w:keepLines","w:pageBreakBefore","w:framePr","w:widowControl","w:numPr","w:suppressLineNumbers","w:pBdr","w:shd","w:tabs","w:suppressAutoHyphens","w:kinsoku","w:wordWrap","w:overflowPunct","w:topLinePunct","w:autoSpaceDE","w:autoSpaceDN","w:bidi","w:adjustRightInd","w:snapToGrid","w:spacing","w:ind","w:contextualSpacing","w:mirrorIndents","w:suppressOverlap","w:jc","w:textDirection","w:textAlignment","w:textboxTightWrap","w:outlineLvl","w:divId","w:cnfStyle","w:rPr","w:sectPr","w:pPrChange"];
-pub const RPR: &[&str] = &["w:rStyle","w:rFonts","w:b","w:bCs","w:i","w:iCs","w:caps","w:smallCaps","w:strike","w:dstrike","w:outline","w:shadow","w:emboss","w:imprint","w:noProof","w:snapToGrid","w:vanish","w:webHidden","w:color","w:spacing","w:w","w:kern","w:position","w:sz","w:szCs","w:highlight","w:u","w:effect","w:bdr","w:shd","w:fitText","w:vertAlign","w:rtl","w:cs","w:em","w:lang","w:eastAsianLayout","w:specVanish","w:oMath"];
+pub const RPR: &[&str] = &["w:rStyle","w:rFonts","w:b","w:bCs","w:i","w:iCs","w:caps","w:smallCaps","w:strike","w:dstrike","w:outline","w:shadow","w:emboss","w:imprint","w:noProof","w:snapToGrid","w:vanish","w:webHidden","w:color","w:spacing","w:w","w:kern","w:position","w:sz","w:szCs","w:highlight","w:u","w:effect","w:bdr","w:shd","w:fitText","w:vertAlign","w:rtl","w:cs","w:em","w:lang","w:eastAsianLayout","w:specVanish","w:oMath","w14:ligatures"];
 pub const TBLPR: &[&str] = &["w:tblStyle","w:tblpPr","w:tblOverlap","w:bidiVisual","w:tblStyleRowBandSize","w:tblStyleColBandSize","w:tblW","w:jc","w:tblCellSpacing","w:tblInd","w:tblBorders","w:shd","w:tblLayout","w:tblCellMar","w:tblLook","w:tblCaption","w:tblDescription","w:tblPrChange"];
 pub const TRPR: &[&str] = &["w:cnfStyle","w:divId","w:gridBefore","w:gridAfter","w:wBefore","w:wAfter","w:cantSplit","w:trHeight","w:tblHeader","w:tblCellSpacing","w:jc","w:hidden","w:ins","w:del","w:trPrChange"];
 pub const TCPR: &[&str] = &["w:cnfStyle","w:tcW","w:gridSpan","w:hMerge","w:vMerge","w:tcBorders","w:shd","w:noWrap","w:tcMar","w:textDirection","w:tcFitText","w:vAlign","w:hideMark","w:headers","w:cellIns","w:cellDel","w:cellMerge","w:tcPrChange"];
@@ -984,7 +996,37 @@ reference's `[Content_Types].xml` (Override, else Default by extension). Everyth
 
 ### 6.3 Styles and section
 Styles: the reference's root start tag and children verbatim; `set_lang` edits only `w:lang` in
-`w:docDefaults/w:rPrDefault/w:rPr` (inserted when absent); writer's definitions for vocabulary
+`w:docDefaults/w:rPrDefault/w:rPr` (inserted when absent). Its value is Word's language for the document's
+`lang` (`word_language`, `src/docx/mod.rs`): a bare tag in `WORD_LANGUAGES` gains its main region (`de` →
+`de-DE`, `en` → `en-US`, `pt` → `pt-BR`), because Word for Mac hyphenates `de-DE` but not `de` (T118's Word
+record); a tag with a region or a script, and any other language, stays as written, and `dc:language` keeps
+the tag as written. A right-to-left `lang` (`LangTag::is_rtl`,
+T118, D61) also sets `w:lang`'s `w:bidi` to it, adds `<w:bidi/>` to `w:pPrDefault/w:pPr` unless it has a
+`w:bidi`, and adds `<w:bidi w:val="0"/>` to writer's own Source Code, which stays left to right; no style
+gets `w:rtl`. Every table's `tblPr` then has `<w:bidiVisual/>`, the numbered equation's too.
+
+Word reads `w:ind` and `w:jc` in a `w:bidi` paragraph as start and end, but draws `w:pBdr`'s sides where
+they say, orders mixed text by the runs' `w:rtl` alone, and mirrors the header and footer (T118's Word
+record). So a right-to-left document also gets:
+- **Bars at the start.** Every appended style's `w:pBdr` left and right swap (`mirrored_borders`,
+  `src/docx/styles.rs`: Block Text's and the callouts' bars), unless the style sets `w:bidi` off, and a
+  paragraph that carries a quote's bar as its own (§4.6) gets the right side.
+- **Run directions** (`src/docx/bidi.rs`, over the body, the notes and the furniture). In a paragraph whose
+  text holds right-to-left letters, each plain text run is split where its resolved direction changes and
+  the right-to-left pieces get `<w:rtl/>`: letters are strong; a digit after a Latin letter is Latin, other
+  digits and the neutrals take the side of the letters on both sides when those agree and the paragraph's
+  otherwise (right to left; Source Code's and Cell Output's left to right); inline code (Verbatim Char) is
+  Latin whole. rPrDefault's `w:rtl` would turn inline code and the footer's mixed lines instead.
+- **Furniture where the PDF puts it** (D38: physical sides). A line beside a right column keeps `w:jc`
+  left (its start) and is written right column, tab, left column; any other line, and a furniture image,
+  has its `w:jc` left and right swapped.
+- **Table columns where the PDF puts them.** A column aligned `left` or `right` (`:---`, `---:`) is a
+  physical side in the PDF and HTML, so its cells' `w:jc` swap (`alignment`, `src/docx/tables.rs`); a
+  column without one keeps Compact's start.
+
+These edits are
+the same with or without a reference; writer writes no `w14` element into a reference's styles, whose
+root is kept as it is. Writer's definitions for vocabulary
 names the reference lacks are appended before `</w:styles>`, as are those its styles' basedOn/next/link
 name (§2.1). A reference style with a writer name wins entirely (its formatting, id and basedOn are used). sectPr: the `w:sectPr` that
 is a **direct child of `w:body`**, copied as the raw XML slice (its `r:id`s point at the kept
@@ -1034,7 +1076,10 @@ from the reference when the name is in pandoc's `settingsElementNames` (= `SETTI
 `w:footnotePr`, `w:endnotePr`, `m:mathPr`, `sl:schemaLibrary`) and the reference has it, else
 writer's own element if any; `w:updateFields` always follows `[docx] update_fields`. A document with
 footnotes writes `<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr>` in its
-slot, before `w:compat` (`reference::FOOTNOTE_PR`; T115's follow-up, 2026-11-29): Word draws
+slot, before `w:compat` (`reference::FOOTNOTE_PR`; T115's follow-up, 2026-11-29). `w:autoHyphenation`
+follows `text.hyphenate`, written either way after `w:defaultTabStop`, unless the reference sets its own,
+which wins and `writer check` reports (T118, D60, C85); the ejected reference (§6.5) writes none, so a
+reference made from it leaves hyphenation to the key. Word draws
 footnotes.xml's separator paragraphs (§4.8) only when settings.xml names them, and a reference's own
 `w:footnotePr` is never copied. The root
 declares writer's namespaces plus every other `xmlns:*` of the reference root (sorted by prefix,

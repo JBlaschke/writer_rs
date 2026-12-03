@@ -287,12 +287,16 @@ fn grid(
     Grid { columns: grid, width, fixed: false, given }
 }
 
-fn alignment(align: Align) -> Option<&'static str> {
-    match align {
-        Align::Default => None,
-        Align::Left => Some("left"),
-        Align::Center => Some("center"),
-        Align::Right => Some("right"),
+/// The `w:jc` that puts a cell's text on `align`'s physical side, as the
+/// PDF and HTML do: Word reads left and right as start and end in a
+/// right-to-left paragraph (T118's Word record). A column without an
+/// alignment keeps its style's, the start side.
+fn alignment(align: Align, rtl: bool) -> Option<&'static str> {
+    match (align, rtl) {
+        (Align::Default, _) => None,
+        (Align::Left, false) | (Align::Right, true) => Some("left"),
+        (Align::Center, _) => Some("center"),
+        (Align::Right, false) | (Align::Left, true) => Some("right"),
     }
 }
 
@@ -351,6 +355,7 @@ impl Emitter<'_> {
             caption: caption.map(|caption| {
                 format!("<w:tblCaption w:val=\"{}\"/>", xml::escape(&caption),)
             }),
+            bidi_visual: self.lang.is_rtl(),
             ..Default::default()
         };
         let plan = plan(block);
@@ -448,7 +453,7 @@ impl Emitter<'_> {
                     style: Some(compact.clone()),
                     keep_next,
                     keep_lines: kept,
-                    jc: alignment(align),
+                    jc: alignment(align, self.lang.is_rtl()),
                     ..Default::default()
                 };
                 self.inherit_cell_look(&mut properties);

@@ -631,6 +631,106 @@ fn a_raise_is_em_of_the_marks_text_or_a_length_and_never_negative() {
     assert_eq!(json["footnotes"]["raise"], json!({"em": 0.25}));
 }
 
+/// T118 applies the last group: every key of layer 0 reaches every format.
+#[test]
+fn layer_0_is_applied_whole() {
+    assert_eq!(APPLIED, Domains::ALL);
+}
+
+/// T118: layer 0 writes its typography in every format, hyphenation off
+/// (D60), two lines of a paragraph kept at a page's top and foot (D59),
+/// kerning and ligatures on, and scripts 0.65 of their text, raised 0.25 em
+/// or lowered 0.15 em of it, each rounded to 0.5 pt, half up (D54).
+#[test]
+fn layer_0s_typography_is_explicit_and_its_scripts_round_to_half_points() {
+    let design = defaults::builtin();
+    let json = design.to_json(PathMode::Real);
+    for (key, expected) in [
+        ("hyphenate", json!(false)),
+        ("widows", json!(2)),
+        ("orphans", json!(2)),
+        ("kerning", json!(true)),
+        ("ligatures", json!(true)),
+        ("script_size", json!({"em": 0.65})),
+        ("superscript_raise", json!({"em": 0.25})),
+        ("subscript_lower", json!({"em": 0.15})),
+    ] {
+        assert_eq!(json["text"][key], expected, "{key}");
+    }
+    let text = &design.text;
+    let scripts =
+        [text.script_size, text.superscript_raise, text.subscript_lower]
+            .map(Option::unwrap);
+    // Body text, Heading 1, Heading 2 and a note: 11, 20.5, 16 and 10 pt.
+    for (size, expected) in [
+        (11.0, [7.0, 3.0, 1.5]),
+        (20.5, [13.5, 5.0, 3.0]),
+        (16.0, [10.5, 4.0, 2.5]),
+        (10.0, [6.5, 2.5, 1.5]),
+    ] {
+        assert_eq!(scripts.map(|script| script.at(Pt(size)).0), expected);
+    }
+    // They are the typography's, which the body text's group leaves out.
+    let text = merge(&[defaults::layer(Domains::TEXT)]).unwrap().text;
+    assert_eq!(text.script_size, None);
+    assert_eq!(text.hyphenate, None);
+}
+
+/// D59: Typst's widow and orphan costs are on or off and Word's switch
+/// keeps two lines, so a paragraph keeps 1 or 2 lines and nothing else.
+#[test]
+fn widows_and_orphans_are_one_or_two_lines() {
+    for key in ["widows", "orphans"] {
+        for lines in [0, 3, 255] {
+            let value = json!({"text": {key: lines}});
+            let error = merge(&[front(value)]).unwrap_err();
+            assert_eq!(
+                error.to_string(),
+                format!(
+                    "config: design.text.{key}: expected 1 or 2 lines: the PDF and Word keep at most two"
+                )
+            );
+        }
+        for lines in [1, 2] {
+            let design = merge(&[front(json!({"text": {key: lines}}))]);
+            let text = design.unwrap().text;
+            let found = if key == "widows" {
+                text.widows
+            } else {
+                text.orphans
+            };
+            assert_eq!(found, Some(lines), "{key}");
+        }
+    }
+}
+
+/// D54: a script's size and shifts are em of the text it sits in or a
+/// length, never negative, as a note mark's raise is.
+#[test]
+fn script_keys_are_em_of_their_text_or_a_length() {
+    let value = json!({"text": {
+        "script_size": "6pt", "superscript_raise": "0.3em",
+    }});
+    let design = merge(&[front(value)]).unwrap();
+    assert_eq!(design.text.script_size, Some(Raise::Pt(Pt(6.0))));
+    assert_eq!(design.text.superscript_raise, Some(Raise::Em(0.3)));
+    assert_eq!(design.text.subscript_lower, None);
+    let json = design.to_json(PathMode::Real);
+    assert_eq!(json["text"]["script_size"], json!({"pt": 6.0}));
+    assert_eq!(json["text"]["superscript_raise"], json!({"em": 0.3}));
+    assert_eq!(json["text"].get("subscript_lower"), None);
+    for key in ["script_size", "superscript_raise", "subscript_lower"] {
+        let value = json!({"text": {key: "-0.1em"}});
+        let error = merge(&[front(value)]).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            format!(
+                "config: design.text.{key}: expected a length with a unit such as \"11pt\" or \"22mm\", got \"-0.1em\""
+            )
+        );
+    }
+}
+
 #[test]
 fn origins_tell_built_in_values_from_the_users() {
     let theme = layer(

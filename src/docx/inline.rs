@@ -2,10 +2,11 @@
 //! Owner: T40.
 
 use crate::cite::render::{holds_link, item_key};
+use crate::design::defaults;
 use crate::ir::{Attrs, Inline, RefForm};
 use crate::resolve::{Term, anchor, term};
 
-use super::design::{palette, underlined};
+use super::design::{half_points, palette, script, underlined};
 use super::lines::FaceQuery;
 use super::{Emitter, StyleKind, xml};
 
@@ -150,11 +151,11 @@ impl Emitter<'_> {
                 inlines
             }
             Inline::Subscript { inlines } => {
-                props.vert_align = Some("subscript");
+                self.script(&mut props, false);
                 inlines
             }
             Inline::Superscript { inlines } => {
-                props.vert_align = Some("superscript");
+                self.script(&mut props, true);
                 inlines
             }
             Inline::Underline { inlines } => {
@@ -168,6 +169,37 @@ impl Emitter<'_> {
             _ => return,
         };
         self.inline_sequence(inlines, &props, pending);
+    }
+
+    /// A superscript's or a subscript's run properties (D54): a size and a
+    /// baseline shift (`w:position`) of the text around it, in place of
+    /// Word's `w:vertAlign`, which would set the font's own script size
+    /// and offset.
+    fn script(&self, props: &mut xml::RunProps, superscript: bool) {
+        let around = self.text_size(props);
+        let (size, position) = script(self.design, around, superscript);
+        props.size = Some(size);
+        props.position = Some(props.position.unwrap_or(0) + position);
+    }
+
+    /// The size (half-points) of text in `props` in the open paragraph:
+    /// their own, their character style's, the container's (C69), else
+    /// the paragraph's ([`Self::paragraph_size`]) or the body's.
+    fn text_size(&self, props: &xml::RunProps) -> u32 {
+        let styled = props
+            .style
+            .as_deref()
+            .filter(|style| self.styles.sets_size(style))
+            .and_then(|style| self.styles.size_of(style));
+        props
+            .size
+            .or(styled)
+            .or(self.content.body.run_size)
+            .or_else(|| self.paragraph_size())
+            .unwrap_or_else(|| {
+                let body = self.design.text.size;
+                half_points(body.unwrap_or_else(defaults::text_size))
+            })
     }
 
     /// What the text of a run in `props` was looked up by (C77): its run's
@@ -263,6 +295,11 @@ impl Emitter<'_> {
             .any(|class| UNRESOLVED.contains(&class.as_str()))
         {
             props = self.unresolved(&props);
+        }
+        // A highlight is run shading in `colors.highlight` (D55).
+        if attrs.classes.iter().any(|class| class == "highlight") {
+            let fill = palette(self.design, "highlight");
+            props.shading = Some(super::code::shading(&fill));
         }
         self.inline_sequence(inlines, &props, pending);
         if bookmark.is_some() {

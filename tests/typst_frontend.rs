@@ -752,6 +752,54 @@ fn table_tracks_alignments_sections_and_spans_form_a_valid_grid() {
     assert_eq!(table["foot"][0]["cells"].as_array().unwrap().len(), 3);
 }
 
+/// Typst's `left` and `right` are physical sides and `start` and `end` turn
+/// with the text, as the PDF lays them out (D62). An `align` call's class
+/// names the start (`left`) or the end (`right`), so in right-to-left text
+/// `left` becomes the end; a table column's alignment is a physical side,
+/// so `start` becomes the right. An included file runs in its includer's
+/// language.
+#[test]
+fn right_to_left_alignments_keep_typsts_sides() {
+    let body = "#align(start)[S]\n#align(end)[E]\n#align(left)[L]\n\
+                #align(right)[R]\n\
+                #table(columns: 4, align: (left, right, start, end), \
+                table.cell(align: start)[A], [B], [C], [D])\n";
+    let read = |lang: &str| {
+        let main = format!(
+            "#show: writer-doc.with(lang: \"{lang}\")\n{body}\
+             #include \"child.typ\"\n"
+        );
+        let dir = project(&[
+            ("main.typ", main.as_str()),
+            ("child.typ", "#align(left)[C]\n"),
+        ]);
+        let parsed = parse_file(&dir.path().join("main.typ"));
+        assert!(!parsed.diagnostics.has_errors(), "{:?}", parsed.diagnostics);
+        let value = json_doc(&parsed);
+        let classes: Vec<String> = nodes(&value, "div")
+            .iter()
+            .map(|div| div["attrs"]["classes"][0].as_str().unwrap().into())
+            .collect();
+        let table = nodes(&value, "table")[0];
+        let columns: Vec<String> = table["columns"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|column| column["align"].as_str().unwrap().into())
+            .collect();
+        let cell = table["body"][0]["cells"][0]["align"].clone();
+        (classes, columns, cell)
+    };
+    let (classes, columns, cell) = read("ar");
+    assert_eq!(classes, ["left", "right", "right", "left", "right"]);
+    assert_eq!(columns, ["left", "right", "right", "left"]);
+    assert_eq!(cell, "right");
+    let (classes, columns, cell) = read("en");
+    assert_eq!(classes, ["left", "right", "left", "right", "left"]);
+    assert_eq!(columns, ["left", "right", "left", "right"]);
+    assert_eq!(cell, "left");
+}
+
 #[test]
 fn table_cells_flatten_paragraphs_drop_blocks_warn_and_pad_the_last_row() {
     let parsed = parse(

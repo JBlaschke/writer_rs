@@ -203,9 +203,15 @@ def word_lines(doc, paths, reference):
 
 def measurer(files):
     """Word's `measure`: the width in pt of a list of (text, (family,
-    size)), from the advances of each family's file in `files` (no
-    kerning), or None for a family or a character it does not have."""
-    tables = {}
+    size, kerned, ligated, small caps)), each piece set as one run
+    (`metrics.shaper`) from its family's file in `files`: with the font's
+    standard ligatures where Word forms them (`w14:ligatures`), with its
+    kerning pairs between the glyphs where Word kerns the piece
+    (`w:kern`), and in Word's synthetic small capitals (`word.small_caps`)
+    under `w:smallCaps` (T118 and its Word record); or None for a family
+    or a character it does not have. Pairs and ligatures across pieces are
+    not formed. Flags left out are off."""
+    shapers = {}
 
     def measure(pieces):
         width = 0.0
@@ -213,12 +219,18 @@ def measurer(files):
             path = files.get((font[0] or "").lower()) if font else None
             if path is None:
                 return None
-            if path not in tables:
-                tables[path] = metrics.advances(path)
-            for char in text:
-                if char not in tables[path]:
+            if path not in shapers:
+                shapers[path] = metrics.shaper(path)
+            kerned, ligated, small = (tuple(font[2:]) + (False,) * 3)[:3]
+            parts = (
+                word.small_caps(text, font[1]) if small
+                else [(text, font[1])]
+            )
+            for part, size in parts:
+                em = shapers[path](part, kerned, ligated)
+                if em is None:
                     return None
-                width += tables[path][char] * font[1]
+                width += em * size
         return width
 
     return measure

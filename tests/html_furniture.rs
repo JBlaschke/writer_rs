@@ -173,6 +173,12 @@ fn screen_lines_beside_a_right_column_stay_flush_left() {
         header.find("class=\"w-furniture-lines w-furniture-right\"").unwrap();
     assert!(left < right);
     assert!(css.contains(".w-furniture-right{grid-column:2;text-align:right}"));
+    // The sides are the page's in a right-to-left page too, and the lines
+    // run in its direction (D62, C83).
+    assert!(css.contains(
+        ".w-furniture{display:grid;grid-template-columns:1fr auto;gap:0 1em;\
+         direction:ltr}\n[dir=rtl] .w-furniture>*{direction:rtl}\n"
+    ));
 }
 
 #[test]
@@ -355,9 +361,11 @@ fn the_built_in_page_number_prints_and_the_screen_has_none() {
     let layout = css.find("/* design: layout */").unwrap();
     // The number sits 12.5 mm plus Chrome's shift from the bottom edge, in
     // the Footer style's 8.5pt Libertinus Serif at the body's 1.6 (C59,
-    // C63), with 1pt to spare above its line.
+    // C63), with 1pt to spare above its line, and kerns and joins as the
+    // text does though `font` resets both (C84).
     let number = "@bottom-center{content:counter(page);white-space:pre-line;\
         font:400 8.5pt/1.6 \"Libertinus Serif\",system-ui,sans-serif;\
+        font-kerning:inherit;font-variant-ligatures:inherit;\
         color:#5c626d;text-align:center;vertical-align:bottom;\
         margin-top:19.432pt;margin-bottom:36.834pt}";
     for page in ["@page{", "@page :first{"] {

@@ -149,8 +149,24 @@ view = ""                  # "" → "pages" for .typ inputs, "web" otherwise | "
 
 | Key | Default | Purpose |
 |---|---|---|
-| `lang` | `"en"` | Language and localized document terms |
+| `lang` | `"en"` | Language, localized document terms, hyphenation patterns and text direction |
 | `toc` | `false` | TOC off, on through level three, or depth one to six |
+
+`lang` also sets the direction of the text; there is no separate key. The
+languages `ar`, `dv`, `fa`, `he`, `ks`, `pa`, `ps`, `sd`, `ug`, `ur` and `yi`
+(Arabic, Hebrew, Persian, Urdu and others) run right to left in HTML, the PDF
+and Word: paragraphs, headings and list items start at the right margin, and
+indents, quote and callout bars, list markers and the bibliography's labels
+move to the right with them. Code and equations stay left to right, and the
+header and footer keep the sides their keys name, as do a table column
+aligned left or right (`:---`, `---:`) and, in a Typst source, `#align(left)`
+and `#align(right)`. Dates are printed as
+written and page numbers in Western digits (1, 2, 3) in every language. If
+the body font lacks the language's letters, each output picks a fallback font
+of its own, so the text can differ in width and height; name a font with
+those letters under [`[design.fonts]`](#font-families-and-files) to make
+them agree. A `lang` or `dir` attribute on a span or div changes the
+direction in HTML only. The LaTeX sample template stays left to right.
 
 ## `[build]`
 
@@ -364,6 +380,14 @@ names too, for `mathml_font = "system"`.
 | `text.line_height` | Positive multiple or Length | Unset: HTML theme, PDF leading 0.65 em, Word multiple 1.1 |
 | `text.paragraph_spacing` | Length | Unset: HTML theme, PDF 1.2 em, Word 6 pt before and after body paragraphs; set: the space after each body paragraph, with none before |
 | `text.justify` | Boolean | Unset: HTML theme, PDF true, Word false |
+| `text.hyphenate` | Boolean | `false`: no automatic hyphenation; `true` hyphenates by the document's language everywhere but code, in every output |
+| `text.widows` | `1` or `2` | `2`: a paragraph that runs onto a new page brings at least two lines to it; `1` lets a single line stand at the page's top |
+| `text.orphans` | `1` or `2` | `2`: a paragraph that starts at the foot of a page leaves at least two lines there; `1` lets a single line stand there |
+| `text.kerning` | Boolean | `true`: the font's kerning, which moves letter pairs such as "AV" closer, in every output |
+| `text.ligatures` | Boolean | `true`: the font's standard ligatures, such as "fi" and "ffl", in every output |
+| `text.script_size` | Length; em of the text around | `0.65em`: the size of superscripts and subscripts |
+| `text.superscript_raise` | Length; em of the text around | `0.25em`: how far a superscript rises |
+| `text.subscript_lower` | Length; em of the text around | `0.15em`: how far a subscript drops |
 
 A `text.line_height` multiple is the line pitch as a multiple of the font size
 in every format. Word's own line spacing multiplies the font's single line
@@ -403,6 +427,31 @@ Paragraph and the document's default space after. Other Word styles keep their
 own spacing, such as List Item in tight lists ([lists](#lists)), Compact in
 table cells or the headings; restyle them under [named paragraph
 styles](#named-paragraph-styles).
+
+Hyphenation is a switch of its own: `text.justify` does not turn it on, so a
+justified document breaks lines only at spaces until `text.hyphenate` is
+true. With it on, headings, captions, notes, table cells and links hyphenate
+too; inline code and code blocks never do. Each output has its own
+hyphenation patterns, so a few line ends can still differ between them.
+Without hyphenation, a word longer than the line runs past the margin in the
+PDF, while HTML and Word break it without a hyphen. Word hyphenates a language
+only when it names a region, so writer adds the main one, as
+[Word output](outputs.md#word) describes.
+
+`text.widows` and `text.orphans` accept only 1 or 2; any other number is an
+error, since the PDF and Word keep at most two lines. Word has one setting
+for both: when either is 2, Word keeps two lines at both ends of a page
+break, and only when both are 1 does it let a single line stand.
+
+A superscript or subscript is `text.script_size` of the text it sits in,
+raised by `text.superscript_raise` or lowered by `text.subscript_lower` of
+that text, each rounded to half a point as Word holds sizes: in 11 pt body
+text a script is 7 pt, raised 3 pt or lowered 1.5 pt, in a 20.5 pt heading
+13.5 pt, raised 5 pt or lowered 3 pt. The PDF, HTML and Word draw it at the
+same size and height, and no line grows to make room for it in the PDF and
+HTML; Word makes a line with a subscript about half a point taller (about
+one point in a heading). Footnote marks keep their own size and raise under
+[footnotes](#footnotes).
 
 ### Colors
 
@@ -897,14 +946,17 @@ choose their own line and page breaks in general, so pages can still differ.
 | `styles.<Name>.padding` | `{ top, right, bottom, left }` lengths | Unset: none; space inside the border and fill |
 
 The title block has keys of its own under `[design.title_block]`, for what no
-style reaches: the author's name inside the `Author` line, the affiliation and
-email lines below it, and the rule that closes the block.
+style reaches: the author's name inside the `Author` line, the affiliation,
+email and id lines below it, and the rule that closes the block. Each author
+is the name and then, when the front matter gives them, the affiliation, the
+email (a link) and the id, such as an ORCID, each on a line of its own;
+several authors stand one under another in every output.
 
 | Key | Type / unit | Default and effect |
 |---|---|---|
 | `title_block.name_weight` | Weight | `bold`: each author's name |
-| `title_block.affiliation_size` | Length; em of `text.size` | `0.9em`: the affiliation and email lines |
-| `title_block.affiliation_color` | Color | `muted`: the affiliation and email lines |
+| `title_block.affiliation_size` | Length; em of `text.size` | `0.9em`: the affiliation, email and id lines |
+| `title_block.affiliation_color` | Color | `muted`: the affiliation, email and id lines |
 | `title_block.rule_width` | Length | `0.75pt`; `"0pt"` draws no rule |
 | `title_block.rule_color` | Color | `border` |
 | `title_block.rule_gap` | Length | `2em`: between the block's last line and the rule |
