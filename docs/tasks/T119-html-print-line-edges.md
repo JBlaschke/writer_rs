@@ -1,15 +1,65 @@
 # T119 — HTML print: forced breaks and line-edge compensation
 
-**Status: brief, not ready for hand-off.** Decision D18 and a check of c on a two-pixel screen come
-first (see "Before hand-off").
+**Status: done (branch `claude/m9-defaults`, 2026-12-03).** Size S. Built under D18 (no shift)
+as the coordinator's C93–C96, open to the owner's veto (design.md §0.4, T119's paragraph; R13's
+T119 record). No shift (C93): c stays per style as design.md exception 11, which now lists layer
+0's c in print and on screen; `src/html/design.rs` is unchanged and `line_shift` stays the
+furniture's c (C59). `print.css`'s second print block gains one rule (C94): `margin-top: 0` on
+the block after a `.page-break` or after a div whose last child is the break, unless that holder
+is `.no-print` (hidden in print, it forces no break), on its first child and that child's first
+child when they are block elements (a table's or a listing's `figcaption` and a definition
+list's `dt` among them; the list spares a display equation's inner math), and on the first block
+of each column of a `.columns` grid; its specificity, (0,3,0), is above every design rule that
+spaces a block from above, all below (0,2,0). A theme that keeps `.page-break` from breaking in
+print must override the rule too (html-output.md, the theme README). A printed `.cell-prompt` is
+`text-align: start` (C95): case-o2's prompts under `lang = "ar"` print at the right margin
+(−0.36 pt, as body text), where they stood 417.57 pt from it. Tests (C96):
+`tests/default_theme.rs` (added to this task's files; the rule's selectors, that it is print's
+only top-margin rule, the prompt's `start`; `tables_are_booktabs_like` skips the break rule) and
+`tests/html_design.rs` (the rule's matches on rendered HTML with `scraper`, captions, a term and
+a `.no-print` holder included, and every design rule with a top margin below (0,2,0), a
+caption's and a term's space before included); `tests/html_tables.rs`'s table lines of the theme
+gain the rule's two element lists, and `tests/snapshots/html_design__letter_theme.snap` takes the
+new print block. The harness adds `t119/b1`, `t119/b2` and `t119/b3` (30 pt before captions and
+terms) and records p5 and p6 again.
+
+Measured (Chrome 158.0.8127.107, 25 mm margins; first printed baseline after a forced break,
+print / PDF): paragraph, lists, quote, definition list, `spaced` div 82.50 / 80.70; H1 89.25 /
+89.19 (130.50 before); H2 85.50 / 85.17 (117.75); H3 82.50 / 82.49 (108.75); table caption and
+listing 81.75 / 79.81 (101.25); code and cell 90.75 / 89.18; image caption 162.75 / 160.75
+(182.25): all within 0.5 pt after c. Just outside, by Chrome's whole-pixel `@page` margin (25 mm
+= 94.488 px → 94, the page area 0.366 pt high) and the 0.75 pt grid, design.md exception 50: a
+table without a caption 89.25 / 87.70 (−0.62 after c), a callout 91.50 / 90.05 (−0.72), the
+paragraph after a rule 105.00 / 103.45 (−0.62) and a display equation 78.00 / 78.74 (−0.73, by
+hand), which also prints a sliver of its tallest glyph at the previous page's foot, as at a
+natural page top before T119. p5's and p6's page-2 tops: 39.00 / 39.02 and 42.75 / 42.15 (from
+56.25 and 54.75). The harness: 67 tables as recorded, 1796 rows compared, 27 outside tolerance
+(b1's two and b2's three under exception 50, b3 none, and the 22 recorded before). The check on
+two device pixels per CSS px ran emulated in headless Chrome 158: 452 probed lines of 12 harness
+documents identical at one and two, and Chrome rounds in CSS px; a real Retina screen was not
+read. Acceptance 1 is met within 0.5 pt, or within exception 50 for those four kinds, under
+layer 0 and under b3's spaced captions and term; acceptance 2 does not apply (no shift).
+
+Review fixes (2026-12-03): `figcaption` and `dt` joined the element list (a design that gives
+`Table Caption`, `Caption` or `Definition Term` a space before kept it after a forced break in
+print only, 29.63 pt low with 30 pt; b3 prints them at 81.75 and 82.50, the layer-0 tops); the
+holder skips `.no-print` (a `.no-print` div ending in a break made the next heading lose its
+space mid-page, 37.50 pt from the paragraph before instead of 65.25); html-output.md's contract
+and the theme README say that a theme which stops `.page-break` from breaking must override the
+rule; design.md exception 50 states that a forced break ending the document gives the PDF and
+Word an empty last page and printed HTML none (pre-existing; `{pages}` prints one lower), and
+the harness doc that such a page's row is not compared; b1 has 17 kinds of first block, not 18.
+Gates after the fixes: `cargo fmt --check`, clippy and `cargo doc` with `-D warnings` and
+`cargo build --release` clean; `cargo test`: 123 result lines, 2513 passed, 0 failed, 3
+ignored; `run.py --check`: 67 documents as expected; the harness's unit tests 81 and 21.
 
 | | |
 |---|---|
 | Milestone | M9 |
-| Size | S, or M if D18 chooses the shift |
+| Size | S, or M if D18 chooses the shift (built: S, no shift) |
 | Depends on | T118 (and decision D18) |
 | Parallel-safe with | nothing: the only task of wave 39 |
-| Files you own | `assets/themes/default/styles/print.css` (the rule after a forced break); `src/html/design.rs` (the per-style shift, and the forced-break rule where it depends on c); `tests/html_design.rs` |
+| Files you own | `assets/themes/default/styles/print.css` (the rule after a forced break); `src/html/design.rs` (the per-style shift, and the forced-break rule where it depends on c); `tests/html_design.rs`; `tests/default_theme.rs` (added at hand-off, C96: print.css's tests live there) |
 
 ## Goal
 Two HTML print details. After a forced page break, the first printed baseline sits where the

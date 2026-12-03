@@ -93,5 +93,28 @@ None: documentation.
   - LaTeX keeps its own direction, hyphenation, widows, kerning, ligatures and scripts
     (exception 49).
 
+## From T119 (2026-12-03)
+- `docs/guide/outputs.md`'s HTML paragraph now says that after a `:::pagebreak` the printed
+  page starts with the next block without the space above it, as the PDF and Word do.
+  `assets/themes/default/README.md`'s Print section says the same (also when the break ends a
+  div, or the next div opens with a heading, a captioned table or listing, or a definition list),
+  that a `.no-print` div ending in a break forces no printed page, that a child theme which keeps
+  `.page-break` from breaking in print must also override the forced-break rule, and that a
+  printed prompt stands above its cell, at the start of the line.
+- The exceptions to list in user terms:
+  - HTML lines sit a little lower or higher in their line boxes than in Word and the PDF, by a
+    constant per style; gaps between two styles differ by a fraction of a point, and writer does
+    not shift them (exception 11).
+  - Printed HTML's page area starts up to about 0.4 pt off the margin (the browser rounds the
+    margin to a whole pixel), so a page's first line can print up to about 0.75 pt high; a
+    display equation at a page top can leave a sliver of its tallest character at the foot of
+    the page before (exception 50).
+  - A page break inside a list item, quote, callout or styled div works in HTML only: the PDF
+    build stops with Typst's "pagebreaks are not allowed inside of containers" (exception 50;
+    seen with a quote, 2026-12-03).
+  - A page break at the very end of a document gives the PDF and Word an empty last page but not
+    printed HTML, so a "Page {page} of {pages}" footer counts one page fewer in print
+    (exception 50; pre-existing, T119's review).
+
 ## Before hand-off
 - The coordinator lists the pages.

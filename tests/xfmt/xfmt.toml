@@ -398,3 +398,29 @@ config = "t118/t118.toml"
 [[doc]]
 source = "t118/l3b.md"
 config = "t118/l3b.toml"
+
+# T119's probes (t119/): forced page breaks (`::: pagebreak`) under the
+# built-in design, each followed by two body lines. (b1) a break before a
+# paragraph, each heading level, both lists, a quote, a table without and
+# with a caption, code, a callout, an image figure, a listing, a display
+# equation, a div with spaces of its own (`spaced`), a definition and a
+# notebook cell; (b2) a break inside a plain div (`box`, `center`) before a
+# heading, a break before such divs that start with a heading, a callout
+# or a table, a break that ends a div, a heading before a break, a heading
+# that starts a list item, and a rule. Printed HTML drops the space before
+# the block after each break, as the PDF does: each page top is the PDF's
+# plus c within 0.5 pt, or within design.md exception 50.
+[[doc]]
+source = "t119/b1.md"
+config = "t119/t119.toml"
+
+[[doc]]
+source = "t119/b2.md"
+config = "t119/t119.toml"
+
+# (b3) b1's captioned table, listing and definition under a design that
+# gives `Table Caption`, `Caption` and `Definition Term` a space before:
+# after a forced break printed HTML drops it, as the PDF does.
+[[doc]]
+source = "t119/b3.md"
+config = "t119/b3.toml"

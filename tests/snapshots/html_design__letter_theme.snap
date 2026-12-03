@@ -456,7 +456,33 @@ span.overline { text-decoration: overline; }
     .cell-prompt {
         position: static;
         width: auto;
-        text-align: left;
+        text-align: start;
+    }
+
+    /* A forced break starts the next page without space before, as the
+       PDF and Word do (Chrome keeps a margin after a forced break): the
+       block after the break, or after a div that ends with it, its first
+       block two levels down (a table's or a listing's caption and a
+       definition list's term among them), and the first block of each
+       column of a `.columns` grid. A `.no-print` holder, hidden in print,
+       forces no break. The element list spares a display equation's
+       inner math, whose negative margin pairs with its padding. A theme
+       that keeps `.page-break` from breaking in print overrides this
+       rule too (README, Print). */
+    :is(.page-break, :has(> .page-break:last-child)):not(.no-print) + *,
+    :is(.page-break, :has(> .page-break:last-child)):not(.no-print)
+        + * > :first-child:is(
+            div, section, nav, aside, figure, figcaption, table, ul, ol,
+            li, dl, dt, blockquote, pre, hr, p, h1, h2, h3, h4, h5, h6
+        ),
+    :is(.page-break, :has(> .page-break:last-child)):not(.no-print)
+        + * > :first-child > :first-child:is(
+            div, section, nav, aside, figure, figcaption, table, ul, ol,
+            li, dl, dt, blockquote, pre, hr, p, h1, h2, h3, h4, h5, h6
+        ),
+    :is(.page-break, :has(> .page-break:last-child)):not(.no-print)
+        + .columns > .column > :first-child {
+        margin-top: 0;
     }
 
     /* Code prints in the design's colours and syntax theme (C16). */

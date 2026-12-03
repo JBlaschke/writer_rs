@@ -285,6 +285,10 @@ Rows follow the PDF's lines; a document without a PDF follows the screen
 layout. Values are in pt.
 
 - **`pN top:`** is the first line of page N, measured from the page top.
+  A display equation's has no c (Word has no model of an equation), so
+  its verdict reads `-` and its print value is checked by hand; a glyph
+  the print spills at the foot of the page before (design.md exception
+  50) shows only as one more printed baseline in the result line.
 - **`A → B`** is the gap from line A's baseline to line B's. The style in
   brackets is B's Word style, else its HTML `data-style`, class or tag.
 - **`pN at:`** is a PDF line that neither Word's body nor the screen
@@ -292,7 +296,10 @@ layout. Values are in pt.
   page top. It takes no part in the gaps around it. Word's header or
   footer line of the same text on the same page gives its Word value
   (compared within 0.3 pt) and the print's line its print value (within
-  0.5 pt).
+  0.5 pt). A row whose page the print does not have, such as the empty
+  last page the PDF makes after a forced break that ends the document
+  (design.md exception 50), reads print `-`, and its verdict does not
+  flag the missing page.
 - **`pN header rule: y`** and **`pN footer rule: y`** come after the
   last row: a header's or footer's rule (a paragraph border) in Word's
   model against the PDF's nearest stroke on that page in the same half
@@ -321,7 +328,9 @@ layout. Values are in pt.
   content edge; Word's are the model's. Word's and the screen's are
   compared with the PDF's within 0.3 pt (`W`, `H`), the print's within
   0.5 pt (`Pr`; the print's lines start 0.37 pt left of the design's
-  70.866 pt margin, likely Chrome's margin rounded to 94 px).
+  70.866 pt margin: Chrome rounds each `@page` margin to a whole CSS
+  px, 25 mm = 94.488 px to 94, 10 mm = 37.795 px to 38 and 40 mm =
+  151.18 px to 151, as T119 measured; design.md exception 50).
 - **`x: A (number)`** and **`(text)`** follow a note's first line (T115):
   where its number starts and where the text after the number starts
   (the left end of the first part after the number's digits), from the
@@ -832,6 +841,36 @@ offset 0, `wp:extent` 7560310 × 10692130 EMU (A4), `a:stretch` and
   and five at page 3's: PC1 stays alone at page 1's foot and PD6 goes
   alone to page 4's top. Their text has no f, whose ligatures
   Ghostscript's text garbles.
+- `t119/b1.md`, `t119/b2.md` and `t119/b3.md` (tables `b1`, `b2` and
+  `b3`, under `t119/t119.toml` and b3 under `t119/b3.toml`, with
+  `img-a.png` and `cell.ipynb` beside them): T119's probes of the page
+  top after a forced break, with the built-in design, MathML and no
+  prompts. (b1) A break before each of 17 kinds of first block: a
+  paragraph, H1, H2, H3, a bullet and a numbered list, a quote, a table
+  without and with a caption, code, a callout, an image
+  figure, a listing, a display equation, a `spaced` div (30 pt before
+  and after), a definition list and a notebook cell, each followed by
+  two body paragraphs. (b2) Breaks inside plain divs (`box`, `center`)
+  before a heading, a break before a div that opens with a heading, two
+  divs deep and in a `center` div, a break that ends a `box`, a callout
+  and a table in a `box`, a list item that starts with a heading, and a
+  rule. Each page top prints within 0.5 pt of the PDF's after c but
+  b1's table without a caption and callout and b2's callout, table and
+  paragraph after the rule (`Pr-0.62`, `Pr-0.72`; design.md exception
+  50, the callouts' `W-9.37` exception 23); b1's equation is 0.73 pt
+  high by hand and spills a sliver at page 14's foot (84 printed
+  baselines). (b3) b1's captioned table, listing and definition list
+  after a break, under t119.toml with 30 pt before `Table Caption`,
+  `Caption` and `Definition Term`, which layer 0 does not give them:
+  the captions print at 81.75 and the term at 82.50 (PDF 79.81 and
+  80.70), as at layer 0, where they printed 29.63 pt lower before
+  print.css's rule named `figcaption` and `dt`. Typst refuses a page
+  break inside a list item, a quote, a callout or a styled div, and
+  stacks a `.columns` grid, so neither is in the case
+  (tests/html_design.rs checks the columns). A `.no-print` div is
+  hidden in print only, so a break at its end, which breaks the PDF's
+  page and not the print's, is not in the case either
+  (tests/html_design.rs checks that the rule skips it).
 
 Each document's table is kept in `tests/xfmt/expected/<name>.txt`. The
 tables were recorded with writer at ead21e88 and Chrome 157.0.8103.79 on
@@ -886,17 +925,24 @@ subscript are 0.52 to 1.28 pt longer in Word than in the PDF (exception
 36), its note's number line 0.65, and the notes area and its rule 0.64
 higher, which leaves the body's last line 5.23 closer to the first
 note; no other table moved, ligatures and small capitals included,
-since no label or note number holds a ligature or small capitals): 64
-tables, 1845 lines in all. 1638 rows are compared, and 24 are outside
-tolerance: l2's nine above, and printed
-HTML's first line after the forced page breaks of p5 (`Pr+17.43`) and p6
-(`Pr+12.14`), case-s's top row in print (`Pr-0.62`, above), p10's
+since no label or note number holds a ligature or small capitals), and
+with T119's under the same Chrome (b1 and b2 added; p5 and p6 recorded
+again: printed HTML's first line after their forced page break now
+meets the PDF's, 39.00 against 39.02 and 42.75 against 42.15, where it
+printed at 56.25 and 54.75, and p5's page-2 gaps keep their mean, the
+0.75 pt grid's phase swapped; no other table moved), and with T119's
+review (b3 added, all rows within tolerance; `figcaption` and `dt` in
+the rule's list and its `.no-print` exception move no line of the other
+tables): 67 tables, 2014 lines in all. 1796 rows are compared, and 27
+are outside tolerance:
+l2's nine above, b1's and b2's five above (exception 50), case-s's top
+row in print (`Pr-0.62`, above; exception 50), p10's
 figure caption on screen (`H-3.98`, below), case-x4's header rule on
 each of its three pages (`W-0.42`, exception 18), case-y2's bordered
 div around a table (`W-0.89 H+16.49` and `W-0.89 H+3.84`, and with
 them its printed mean, +0.37 pt; design.md exception 44), k5b's
 repeated head row at page 2's top in print (`Pr-0.62`, case-s's), k8's
-callout at page 3's top (`Pr-0.72 W-9.37`, exception 23) and k9's div
+callout at page 3's top (`Pr-0.72 W-9.37`, exceptions 50 and 23) and k9's div
 kept together taller than a page, which the PDF breaks where it stands
 and Word's model and print first move to page 2 (`Pr page 2 W page 2`,
 `Pr page 3 W page 3` and `Pr+604.88`, exception 3). k5c's row of six
@@ -905,9 +951,9 @@ line Word's model carries over has no match and no row. T116 removed
 eight others, printed HTML's page numbers in p5, p6, p10, case-c,
 case-n2 and case-q.
 p10's theme sets `text.screen_scale = 1`, so that its screen layout is
-not 12/11 larger than the PDF (D8). These are the differences M9 sets out
-to remove, such as HTML's space before after a forced page break (p5,
-p6). p10's figure row keeps a screen-only
+not 12/11 larger than the PDF (D8). M9 set out to remove such
+differences; T119 removed HTML's space before after a forced page
+break (p5, p6). p10's figure row keeps a screen-only
 difference: its `width=30%` image is 30% of a column that the
 default theme's narrow-viewport padding makes 44 px narrower than the
 print's. Another Chrome version or other fonts may move the screen and

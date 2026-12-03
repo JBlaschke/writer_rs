@@ -1,0 +1,22 @@
+== b3
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: PA1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 PA1 EFH → PA2 EFH (BodyText)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+  79.79   79.81       -       -   81.75  ok                 p2 top: Table 1: TC1 EFH (TableCaption)
+  29.85   29.83   29.66   29.80   30.00  ok                 Table 1: TC1 EFH → TD1 EFH TD2 EFH (Compact)
+  29.36   29.35   29.34   29.34   29.25  ok                 TD1 EFH TD2 EFH → TE1 EFH TE2 EFH (Compact)
+  43.86   43.85   43.84   43.84   43.50  ok                 TE1 EFH TE2 EFH → PB1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 PB1 EFH → PB2 EFH (BodyText)
+ 800.44  800.46       -       -  800.25  ok                 p2 at: 2
+  79.79   79.81       -       -   81.75  ok                 p3 top: Listing 1: FB1 EFH (Caption)
+  31.34   31.31   30.66   31.28   30.75  ok                 Listing 1: FB1 EFH → CB1 EFH (SourceCode)
+  44.00   44.02   44.48   44.00   44.25  ok                 CB1 EFH → PC1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.75  ok                 PC1 EFH → PC2 EFH (BodyText)
+ 800.44  800.46       -       -  800.25  ok                 p3 at: 3
+  80.68   80.70       -       -   82.50  ok                 p4 top: Term DA1 (DefinitionTerm)
+  20.36   20.35   20.34   20.34   20.25  ok                 Term DA1 → DB1 EFH (Definition)
+  30.26   30.25   30.25   30.25   30.00  ok                 DB1 EFH → PD1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.75  ok                 PD1 EFH → PD2 EFH (BodyText)
+ 800.44  800.46       -       -  800.25  ok                 p4 at: 4
+xfmt result: b3: 19 gaps checked, 0 outside tolerance; print: 19 baselines, 0 off the 0.75 pt grid, mean gap after c -0.02 pt against the PDF over 11 gaps ok

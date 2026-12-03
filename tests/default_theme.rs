@@ -143,7 +143,8 @@ fn tables_are_booktabs_like() {
     }
     // The theme sets none of it, no rule above a foot (C36) and no digits
     // of its own (C34): it keeps a cell's last margin and the breaks, a
-    // head kept with the first body row among them (D45).
+    // head kept with the first body row among them (D45). The forced
+    // break's rule names a table among every block it starts a page with.
     let comments = regex::Regex::new(r"(?s)/\*.*?\*/").unwrap();
     let elements = ["table", "thead", "tbody", "tfoot", "tr", "th", "td"];
     for entry in ENTRIES {
@@ -153,7 +154,9 @@ fn tables_are_booktabs_like() {
                 .selector
                 .split(|c: char| !(c.is_alphanumeric() || c == '-'))
                 .collect();
-            if !words.iter().any(|word| elements.contains(word)) {
+            if !words.iter().any(|word| elements.contains(word))
+                || rule.selector.contains(".page-break")
+            {
                 continue;
             }
             for name in rule.declarations.keys() {
@@ -659,7 +662,44 @@ fn print_resets_dark_scheme_colours_and_gutters() {
     expect(&rules, "@media print", ":root", "color-scheme", "light");
     expect(&rules, "@media print", "[data-writer-document]", "padding", "0");
     expect(&rules, "@media print", ".cell-prompt", "position", "static");
+    // A printed prompt starts where its line does, right to left too.
+    expect(&rules, "@media print", ".cell-prompt", "text-align", "start");
     expect(&rules, "@media print", ".math img", "filter", "none");
+}
+
+/// A forced break starts the next page without space before, as in the
+/// PDF (T119): the block after the break or after a div that ends with it,
+/// unless that holder is `.no-print`, its first blocks two levels down
+/// from a list of block elements (a caption and a term among them), and
+/// each column's first block. No other print rule moves a top margin.
+#[test]
+fn a_forced_break_drops_the_next_blocks_space() {
+    let rules = rules(&css());
+    let after =
+        ":is(.page-break, :has(> .page-break:last-child)):not(.no-print)";
+    let blocks = "div, section, nav, aside, figure, figcaption, table, ul, \
+                  ol, li, dl, dt, blockquote, pre, hr, p, h1, h2, h3, h4, \
+                  h5, h6";
+    let selectors = [
+        format!("{after} + *"),
+        format!("{after} + * > :first-child:is( {blocks} )"),
+        format!("{after} + * > :first-child > :first-child:is( {blocks} )"),
+        format!("{after} + .columns > .column > :first-child"),
+    ];
+    for selector in &selectors {
+        expect(&rules, "@media print", selector, "margin-top", "0");
+    }
+    let margins =
+        ["margin", "margin-top", "margin-block", "margin-block-start"];
+    for rule in rules.iter().filter(|rule| rule.context == "@media print") {
+        if margins.iter().any(|name| rule.declarations.contains_key(*name)) {
+            assert_eq!(
+                complex_selectors(&rule.selector),
+                selectors,
+                "{rule:?}"
+            );
+        }
+    }
 }
 
 #[test]

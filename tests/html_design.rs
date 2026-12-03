@@ -988,3 +988,115 @@ fn scripts_take_their_texts_size_rounded_to_half_points() {
         ]
     );
 }
+
+/// The elements of `html` that `selector` matches, in document order, each
+/// as its tag and its id, else its classes.
+fn matched(html: &str, selector: &scraper::Selector) -> Vec<String> {
+    scraper::Html::parse_document(html)
+        .select(selector)
+        .map(|element| {
+            let element = element.value();
+            match element.id() {
+                Some(id) => format!("{}#{id}", element.name()),
+                None => std::iter::once(element.name())
+                    .chain(element.classes())
+                    .collect::<Vec<_>>()
+                    .join("."),
+            }
+        })
+        .collect()
+}
+
+/// T119: the block after a forced break, or after a div that ends with
+/// one, its first blocks two levels down (a table's or a listing's caption
+/// and a definition list's term among them) and each column's first block
+/// start the page without space before, as in the PDF; a display
+/// equation's inner math keeps its margin, and blocks without a break
+/// before them keep theirs, after a `.no-print` div that ends with a break
+/// too (hidden in print, it forces none). The rule's `:is()` and `:has()`
+/// count as `.page-break:last-child`, (0,2,0) (Selectors 4), and
+/// `:not(.no-print)` adds a class, (0,3,0); every rule that gives a block a
+/// top margin stays below (0,2,0), the layout's `spaced`, a caption's and a
+/// term's space before included.
+#[test]
+fn a_forced_break_drops_the_space_before_the_next_block() {
+    let rules = theme_css::rules(&theme_css::css());
+    let forced = rules
+        .iter()
+        .filter(|rule| rule.context == "@media print")
+        .find(|rule| rule.declarations.contains_key("margin-top"))
+        .expect("the forced-break rule");
+    assert_eq!(forced.declarations["margin-top"], "0");
+    let selector = scraper::Selector::parse(&forced.selector).unwrap();
+    let html = page(concat!(
+        "PA\n\nPB\n\n::: pagebreak\n:::\n\n# HA\n\n",
+        "::: box\nPC\n\n::: pagebreak\n:::\n:::\n\n## HB\n\n",
+        "::: pagebreak\n:::\n\n$$x$$\n\n",
+        "::: pagebreak\n:::\n\n:::: columns\n::: column\n## HC\n\nPD\n:::\n\n",
+        "::: column\n## HD\n:::\n::::\n\n",
+        "::: pagebreak\n:::\n\n:::: box\n::: center\n### HE\n\nPE\n:::\n::::\n",
+        "\n::: pagebreak\n:::\n\nTable: TC {#tbl-x}\n\n",
+        "| A | B |\n|---|---|\n| 1 | 2 |\n\n",
+        "::: pagebreak\n:::\n\n```text {#lst-x caption=\"LC\"}\nCODE\n```\n\n",
+        "::: pagebreak\n:::\n\nTerm\n: Definition\n\n",
+        ":::: no-print\nPX\n\n::: pagebreak\n:::\n::::\n\n## HX\n",
+    ));
+    assert_eq!(
+        matched(&html, &selector),
+        [
+            "h1#ha", "h2#hb", "div.equation", "div.columns", "div.column",
+            "h2#hc", "h2#hd", "div.box", "div.center", "h3#he", "figure#tbl-x",
+            "figcaption", "figure#lst-x", "figcaption", "dl", "dt",
+        ]
+    );
+    let prefix =
+        ":is(.page-break, :has(> .page-break:last-child)):not(.no-print)";
+    for complex in theme_css::complex_selectors(&forced.selector) {
+        assert!(complex.starts_with(prefix), "{complex}");
+    }
+    let floor = specificity(".page-break:last-child");
+    assert_eq!(floor, (0, 2, 0));
+    let spaced = layout(&over_layer_0(serde_json::json!({"styles": {
+        "spaced": {"space_before": "30pt", "space_after": "30pt"},
+        "Table Caption": {"space_before": "12pt"},
+        "Caption": {"space_before": "12pt"},
+        "Definition Term": {"space_before": "12pt"},
+    }})));
+    let comments = regex::Regex::new(r"(?s)/\*.*?\*/").unwrap();
+    let layout_rules = theme_css::rules(&comments.replace_all(&spaced, ""));
+    let top = |rule: &theme_css::Rule| {
+        let longhand = ["margin-top", "margin-block-start"]
+            .map(|name| rule.declarations.get(name).map(String::as_str));
+        let shorthand = ["margin-block", "margin"].map(|name| {
+            rule.declarations
+                .get(name)
+                .and_then(|value| value.split_whitespace().next())
+        });
+        longhand.into_iter().chain(shorthand).flatten().any(|v| v != "0")
+    };
+    let mut checked = Vec::new();
+    for rule in rules.iter().chain(&layout_rules).filter(|rule| top(rule)) {
+        for complex in theme_css::complex_selectors(&rule.selector) {
+            // The element list spares the equation's math. A rule for a
+            // block after a sibling (`+`: cell outputs, list items, a note's
+            // blocks) spaces it from that sibling, not from a break.
+            if complex == ".equation > .math.display" || complex.contains('+') {
+                continue;
+            }
+            assert!(specificity(complex) < floor, "{complex}");
+            checked.push(complex);
+        }
+    }
+    let scope = ":where([data-writer-document])";
+    for expected in [
+        format!("{scope} h1:where(:not(.title))"),
+        format!("{scope} figure.figure"),
+        format!("{scope} .callout"),
+        format!("{scope} figcaption"),
+        format!("{scope} .kind-table>figcaption"),
+        format!("{scope} dt"),
+        "[data-style=\"spaced\"]".to_string(),
+    ] {
+        assert!(checked.contains(&expected.as_str()), "{expected}");
+    }
+}

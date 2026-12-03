@@ -1,0 +1,35 @@
+# T119's probes (tests/xfmt/t119): forced page breaks under the built-in
+# design. (b1) a break before each kind of first block, (b2) breaks nested
+# in plain divs, a heading that starts a list item and a rule. Printed
+# HTML drops the space before the block after a forced break, as the PDF
+# and Word do (design.md §0.3 "Page tops"). `spaced` is a div with spaces
+# of its own; no prompts and MathML, as in case-o and case-m.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[math]
+html = "mathml"
+
+[notebook]
+show_prompts = false
+
+[design.styles.spaced]
+space_before = "30pt"
+space_after = "30pt"

@@ -227,19 +227,30 @@ this theme: it is centred at the bottom of every page, the first included,
 as in the PDF and Word, and it appears in print only. A footer the design
 declares replaces it, and an empty `[design.page.footer]` removes it.
 Browsers other than Chrome may omit margin-box page numbers.
-`.no-print` content is hidden. `.page-break` forces a new page, and headings
-stay with the following content through the design's styles. A paragraph
-keeps at least two lines at the foot and at the top of a page, from the
-design's `widows` and `orphans` (1 lets a single line stand), as in the PDF
-and Word: `print.css` no longer sets three. Hyphenation, kerning and
-ligatures follow the design's `[design.text]` keys on screen and in print,
-and a right-to-left `lang` turns the page (`dir="rtl"` on `<html>`) while
+`.no-print` content is hidden. `.page-break` forces a new page, and the
+block after it starts that page without its space before, as in the PDF and
+Word: also when the break ends a div, and when that block is a div that
+opens with a heading, a table or listing with its caption above, or a
+definition list. A `.no-print` div that ends with a break, hidden in print,
+forces no page, and the block after it keeps its space. A child theme that
+keeps `.page-break` from breaking in print (`break-after: auto`,
+`display: none`) must also override `print.css`'s forced-break rule (its
+selectors, at specificity (0,3,0) or more) with the space before it wants,
+or the block after the break loses its space before. Headings stay with
+the following content through the design's styles. A paragraph keeps at
+least two lines at the foot and at the top of a page, from the design's
+`widows` and `orphans` (1 lets a single line stand), as in the PDF and
+Word: `print.css` no longer sets three.
+Hyphenation, kerning and ligatures follow the design's `[design.text]` keys
+on screen and in print, and a right-to-left `lang` turns the page
+(`dir="rtl"` on `<html>`) while
 code and equations stay left to right and the header and footer keep the
 sides the design names. As in the PDF
 and Word, code, callouts, list items, notebook cells, tables and table and
 listing figures may break across pages: a table's head row repeats, a caption
 above a table or listing stays with it, and a callout's title and a cell's
-prompt stay with what follows. Image figures and equations are never split.
+prompt stay with what follows; a printed prompt stands above its cell, at
+the start of the line. Image figures and equations are never split.
 Long code lines wrap; with `[design.links] print_url = true`, external links
 gain their destinations after the link text. Code prints in the design's
 colours and syntax theme, on any screen scheme. ANSI output retains its

@@ -117,5 +117,16 @@ None: an integration test.
     structure.
 - `print.css`'s `p { orphans: 3; widows: 3; }` is gone.
 
+## From T119 (2026-12-03)
+- No new presentational literal. `print.css`'s new rule (C94) sets `margin-top: 0` on the
+  blocks after a forced break; its selectors (`:is(.page-break, :has(> .page-break:last-child))`
+  with `:not(.no-print)`, an element list, `.columns > .column > :first-child`) are structure,
+  not values, and `0` is no length to allowlist. The printed `.cell-prompt`'s `text-align`
+  became the keyword `start` (C95; `left` before). `src/html/design.rs` is unchanged: no shift,
+  no page-origin length (C93); a static page-origin offset such as `top: 0.366pt` would have
+  been a length literal.
+- `notebook.css`'s screen prompt keeps its physical `right` and `text-align: right` / `left`
+  (not T119's: print only).
+
 ## Before hand-off
 - The coordinator lists the literals left after T119 and T120, and the files to scan.

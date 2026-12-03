@@ -943,6 +943,42 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 >   two lines at a break, as the PDF and Word do (design.md §0.4; the harness's l3 and l3b).
 > - `span.overline` stays in `theme.css`; the PDF now draws its overline at the ascender too (D56).
 
+> **Contract change (T119, 2026-12-03; R13 row 5.4, M5, D18; design.md §0.4, C93–C96, exceptions 11 and 50).**
+> Chrome keeps a block's top margin after a forced break, where the PDF and Word start the page without it (design.md
+> §0.3 "Page tops"). `print.css`'s second print block adds one rule (C94), after the `.cell-prompt` rule:
+> ```css
+> :is(.page-break, :has(> .page-break:last-child)):not(.no-print) + *,
+> :is(.page-break, :has(> .page-break:last-child)):not(.no-print)
+>     + * > :first-child:is(div, section, nav, aside, figure, figcaption, table, ul, ol,
+>         li, dl, dt, blockquote, pre, hr, p, h1, h2, h3, h4, h5, h6),
+> :is(.page-break, :has(> .page-break:last-child)):not(.no-print)
+>     + * > :first-child > :first-child:is(/* the same list */),
+> :is(.page-break, :has(> .page-break:last-child)):not(.no-print)
+>     + .columns > .column > :first-child { margin-top: 0; }
+> ```
+> The block after a break, or after a div whose last child is the break, starts its page without space before; so
+> does its first block one and two levels down (a heading at the top of a `box`, a `center` div or a list item, a
+> table's or a listing's caption, a definition list's term) and the first block of each column of a `.columns`
+> grid. A `.no-print` holder, hidden in print, forces no break, and the block after it keeps its space. The element
+> list spares `.equation > .math.display`, whose negative margin pairs with its padding. The rule's specificity is
+> (0,3,0) (`:is()` and `:has()` take their most specific argument, `.page-break:last-child`, and `:not()` adds a
+> class), above every design rule that spaces a block from above (`figure.figure`, a heading, a callout, a caption,
+> a term, a design div's `[data-style]`, all below (0,2,0)), which come later in the cascade. The rule reads no
+> design value. It is `@media print` only, so the screen is unchanged; and since a natural break already drops the
+> margin in Chrome, it changes nothing but the page after a forced break, as long as `.page-break` forces one. A
+> theme that keeps `.page-break` from breaking in print (`break-after: auto`, `display: none`) must also override
+> this rule, with the same selectors at (0,3,0) or more in its own entries, which load after `print.css`, giving the
+> space before it wants; otherwise the block after the break loses its space before in the middle of a page. A
+> printed `.cell-prompt` is `text-align: start` (C95; `left` before), so in a right-to-left page it stands at the
+> line's start, as body text does.
+>
+> The constant c of R13 §3.2 (screen offset less Word's space above, per style) stays exception 11 and shifts nothing
+> (C93, D18); printed page tops keep Chrome's rounding of the `@page` margin to a whole CSS pixel (25 mm = 94.488 px →
+> 94), up to 0.74 pt high at a page top (design.md exception 50). A theme that ejected `print.css` before T119 keeps
+> its copy, which no longer matches the embedded sheet: it has no forced-break rule, and the design's print colours
+> are no longer repeated after it (design.md §5.2's "Print colours"; `src/html/styles.rs`, `untouched`), as after
+> any earlier change to the sheet. Ejecting again restores both.
+
 ## 8. Diagnostics
 | code | level | raised by | when |
 |---|---|---|---|

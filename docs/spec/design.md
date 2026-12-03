@@ -77,7 +77,8 @@ The model, measured in Word for Mac 16 (`docs/research/R12-spacing-model.md` §2
 - **A div is one block.** A named style's spaces are the outer spaces of its div. The paragraphs
   inside it keep the body's `(0, P)` between themselves (§8.3–§8.5).
 - **Page tops.** The first block of the document keeps its space before. A block that starts a
-  later page loses it.
+  later page loses it. Chrome drops it at a natural break; since T119 printed HTML drops it
+  after a forced break too (print.css; §0.4's T119 paragraph, exception 50).
 
 Each backend's section says how it reaches the model: §6.2 (PDF: `text` edges and block spacing),
 §5.3, §8.3 and §8.8 (HTML: `line-height` and margins, which CSS collapses to the larger one) and
@@ -133,9 +134,10 @@ callouts and notebook cells, T114 (2026-11-28) tables, T115 (2026-11-28) footnot
 bibliography, T116 (2026-11-29) the page furniture, page numbers and the page background colour,
 T117 (2026-12-02) the div classes, the keep rules and Word's face from `font` plus `weight`,
 T118 (2026-12-03) hyphenation, widows and orphans, kerning, ligatures, the scripts' size and
-shifts, the direction that follows `lang` and the inline details, and T120 (2026-11-23) the
-LaTeX template's text, fonts, page, colours, language and metadata. Every domain is applied:
-§0.2 states the invariants below and no longer the old two.
+shifts, the direction that follows `lang` and the inline details, T119 (2026-12-03) printed
+HTML's page tops after a forced break (the coordinator's C93–C96, open to the owner's veto), and
+T120 (2026-11-23) the LaTeX template's text, fonts, page, colours, language and metadata. Every
+domain is applied: §0.2 states the invariants below and no longer the old two.
 
 §0.3 gives a declared design one layout in Word, the PDF and HTML. A document without
 `[design]`, which is most documents, still gets each backend's own fonts, sizes, colours, margins
@@ -187,7 +189,7 @@ for them. T118 switched on the last one, so `APPLIED` equals `Domains::ALL`:
 | T116 | furniture, page numbers, page background (`PAGE_NUMBERS`: layer 0's footer slot, `page.print` and the `Header` and `Footer` styles; the unset offsets; `colors.background` on the printed page and in Word) | open point 3 (a background picture in Word); §9.1's built-in furniture of each backend and its "line spacing Word adds above the text"; §9.3's "an undeclared design renders nothing, so the template's output is unchanged"; §9.4's 30 % offsets |
 | T117 | div classes (`DIV_CLASSES`: layer 0's `center`, `left`, `right`, `small` and `large`), keep rules, Word's face from `font` plus `weight` | open point 15; §8.3's `break-after` alone for `keep_with_next`; §8.5's keeps on the style, and its bold from 600 where the face is readable; the theme's div-class rules and its blanket print keeps |
 | T118 | typography (`TYPOGRAPHY`: `text.hyphenate`, `widows`, `orphans`, `kerning`, `ligatures`, `script_size`, `superscript_raise` and `subscript_lower`), direction from `lang`, highlight, overline, author email and id | the engines' own hyphenation, widow, kerning, ligature and script defaults; print.css's three-line widows and orphans; HTML's flex row of authors; §0.2's old invariants and this table's per-domain reading; exception 45 |
-| T119 | HTML print | none; it decides how exception 11 is stated (R13 D18) |
+| T119 | HTML print (no new domain): the page top after a forced break, the printed prompt's side | R13 row 5.4's "HTML keeps it after a forced break"; exception 11's shift "if R13 D18 says so" (D18: none) |
 | T120 | LaTeX: text, fonts, page, colours, lang and metadata | LaTeX's independence of `[design]` |
 
 **LaTeX (T120, 2026-11-23).** The sample LaTeX template reads the effective design through the
@@ -1339,6 +1341,89 @@ ragged where HTML justifies them: a PDF↔HTML question first), code inside a ri
 (Word's bar stays on the quote's left), ar's table column (−2.4 pt), C38's separator and l1 in
 Word.
 
+**HTML print: forced breaks (T119, 2026-12-03; R13 row 5.4, M5, §3.2, D18; the coordinator's
+C93–C96, open to the owner's veto).** No domain joins `APPLIED`, which T118 completed. Chrome
+drops a block's top margin at a natural page break but keeps it after a forced one
+(`break-after: page`), where the PDF and Word drop it at both (§0.3 "Page tops"); Chrome 158 has
+no `margin-trim` or `margin-break`, so print.css does it.
+- **C93, no shift (D18; as T119's review recommended).** c stays per style as exception 11,
+  and writer generates no paint shift: neither c per style nor a page-origin shift that would
+  undo Chrome's whole-pixel `@page` margin (exception 50). `src/html/design.rs` is unchanged and
+  `line_shift` stays the only c, the furniture's (C59). A page-origin shift would have brought
+  the boxed page tops below into tolerance, but it leaves body text 0.37 pt high at a page top,
+  adds 0.75 pt to the first gap of every page that starts with body text (a forced-break probe's
+  printed mean went from −0.06 to +0.16 pt over 30 gaps, outside), depends on how Chrome rounds
+  the margin, and would have moved 63 recorded tables.
+- **C94, the rule.** One rule in print.css's second print block sets `margin-top: 0` on the block
+  after a `.page-break` or after a div whose last child is the break
+  (`:has(> .page-break:last-child)`), unless that holder is `.no-print` (hidden in print, it
+  forces no break), on that block's first child and on the first child's first child when it is
+  a block element (`div`, `section`, `nav`, `aside`, `figure`, `figcaption`, `table`, `ul`, `ol`,
+  `li`, `dl`, `dt`, `blockquote`, `pre`, `hr`, `p`, `h1`–`h6`), and on the first block of each
+  column of a `.columns` grid. A table's or a listing's caption and a definition list's term are
+  in the list: a design that gives `Table Caption`, `Caption` or `Definition Term` a space before
+  would otherwise keep it after a forced break in print only (T119's review; 30 pt printed
+  29.63 pt low against the PDF). The element list leaves out a display equation's inner
+  `.math.display`, whose −0.5em margin pairs with its padding. Its specificity is (0,3,0)
+  (`.page-break:last-child` inside `:is()` and `:has()`, and `:not(.no-print)`), above every
+  design rule that spaces a block from above, all below (0,2,0) (`figure.figure` and
+  `.kind-table>figcaption` (0,1,1), a heading, a callout, a caption, a term, a design div's
+  `[data-style]` (0,1,0)), which come later in the cascade; the rules that space a block from its
+  previous sibling (`+`: outputs, items, a note's blocks) never follow a break. The rule reads no
+  design value, is print only, and changes nothing but a page after a forced break as long as
+  `.page-break` forces one: a theme that keeps it from breaking in print must override the rule
+  too (html-output.md's T119 block; the theme README).
+- **C95, the printed prompt.** `.cell-prompt` prints with `text-align: start` (`left` before), so
+  in a right-to-left page it stands at the line's start, as body text does: case-o2's cell under
+  `lang = "ar"` prints `In [1]` and `Out [1]` at the right margin (−0.36 pt from it, as body
+  text), where they stood 417.57 pt from it (a T118 residual; no recorded table changes).
+- **C96, tests and the harness.** print.css's rules are tested in `tests/default_theme.rs` (the
+  rule's selectors, that it is print's only top-margin rule, the prompt's `start`), which T119
+  adds to its files; `tests/html_design.rs` renders breaks before a heading, at a div's end,
+  before an equation, before a `.columns` grid, before nested plain divs, before a captioned
+  table, a listing and a definition list, and at the end of a `.no-print` div, matches the rule
+  on the result with `scraper` (`h1`, the next `h2`, the `.equation` but not its math, the grid,
+  its first column and both columns' headings, the nested divs and their `h3`, both figures and
+  their `figcaption`, the `dl` and its `dt`, but not the heading after the `.no-print` div), and
+  checks that every design rule with a top margin stays below (0,2,0), a caption's and a term's
+  space before included; `tests/html_tables.rs` lets the rule's two element lists name `table`,
+  and the letter's snapshot (`html_design__letter_theme`) takes the new print block. The harness
+  adds `t119/b1` (a break before each of 17 kinds of first block), `t119/b2` (breaks inside and
+  at the end of plain divs, a list item that starts with a heading, a rule) and `t119/b3` (b1's
+  captioned table, listing and definition under a design that gives their caption and term 30 pt
+  before; docs/dev/xfmt-harness.md).
+
+Measured (Chrome 158.0.8127.107, 25 mm margins; the first printed baseline after a forced break
+against the PDF's, Pr = print − c − PDF): a paragraph, the lists, a quote, a definition list, a
+`spaced` div (30 pt before), a code block and a cell −0.37 to −0.11 pt (82.50 against 80.70;
+the spaced div printed at 112.50 before T119); H1 89.25 against 89.19 (130.50 before), H2
+85.50 against 85.17 (117.75), H3 82.50 against 82.49 (108.75), a table caption and a listing
+81.75 against 79.81 (101.25), an image caption 162.75 against 160.75 (182.25), all within 0.5 pt
+after c. With 30 pt before a table's and a listing's caption and a definition list's term (b3)
+they print at the same tops, 81.75 and 82.50 (111.75 and 112.50 before `figcaption` and `dt`
+joined the list). Outside, under exception 50: a table without a caption 89.25 against 87.70 (Pr
+−0.62), a callout 91.50 against 90.05 (−0.72; its Word row is exception 23), the paragraph after
+a rule 105.00 against 103.45 (−0.62), and a display equation, which has no c, 78.00 against
+78.74 (−0.73 by hand; 94.50 before). A heading in nested plain divs, after a div that ends with
+the break and at the start of a list item prints as a bare heading does, and both headings of a
+`.columns` grid at 85.50 (a probe; the PDF stacks the columns). A heading after a `.no-print`
+div that ends with a break keeps its space in print, mid-page (a probe: 65.25 pt from the
+paragraph before, as the same heading elsewhere). p5 and p6, whose page 2 starts after a forced
+break, now meet the PDF (39.00 against 39.02; 42.75 against 42.15, within 0.5 pt after c). All 67
+tables read as recorded: 2014 lines, 1796 rows compared, 27 outside tolerance (b1's two and b2's
+three under exception 50, b3 none, and the 22 recorded before T119); p5 and p6 were re-recorded,
+no other earlier table moved. Before hand-off: c per style follows §3.2's formula for every
+built-in style, checked at two device pixels per CSS pixel, emulated in headless Chrome
+(exception 11). Not settled: a break inside a list item, a quote, a callout or a styled div,
+where the PDF build stops with Typst's "pagebreaks are not allowed inside of containers", so
+there is no PDF page top to match; a forced break that ends the document, which gives the PDF and
+Word an empty last page and printed HTML none (exception 50); `notebook.css`'s screen prompts,
+which keep `right` and `text-align: right` / `left` in a right-to-left page; and, found with b3's
+design in the middle of a page (a probe, not recorded), the PDF's space above a table's caption
+and above a definition list's term, where §8.7's rows read no `space_before` of `Table Caption`,
+`Caption` or `Definition Term`: with 30 pt before them Word and HTML open the gap after a
+paragraph by 10.75 pt (before a table's caption) and 17.35 pt (before a term), the PDF by none.
+
 §0.2's new wording went in at T108's hand-off with the old invariants kept for the domains not
 yet in `APPLIED`; T118 switched on the last domain, and §0.2 dropped them (2026-12-03). T102
 (harness), T103 (Word record), T104 (HTML paragraph rule), T106
@@ -1445,9 +1530,35 @@ names; R13 §5 gives the reasons and the measurements.
     page number, even with one variant emptied, is printed and not shown on screen, where a
     user's slot still shows, its `{page}` and `{pages}` as `1`.
 11. **HTML line edges.** CSS centres the font in the line box (§0.3, "Agreement"), so each
-    style's baselines sit a constant c off Word's. A paint-time shift per style removes c in
-    screen layout if R13 D18 says so (T119); printed HTML keeps Chrome's 0.75 pt grid either way
-    (R13 §5 item 11, §3.2).
+    style's baselines sit a constant c off Word's. writer generates no shift (R13 D18; T119,
+    C93): c is stated per style, and the harness subtracts it (docs/dev/xfmt-harness.md).
+    Chrome rounds the font's hhea ascent and descent to whole CSS px (0.75 pt in print) and
+    puts the baseline the rounded ascent plus the floor of the half-leading (the line height
+    less the two, halved) below the line box's top (R13 §3.2), so c follows from the metrics
+    (`line_shift`, `src/html/design.rs`, which only the furniture uses, C59). Layer 0's c in
+    print (11 pt text) and on screen (12 pt), in pt:
+
+    | Style | Font, print size / line height | Print | Screen |
+    |---|---|---|---|
+    | Body, Compact (table cells) | Libertinus Serif, 11 / 1.6 | +2.166 | +2.022 |
+    | Title | Libertinus Serif, 26.5 / 1.25 | +1.059 | +1.155 |
+    | Subtitle | Libertinus Serif, 13 / 1.6 | +2.628 | +3.071 |
+    | Heading 1, TOC Heading | Libertinus Serif, 20.5 / 1.25 | +0.423 | +1.007 |
+    | Heading 2 | Libertinus Serif, 16 / 1.25 | +0.696 | +0.896 |
+    | Heading 3 | Libertinus Serif, 13 / 1.25 | +0.378 | +0.071 |
+    | Footnote Text, Caption | Libertinus Serif, 10 / 1.6 | +2.310 | +2.247 |
+    | Bibliography | Libertinus Serif, 10.5 / 1.6 | +2.613 | +2.510 |
+    | Abstract Title | Libertinus Serif, 9.5 / 1.6 | +2.007 | +1.985 |
+    | Source Code | DejaVu Sans Mono, 9.5 / 1.5 | +1.682 | +1.630 |
+    | Cell Prompt | DejaVu Sans Mono, 8.5 / 1.6 | +1.860 | +1.143 |
+
+    Source Sans 3 at 11 pt and 1.35 (probes p3 and p6) gives −0.179. T119 checked the formula
+    on 452 lines of 12 harness documents, in print and on screen, at one and at two device
+    pixels per CSS pixel (emulated in headless Chrome 158; a real Retina screen was not read):
+    every line sat where the formula says, identically at both, and a paint check showed
+    Chrome rounds in CSS px, not device px. A positive half-leading floors as a negative one
+    does. Printed HTML keeps Chrome's 0.75 pt grid (R13 §5 item 11, §3.2), and its page area
+    starts up to 0.37 pt off the design's margin (exception 50).
 12. **Auto-width tables** (narrowed by T114, D30): without widths from the source a full-width
     table shares the text width by its content in every format (CSS's automatic table layout at
     100%, the PDF's `fr` shares of each column's widest line, Word's autofit at `w:tblW` 5000
@@ -1823,6 +1934,35 @@ names; R13 §5 gives the reasons and the measurements.
     it reads no `text.hyphenate`, `widows`, `orphans`, `kerning`, `ligatures` or script key, and
     no right-to-left setup follows `lang`. It shows each author's email and id under the name
     (D57), as the other formats do.
+50. **Printed HTML's page tops** (T119, C93). Chrome 158 rounds the `@page` top margin to a
+    whole CSS px: 25 mm (94.488 px) to 94, so the page area starts 0.366 pt above the design's
+    margin; 10 mm (37.795 px) to 38, 0.154 pt below; 40 mm (151.18 px) to 151, 0.136 pt above.
+    Baselines then snap to the 0.75 pt grid, so a page top prints up to 0.74 pt high at 25 mm
+    (−0.22 to +0.53 pt at 10 mm). Body text at a page top prints 0.37 pt high; a block whose
+    text sits under a border, padding or rule lands further from the grid: at 25 mm, after a
+    forced break, a table without a caption (its 1.5 pt rule) −0.62, a callout −0.72, a display
+    equation −0.73 (read by hand: the harness has no c for an equation), the paragraph after a
+    rule −0.62 (T119's b1 and b2); at the document's start or a natural page top, case-s's
+    opening table and k5b's repeated head row −0.62 and k8's callout −0.72 (its print part). The
+    offset is one constant per page, so it cancels in every gap. A display equation at a page top,
+    natural or forced, also prints a sliver of its tallest glyph at the foot of the page before (the
+    PDF puts the glyph's top at the margin, Chrome's page area starts higher; at 10 mm, where it
+    starts lower, the line can still sit a grid step high); the harness sees it only as one more
+    printed baseline. writer does not shift the page (C93). The forced-break rule (C94) reaches the
+    block after the break or after a div that ends with it, two levels of first children (a
+    table's or a listing's caption and a definition list's term among them) and each column's
+    first block; a break two divs deep at a div's end, a first block three levels down, a block
+    inside a flex or grid container other than `.columns`, the block after a `.no-print` one that
+    follows the break, and raw HTML keep their space before.
+    A forced break with nothing after it, as the document's last block or at the end of a div
+    that ends the document, makes an empty last page in the PDF (Typst's `#pagebreak()`) and in
+    Word (a paragraph that holds the break), but none in printed HTML: Chrome makes no page for a
+    forced break at the end of the flow. Printed HTML then has one page fewer, and `{pages}`
+    prints one lower (a probe with two breaks and a `Page {page} of {pages}` footer: the PDF "Page
+    1 of 3", print "Page 1 of 2"). The harness shows only the PDF's last `pN at` row, with print
+    "-", so its verdict does not catch the difference. A break inside a list item, a quote, a
+    callout or a styled div has no PDF to match: the PDF build stops (Typst refuses a page break
+    in a container). The PDF stacks a `.columns` grid, which only HTML lays out side by side.
 
 **Colour literals that stay** (T111, T113; T121's allowlist, checked by
 `tests/palette_literals.rs`): the syntax theme, `assets/typst/writer-doc/writer.tmTheme`

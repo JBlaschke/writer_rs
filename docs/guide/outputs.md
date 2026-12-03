@@ -58,6 +58,8 @@ The printed page also fills the whole sheet, margins included, with
 of your own that is the page number at the foot of every page, which the screen
 view does not show
 ([page geometry](configuration.md#page-geometry-and-furniture-slots)).
+After a `:::pagebreak`, the printed page starts with the next block without
+the space above it, as the PDF and Word do.
 
 ## PDF
 

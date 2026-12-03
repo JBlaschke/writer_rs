@@ -3,7 +3,7 @@
   54.14   54.15       -       -   54.75  ok                 p1 top: HA1 EFH (Heading1)
   22.09   22.07   21.45   22.11   21.75  ok                 HA1 EFH → HE1 EFH (FirstParagraph)
  824.52  824.49       -       -  824.25  ok                 p1 at: 1
-  42.14   42.15       -       -   54.75  Pr+12.14           p2 top: HF1 EFH (Heading1)
+  42.14   42.15       -       -   42.75  ok                 p2 top: HF1 EFH (Heading1)
   22.09   22.07   21.45   22.11   21.75  ok                 HF1 EFH → HH1 EFH (FirstParagraph)
   25.08   25.06   25.04   25.04   24.75  ok                 HH1 EFH → HK11 EFH (BodyText)
   25.08   25.05   25.04   25.04   24.75  ok                 HK11 EFH → HK12 EFH (BodyText)
@@ -14,8 +14,8 @@
   25.08   25.06   25.04   25.04   24.75  ok                 HK22 EFH → HK24 EFH (BodyText)
   25.08   25.05   25.04   25.04   25.50  ok                 HK24 EFH → HK27 EFH (BodyText)
   25.08   25.06   25.04   25.04   24.75  ok                 HK27 EFH → HK41 EFH (BodyText)
-  25.08   25.05   25.04   25.04   24.75  ok                 HK41 EFH → HK42 EFH (BodyText)
-  25.08   25.06   25.04   25.04   25.50  ok                 HK42 EFH → HK44 EFH (BodyText)
+  25.08   25.05   25.04   25.04   25.50  ok                 HK41 EFH → HK42 EFH (BodyText)
+  25.08   25.06   25.04   25.04   24.75  ok                 HK42 EFH → HK44 EFH (BodyText)
   25.08   25.05   25.04   25.04   24.75  ok                 HK44 EFH → HK47 EFH (BodyText)
   25.08   25.06   25.04   25.04   25.50  ok                 HK47 EFH → HK71 EFH (BodyText)
   25.08   25.05   25.04   25.04   24.75  ok                 HK71 EFH → HK72 EFH (BodyText)
@@ -38,4 +38,4 @@
   42.14   42.15       -       -   42.75  ok                 p3 top: HL1 EFH (Heading1)
   22.09   22.07   21.45   22.11   21.75  ok                 HL1 EFH → HM1 EFH (FirstParagraph)
  824.52  824.49       -       -  824.25  ok                 p3 at: 3
-xfmt result: p6: 38 gaps checked, 1 outside tolerance; print: 38 baselines, 0 off the 0.75 pt grid, mean gap after c +0.01 pt against the PDF over 32 gaps ok
+xfmt result: p6: 38 gaps checked, 0 outside tolerance; print: 38 baselines, 0 off the 0.75 pt grid, mean gap after c +0.01 pt against the PDF over 32 gaps ok

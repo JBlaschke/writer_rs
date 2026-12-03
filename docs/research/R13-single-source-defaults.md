@@ -726,7 +726,7 @@ value is Word's gap − c(upper style) + c(lower style) (§3.2).
 | 5.1 | Div with 8 mm after ‡ | 12.98 mm | 0.4.0: 10.55 mm | 2.42 + 22.68 + 9.83 pt = 12.32 mm (u) | ignored | 0.5.0: PW | HPW | M |
 | 5.2 | Paragraphs inside a styled div ‡ | P: 7.94 mm | 0.4.0: L + P, 7.87 mm | 0.4.0: `contextualSpacing` drops P, 4.27 mm (u) (docx/design.rs:563-569); with D1 (R12 T100): 7.87 mm (u) | – | 0.5.0: yes | indirect | M |
 | 5.3 | Div spacing 1 mm (smaller than P), Alpha to Bravo ‡ | the larger, P: 8.71 mm | 0.4.0: replaces P, 3.56 mm | max(P, 1 mm): 8.84 mm (u)† | – | 0.5.0: PW | HPW | M |
-| 5.4 | space_before at a page top: document start, after a forced break ‡ | kept, kept: 49.21 mm | 0.4.0: dropped, 42.54 mm; 0.5.0: kept at the start only | kept at the start, dropped after any break (R12 §2.4) | – | 0.5.0: PW; HTML keeps it after a forced break (T119) | none | M |
+| 5.4 | space_before at a page top: document start, after a forced break ‡ | kept, kept: 49.21 mm; T119: kept at the start, dropped after a forced break in print (print.css, C94) | 0.4.0: dropped, 42.54 mm; 0.5.0: kept at the start only | kept at the start, dropped after any break (R12 §2.4) | – | 0.5.0: PW; HTML keeps it after a forced break (T119); T119: yes, within 0.5 pt after c but Chrome's whole-pixel page margin (design.md exception 50) | none | M |
 | 5.5 | Exact line 12.1 pt | 12.1 pt | 12.1 pt | 12.1 pt | – | yes | line_height | E |
 | 5.6 | Line height 2.0: gaps at the paragraph's edges ‡ | half the extra on each side: 10.05 / 10.05 mm (T102; the draft read 10.34 for the first) | 0.4.0: between lines only, 8.82 / 8.82 mm | box 22 pt, 9.83 pt above the baseline and 12.17 pt below: 8.84 / 11.36 mm (u) | – | 0.5.0: PW | – | M |
 | 5.7 | First baseline in a 40 mm margin ‡ | 43.64 mm (half leading) | 0.4.0: 42.54 mm (cap height at the edge); 0.5.0: 43.47 mm | 40 mm + 9.83 pt = 43.47 mm (u) | – | 0.5.0: PW | none | H |
@@ -798,7 +798,7 @@ warning (D41).
 Row 5.6 corrects the draft: Word puts the extra below the text, not above,
 so the larger gap follows the paragraph instead of preceding it. Row
 5.4: R12's 0.5.0 PDF follows Word; HTML's forced-break case is a residual
-that print CSS can remove (§3.1, T119). Row 5.7: the 0.5.0 PDF moves down
+that print CSS can remove (§3.1, T119), and since T119 does (C94). Row 5.7: the 0.5.0 PDF moves down
 by the ascent minus the cap height, 0.92 mm here.
 
 ### 2.9 Inline and document-level rows
@@ -843,11 +843,16 @@ revises the rest.
 | M1 Spacing between blocks | R12 §2.3, §2.5, §4.2–4.4; design.md §0.3 "Blocks and their spaces"; D1. The draft's emitter rule (`above: max(S, P)` from the previous block) and its `v(.., weak: true)` alternative are superseded by 0.5.0's `par-end` and flow mark, which carry P as a block's `below` | the elements outside the model (§3.3) |
 | M2 Line edges | Word's line box (R12 §2.2; design.md §0.3 "Line box"). The CSS box is not canonical and Word has no residual. The draft's Typst formula is moot; its bottom edge also had the wrong sign, since Typst negates a length bottom edge and clamps the line at the baseline | HTML's residual (§3.2) |
 | M3 Line-height values | R12 §4.1; design.md §3.3 (`lines`) and §7.4: `w:line = round(240·m/s)`, and s and A sent to Typst | bundled metrics (T106); `atLeast` lines (T103); a code line height on the mono face (T113) |
-| M5 Space at a page top | R12 §2.4; design.md §0.3 "Page tops": only the document's first block keeps its space before, after natural and forced breaks alike. No non-weak `v` after `#pagebreak()` | HTML print after a forced break (T119) |
+| M5 Space at a page top | R12 §2.4; design.md §0.3 "Page tops": only the document's first block keeps its space before, after natural and forced breaks alike. No non-weak `v` after `#pagebreak()` | HTML print after a forced break (T119; done, C94) |
 
 The HTML forced-break residual needs one print rule,
 `.page-break + * { margin-top: 0 }`, after the `.page-break` rule of
-print.css:5.
+print.css:5. As built (T119, C94), the rule also reaches the block after
+a div that ends with the break (not a `.no-print` one, which forces no
+break in print), two levels of first children (a caption and a term
+among them) and the first block of each column of a `.columns` grid, at
+a specificity of (0,3,0) above the design's spacing rules
+(html-output.md's T119 contract change).
 
 ### 3.2 HTML line edges
 
@@ -890,6 +895,9 @@ Caveats:
   metrics unless USE_TYPO_METRICS is set). Source Sans 3's hhea and typo
   metrics agree (1024/−400) but its win metrics do not (934/288). On a
   screen with two device pixels per CSS px the rounding is unverified.
+  T119 checked it at two, emulated in headless Chrome 158: 452 lines of
+  12 harness documents sat as at one, and a paint check showed Chrome
+  rounds in CSS px; a real Retina screen was not read.
 - A relative shift moves paint, not boxes. On a bordered or filled block
   (quotes, code, callouts) it must go on an inner element, or the
   decoration moves with the text.
@@ -899,7 +907,8 @@ Caveats:
   that is untested in Chrome.
 
 Decision D18 chooses between stating c per style as exception 11, and
-generating the shift (T119).
+generating the shift (T119). It chose the first; T119 generates no shift
+(C93) and design.md exception 11 states c per style.
 
 ### 3.3 Elements outside R12's model: one rule
 
@@ -1226,7 +1235,8 @@ src/assets/export.rs:137 and src/design/json.rs:73 read the view's
 
 **Metrics.** `src/design/metrics.toml` holds s and A for the default and
 common families, and the hhea and OS/2 typo and win ascent and descent that
-Chrome uses, from which T119 computes HTML's c. lines.rs uses it before
+Chrome uses, from which HTML's c follows (`line_shift`, the furniture's
+c, C59; under D18 T119 generates no other). lines.rs uses it before
 reading font files and warns once per family it cannot resolve, in place of
 the silent Calibri fallback (lines.rs:19-22); the table also feeds the `lines`
 input (design.md §3.3). Output then no longer depends on the fonts installed
@@ -1377,7 +1387,8 @@ M11, T112), D27–D29 (§3.4 M7, rows 0.2 and 3.38, T113), D30–D31
 - D17: tight list items take a new Word style, `List Item`, before 0 and
   after 0.25em (S = 2.75 pt at 11 pt).
 - D18: c stays exception 11 (§5); T119 generates no shift and keeps its
-  forced breaks.
+  forced breaks. As built (2026-12-03): no shift, and print.css's
+  forced-break rule (C93, C94).
 - T109's two open points: the title block ends with a 0.75 pt rule in the
   border colour, and the author's name is bold with the affiliation at
   0.9em in the muted colour, in all three formats.
@@ -1782,8 +1793,8 @@ a residual the model names.
     PDF hang it from the ascent (design.md §0.3). HTML's baselines sit a
     constant c per style off in their boxes, larger for exact or extreme
     pitches (§3.2). A paint-time shift removes it in screen layout; D18
-    decides whether writer generates it. Printed HTML keeps its 0.75 pt
-    grid either way.
+    decides whether writer generates it, and it does not (T119, C93).
+    Printed HTML keeps its 0.75 pt grid either way.
 12. **Auto-width tables.** CSS automatic table layout, Typst auto columns
     and Word autofit are three algorithms. Tables whose source gives column
     widths already agree (§2.6).
@@ -1984,7 +1995,8 @@ on T103 (Calibri's A) and T105.
 - **Does:** lines.rs and the `lines` input take s and A from the table
   before reading font files; one warning per family it cannot resolve.
   The table also holds the hhea and OS/2 typo and win ascent and descent,
-  for T119's c.
+  for T119's c (under D18 none; `line_shift` reads them for the
+  furniture, C59).
 - **Accept:** probe (h) writes byte-identical DOCX with and without the
   fonts installed (`w:line` 296, not 275); R12 §2.1's values within 0.001;
   exactly one warning per unknown family.
@@ -2262,6 +2274,46 @@ if D18 compensates. Depends on T118; D18.
   harness's reference documents equal Word's model within 0.1 pt.
 - **Before hand-off:** D18 decided; the coordinator generates c per style
   from §3.2's probe and checks it on a two-pixel-per-px screen.
+- **Done. As built (2026-12-03; S; D18 as signed, C93–C96 the
+  coordinator's, open to the owner's veto):** no shift (C93): c stays per
+  style as design.md exception 11, which now lists layer 0's c in print
+  and on screen, and src/html/design.rs is unchanged (`line_shift` stays
+  the furniture's c, C59). print.css gains one rule (C94):
+  `margin-top: 0` on the block after a `.page-break` or after a div that
+  ends with one (not a `.no-print` div), on its first and second first
+  children of an element list that names a caption and a term and
+  spares a display equation's inner math, and on each `.columns`
+  column's first block, at a specificity of (0,3,0). A printed
+  `.cell-prompt` is `text-align: start` (C95). tests/default_theme.rs
+  (added to T119's files) and tests/html_design.rs check the rule, its
+  matches on rendered HTML and that no design rule with a top margin
+  outranks it (C96); tests/html_tables.rs and the letter's snapshot
+  follow. Acceptance: after a forced break the first printed
+  baseline equals the PDF's plus c within 0.5 pt for a paragraph, list,
+  quote, definition list, styled div, H1–H3, captioned table, listing,
+  image caption, code and cell; a table without a caption (−0.62), a
+  callout (−0.72), a display equation (−0.73, by hand) and the paragraph
+  after a rule (−0.62) print just outside, by Chrome's whole-pixel
+  `@page` margin (25 mm = 94.488 px → 94) and its 0.75 pt grid, new
+  design.md exception 50, as case-s, k5b and k8 already did at natural
+  page tops. The two-pixel check ran emulated in headless Chrome 158: 452
+  probed lines identical at one and two device pixels per CSS px, and
+  §3.2's floor rule holds for positive half-leading too; a real Retina
+  screen was not read. The harness adds t119/b1, b2 and b3 (b3: 30 pt
+  before a table's and a listing's caption and a definition list's
+  term, which print at the layer-0 tops) and records p5 and p6 again
+  (their page-2 tops 39.00 against 39.02 and 42.75 against 42.15, from
+  56.25 and 54.75): 67 tables as recorded, 1796 rows compared, 27
+  outside tolerance (b1's two and b2's three under exception 50, and
+  the 22 recorded before). T119's review added `figcaption` and `dt` to
+  the element list and the `.no-print` exception, said in html-output.md
+  and the theme README that a theme which stops `.page-break` from
+  breaking must override the rule, and added to exception 50 the empty
+  last page a trailing forced break gives the PDF and Word but not
+  printed HTML (pre-existing). Gates: `cargo fmt --check`, clippy and
+  `cargo doc` with `-D warnings` and `cargo build --release` clean;
+  `cargo test`: 123 result lines, 2513 passed, 0 failed, 3 ignored; the
+  harness's unit tests 81 and 21.
 
 **T120. LaTeX consumes the design.** M. Depends on T108.
 - **Owns:** assets/latex/writer-template.tex, src/latex/ (except the
@@ -2373,7 +2425,10 @@ list-item style), D18 (HTML line edges: stated or compensated) and D19
   measured in Word; T103 measures it with the other families.
 - **Chrome's floor rule** (§3.2) was seen only with negative
   half-leading. A style with positive half-leading may round differently;
-  T119's hand-off checks it.
+  T119's hand-off checks it. Checked (T119, 2026-12-03): all 392 lines
+  outside table cells in 12 harness documents, Libertinus Serif's
+  positive half-leading included, sit where the floor rule puts them, at
+  one and two device pixels per CSS px (emulated).
 - **EIT templates** were not re-read for R13. §4.6's list comes from the
   draft and R12 §1.4; the coordinator checks it before T108.
 - **Milestone.** M9, the coordinator's answer of 2026-11-22 (§6.1).

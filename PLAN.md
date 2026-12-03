@@ -534,7 +534,7 @@ presenter_rs per R8 §10.
 | T116 | Furniture, page numbers and page background: a default page-number slot, offsets to the line box, `colors.background` as a page picture in Word (decision D6) | M | T115 |
 | T117 | Div-class styles (`center`, `left`, `right`, `small`, `large`) in the built-in design, Word's keep rules, a Word face chosen from `font` plus `weight` | M | T116 |
 | T118 | Language, hyphenation, widows and inline details: direction from `lang`, the `hyphenate`, `widows`, `orphans`, `kerning` and `ligatures` keys, superscript and subscript | M | T103, T117 |
-| T119 | HTML print: no space before the first block after a forced break; the per-style line-edge shift if decision D18 compensates (then M) | S | T118 |
+| T119 | HTML print: no space before the first block after a forced break; the per-style line-edge shift if decision D18 compensates (then M; D18 chose none, so S) | S | T118 |
 | T120 | LaTeX consumes the design for T108's domains (text, fonts, page, colours), language and metadata: class options, geometry, fonts, the callout colours, `hypersetup` and caption labels through the template's variables | M | T108 |
 | T121 | Guard test: no colour or length literal in backend sources and assets outside the defaults and an allowlist | S | T119, T120 |
 | T122 | Guide: one set of defaults, the built-in design and design.md §0.4's exceptions | S | T119, T120 |

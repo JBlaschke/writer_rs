@@ -334,14 +334,18 @@ fn a_rendered_page_draws_the_rules_in_the_texts_colour() {
     let layout = css.find("/* design: layout */").unwrap();
     assert!(at < entries);
     // The theme's entries and the layout rule nothing of a table's but the
-    // cells' last margins and the print breaks.
+    // cells' last margins and the print breaks. The forced break's rule
+    // names a table among every block it starts a page with (twice).
     let comments = Regex::new(r"(?s)/\*.*?\*/").unwrap();
     let rest = comments.replace_all(&css[entries..], "");
+    let blocks = "            div, section, nav, aside, figure, figcaption, table, ul, ol,";
     assert_eq!(
         table_lines(&rest),
         [
             "th > :last-child, td > :last-child { margin-bottom: 0; }",
             "  .callout-title, .cell-prompt, figcaption:first-child, thead { break-after: avoid; }",
+            blocks,
+            blocks,
         ]
     );
     assert!(table_lines(&css[layout..]).is_empty());
