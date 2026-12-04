@@ -128,5 +128,18 @@ None: an integration test.
 - `notebook.css`'s screen prompt keeps its physical `right` and `text-align: right` / `left`
   (not T119's: print only).
 
+## From the T118/T119 follow-up (2026-12-03)
+- No new presentational literal. HTML's new values are keywords: the headings' and the
+  contents' `text-align: var(--_heading-align, start)` with `start`, `center` and `end` on an
+  aligned container (D64), and `a{-webkit-hyphens:manual;hyphens:manual}` (D65, C100); the
+  opening caption's and term's `margin-top: 0` (C106) is no length to allowlist.
+- Word's `w:noProof` on `Hyperlink` and on other link runs, `w:suppressAutoHyphens` on
+  `toc 1`–`6` (`assets/docx/styles.xml`, `src/docx/inline.rs`) and `w:jc` `left` on the headings
+  and `toc 1`–`6` under `justify` (`paint_heading`, `src/docx/design.rs`) are structure, as
+  `Source Code`'s and `Verbatim Char`'s are.
+- The PDF's `show heading: set par(justify: false)` and the `hyphenate: false` rules on `link`,
+  `ref` and `outline.entry` (lib.typ) are structure; design.typ's `caption-top-space` and
+  `caption-bottom-space` and lib.typ's `above-terms` read the design's styles and hold no value.
+
 ## Before hand-off
 - The coordinator lists the literals left after T119 and T120, and the files to scan.

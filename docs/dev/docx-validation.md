@@ -2262,6 +2262,23 @@ again in Word):
   `left`; a column without one keeps Compact's start), on the reading
   above that `w:jc` is logical under `w:bidi`. The follow-up reading
   should check it on an `ar` table with `|:---|:---:|---:|---|`.
+- Follow-up to T118 and T119 (2026-12-03; not read in Word; design.md
+  exception 47): the headings' `w:jc` is settled by D64, which the PDF
+  needed too (Typst justified a wrapped heading to its widest line):
+  `<w:jc w:val="left"/>` on Heading 1-6 whose design style sets no
+  `align` and on toc 1-6 under `text.justify`, and a heading in a
+  container takes the innermost container's `w:jc` that is not `both`
+  (C104). Links stay whole (D65): `<w:noProof/>` on Hyperlink (C101), a
+  direct `<w:noProof/>` on a link's run in another character style (the
+  author email, a cited entry) and `<w:suppressAutoHyphens/>` on toc
+  1-6 (C102). The next Word record should read, under `de-DE` with
+  `text.justify` and `text.hyphenate` on: a long URL, a cross-reference,
+  the author email and a contents entry at a line's end (no hyphen); a
+  wrapped heading (ragged), one in a `center` div (centred) and one in
+  an `ar` document (at the right, as `left` reads the start under
+  `w:bidi`); and a table's caption or a term that opens a quote or a
+  div whose style sets `space_before`, which Word spaces by its own
+  `w:before`, not the container's (exception 52).
 
 ## Manual release checklist
 

@@ -71,6 +71,10 @@ fn every_markdown_fixture_has_reviewed_check_codes() {
         ("include-chain", &["include-meta-ignored"]),
         ("raw", &["raw-unknown-format"]),
         ("pagebreaks", &[]),
+        (
+            "pagebreaks-invalid",
+            &["page-break-in-container", "page-break-trailing"],
+        ),
         ("presenter-deck", &["presenter-separator", "presenter-attr-dropped"]),
         ("numbering", &[]),
     ];

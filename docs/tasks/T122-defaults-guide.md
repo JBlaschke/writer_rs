@@ -116,5 +116,28 @@ None: documentation.
     printed HTML, so a "Page {page} of {pages}" footer counts one page fewer in print
     (exception 50; pre-existing, T119's review).
 
+## From the T118/T119 follow-up (2026-12-03)
+- Items 3 and 4 of "From T119" above are no longer exceptions: writer refuses a page break
+  inside a container and drops one at the very end with a warning, in every format. The guide's
+  text is written: `docs/guide/authoring.md`'s "Page breaks", `docs/guide/outputs.md` (HTML and
+  Word), and `docs/guide/configuration.md`'s `text.justify` and `text.hyphenate` rows and its
+  hyphenation paragraph (headings and the table of contents are never justified; links,
+  cross-references and the contents never hyphenate).
+- The exceptions to list in user terms:
+  - A Typst source that ends with `#pagebreak()` keeps an empty last page in its PDF, which
+    Typst builds from the source itself; HTML, Word and LaTeX drop the break, and writer warns
+    (exception 51). A `#pagebreak(weak: true)` there makes no page in the PDF either.
+  - In Word, a captioned table or a definition list at the very start of a quote, or of a div
+    whose style sets a space above, keeps its caption's or first term's space above, and in
+    such a div takes none of the div's own space; the PDF and HTML start the quote or the div
+    with the container's own space (exception 52).
+  - A table of contents with no entries (no headings, or none at or above its depth) still
+    prints its title in the PDF and Word but nothing in HTML. After a page break the PDF and
+    Word get a page with only that title, so their page count is one higher (exception 53).
+    `docs/guide/outputs.md` says so in its HTML section.
+  - Word's settings that keep links, cross-references and the table of contents whole, and that
+    keep headings and the contents from being justified, have not been checked in Word itself
+    yet (exception 47, extended).
+
 ## Before hand-off
 - The coordinator lists the pages.

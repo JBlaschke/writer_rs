@@ -656,6 +656,7 @@ expression: snapshot
         <w:uiPriority w:val="39"/>
         <w:qFormat/>
         <w:pPr>
+            <w:suppressAutoHyphens/>
             <w:spacing w:after="55"/>
             <w:ind w:left="0"/>
         </w:pPr>
@@ -672,6 +673,7 @@ expression: snapshot
         <w:uiPriority w:val="39"/>
         <w:qFormat/>
         <w:pPr>
+            <w:suppressAutoHyphens/>
             <w:spacing w:after="55"/>
             <w:ind w:left="264"/>
         </w:pPr>
@@ -688,6 +690,7 @@ expression: snapshot
         <w:uiPriority w:val="39"/>
         <w:qFormat/>
         <w:pPr>
+            <w:suppressAutoHyphens/>
             <w:spacing w:after="55"/>
             <w:ind w:left="528"/>
         </w:pPr>
@@ -704,6 +707,7 @@ expression: snapshot
         <w:uiPriority w:val="39"/>
         <w:qFormat/>
         <w:pPr>
+            <w:suppressAutoHyphens/>
             <w:spacing w:after="55"/>
             <w:ind w:left="792"/>
         </w:pPr>
@@ -720,6 +724,7 @@ expression: snapshot
         <w:uiPriority w:val="39"/>
         <w:qFormat/>
         <w:pPr>
+            <w:suppressAutoHyphens/>
             <w:spacing w:after="55"/>
             <w:ind w:left="1056"/>
         </w:pPr>
@@ -736,6 +741,7 @@ expression: snapshot
         <w:uiPriority w:val="39"/>
         <w:qFormat/>
         <w:pPr>
+            <w:suppressAutoHyphens/>
             <w:spacing w:after="55"/>
             <w:ind w:left="1320"/>
         </w:pPr>
@@ -807,6 +813,7 @@ expression: snapshot
         <w:name w:val="Hyperlink"/>
         <w:basedOn w:val="BodyTextChar"/>
         <w:rPr>
+            <w:noProof/>
             <w:color w:val="235C93"/>
             <w:u w:val="single"/>
         </w:rPr>

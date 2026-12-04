@@ -124,18 +124,21 @@ package to `0.7.0` on 2026-11-23), decisions D3–D19 on 2026-11-23, D20–D26 o
 D27–D29 on 2026-11-27, D30–D35 on 2026-11-28 and D36–D43 on 2026-11-29; D44–D52 were taken
 on 2026-12-02 as recommended (the owner said continue); on 2026-12-03 the owner chose D54, D57,
 D58, D60 and D63, and D55, D56, D59, D61 and D62 were taken as recommended (the owner may veto
-them); D53 was read in Word in T118 (D63). T105 added the built-in
-design as layer 0 (§1.1's contract-change box); T108 (2026-11-23) applies text, fonts, colours
-and page geometry, T109 (2026-11-23) headings, the title block, abstract and contents, T110
-(2026-11-26) captions, the space around figures and every image's natural size, T111
-(2026-11-26) links, references and the full colour palette, T112 (2026-11-26) lists, block
-quotes, rules and definitions, T113 (2026-11-27) code blocks, inline code, the math font,
-callouts and notebook cells, T114 (2026-11-28) tables, T115 (2026-11-28) footnotes and the
-bibliography, T116 (2026-11-29) the page furniture, page numbers and the page background colour,
-T117 (2026-12-02) the div classes, the keep rules and Word's face from `font` plus `weight`,
-T118 (2026-12-03) hyphenation, widows and orphans, kerning, ligatures, the scripts' size and
-shifts, the direction that follows `lang` and the inline details, T119 (2026-12-03) printed
-HTML's page tops after a forced break (the coordinator's C93–C96, open to the owner's veto), and
+them); D53 was read in Word in T118 (D63); D64–D67 were signed on 2026-12-03 for the follow-up
+to T118 and T119, with the review's three questions answered as the coordinator's C108–C110.
+T105 added the built-in design as layer 0 (§1.1's contract-change box); T108 (2026-11-23) applies
+text, fonts, colours and page geometry, T109 (2026-11-23) headings, the title block, abstract and
+contents, T110 (2026-11-26) captions, the space around figures and every image's natural size, T111
+(2026-11-26) links, references and the full colour palette, T112 (2026-11-26) lists, block quotes,
+rules and definitions, T113 (2026-11-27) code blocks, inline code, the math font, callouts and
+notebook cells, T114 (2026-11-28) tables, T115 (2026-11-28) footnotes and the bibliography, T116
+(2026-11-29) the page furniture, page numbers and the page background colour, T117 (2026-12-02) the
+div classes, the keep rules and Word's face from `font` plus `weight`, T118 (2026-12-03)
+hyphenation, widows and orphans, kerning, ligatures, the scripts' size and shifts, the direction
+that follows `lang` and the inline details, T119 (2026-12-03) printed HTML's page tops after a
+forced break (the coordinator's C93–C96, open to the owner's veto), its follow-up with T118's
+(2026-12-03) headings and links under justified and hyphenated text, the page breaks that make no
+page and the space above a caption or a term in the PDF, and
 T120 (2026-11-23) the LaTeX template's text, fonts, page, colours, language and metadata. Every
 domain is applied: §0.2 states the invariants below and no longer the old two.
 
@@ -190,6 +193,7 @@ for them. T118 switched on the last one, so `APPLIED` equals `Domains::ALL`:
 | T117 | div classes (`DIV_CLASSES`: layer 0's `center`, `left`, `right`, `small` and `large`), keep rules, Word's face from `font` plus `weight` | open point 15; §8.3's `break-after` alone for `keep_with_next`; §8.5's keeps on the style, and its bold from 600 where the face is readable; the theme's div-class rules and its blanket print keeps |
 | T118 | typography (`TYPOGRAPHY`: `text.hyphenate`, `widows`, `orphans`, `kerning`, `ligatures`, `script_size`, `superscript_raise` and `subscript_lower`), direction from `lang`, highlight, overline, author email and id | the engines' own hyphenation, widow, kerning, ligature and script defaults; print.css's three-line widows and orphans; HTML's flex row of authors; §0.2's old invariants and this table's per-domain reading; exception 45 |
 | T119 | HTML print (no new domain): the page top after a forced break, the printed prompt's side | R13 row 5.4's "HTML keeps it after a forced break"; exception 11's shift "if R13 D18 says so" (D18: none) |
+| T118/T119 follow-up | no new domain: headings and the contents never justified (D64), links never hyphenated (D65), a forced break that ends the document or sits in a container (D66, D67), a caption's and a term's space in the PDF (C97, C105) | open point 17; D60's "links hyphenate"; exception 50's trailing-break and container clauses; T119's "Not settled" list |
 | T120 | LaTeX: text, fonts, page, colours, lang and metadata | LaTeX's independence of `[design]` |
 
 **LaTeX (T120, 2026-11-23).** The sample LaTeX template reads the effective design through the
@@ -1261,13 +1265,20 @@ true`, `script_size = "0.65em"`, `superscript_raise = "0.25em"` and `subscript_l
   `w:widowControl` in `pPrDefault` (exception 46). print.css's `p { orphans: 3; widows: 3; }` is
   gone.
 - **D60, hyphenation.** Its own key, independent of `justify`, off at layer 0 in all three, so a
-  justified PDF no longer hyphenates unless the key is on. When on, every text hyphenates but
-  code: headings, captions, notes, cells and links (`show link: set text(hyphenate: true)`) do;
-  code does not (Typst's `show raw: set text(hyphenate: false)`, HTML's constant `pre,code`
-  rule, Word's `w:suppressAutoHyphens` on `Source Code` and `w:noProof` on `Verbatim Char`).
+  justified PDF no longer hyphenates unless the key is on. When on, headings, captions, notes
+  and cells hyphenate; code and links do not (refined by D65 in the follow-up below, which
+  replaced T118's `show link: set text(hyphenate: true)`; a reference and a contents entry
+  count as links). Code: Typst's `show raw: set text(hyphenate: false)`, HTML's constant
+  `pre,code` rule, Word's `w:suppressAutoHyphens` on `Source Code` and `w:noProof` on
+  `Verbatim Char`.
   Word reads `w:autoHyphenation` in `settings.xml`, where a reference document's own value wins
   and `writer check` reports it (C85), and hyphenates only under a region-qualified `w:lang`, so
   writer writes `de-DE` for `de` and `en-US` for `en` (a table of 35 languages).
+- **D64–D67 (signed 2026-12-03; the follow-up to T118 and T119 below).** Headings and the contents
+  are never justified, in any format (D64, which settles open point 17); link text never
+  hyphenates, cross-references and contents entries included (D65, refining D60); a
+  `:::pagebreak` with no rendered block after it makes no page and warns (D66); one inside a
+  container the PDF cannot break is an error (D67).
 - **Kerning and ligatures.** One switch each: Typst's `kerning` and `ligatures`, HTML's
   `font-kerning` and `font-variant-ligatures` (C84: one `html{}` rule with the hyphenation, the
   widows and the orphans, which the margin boxes inherit), Word's `w:kern w:val="2"` and
@@ -1336,8 +1347,8 @@ turns widow control off. Every raise equals `w:position` and the PDF's within 0.
 with a lowered run grows (exception 36). The highlight's shading is 12.6 pt high, as in the PDF.
 Word's small caps are synthetic (ink 5.9 pt against the font's 5.1). The author lines read within
 0.2 pt. Not settled: the period before a note mark in right-to-left text (exception 14), a `w:cs`
-font for Arabic (exception 48), the headings' `w:jc` under `justify` (the PDF leaves headings
-ragged where HTML justifies them: a PDF↔HTML question first), code inside a right-to-left quote
+font for Arabic (exception 48), the headings' `w:jc` under `justify` (settled by D64 in the
+follow-up below: the PDF justified a wrapped heading too), code inside a right-to-left quote
 (Word's bar stays on the quote's left), ar's table column (−2.4 pt), C38's separator and l1 in
 Word.
 
@@ -1414,7 +1425,8 @@ tables read as recorded: 2014 lines, 1796 rows compared, 27 outside tolerance (b
 three under exception 50, b3 none, and the 22 recorded before T119); p5 and p6 were re-recorded,
 no other earlier table moved. Before hand-off: c per style follows §3.2's formula for every
 built-in style, checked at two device pixels per CSS pixel, emulated in headless Chrome
-(exception 11). Not settled: a break inside a list item, a quote, a callout or a styled div,
+(exception 11). Not settled (all but the screen prompts settled by the follow-up below: D67, D66
+and C97): a break inside a list item, a quote, a callout or a styled div,
 where the PDF build stops with Typst's "pagebreaks are not allowed inside of containers", so
 there is no PDF page top to match; a forced break that ends the document, which gives the PDF and
 Word an empty last page and printed HTML none (exception 50); `notebook.css`'s screen prompts,
@@ -1423,6 +1435,172 @@ design in the middle of a page (a probe, not recorded), the PDF's space above a 
 and above a definition list's term, where §8.7's rows read no `space_before` of `Table Caption`,
 `Caption` or `Definition Term`: with 30 pt before them Word and HTML open the gap after a
 paragraph by 10.75 pt (before a table's caption) and 17.35 pt (before a term), the PDF by none.
+
+**Follow-up to T118 and T119 (2026-12-03; D64–D67 signed by the owner and C97 by the
+coordinator that day; C98–C110 the coordinator's, open to the owner's veto).** C108–C110 answer
+the review's three questions for the owner as it recommended (its D68–D70; no D number was
+taken, so the next owner decision is still D68). No domain joins `APPLIED`, and no layer-0 key
+changes. Two premises were wrong. The PDF did not leave headings ragged (open point 17, T118's
+note): Typst lays a heading out as wide as its widest line, so under `set par(justify:
+true)` a wrapped heading was justified to it and only a one-line heading looked ragged; HTML
+justified a wrapped heading and Word every heading (`w:jc` `both` in `pPrDefault`). So D64 changes
+all three formats. And Typst did not keep links whole (T118's comment): in Typst 0.15.1 `link`'s
+documented no-hyphenation default never applies, and a reference, a note mark (both
+`DirectLinkElem`) and a contents entry (`outline.entry`) are no `link` at all, so dropping T118's
+`show link: set text(hyphenate: true)` alone would have changed nothing.
+- **D64, headings never justify.** Headings and the contents keep their style's alignment, the
+  start by default, under `text.justify` in every format, and follow a container aligned left,
+  centre or right. PDF: `show heading: set par(justify: false)` and `show outline.entry: set
+  par(justify: false)` after `set par(justify:)`. HTML: §5.3 item 1's zero-specificity rule with
+  `--_heading-align`, which a container aligned left, centre or right sets (a design div,
+  `blockquote`, `.callout`, `dd`, `section.abstract`, `.footnotes`) and one aligned `justify`
+  does not. Word: C103 and C104. `Abstract Title` is no heading; the title block is centred at
+  layer 0.
+- **D65, links stay whole** (refines D60). Link text never hyphenates: external links, autolinks,
+  the author email, cross-references, citations and contents entries. PDF: `show link`, `show
+  ref` and `show outline.entry: set text(hyphenate: false)`. HTML: C100. Word: C101 and C102.
+- **D66, a trailing break.** A `:::pagebreak` with no rendered block after it makes no page in
+  any format: writer removes it and warns, in `writer check` and every build, so `{pages}` agrees
+  (exception 50's clause retired; an empty contents is exception 53). Rendered means a block
+  that shows in some format's output. An empty div after the break keeps it only when its style
+  draws with nothing inside: a border on the top, the bottom or all sides, or a fill with top or
+  bottom padding. A fill alone or a left or right border is 0 pt high and draws nothing in the
+  PDF or HTML (design.typ's `style-box`), so the break is dropped. Word writes nothing for an
+  empty div, so its last page stays blank where the PDF and HTML draw only that rule or box;
+  `{pages}` still agrees. An unresolved bibliography, a notebook cell that shows neither input
+  nor outputs, and raw blocks (C108) do not show. A break that ends the last div, or the last
+  shown output of the last notebook cell (in the candidate each format picks,
+  `CellOutput::picked`), is trailing; with two trailing breaks each warns; a leading or a doubled
+  break mid-document stays.
+- **D67, a break inside a container.** A break inside a list item, a quote, a callout, a figure,
+  a definition list, a footnote, the abstract or a div whose style the PDF makes a block
+  (`writer-styled` with a block key: `space_before`, `space_after`, `keep_with_next`,
+  `keep_together`, `border`, `fill`, `padding` or a side indent other than 0), where Typst
+  refuses "pagebreaks are not allowed inside of containers", is an error in every format and in
+  `writer check`, and is removed. A plain div the PDF does not wrap (`box`, `center`, `.columns`,
+  `.no-print`) keeps its break (T119's b2). A `.typ` source's `block[..]` is a container too: its
+  div carries the pair `typst-block` (typst-dialect.md §2), since a classless div from `align[..]`,
+  inside which Typst breaks the page, looks the same.
+- **C97, a caption's and a term's space before in the PDF.** `caption-top-space` (design.typ)
+  sets the larger of `Figure`'s `space_before` and `Table Caption`'s (over `Caption`'s) or, for a
+  listing, `Caption`'s above a figure whose caption stands above its body; `above-terms` wraps a
+  definition list in a block whose `above` is the larger of the flow's and `Definition Term`'s
+  `space_before`; `above()` carries both out of a list item (§8.7). With 30 pt before these
+  styles in the middle of a page (b4), a paragraph to a table's or a listing's caption went from
+  35.96 to 46.71 pt (Word and HTML 46.71) and to the first term from 30.25 to 47.60 (Word 47.61,
+  HTML 47.60). At 6 pt and at layer 0 nothing moves.
+- **C98, one pass.** `check::breaks::page_breaks(&mut Document, &Design)` (src/check/breaks.rs)
+  runs last in `pipeline::prepare` and removes every offending break from the IR, so `check`,
+  every build target, `serve`, `eject` and `dump` agree. The error is not fatal, as
+  `label-invalid`: the files are written and the exit code is 1.
+- **C99, Word.** A break whose remaining siblings are only divs written beside the title (§8.6)
+  writes nothing (`sibling_blocks`, src/docx/body.rs).
+- **C100, HTML's links.** A constant rule after `pre,code`'s: `a{-webkit-hyphens:manual;
+  hyphens:manual}`.
+- **C101, Word's Hyperlink.** `<w:noProof/>` in the `Hyperlink` style's `rPr` (styles.xml), kept
+  beside the design's colour and underline.
+- **C102, Word's other links.** A direct `<w:noProof/>` on a link's run in a character style other
+  than `Hyperlink` or `Verbatim Char` (the author email, a cited entry), and
+  `<w:suppressAutoHyphens/>` on `toc 1`–`6`, whose entries are whole paragraphs.
+- **C103, the contents follow D64.** The PDF's `show outline.entry`, HTML's `nav.toc` in the root
+  rule, Word's `toc 1`–`6` `w:jc` `left` under `text.justify`.
+- **C104, Word's headings and containers.** `w:jc` `left` on `Heading 1`–`6` whose design style
+  sets no `align` and on `toc 1`–`6`, only under `text.justify` (`paint_heading`,
+  src/docx/design.rs; `Heading N Unlisted` and `TOC Heading` through `basedOn`). In C69's
+  `inherit_look` a heading counts its own `w:jc` only when its design style sets `align`, and
+  takes the innermost container's that is not `both`, so a heading in a `center` div stays
+  centred and one in a div aligned `justify` keeps the alignment around it.
+- **C105, the image caption's mirror.** `caption-bottom-space`: below an image figure or a
+  sub-figure group whose caption stands under it, the larger of `Figure`'s and `Image Caption`'s
+  (over `Caption`'s) `space_after`, carried out of a list item too. With 30 pt (b5) the gap to the
+  next paragraph went from 36.14 to 46.89 pt (HTML 46.88, Word 46.90).
+- **C106, a caption or a term that opens a container in HTML.** Where a quote's or a design div's
+  (with `space_before`) first child loses its top margin, so do a caption above its first
+  figure's body and the first term of its opening definition list
+  (`>:first-child>:is(figcaption,dt):first-child{margin-top:0}`), whose margins otherwise
+  collapsed out past the container's top, where the PDF drops them. A callout always opens with
+  its title, so it needs no such rule (the critic's plan named one; it would never match). Word
+  keeps the space (exception 52); carrying it out of the quote in the PDF instead would need the
+  emitter to look at the first child.
+- **C107, the walker's fence check.** Any directive's closing `:::` inside a quote, a list item
+  or a footnote is matched after stripping its opening line's container prefix (the quote
+  markers, the item's or the footnote's indent; markdown-dialect.md §5.1). This covers a leaf such
+  as `:::pagebreak`, a callout, a figure, a div and `:::raw`. A closed directive there no longer
+  warns `unclosed-directive`, and a quoted `:::raw` no longer takes its closing fence into its
+  text; an unclosed one still warns. `:::include` keeps its own check: inside a container it is
+  the error `include-not-top-level`, and its closing fence there still warns
+  `unclosed-directive`.
+- **C108 (the review's D68, as recommended), raw content counts as nothing.** A break followed
+  only by raw blocks is trailing: it is dropped everywhere, with the message "`:::pagebreak` has
+  only raw content after it, which one format shows, and makes no page; remove it, or put that
+  format's own page break inside the raw block". An author who wants the raw content on its own
+  page writes that format's own break inside it.
+- **C109 (the review's D69, as recommended), a `.typ` source.** A trailing strong `#pagebreak()`,
+  or one with `to:`, is dropped from the IR for HTML, Word and LaTeX and warns "`#pagebreak()`
+  ends the document; HTML, Word and LaTeX drop it, and the PDF compiled from this source keeps an
+  empty last page; remove it"; the native `.typ` filter (src/pipeline/mod.rs) lets the warning
+  through. The PDF, compiled from the source, keeps the page (exception 51). A weak one without
+  `to:` makes no page in Typst either (typst-layout 0.15.1's page collection stages an empty page
+  only after a strong break), so it is dropped with D66's text, "`#pagebreak()` ends the document
+  and makes no page; remove it"; the frontend records it as the `PageBreak`'s `weak`. A
+  `to:` parity can still add a page (`to: "odd"` after one page makes two). One inside a
+  container is `page-break-in-container` in `check`, HTML and Word, and the native PDF reports
+  Typst's own error, so the filter keeps writer's out of it.
+- **C110 (the review's D70, as recommended), a heading style aligned `justify`.** It is honoured
+  in all three: the PDF's §8.7 heading show-set comes later than D64's rule and wins, HTML's `hN`
+  rule (0,0,1) beats the root rule (0,0,0), and Word writes the style's own `w:jc` `both`, over
+  which C104 paints nothing. D64 governs `text.justify` and the alignment a heading inherits.
+
+The codes: `page-break-in-container` (error) reads `{construct} cannot break the page inside
+{container}; move it out of the {noun}`, where {construct} is `` `:::pagebreak` `` (Markdown and
+notebooks) or `` `#pagebreak()` `` (a `.typ` source) and {container} one of `the list at line N`,
+`the quote at line N`, `the callout at line N`, `the figure at line N`, `the definition list at
+line N`, `the footnote [^LABEL] at line N` (N the first line of the note's text, normally its
+`[^LABEL]:` line; a `.typ` note or one without a label reads `the footnote at line N`), `the block
+at line N` (a `.typ` source's `block[..]`), `the abstract` (reported with the file and no line:
+the abstract's positions are the front matter's) and `the div at line N, which style "NAME" makes
+a block with KEY`, KEY the first of the keys in D67's order. The outermost container is named,
+except that a break in a Markdown or notebook footnote names the footnote, whatever container
+holds its reference (the note's text is not inside that container), unless the abstract holds
+the note's definition, which names the abstract; a `.typ` note, written in place, takes its outer
+container.
+`page-break-trailing` (warning) reads `` `:::pagebreak` ends the document and makes no page;
+remove it ``, or C108's or C109's text where it applies, one per break in document order. Both
+are listed in markdown-dialect.md §10. `block_key` (src/check/breaks.rs) copies the condition
+under which `writer-styled` makes a block; a test compiles a break inside a div for each key, and
+for none, and checks that Typst's verdict equals `block_key`, so the two cannot drift apart
+unseen.
+
+Tests: the pass's unit tests (each container, each block key and the plain classes, the abstract,
+a note at its definition, referenced from a list, a quote or a table and defined in the abstract,
+an included part, the trailing cases of D66 and C108 with the empty divs that draw and those that
+do not, a notebook, a break that ends a cell's output, a `.typ` source with a weak break, a
+`block` and `align`), the walker's `fences_close_inside_containers`, `tests/cli_check.rs` (exit 1
+and the line for a break in a list item, exit 0 and the warning for a trailing one),
+`tests/pdf_pipeline.rs` (a break in a list item builds, a trailing one adds no page, nor does one
+that ends the last cell's output), `tests/typst_source.rs` (C109, and a weak break's one page),
+`tests/html_emit.rs` (no `typst-block` attribute) and `tests/typst_frontend.rs` (its subset
+snapshot's `block` carries the pair), `tests/docx_frames.rs` (C99), `tests/check_corpus.rs` and
+the `pagebreaks-invalid.md` fixture,
+`tests/typst_typography.rs`, `tests/html_design.rs`, `tests/docx_typography.rs` and
+`tests/docx_div_classes.rs` (D64, D65, C100–C104, C106, C110), and `tests/typst_tables.rs` and
+`tests/typst_lists.rs` (C97, C105). `tests/docx_snapshots.rs` and `tests/default_theme.rs` gained a
+block after their last break, which is otherwise trailing now. The harness adds `t118/j1`
+(headings under `justify` in the body and in `center`, `right` and `justify` divs), `t119/b4` (b3's
+captions and terms in the middle of a page) and `t119/b5` (C105 and C106;
+docs/dev/xfmt-harness.md). j1: every heading line breaks where the PDF's does and the second lines
+of the centred and right-aligned headings stand within 0.3 pt of the PDF's on screen and in print;
+b4: all 20 gaps within tolerance; b5: the image rows 46.90 / 46.89 / 46.88 (Word / PDF / screen
+after c), the quote's opening caption 29.36 in the PDF and 29.35 in HTML (Word `W+17.35`, exception
+52), the `center` div's term 47.61 / 47.60. All 70 tables read as recorded: 2090 lines, 1863 rows
+compared, 32 outside tolerance (the 27 before, j1's two and b5's three below); no earlier table
+moved. Not settled: the first line of a wrapped bold heading in a `center` or `right` div stands
+1.90 and 3.04 pt further right in the PDF than in HTML (`x:` rows; the same with justification off
+and in plain bold Typst text, so older than this follow-up); a table that ends a quote is 3.85 pt
+further from the next paragraph in HTML than in the PDF and Word (b5's `H+3.85`, and with it its
+printed mean, +0.25 pt: HTML lets the table's space after out of the quote, as at layer 0); and
+Word has not read the follow-up's `w:noProof`, `w:suppressAutoHyphens` or the headings' `w:jc`
+(exception 47) or exception 52 (docs/dev/docx-validation.md).
 
 §0.2's new wording went in at T108's hand-off with the old invariants kept for the domains not
 yet in `APPLIED`; T118 switched on the last domain, and §0.2 dropped them (2026-12-03). T102
@@ -1915,12 +2093,19 @@ names; R13 §5 gives the reasons and the measurements.
     lines on the side set to 1 too, where the PDF's `costs` and HTML's `widows` and `orphans`
     let a lone line stand there. Read in Word (T118's record, w02-widows): `w:val="0"` in
     `pPrDefault` turns it off for every paragraph that sets nothing.
-47. **Inline code and hyphenation in Word** (T118, D60). `w:suppressAutoHyphens` is a paragraph
-    property, so it exempts `Source Code` but not inline code inside a hyphenated paragraph.
-    Resolved for Word's own hyphenation by `w:noProof` on `Verbatim Char`, which T118's Word
-    reading showed keeps inline code whole under `de-DE` (without it "Absatz" took 3 lines and
-    broke inside the code). A code block in Word wraps inside words (`w:wordWrap` off), where
-    the PDF breaks it at spaces and after "+" (exception 3).
+47. **Inline code, links and hyphenation in Word** (T118, D60; D65). `w:suppressAutoHyphens` is
+    a paragraph property, so it exempts `Source Code` but not inline code inside a hyphenated
+    paragraph. Resolved for Word's own hyphenation by `w:noProof` on `Verbatim Char`, which
+    T118's Word reading showed keeps inline code whole under `de-DE` (without it "Absatz" took 3
+    lines and broke inside the code). A code block in Word wraps inside words (`w:wordWrap`
+    off), where the PDF breaks it at spaces and after "+" (exception 3). Links take the same
+    route (follow-up to T118 and T119): `w:noProof` on the `Hyperlink` style (C101), a direct
+    `w:noProof` on a link's run in another character style (the author email, a cited entry;
+    C102) and `w:suppressAutoHyphens` on `toc 1`–`6`, whose entries are whole paragraphs. None
+    of these is read in Word yet: they rest on `Verbatim Char`'s reading and stay unread until
+    the next Word record. Nor is the headings' and the contents' `w:jc` `left` under `justify`
+    (D64, C104) read in a right-to-left document, where T118's record read `left` as the start
+    for body paragraphs.
 48. **Scripts the body font lacks** (T118). A character the design's fonts do not hold (Arabic in
     Libertinus Serif) takes each engine's fallback: the PDF Typst's (Muna among the system fonts,
     or another font Typst finds), printed HTML the browser's (Geeza Pro on macOS) and Word Times
@@ -1954,15 +2139,41 @@ names; R13 §5 gives the reasons and the measurements.
     first block; a break two divs deep at a div's end, a first block three levels down, a block
     inside a flex or grid container other than `.columns`, the block after a `.no-print` one that
     follows the break, and raw HTML keep their space before.
-    A forced break with nothing after it, as the document's last block or at the end of a div
-    that ends the document, makes an empty last page in the PDF (Typst's `#pagebreak()`) and in
-    Word (a paragraph that holds the break), but none in printed HTML: Chrome makes no page for a
-    forced break at the end of the flow. Printed HTML then has one page fewer, and `{pages}`
-    prints one lower (a probe with two breaks and a `Page {page} of {pages}` footer: the PDF "Page
-    1 of 3", print "Page 1 of 2"). The harness shows only the PDF's last `pN at` row, with print
-    "-", so its verdict does not catch the difference. A break inside a list item, a quote, a
-    callout or a styled div has no PDF to match: the PDF build stops (Typst refuses a page break
-    in a container). The PDF stacks a `.columns` grid, which only HTML lays out side by side.
+    A forced break with nothing after it was retired by D66 (2026-12-03): writer drops it and
+    warns (`page-break-trailing`; a `.typ` source's own PDF is exception 51, and a break before
+    an empty contents exception 53). A break inside a
+    list item, a quote, a callout, a figure, a definition list, a footnote, the abstract or a
+    styled div that the PDF makes a block is an error in every format (D67,
+    `page-break-in-container`). The PDF stacks a `.columns` grid, which only HTML lays out side
+    by side.
+51. **A `.typ` source's trailing page** (follow-up to T118 and T119, C109). The
+    PDF of a `.typ` source is compiled from the source itself, so writer cannot remove a strong
+    `#pagebreak()`, or one with `to:`, that ends it: that PDF keeps an empty last page, where HTML,
+    Word and LaTeX, built from the IR, drop the break. writer warns `page-break-trailing` and says
+    to remove it. A weak break without `to:` makes no page in Typst either, so every format
+    agrees there. A `#pagebreak()` inside a container fails that PDF with Typst's own error.
+52. **Word: a caption or a term that opens a quote or a spaced div** (follow-up to T118 and
+    T119, C106). The PDF drops a table's or a listing's caption's space before (where the caption
+    stands above the figure's body) and a definition list's first term's space before at the top
+    of a quote, and at the top of a design div whose style sets `space_before`. HTML does too
+    (C106's two rules). The container's own space stands there instead. Word writes the caption's
+    or the term's own `w:before` after the paragraph before. In a div it writes none of the div's
+    `space_before`, because neither paragraph is in the div's style, which `space_div` re-spaces.
+    So Word's gap is the caption's or the term's own space, whether larger or smaller than the
+    container's. At layer 0 that is `W+6.60` for a caption. On b5's quote, whose `Table Caption`
+    has 30 pt before, it is `W+17.35` (Word 46.71, the PDF 29.36, HTML 29.35). Under b5.toml's
+    styles, a div spaced 10 pt gives `W+17.35` for its caption and `W+17.36` for its term (47.61
+    against 30.25); a div spaced 40 pt gives `W−10.00` and `W−9.99`, and `W−20.75` and `W−27.34` at
+    layer 0 (probed with `run.py --doc`; no harness table has a spaced div). Not read in Word: the
+    figure is Word's model (docs/dev/docx-validation.md).
+53. **An empty contents** (pre-existing; recorded in the follow-up to T118 and T119). A contents
+    block with no entries, in a document without headings or with none at or above its depth,
+    still prints its title in the PDF (Typst's `outline`), in Word (the `TOC Heading` paragraph
+    and an empty TOC field, docx-output.md §4.13) and in LaTeX (`\tableofcontents`); HTML writes
+    nothing (html-output.md §1.10). A `:::pagebreak` before it is therefore no trailing break (D66:
+    the contents shows in some format), and the PDF and Word get a page holding only the title
+    where printed HTML has none, so `{pages}` counts one more in the PDF and Word. writer does not
+    warn.
 
 **Colour literals that stay** (T111, T113; T121's allowlist, checked by
 `tests/palette_literals.rs`): the syntax theme, `assets/typst/writer-doc/writer.tmTheme`
@@ -2679,8 +2890,9 @@ In this order:
    `superscript_raise` and `subscript_lower` are the `sup` and `sub` rules: `font-size` and a
    length `vertical-align`, each `round()`ed to 0.5 pt of the text around, carried by the
    registered property `--_script-base`, with `line-height: 0` (C87). A constant part, whatever
-   the design, keeps code from hyphenating (`pre,code{hyphens:manual}`) and isolates code and
-   KaTeX left to right (`pre,code,.katex{direction:ltr;unicode-bidi:isolate}`, C83).
+   the design, keeps code and links from hyphenating (`pre,code{hyphens:manual}` and, its own
+   rule after it, `a{hyphens:manual}`, each with `-webkit-hyphens`; D60, D65, C100) and isolates
+   code and KaTeX left to right (`pre,code,.katex{direction:ltr;unicode-bidi:isolate}`, C83).
 
    Family names are quoted with `"` (an embedded `"` is escaped `\"`). The default theme's dark
    block (`@media (prefers-color-scheme: dark)`, html-output.md §7) comes later in the stylesheet
@@ -2725,9 +2937,18 @@ In this order, each part only when its keys are set:
    the screen scale, as a share of the reader's default (16 px = 12 pt), in print the text size
    itself (R13 D8; layer 0's 11 pt and `12/11` give 100 % and 11 pt).
 1. `text.justify` → `[data-writer-document] { text-align: justify; }` (`false` → `start`), which
-   every block inherits, headings and list items included, as in Word and the PDF; with `true`,
-   also `:where([data-writer-document]) pre { text-align: start; }`, so that wrapped code is
-   never justified. Then one paragraph rule, `:where([data-writer-document]) p { … }`, with
+   every block inherits, list items included, as in Word and the PDF; with `true`, also
+   `:where([data-writer-document]) pre { text-align: start; }`, so that wrapped code is never
+   justified. Headings and the contents are never justified (D64, C103): when `text.justify` is
+   true or a style is aligned `justify`, `:where([data-writer-document])
+   :where(h1,h2,h3,h4,h5,h6,nav.toc) { text-align: var(--_heading-align, start) }`, with no
+   specificity, so a heading style's own `align` (C110), `.title`, a theme's heading rule and the
+   contents title (`p{text-align:inherit}` inside `nav.toc`) win. A container whose style aligns
+   its text left, centre or right (a design div, and the vocabulary containers `blockquote`,
+   `.callout`, `dd`, `.abstract` and `.footnotes`) sets `--_heading-align: start`, `center` or
+   `end` on its own rule, so a heading inside takes the container's alignment, as the PDF keeps
+   it; a container aligned `justify` sets none, and its headings keep the alignment around it.
+   Then one paragraph rule, `:where([data-writer-document]) p { … }`, with
    `margin-block: 0 <rem>rem` for `text.paragraph_spacing` and `text-align: inherit` when
    `text.justify` is set. It has one element's specificity and comes after the theme, so it
    replaces the theme's own `p` margin and alignment, while the theme's class rules (`.date`'s
@@ -2832,8 +3053,8 @@ design, which wins over the built-in design (typst-dialect.md §4.2's middle run
 | `text.size` | `set text(size: S * 1pt)` |
 | `text.line_height` | §0.3's line box: `set text(top-edge: a, bottom-edge: −d)` and `set par(leading: 0pt)`, see "Lines and blocks" below (package `0.5.0`). Packages `0.3.0` and `0.4.0` set `par(leading: pitch − cap height)` instead, which gave the same pitch but hung every block from its capitals, so the spaces around a block were measured from other edges than Word's and HTML's |
 | `text.paragraph_spacing` | `set par(spacing: P * 1pt)` and `set block(above: 0pt, below: P * 1pt)`, with every paragraph's spacing carried by a block ("Lines and blocks" below; package `0.5.0`). Packages `0.3.0` and `0.4.0` set `par(spacing: L + P)` |
-| `text.justify` | `set par(justify: J)` |
-| `text.hyphenate` | `set text(hyphenate: H)`, explicit, so `justify` no longer turns it on; `show raw: set text(hyphenate: false)`; `show link: set text(hyphenate: true)` while true (T118, D60) |
+| `text.justify` | `set par(justify: J)`; `show heading: set par(justify: false)` and `show outline.entry: set par(justify: false)`, since Typst lays a heading out to its widest line and would spread a wrapped one; a heading style's own `align` (§8.7) is set inside it and wins (D64, C103, C110) |
+| `text.hyphenate` | `set text(hyphenate: H)`, explicit, so `justify` no longer turns it on; `show raw`, `show link`, `show ref` and `show outline.entry: set text(hyphenate: false)`, since Typst 0.15.1's own no-hyphenation default for links never applies and a reference, a note mark and a contents entry are no `link` (T118, D60; D65 replaced T118's `show link: set text(hyphenate: true)`) |
 | `text.widows`, `text.orphans` | `set text(costs: (widow: W, orphan: O))`: 100% for 2, 0% for 1 (T118, D59) |
 | `text.kerning`, `text.ligatures` | `set text(kerning: K, ligatures: L)` (T118) |
 | `text.script_size`, `superscript_raise`, `subscript_lower` | `show super` and `show sub`: `super(typographic: false, size:, baseline:)` at the size of the surrounding text, rounded half up to 0.5 pt (`raise-at`, design.typ); a `super` or `sub` that sets `typographic: false`, its own size or its own baseline is left alone (T118, D54) |
@@ -3102,13 +3323,13 @@ the generator rewrites these elements of the asset's XML (docx-output.md §2.2�
 | `text.size` | `rPrDefault` `w:sz`/`w:szCs` = half-points; styles whose `w:sz` is relative to the body in §2.3 (footnotes, code) are scaled by `new/22` and rounded to even half-points; the headings, the title block (T109) and the captions (T110) have no `w:sz` in the asset and take their size from layer 0's styles, whose em sizes follow `text.size` (§8.5) |
 | `text.line_height` | `pPrDefault/w:spacing` `w:line` = `round(240 × n / s)` with `w:lineRule="auto"`, or twips with `w:lineRule="exact"`. Word's `auto` rule multiplies the font's single line, not its size; `s` is that line in ems (§7.4) for the body font, else for the family the document defaults' `w:rFonts w:ascii` names. A Word line is then `n × size` as in HTML, and still scales with each paragraph's size. For 1.35 in Source Sans 3 (single line 1.424) `w:line` is 228; `round(1.35 × 240)` = 324 drew 7.5 mm lines at 11 pt |
 | `text.paragraph_spacing` | `pPrDefault/w:spacing` `w:after` = twips, and Body Text's `w:spacing` becomes `w:before="0"` `w:after` = twips (its §2.3 `sp 120/120` would otherwise override the default); First Paragraph, based on Body Text, inherits it. Body paragraphs are therefore the spacing apart, with none before them, as HTML's `margin-block: 0 <spacing>` and Typst's `par(spacing:)` set them. Every other §2.3 style keeps its own `sp b/a` values (Compact, List Item, captions, headings, …); one without them inherits the default `w:after`, except `footer`, whose lines sit together (§9.5) |
-| `text.justify` | `pPrDefault/w:jc` `both` when true (`left` when false); `Source Code` keeps `w:jc` `left` under it (T118) |
-| `text.hyphenate` | `settings.xml`'s `<w:autoHyphenation w:val="true"/>` or `"false"` (a reference document's own value wins, and `writer check` reports it, C85); `Source Code` has `w:suppressAutoHyphens` and `Verbatim Char` `w:noProof`; Word hyphenates only under a region-qualified `w:lang`, so a bare tag gains its region (`de` → `de-DE`; T118) |
+| `text.justify` | `pPrDefault/w:jc` `both` when true (`left` when false); `Source Code` keeps `w:jc` `left` under it (T118), and so do `Heading 1`–`6` whose design style sets no `align` and `toc 1`–`6` (D64, C103, C104; Heading N Unlisted and TOC Heading through `basedOn`). A heading in a container takes the innermost container's `w:jc` that is not `both`, and its own only when its design style sets `align` (C104) |
+| `text.hyphenate` | `settings.xml`'s `<w:autoHyphenation w:val="true"/>` or `"false"` (a reference document's own value wins, and `writer check` reports it, C85); `Source Code` has `w:suppressAutoHyphens` and `Verbatim Char` `w:noProof`; Word hyphenates only under a region-qualified `w:lang`, so a bare tag gains its region (`de` → `de-DE`; T118). Links stay whole (D65): `Hyperlink` has `w:noProof` (C101), a link run in another character style (the author email, a cited entry) a direct `w:noProof`, and `toc 1`–`6` `w:suppressAutoHyphens` (C102); Word not read yet (exception 47) |
 | `text.widows`, `text.orphans` | `pPrDefault/w:widowControl`, on when either is 2, `w:val="0"` when both are 1 (exception 46; T118) |
 | `text.kerning`, `text.ligatures` | `rPrDefault/w:kern w:val="2"` and `w14:ligatures w14:val="standardContextual"`, each left out when false (T118) |
 | `text.script_size`, `superscript_raise`, `subscript_lower` | a superscript's or subscript's run: `w:sz` and `w:position` in half points at the size of the text around it (body 14 / +6 / −3 at layer 0), never `w:vertAlign` (T118, D54) |
 | `colors.text` | `rPrDefault/w:color` (inserted) = hex without `#`; Table's top, bottom and header rules (T111) |
-| `colors.link`, `links.underline` | Hyperlink style `w:color` = hex, and `w:u w:val="single"` while `underline` is true (none when false); a resolved reference's runs take the Hyperlink style, the title block's email does not; code in a link or reference (Verbatim Char) carries the colour and the line as run properties (T111, R13 D20) |
+| `colors.link`, `links.underline` | Hyperlink style `w:color` = hex, and `w:u w:val="single"` while `underline` is true (none when false); a resolved reference's runs take the Hyperlink style, the title block's email does not; code in a link or reference (Verbatim Char) carries the colour and the line as run properties (T111, R13 D20); the style's `w:noProof` (C101, D65) stays beside them |
 | `colors.error` | an unresolved reference's or citation's runs: `w:color` and, while `links.underline` is true, `w:u single` (T111, D21); a stderr or error output's 1.5 pt left border and, 7% of it over `colors.background`, its lines' fill (T113, C23) |
 | `colors.muted` | Block Text, footer, Cell Prompt and Code Line Number text (T111); captions and the title block's lines through layer 0's styles (T109, T110) |
 | `colors.border` | Block Text's left and Horizontal Rule's top (T112) |
@@ -3362,8 +3583,15 @@ when its key is set (T99):
 ```css
 [data-style="Closing"] p{text-align:inherit}            /* align */
 [data-style="Closing"]>:first-child{margin-top:0}       /* space_before */
+[data-style="Closing"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
 [data-style="Closing"]>:last-child{margin-bottom:0}     /* space_after */
 ```
+The second `space_before` rule (C106) reaches a caption above the first figure's body and the
+first term of an opening definition list, whose margins would otherwise collapse out through the
+figure's or the list's past the div's top, where the PDF drops them (Word keeps them, exception
+52). A style that aligns its text
+left, centre or right also sets `--_heading-align` on its rule when some text can be justified,
+so its headings take its alignment and are never justified (§5.3 item 1, D64).
 A style's `indent.first_line` or `indent.hanging` (C47) is a rule of the div's own paragraphs,
 not of the div, since CSS would pass `text-indent` to the first line of a list or code block in
 it, which Word and the PDF do not indent (T115's review):
@@ -3615,12 +3843,12 @@ in R11 (`docs/research/R11-typst-vocabulary-styles.md`).
 | `TOC Heading` | the contents title | `show outline: set heading(supplement: [writer-contents-title])` marks the title and `show heading.where(supplement: [writer-contents-title]): set …` styles it, with `Heading 1`'s keys under `TOC Heading`'s: Word bases the style on `heading 1`, and the title is an unlisted level-1 heading too, so `Heading 1` is restored over `Heading 1 Unlisted` |
 | `toc N` | contents entries of level N | `show outline.entry.where(level: N): set …` |
 | `Figure` | every figure block | `show figure: set block(above: space_before, below: space_after)` (package `0.7.0`, T110); the figures and captions below |
-| `Caption` | every caption | `show figure.caption: set …` with the text keys, `align` and `line_height` only; its `space_after` is the gap above a listing's code |
-| `Table Caption`, `Image Caption` | captions of tables, of images (writer writes a sub-figure group as `kind: image`) | `show figure.caption.where(kind: table): set …`, `.where(kind: image)`, after `Caption`, the same keys; `Table Caption`'s `space_after` and `Image Caption`'s `space_before` are the figure's `gap` |
+| `Caption` | every caption | `show figure.caption: set …` with the text keys, `align` and `line_height` only; its `space_after` is the gap above a listing's code; its `space_before`, where larger than `Figure`'s, is the space above a listing (`caption-top-space`, C97) |
+| `Table Caption`, `Image Caption` | captions of tables, of images (writer writes a sub-figure group as `kind: image`) | `show figure.caption.where(kind: table): set …`, `.where(kind: image)`, after `Caption`, the same keys; `Table Caption`'s `space_after` and `Image Caption`'s `space_before` are the figure's `gap`; `Table Caption`'s `space_before` (over `Caption`'s), where larger than `Figure`'s, is the space above a table figure (`caption-top-space`, C97), and `Image Caption`'s `space_after`, where larger than `Figure`'s, the space below an image figure or a sub-figure group whose caption stands under it (`caption-bottom-space`, C105), carried out of a list item too |
 | `Compact` | table cells | `show table.cell: set …` (text keys, `align`, `line_height`) and `set table(inset: (top: space_before, bottom: space_after))` around the cell's line box, as Word's rows are built (package `0.5.0`). A side whose space is unset, and both sides under a declared design without `Compact`, is Typst's `5pt` less what the line box adds outside the capitals (`line-trim`: the top edge minus the cap height above, the bottom edge's depth below; never below `0pt`), so such a cell looks as before: 2.404 pt and 0.446 pt at 11 pt Libertinus Serif without a `line_height`. Left and right stay `5pt` in a template's own `table(..)`. Since T114 layer 0's `Compact` sets 0.5em above and below and `align: left` (C33: a cell is never justified; a column's own alignment wins), and the tables writer writes are `writer-table`s (next row) |
 | `[design.table]` | tables writer writes (`writer-table`, lib.typ; typst-dialect.md §5.4) | `table-look` (package `0.7.0`, T114, C35): `stroke: none` and three `table.hline`s, the outer rule above the first row and under the last, the header rule under the last head row (none in a table of head rows only), in `rule_color` (the text's when unset); `inset_x` left and right, `Compact`'s spaces plus the rules' halves above and below (§6.2, C36); the head rows in `header_weight` and `header_fill`, a body header cell (`writer-th`) in `header_weight` (D31); a `full` table's columns without a width as `fr` shares of their widest lines, Typst's `auto` columns when those overflow (D30, `column-widths`, `full-columns`); the table in a block labelled `<writer-table>` whose spaces `block-layout` sets from `space_before` and `space_after` (C31), carried out of a list item by its marks (C39) |
 | `Block Text` | block quotes (`quote(block: true)`) | `show quote.where(block: true)`: the quote's body in `writer-styled`'s block of the style, as a div (§8.4), with the box keys per D26 and the body's spaces where the style sets none; Typst's own quote spaces and padding are dropped (package `0.7.0`, T112) |
-| `Definition Term`, `Definition` | the terms and descriptions of a definition list (`terms`) | `set terms(indent: 0pt, hanging-indent: <Definition's left indent>, separator: [#parbreak()#v(<the larger of Definition's space_before and Definition Term's space_after>, weak: true)], spacing: <the larger of Definition's space_after, P when unset, and Definition Term's space_before>)` and a `show terms` that sets the description's text keys and the term's over them (T112, C7) |
+| `Definition Term`, `Definition` | the terms and descriptions of a definition list (`terms`) | `set terms(indent: 0pt, hanging-indent: <Definition's left indent>, separator: [#parbreak()#v(<the larger of Definition's space_before and Definition Term's space_after>, weak: true)], spacing: <the larger of Definition's space_after, P when unset, and Definition Term's space_before>)` and a `show terms` that sets the description's text keys and the term's over them (T112, C7); the list stands in a block whose `above` is the larger of the flow's and `Definition Term`'s `space_before` (`above-terms`), carried out of a list item too, so the first term's space meets the block before as HTML's `dt` margin and Word's term paragraph do (C97) |
 | `Horizontal Rule` | a thematic break (`#writer-rule()`, typst-dialect.md) | an empty block of the style: its border is the line, its spaces the block's (T112, C8) |
 | `Source Code` | code blocks, listings and a notebook cell's input and outputs (`raw(block: true)`) | `code-layout`: the style's font, size and colour (else `colors.text`, not a quote's) and line box (its `line_height`, else `[design.code]`'s), inside `code-frame`'s box of `[design.code]`; none above, P below (package `0.7.0`, T113) |
 | `Verbatim Char` | inline code (`raw(block: false)`) | the text keys, on a `[design.code] background` box outset to the line so that the pitch stays (T113, C15) |
@@ -3730,7 +3958,14 @@ the block spaces of every figure, so the larger of them and a neighbouring parag
 holds (R13 §3.3). The gap between a figure's body and its caption is the caption's own space on
 that side, as Typst's `figure(gap:)`: `Image Caption`'s `space_before` for an image figure,
 `Table Caption`'s `space_after` for a table, `Caption`'s `space_after` for a listing (`kind:
-raw`), each laid over `Caption`'s keys as Word's `basedOn` does. A caption is a full-width block,
+raw`), each laid over `Caption`'s keys as Word's `basedOn` does. The caption's space on the side
+away from the body is the figure's there when it is larger than `Figure`'s (follow-up to T118 and
+T119): `Table Caption`'s or `Caption`'s `space_before` above a table or a listing whose caption
+stands above it (C97), `Image Caption`'s `space_after` below an image figure or a sub-figure
+group whose caption stands below it (C105), so the larger of it and the neighbouring block's space
+holds, as HTML's margins collapse through `figure.figure` and Word's contextual spacing keeps the
+larger. Layer 0 sets neither larger than `Figure`'s, so the built-in output does not move. A
+caption is a full-width block,
 so its `align` places it in the column (a table caption is flush left under a narrower table).
 The label "Figure 1:" is set in `[design.caption] label_weight` and the separator's trailing
 space after it in the caption's own weight; writer writes `caption: []` for a numbered figure
@@ -3755,8 +3990,9 @@ in the same box as a bullet, and for an item without a box its bullet or its own
 **Not applied in the PDF** (these names restyle Word only): `Body Text`, `First Paragraph`,
 `List Item` (the PDF takes `[design.lists] tight_spacing`),
 `Captioned Figure`, `Cell Output` (a cell's outputs are `Source Code`'s, as in HTML), `Code Line
-Number` (the numbers take `colors.muted`); a caption's space on the side away from the figure's
-body. (`Source Code` was in this list until T113.) `writer-div` applies a style to a div (§8.4), with a
+Number` (the numbers take `colors.muted`). (`Source Code` was in this list until T113, and a
+caption's space on the side away from the figure's body until the follow-up to T118 and T119,
+C97 and C105.) `writer-div` applies a style to a div (§8.4), with a
 style's `font` going through the face rule above.
 
 **Layer 0 declares them** (§0.4; T109 retired "Absent means unchanged"). Every build's design
@@ -3807,7 +4043,7 @@ rule's specificity is therefore the selector's own (`h2` is one element), which 
 | `Compact` | `th`, `td` | text (with `text-align:left` at layer 0, C33; a column's `.align-*` class wins), then `padding-top` (`space_before`) and `padding-bottom` (`space_after`) |
 | `[design.table]` | `table`, `thead:where(:not(:last-child))`, `th, td`, `th, thead td`, `thead th, thead td` | `table_rules` (T114, C31–C39; html-output.md §7): `border-collapse:collapse`, `width` (`full` 100%, `content` auto; a table whose columns all have widths summing under 1 is their sum wide, html-output.md §1.7), `margin-top`/`margin-bottom` from `space_before`/`space_after`, `border-top`/`border-bottom` from `rules.outer` and `thead:where(:not(:last-child))`'s `border-bottom` from `rules.header` (none in a table of head rows only), in `rule_color`; `vertical-align:top` (C32) and `padding-inline` from `inset_x`; `font-weight` from `header_weight` on `th, thead td`, `background-color` from `header_fill` on `thead th, thead td`; the built-in part adds `li:has(>p)>table{margin-top:<space_before>}` (C39) and `.output>table:first-child{margin-top:0}` (C39) |
 | (always) | `td:empty::before`, `th:empty::before` | `content:"\200b"`: an empty cell holds one line, as every cell does in Word |
-| `Block Text` | `blockquote` | block, its box keys as below (D26: the border's `gap` is the padding, so the text is indent + width + gap in); the built-in part adds `blockquote>:first-child{margin-top:0}` and `blockquote>:last-child{margin-bottom:0}` (T112) |
+| `Block Text` | `blockquote` | block, its box keys as below (D26: the border's `gap` is the padding, so the text is indent + width + gap in); the built-in part adds `blockquote>:first-child{margin-top:0}` and `blockquote>:last-child{margin-bottom:0}` (T112), and `blockquote>:first-child>:is(figcaption,dt):first-child{margin-top:0}`: a caption above the first figure's body or the first term of an opening definition list gives way at the quote's top too, where its margin would collapse out through the figure's or the list's, as the PDF drops it (C106; Word keeps it, exception 52); `--_heading-align` when the style aligns its text left, centre or right (§5.3 item 1, D64) |
 | `Definition Term` | `dt` | block (T112) |
 | `Definition` | `dd` | block (T112) |
 | `Horizontal Rule` | `hr` | the built-in part's `hr{border:0}` first, then block: the style's top border is the line (T112) |
@@ -3815,7 +4051,7 @@ rule's specificity is therefore the selector's own (`h2` is one element), which 
 | `Verbatim Char` | `:not(pre)>code` | text, on `[design.code] background`; the built-in part adds `padding:0.1em 0.3em` and `border-radius:0.2em` (writer's own CSS, before a theme's entries, which can override it; Word has neither, exception 6) (T113, C15) |
 | `Cell Prompt` | `.cell-prompt` | text, then its spaces (none above and P below when unset; T113, D29) |
 | `Equation` | `.equation` | `margin-top`, `margin-bottom`; KaTeX's own display margin removed (T113, C27) |
-| `Callout` | `.callout` | `margin-top`, `margin-bottom`, then `[design.callout]`: the bar as a background gradient of `border_width` in the kind's `--_callout`, `padding` (its left plus `border_width`), a `fill` as `color-mix(in srgb, var(--_callout) N%, transparent)` and a `radius` (T113, D26) |
+| `Callout` | `.callout` | `margin-top`, `margin-bottom`, `--_heading-align` when the style aligns its text left, centre or right (§5.3 item 1, D64), then `[design.callout]`: the bar as a background gradient of `border_width` in the kind's `--_callout`, `padding` (its left plus `border_width`), a `fill` as `color-mix(in srgb, var(--_callout) N%, transparent)` and a `radius` (T113, D26) |
 | `Callout Title` | `.callout-title` | block (T113, C24) |
 | `Footnote Text` | `.footnotes` | text and `align`, on the body's line height, and `indent.left` and `indent.right` as margins on `.footnotes>ol>li`; `note_rules` (T115, C51, D33; html-output.md §1.11) adds `[design.footnotes]`: `.footnotes>hr` as the separator (`width` of the separator's length, `margin-inline:0 auto`, `border:0` then `border-top` of its width and colour, `margin-top` the clearance, `margin-bottom` the gap), `margin-top` the gap between two notes (`.footnotes>ol>li+li`), a note's paragraphs, lists and quotes (`:is(p,ul,ol,dl,blockquote)`), those of a quote in a note and a loose list's items, whose `margin-bottom` gives way to it (exception 1 keeps the endnotes and their back-links) |
 | `Footnote Reference` | `.footnote-ref` | text (its size); the built-in part adds `line-height:0` on `.footnote-ref` and `.footnote-back`, so no line grows (C45); `vertical-align` is `[design.footnotes] raise` as a length (`rem`, D36) at the body's size on `.footnote-ref`, and at a heading's, the title's, the subtitle's, a caption's, a note's, a quote's or a table cell's size on the marks inside it where that gives another raise (`h2 .footnote-ref`, `figcaption .footnote-ref`, …; `mark_raise_rules`), as the PDF and Word take the size of the text around the mark |
@@ -4478,11 +4714,16 @@ so an edit elsewhere keeps the Libraries.
     size inherited in Word (43), LaTeX (21, 34, 38, 42, 49), and the page breaks themselves (3).
     T118 retired emphasis inside italic text (45, C92).
     Recommended: settle exception 44 with a Word reading (R13 D53).
-17. **Headings under `justify`** (T118's Word reading). With `text.justify` the PDF leaves
-    headings ragged, HTML justifies a heading that wraps (an `h1` in the probe), and
-    Word justifies every heading, since `w:jc` `both` sits in `pPrDefault` and the heading styles
-    set no `w:jc`. Recommended: decide the PDF and HTML first (the owner's priority), then give
-    Word's headings an explicit `w:jc` to match, as `Source Code` has since T118.
+17. **Headings under `justify`** (T118's Word reading). Resolved (2026-12-03, D64, C103, C104;
+    §0.4's follow-up to T118 and T119): headings and the contents are never justified in any
+    format, and follow a container aligned left, centre or right; a heading style's own `align`
+    wins (C110). The premise was wrong: the PDF did not leave headings ragged. Typst lays a
+    heading out as wide as its widest line, so a wrapped heading was justified to it and only a
+    one-line heading looked ragged; HTML justified a heading that wraps (an `h1` in the probe),
+    and Word every heading, since `w:jc` `both` sits in `pPrDefault` and the heading styles set
+    no `w:jc`. Now the PDF sets `show heading: set par(justify: false)`, HTML a rule with no
+    specificity, and Word `w:jc` `left` on the heading and contents styles under `justify`, as
+    `Source Code` has since T118.
 
 ## Verified API hints (for the task files; each says where it was read)
 - `typst::text::FontInfo::iter(data: &[u8]) -> impl Iterator<Item = FontInfo>` and

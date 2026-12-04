@@ -22,7 +22,8 @@ lifted from presenter_rs (R8 §3.4, §3.6, §5, §10 steps 9, 18–19) with the 
   `checked`, `data-writer-document`). Void elements have no slash (`<img …>`, `<br>`, `<hr>`, `<input …>`, `<col …>`).
 - **Pass-through pairs** of `Attrs.pairs` (every IR node with `attrs`: `Heading`, `Div`, `Span`, `Callout`, `Figure`,
   `CodeBlock`, `Table`, `Math`, `Code`, `Link`, `Image`, `Cell`): a key the element consumes (listed per element) is
-  skipped; `custom-style` (DOCX) and `ansi` (notebook-mapping.md §5) are skipped everywhere; `style`, `title` (only
+  skipped; `custom-style` (DOCX), `ansi` (notebook-mapping.md §5) and `typst-block` (a `.typ` source's `block[..]`,
+  typst-dialect.md §2; design.md D67) are skipped everywhere; `style`, `title` (only
   where the element has no title of its own), `lang`, `dir`, `role` and keys starting with `data-` or `aria-` are
   written as `key="value"`; any other key `k` is written `data-k="value"`. A key equal to an attribute the emitter
   writes on that element (its own or a position attribute) is merged: `style` is appended after `;` (as for `Image`);
@@ -100,7 +101,7 @@ line of its own in the contact look (`affiliation_size`, `affiliation_color`); t
 | `Div{attrs, blocks}` | `<div id class …>C</div>`; a `columns` div's `widths` pair becomes `style="grid-template-columns:<value>"` (consumed); a `column` div's `width` pair is consumed and not written (presenter's rule: the parent's `widths` sizes columns) |
 | `Raw{format:"html"}` | the text verbatim, plus `\n` if it does not end with one; other formats: nothing |
 | `ThematicBreak` | `<hr>` |
-| `PageBreak` | `<div class="page-break"></div>` |
+| `PageBreak` | `<div class="page-break"></div>`. A break with no rendered block after it, or inside a list item, a quote, a callout, a figure, a definition list, a footnote, the abstract or a div the PDF makes a block, never reaches the emitter: the pipeline removes it with a warning (`page-break-trailing`) or an error (`page-break-in-container`; design.md D66, D67) |
 | `Toc{depth}` | §1.10 |
 | `Bibliography` | §1.12 |
 | `Cell` | §1.9 |
@@ -927,7 +928,7 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 >   scales every design length (D8):
 >   7 pt raised 3 pt or lowered 1.5 pt in body text at layer 0. The note marks' rules (`.footnote-ref`) still win.
 > - **Constant rules** (C83), whatever the design: `pre,code{-webkit-hyphens:manual;hyphens:manual}` (code never
->   hyphenates), `pre,code,.katex{direction:ltr;unicode-bidi:isolate}` (code and KaTeX stay left to right in a
+>   hyphenates; links since the follow-up below, `a{…}`), `pre,code,.katex{direction:ltr;unicode-bidi:isolate}` (code and KaTeX stay left to right in a
 >   right-to-left page), and the fixed furniture's grid `direction:ltr` with `[dir=rtl] .w-furniture>*{direction:rtl}`,
 >   so the header and footer keep their physical sides (D38) and each line runs in the page's direction.
 > - **Direction** (D61, C82): `document.html` writes `<html lang="…" dir="rtl">` when `lang` is right to left
@@ -978,6 +979,25 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 > its copy, which no longer matches the embedded sheet: it has no forced-break rule, and the design's print colours
 > are no longer repeated after it (design.md §5.2's "Print colours"; `src/html/styles.rs`, `untouched`), as after
 > any earlier change to the sheet. Ejecting again restores both.
+
+> **Contract change (follow-up to T118 and T119, 2026-12-03; D64, D65, D66, D67, C100, C103, C106; design.md §0.4,
+> §5.3 item 1, §8.3, §8.8).**
+> - **Headings and the contents are never justified** (D64, C103). When `text.justify` is true or a style is aligned
+>   `justify`, the design CSS writes `:where([data-writer-document]) :where(h1,h2,h3,h4,h5,h6,nav.toc)
+>   {text-align:var(--_heading-align,start)}`. It has no specificity, so a heading style's own `align` (C110), `.title`
+>   and a theme's own heading rule win. A container whose style aligns its text left, centre or right (a design div,
+>   `blockquote`, `.callout`, `dd`, `section.abstract`, `.footnotes`) sets `--_heading-align` to `start`, `center` or
+>   `end`, so its headings follow it, as the PDF's do; one aligned `justify` sets none.
+> - **Links never hyphenate** (D65, C100): a constant rule after `pre,code`'s, `a{-webkit-hyphens:manual;
+>   hyphens:manual}`, whatever `text.hyphenate` says. A cross-reference, a note mark and a contents entry are `a`
+>   elements too.
+> - **A caption or a term that opens a container** (C106): where a quote's or a design div's (with `space_before`)
+>   first child loses its top margin, `>:first-child>:is(figcaption,dt):first-child{margin-top:0}` drops the margin of
+>   a caption above the first figure's body and of the first term of an opening definition list too, which would
+>   otherwise collapse out past the container's top; the PDF drops it there. A callout always opens with its title, so
+>   it needs none. Word keeps that space (design.md exception 52).
+> - **Page breaks** (D66, D67): writer removes a `:::pagebreak` that ends the document or stands inside a container
+>   before HTML is written (§1's `PageBreak` row); the emitter is unchanged.
 
 ## 8. Diagnostics
 | code | level | raised by | when |

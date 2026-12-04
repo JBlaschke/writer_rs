@@ -267,14 +267,16 @@ impl Emitter<'_> {
         pending: &mut PendingRun,
     ) {
         if let Some(name) = self.cited_entry(attrs, inlines) {
-            // A cited item links to its entry in the text's own look (D34).
+            // A cited item links to its entry in the text's own look (D34),
+            // and stays whole as every link does (D65, C102).
             pending.flush(self);
             self.buffer().push_str(&format!(
                 "<w:hyperlink w:anchor=\"{}\" w:history=\"1\">",
                 xml::escape(&name),
             ));
+            let props = xml::RunProps { no_proof: true, ..props.clone() };
             self.hyperlinked(|emitter| {
-                emitter.inline_sequence(inlines, props, pending);
+                emitter.inline_sequence(inlines, &props, pending);
                 pending.flush(emitter);
             });
             self.buffer().push_str("</w:hyperlink>");
@@ -342,11 +344,15 @@ impl Emitter<'_> {
             self.buffer().push_str(&format!(
                 "<w:hyperlink {attribute}{tooltip} w:history=\"1\">",
             ));
-            // The title block's email keeps its contact line's look (D20).
+            // The title block's email keeps its contact line's look (D20),
+            // and stays whole as the Hyperlink style keeps a link (D65,
+            // C102).
             let plain =
                 attrs.classes.iter().any(|class| class == "author-email");
             let mut props = props.clone();
-            if !plain {
+            if plain {
+                props.no_proof = true;
+            } else {
                 props.style =
                     Some(self.styles.ensure("Hyperlink", StyleKind::Character));
             }

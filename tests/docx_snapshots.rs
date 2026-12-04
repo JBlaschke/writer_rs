@@ -296,11 +296,11 @@ fn page_breaks_before_paragraphs_and_headings_become_properties() {
 fn page_breaks_before_other_blocks_stay_break_paragraphs() {
     let xml = markdown_body(concat!(
         "Intro.\n\n:::pagebreak\n:::\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n",
-        ":::pagebreak\n:::\n",
+        ":::pagebreak\n:::\n\n| C | D |\n|---|---|\n| 3 | 4 |\n",
     ));
     let break_paragraph = "<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>";
     assert_eq!(xml.matches(break_paragraph).count(), 2);
-    assert!(xml.contains(&format!("{break_paragraph}<w:tbl>")));
+    assert_eq!(xml.matches(&format!("{break_paragraph}<w:tbl>")).count(), 2);
     assert!(!xml.contains("<w:pageBreakBefore/>"));
 }
 

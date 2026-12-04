@@ -281,6 +281,66 @@ fn a_captioned_table_keeps_the_figures_spaces_and_its_cells_left() {
     assert_eq!(tags(&bytes, "Table"), 1);
 }
 
+/// C97: above a caption over a table or a listing, the larger of Figure's
+/// space and the caption style's `space_before`, as HTML and Word set it;
+/// a list item that opens with such a figure carries the space out. A
+/// space smaller than Figure's, as at layer 0, changes nothing.
+#[test]
+fn a_caption_s_space_before_goes_above_its_figure() {
+    let body = concat!(
+        "BEFORE\n\nTable: CAPTION {#tbl-a}\n\n| HA | HB |\n|---|---|\n",
+        "| BA | BB |\n\nMIDDLE\n\n```text {#lst-a caption=\"LISTING\"}\n",
+        "CODE\n```\n\nITEMS\n\n- Table: INNER {#tbl-b}\n\n",
+        "  | IA | IB |\n  |---|---|\n  | IC | ID |\n",
+    );
+    // The list's item stands 0.89 pt lower, its marker's line included.
+    for (space, top, item) in [
+        (None, 35.96, 36.85),
+        (Some(6), 35.96, 36.85),
+        (Some(30), 46.71, 47.60),
+    ] {
+        let config = space.map_or(CONFIG.to_string(), |space| {
+            format!(
+                "{CONFIG}[design.styles.\"Table Caption\"]\nspace_before = \"{space}pt\"\n[design.styles.Caption]\nspace_before = \"{space}pt\"\n"
+            )
+        });
+        let (_, page) = build_with(&[("writer.toml", &config)], body);
+        let runs = &page.runs;
+        let what = format!("at {space:?} pt");
+        assert_at(gap(runs, "BEFORE", "CAPTION"), top, &what);
+        assert_at(gap(runs, "MIDDLE", "LISTING"), top, &what);
+        assert_at(gap(runs, "ITEMS", "INNER"), item, &what);
+    }
+}
+
+/// C105, the mirror of C97 below an image: the larger of Figure's space
+/// and Image Caption's `space_after` under a caption that stands below its
+/// image, at the top level and at the end of a list item.
+#[test]
+fn an_image_caption_s_space_after_goes_below_its_figure() {
+    let svg = concat!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" ",
+        "height=\"40\"><rect width=\"60\" height=\"40\"/></svg>",
+    );
+    let body = concat!(
+        "BEFORE\n\n![IMAGEA](image.svg){#fig-a}\n\nAFTER\n\n",
+        "- ITEM\n\n  ![IMAGEB](image.svg){#fig-b}\n\nLAST\n",
+    );
+    for (space, expected) in [(None, 36.14), (Some(30), 46.89)] {
+        let config = space.map_or(CONFIG.to_string(), |space| {
+            format!(
+                "{CONFIG}[design.styles.\"Image Caption\"]\nspace_after = \"{space}pt\"\n"
+            )
+        });
+        let files = [("writer.toml", config.as_str()), ("image.svg", svg)];
+        let (_, page) = build_with(&files, body);
+        let runs = &page.runs;
+        let what = format!("at {space:?} pt");
+        assert_at(gap(runs, "IMAGEA", "AFTER"), expected, &what);
+        assert_at(gap(runs, "IMAGEB", "LAST"), expected, &what);
+    }
+}
+
 #[test]
 fn head_rows_and_header_cells_are_bold() {
     // D31: every head row in `header_weight`, a header cell in a body row

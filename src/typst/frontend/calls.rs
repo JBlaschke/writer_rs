@@ -8,7 +8,7 @@ use crate::config::Toc;
 use crate::ir::{
     Attrs, Block, Cell, CellOutput, CiteItem, CiteMode, DefinitionItem,
     FigureKind, Inline, Inlines, ListItem, ListKind, MathDialect,
-    OutputCandidate, OutputKind, RefForm, plain_text,
+    OutputCandidate, OutputKind, RefForm, TYPST_BLOCK, plain_text,
 };
 use crate::math::latex_source::{macros_as_newcommands, macros_from_config};
 use crate::notebook::{CellRef, Selection};
@@ -687,6 +687,11 @@ fn wrapper<'a>(ctx: &mut Context<'a>, args: &Args<'a>, name: &str) -> Nodes {
         return Nodes::Ignored;
     };
     let mut attrs = Attrs::default();
+    // Typst refuses a page break inside a block but not inside `align`
+    // (D67): the mark tells `check::breaks` the two plain divs apart.
+    if name == "block" {
+        attrs.pairs.insert(TYPST_BLOCK.into(), "true".into());
+    }
     if name == "align"
         && let Some(dir) = args.pos(0)
         && let Some(value) = literal(ctx, dir)
@@ -1001,7 +1006,13 @@ fn separator<'a>(ctx: &mut Context<'a>, args: &Args<'a>, name: &str) -> Nodes {
     );
     let span = Some(ctx.span(args.node));
     let block = match name {
-        "pagebreak" => Block::PageBreak { span },
+        // Typst makes no page for a weak break with nothing after it, but a
+        // parity (`to:`) can still add one (design.md C109).
+        "pagebreak" => {
+            let weak = boolean(ctx, args.named("weak"), false);
+            let weak = weak && args.named("to").is_none();
+            Block::PageBreak { span, weak }
+        }
         "line" | "writer-rule" => Block::ThematicBreak { span },
         _ => {
             let default = match ctx.config.document.toc {

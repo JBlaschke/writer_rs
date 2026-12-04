@@ -1,0 +1,145 @@
+---
+source: tests/markdown_snapshots.rs
+expression: stable_json(&parsed.document)
+---
+{
+  "meta": {
+    "title": "Page breaks that make no page",
+    "subtitle": null,
+    "authors": [],
+    "date": null,
+    "abstract_": null,
+    "keywords": [],
+    "description": null,
+    "lang": null,
+    "vars": {}
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "A break inside a list item cannot start a page in the PDF."
+        }
+      ],
+      "span": {
+        "start_line": 6,
+        "end_line": 6
+      }
+    },
+    {
+      "type": "list",
+      "kind": {
+        "kind": "bullet"
+      },
+      "tight": false,
+      "items": [
+        {
+          "checked": null,
+          "blocks": [
+            {
+              "type": "paragraph",
+              "inlines": [
+                {
+                  "type": "text",
+                  "text": "An item."
+                }
+              ],
+              "span": {
+                "start_line": 8,
+                "end_line": 8
+              }
+            },
+            {
+              "type": "page_break",
+              "span": {
+                "start_line": 10,
+                "end_line": 11
+              }
+            },
+            {
+              "type": "paragraph",
+              "inlines": [
+                {
+                  "type": "text",
+                  "text": "The same item."
+                }
+              ],
+              "span": {
+                "start_line": 13,
+                "end_line": 13
+              }
+            }
+          ]
+        }
+      ],
+      "span": {
+        "start_line": 8,
+        "end_line": 13
+      }
+    },
+    {
+      "type": "block_quote",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "inlines": [
+            {
+              "type": "text",
+              "text": "A quoted paragraph."
+            }
+          ],
+          "span": {
+            "start_line": 15,
+            "end_line": 15
+          }
+        },
+        {
+          "type": "page_break",
+          "span": {
+            "start_line": 17,
+            "end_line": 18
+          }
+        }
+      ],
+      "span": {
+        "start_line": 15,
+        "end_line": 18
+      }
+    },
+    {
+      "type": "paragraph",
+      "inlines": [
+        {
+          "type": "text",
+          "text": "The last paragraph."
+        }
+      ],
+      "span": {
+        "start_line": 20,
+        "end_line": 20
+      }
+    },
+    {
+      "type": "page_break",
+      "span": {
+        "start_line": 22,
+        "end_line": 23
+      }
+    }
+  ],
+  "features": {
+    "math": false,
+    "code": false,
+    "notebook": false,
+    "citations": false,
+    "footnotes": false
+  },
+  "source": {
+    "path": "[path]",
+    "kind": "markdown",
+    "base_dir": "[path]"
+  },
+  "assets": []
+}

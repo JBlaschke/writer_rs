@@ -379,8 +379,8 @@ names too, for `mathml_font = "system"`.
 | `text.size` | Length | Unset: HTML theme, PDF and Word 11 pt |
 | `text.line_height` | Positive multiple or Length | Unset: HTML theme, PDF leading 0.65 em, Word multiple 1.1 |
 | `text.paragraph_spacing` | Length | Unset: HTML theme, PDF 1.2 em, Word 6 pt before and after body paragraphs; set: the space after each body paragraph, with none before |
-| `text.justify` | Boolean | Unset: HTML theme, PDF true, Word false |
-| `text.hyphenate` | Boolean | `false`: no automatic hyphenation; `true` hyphenates by the document's language everywhere but code, in every output |
+| `text.justify` | Boolean | Unset: HTML theme, PDF true, Word false. Headings and the table of contents are never justified: they keep their own alignment, or follow a div that centres or right-aligns its text |
+| `text.hyphenate` | Boolean | `false`: no automatic hyphenation; `true` hyphenates by the document's language everywhere but code, links and the table of contents, in every output |
 | `text.widows` | `1` or `2` | `2`: a paragraph that runs onto a new page brings at least two lines to it; `1` lets a single line stand at the page's top |
 | `text.orphans` | `1` or `2` | `2`: a paragraph that starts at the foot of a page leaves at least two lines there; `1` lets a single line stand there |
 | `text.kerning` | Boolean | `true`: the font's kerning, which moves letter pairs such as "AV" closer, in every output |
@@ -430,9 +430,11 @@ styles](#named-paragraph-styles).
 
 Hyphenation is a switch of its own: `text.justify` does not turn it on, so a
 justified document breaks lines only at spaces until `text.hyphenate` is
-true. With it on, headings, captions, notes, table cells and links hyphenate
-too; inline code and code blocks never do. Each output has its own
-hyphenation patterns, so a few line ends can still differ between them.
+true. With it on, headings, captions, notes and table cells hyphenate too;
+inline code, code blocks, links, cross-references and the entries of the table
+of contents never do, so a link or a reference stays whole on its line. Each
+output has its own hyphenation patterns, so a few line ends can still differ
+between them.
 Without hyphenation, a word longer than the line runs past the margin in the
 PDF, while HTML and Word break it without a hyphen. Word hyphenates a language
 only when it names a region, so writer adds the main one, as

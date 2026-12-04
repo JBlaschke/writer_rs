@@ -152,7 +152,7 @@ only). A required argument missing or of the wrong shape is `E-TYP-ARG-INVALID`;
 | `table.hline(..)`, `table.vline(..)`, `v(..)`, `h(..)`, `colbreak(..)` | nothing | silent |
 | `quote(block:, attribution:)[..]` | `block: true` → `BlockQuote`; else `Text("“") + inlines + Text("”")` | `attribution` warns |
 | `list(tight:, ..items)`, `enum(start:, tight:, ..items)`, `terms(..terms.item(t, d))` | `List` / `DefinitionList` | items are content blocks walked as blocks |
-| `align(dir)[..]`, `block[..]`, `par[..]`, `box[..]`, `text(..)[..]` | `Div { classes: [dir] }` for `left`/`center`/`right` else `Div {}`, where the class `left` is the text's start and `right` its end (D62): `start`→`left`, `end`→`right`; `left`/`right` are absolute and swap in a right-to-left document (T118); `par` → its blocks; `box`/`text` → `Span { attrs: {} }` | all other args silent |
+| `align(dir)[..]`, `block[..]`, `par[..]`, `box[..]`, `text(..)[..]` | `Div { classes: [dir] }` for `left`/`center`/`right` else `Div {}`, where the class `left` is the text's start and `right` its end (D62): `start`→`left`, `end`→`right`; `left`/`right` are absolute and swap in a right-to-left document (T118); `block` → `Div { pairs: {typst-block: "true"} }`, a container Typst breaks no page in (design.md D67), which HTML, Word and LaTeX ignore; `par` → its blocks; `box`/`text` → `Span { attrs: {} }` | all other args silent |
 | `strong`, `emph`, `underline`, `strike`, `smallcaps`, `super`, `sub` `[..]` | `Strong`, `Emph`, `Underline`, `Strikeout`, `SmallCaps`, `Superscript`, `Subscript` | |
 | `overline[..]`, `highlight[..]` | `Span { classes: ["overline"] }` / `["highlight"]` | in the PDF (T118, D55, D56), `writer-doc` draws an overline without an explicit offset at the font's ascender, as CSS does, and fills a highlight with the design's `colors.highlight`; Word shades a highlight's runs and has no overline (design.md exception 8) |
 | `writer-unresolved[..]` | `Span { classes: ["unresolved-reference"] }`, references.md §4.7's placeholder | writer's own call for `[?label]` (§5.6; T111, R13 D21) |
@@ -164,7 +164,7 @@ only). A required argument missing or of the wrong shape is `E-TYP-ARG-INVALID`;
 | `footnote[body]` / `footnote(<l>)` | `Footnote { blocks, label }` / `FootnoteRef { label }` (`writer-fn-` stripped as in §2.3) | *numbering* |
 | `cite(<key>, form:, supplement:)` | `Cite { items: [{ key, locator: plain text of supplement }], mode }`; `form`: `"normal"`/`"prose"`/`"year"`/`"author"`/`"full"`/`none`; `cite` calls separated only by `Space` form one `Cite` group (a call with a different form starts a new group) | `style` warns |
 | `ref(<l>, form:, supplement:)` | `Ref { form: Normal \| Page }` | |
-| `pagebreak(..)` / `line(..)` or `writer-rule()` / `outline(depth:)` / `linebreak()` | `PageBreak` / `ThematicBreak` / `Toc { depth }` (default: effective `document.toc` depth, else 3) / `LineBreak` (§2.2) | *weak, to, length, title, indent*; `writer-rule` is writer's own call for a thematic break (§5; T112) |
+| `pagebreak(..)` / `line(..)` or `writer-rule()` / `outline(depth:)` / `linebreak()` | `PageBreak` / `ThematicBreak` / `Toc { depth }` (default: effective `document.toc` depth, else 3) / `LineBreak` (§2.2) | *weak, to, length, title, indent*; `writer-rule` is writer's own call for a thematic break (§5; T112). `weak: true` without `to:` sets the `PageBreak`'s `weak`, which only the trailing check reads. A `pagebreak()` with no rendered block after it is dropped from the IR with the warning `page-break-trailing`: "`#pagebreak()` ends the document; HTML, Word and LaTeX drop it, and the PDF compiled from this source keeps an empty last page; remove it" for a strong break or one with `to:` (design.md D66, C109, exception 51), and D66's "`#pagebreak()` ends the document and makes no page; remove it" for a weak one, for which Typst makes no page either. One inside a container (a list, `terms`, `quote(block: true)`, a `footnote`, a `block`, …) is dropped from the IR with the error `page-break-in-container` in check, HTML and Word (D67); the PDF compiled from the source reports Typst's own error, so the pipeline's native `.typ` filter keeps writer's out of it. `align` is no container |
 | `bibliography(sources, style:)` | `Bibliography`; `sources` (`Str`, `path(Str)`, array) → `vars.bibliography`, `style` → `vars.cite_style` (§3) | *title, full* |
 | `writer-cite[source][rendered]` | the inlines of `source` (`@key`, `#cite(..)`, with prefix and suffix text), read as above | writer's own citation (§5.6; T115, C46): `rendered` is writer's text and is not read; exactly two positional arguments |
 | `writer-bibliography(sources:, style:, title:)[entries]` | `Bibliography`; `sources` and `style` as `bibliography`'s | writer's own bibliography (§5.6; T115, C46) · *title*; the entries (`writer-bib-entry(key, prefix:, hanging:)[..]`, which alone maps to nothing) are writer's rendering and are not read |
@@ -470,7 +470,8 @@ citation-locale `title:` of the bibliography the package places.
 > - `typography` (lib.typ) sets `text(hyphenate:, kerning:, ligatures:, costs:)` from the design:
 >   hyphenation is explicit, so `par(justify: true)` no longer turns it on (D60); a widow or
 >   orphan of 2 costs 100%, of 1 0% (D59). `show raw: set text(hyphenate: false)` keeps code
->   whole; links hyphenate with the text when the key is on.
+>   whole; links hyphenated with the text when the key was on, until the follow-up below kept
+>   them whole (D65).
 > - `inline-layout` sets `super` and `sub` as `typographic: false` with the design's size and
 >   baseline at the surrounding text's size, each rounded half up to 0.5 pt (`raise-at`,
 >   design.typ; D54): 7 pt raised 3 pt or lowered 1.5 pt in 11 pt text. A `super` or `sub` that
@@ -498,6 +499,28 @@ citation-locale `title:` of the bibliography the package places.
 >   their own in the contact look.
 > - `kept-block` keeps a block with the next when its last heading keeps with the next
 >   (`last-heading-sticks`, C91), as Word and printed HTML do.
+
+> **Contract change (follow-up to T118 and T119, 2026-12-03, package `0.7.0`; design.md D64–D67,
+> C97, C103, C105, exception 51).** `writer-doc`'s arguments are unchanged.
+> - Headings and the contents are never justified (D64, C103): after `set par(justify:)`,
+>   `show heading: set par(justify: false)` and `show outline.entry: set par(justify: false)`.
+>   Typst lays a heading out as wide as its widest line, so under `justify` a wrapped heading
+>   spread to it; it now keeps the alignment around it (a `center` div's centre). A heading
+>   style's own `align`, set later by `vocabulary-layout`, still wins (C110).
+> - Links never hyphenate (D65): `show link`, `show ref` and `show outline.entry: set
+>   text(hyphenate: false)` replace T118's `show link: set text(hyphenate: true)`. Typst 0.15.1
+>   documents no hyphenation as a link's default, but the rule never applies; a reference and a
+>   contents entry are no `link` elements.
+> - A caption's and a term's space (C97, C105): design.typ's `caption-top-space` and
+>   `caption-bottom-space` read `Table Caption`'s or `Caption`'s `space_before` above a table or a
+>   listing whose caption stands above it and `Image Caption`'s `space_after` below an image whose
+>   caption stands below it, each where larger than `Figure`'s; `figure-layout` sets them as the
+>   figure's `block(above:)` or `block(below:)`, and a list item carries them out. The terms'
+>   show rule wraps the list in a block whose `above` is the larger of the flow's and `Definition
+>   Term`'s `space_before`. Layer 0 sets neither larger, so the built-in output does not move.
+> - Page breaks (D66, D67): writer drops a `PageBreak` with no rendered block after it and
+>   refuses one inside a container before emitting (§2's `pagebreak(..)` row), so the emitter
+>   never writes a `#pagebreak()` that Typst would refuse or that would make an empty last page.
 
 ### 4.3 Callouts, numbering, figures
 - `callout(kind: "note", title: auto, body)`: `title: auto` → the dictionary word for the kind

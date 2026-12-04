@@ -747,8 +747,16 @@
             if type(value) == dictionary and "writer-below" in value {
                 mark-space(value.writer-below, style-below)
             }
-        } else if func == figure { style-below("Figure") }
-        else if func == raw and last.block { gap }
+        } else if func == figure {
+            // An image's caption below the body brings its space (C105);
+            // writer gives a table and a listing their kind, an image none.
+            let image = last.at("kind", default: auto) in (auto, std.image)
+            let captioned = last.at("caption", default: none) != none
+            let space = if image and captioned {
+                caption-bottom-space(design)
+            }
+            if space != none { space } else { style-below("Figure") }
+        } else if func == raw and last.block { gap }
         else if func == math.equation and last.block {
             style-below("Equation")
         } else if func == quote and last.block {
@@ -768,13 +776,14 @@
     }
     // The space above the block an item's body starts with, where the
     // flow's own may be less: a heading's (its style's, `Heading N
-    // Unlisted`'s over `Heading N` when it is not outlined), a figure's, a
-    // rule's, a design div's, a callout's or a notebook cell's prompt (its
-    // style's, after its `above-mark`), a table's (`[design.table]
-    // space_before`), a quote's (`Block Text`'s), a display equation's
-    // (`Equation`'s), and that of the block a nested list's first item
-    // starts with; otherwise none. A code block has none, and so has a
-    // notebook cell's table output.
+    // Unlisted`'s over `Heading N` when it is not outlined), a figure's
+    // (with its caption's above the body, C97), a definition list's
+    // (`Definition Term`'s), a rule's, a design div's, a callout's or a
+    // notebook cell's prompt (its style's, after its `above-mark`), a
+    // table's (`[design.table] space_before`), a quote's (`Block Text`'s), a
+    // display equation's (`Equation`'s), and that of the block a nested
+    // list's first item starts with; otherwise none. A code block has none,
+    // and so has a notebook cell's table output.
     let heading-above(it) = {
         let level = it.at("level", default: auto)
         if level == auto {
@@ -805,8 +814,15 @@
                 mark-space(value.writer-above, style-above)
             }
         } else if func == heading { heading-above(first) }
-        else if func == figure { style-above("Figure") }
-        else if func == math.equation and first.block {
+        else if func == figure {
+            // A caption above the body brings its space (C97).
+            let top = if first.at("caption", default: none) != none {
+                caption-top-space(design, first.at("kind", default: auto))
+            }
+            if top != none { top } else { style-above("Figure") }
+        } else if func in (terms, terms.item) {
+            style-above("Definition Term")
+        } else if func == math.equation and first.block {
             style-above("Equation")
         } else if func == quote and first.block { style-above("Block Text") }
         else if func in (list, enum) and first.children.len() > 0 {
@@ -985,6 +1001,21 @@
     )
     let term-text = style-rules(design, term, pitch).text
     let entry-text = style-rules(design, entry, pitch).text
+    // C97: the first term's space before is the list's space above, at
+    // least the list's own, as Word's first term paragraph and HTML's `dt`
+    // margin, which collapses through the `dl`'s, have it. The list is
+    // wrapped in a block of that space: a space set on the list itself would
+    // reach the blocks in its descriptions too.
+    let term-above = style-value(term, "space_before")
+    let above-terms(it) = {
+        if term-above == none { return it }
+        let own = block.above
+        let above = term-above * 1pt
+        let above = if type(own) == length {
+            calc.max(own.to-absolute(), above)
+        } else { above }
+        block(above: above, it)
+    }
     show terms: it => context {
         // A key the description sets and the term does not is the
         // surrounding text's on the term, as Word bases both on the body.
@@ -1008,7 +1039,7 @@
                 pad(..back, text(..reset, ..term-text, shown.body)),
             )
         } else { shown }
-        it
+        above-terms(it)
     }
 
     // Block quotes in `Block Text`'s style, as a div in it, with the block
@@ -1531,6 +1562,12 @@
         ..if settings.text-fill != none { (fill: settings.text-fill) }
     )
     set par(justify: settings.justify)
+    // Headings and the contents are never justified (D64, C103): Typst lays
+    // a heading out as wide as its widest line, so a wrapped one would
+    // spread. They keep the alignment around them; a heading style's own
+    // `align`, a later rule (`vocabulary-layout`), still wins.
+    show heading: set par(justify: false)
+    show outline.entry: set par(justify: false)
     set text(..typography(settings))
     // No punctuation hangs past a line's end, so that a centred or
     // right-aligned line ends where HTML's and Word's do (C73).
@@ -1539,9 +1576,13 @@
     show raw: set text(font: settings.mono-font)
     // Code never hyphenates, whatever `text.hyphenate` says (D60).
     show raw: set text(hyphenate: false)
-    // A link hyphenates with the text around it when the key is on, as in
-    // HTML, where Typst's own rule keeps it whole.
-    show link: set text(hyphenate: true) if settings.hyphenate == true
+    // Links stay whole, whatever `text.hyphenate` says (D65). Typst's link
+    // documents this as its default, but its rule never applies (0.15.1);
+    // a reference and a contents entry are no `link` elements, so each
+    // needs its own rule. A note's mark is a number.
+    show link: set text(hyphenate: false)
+    show ref: set text(hyphenate: false)
+    show outline.entry: set text(hyphenate: false)
     design-state.update(settings.design)
     citation-locale.update(settings.cite-locale)
     if settings.heading-font != none {

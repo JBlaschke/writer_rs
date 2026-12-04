@@ -242,8 +242,9 @@ least two lines at the foot and at the top of a page, from the design's
 `widows` and `orphans` (1 lets a single line stand), as in the PDF and
 Word: `print.css` no longer sets three.
 Hyphenation, kerning and ligatures follow the design's `[design.text]` keys
-on screen and in print, and a right-to-left `lang` turns the page
-(`dir="rtl"` on `<html>`) while
+on screen and in print (code and links never hyphenate, and headings and the
+table of contents are never justified), and a right-to-left `lang` turns the
+page (`dir="rtl"` on `<html>`) while
 code and equations stay left to right and the header and footer keep the
 sides the design names. As in the PDF
 and Word, code, callouts, list items, notebook cells, tables and table and

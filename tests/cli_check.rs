@@ -215,6 +215,34 @@ fn unresolved_references_are_lenient_warnings() {
     assert!(!codes(&rows).contains(&"unknown-citation-key"));
 }
 
+/// D67: a break inside a list item is an error at its line; D66: a break
+/// that ends the document is a warning, and only `--deny-warnings` fails.
+#[test]
+fn page_breaks_in_containers_fail_and_trailing_ones_warn() {
+    let dir = project(&[
+        ("list.md", "Para.\n\n- Item.\n\n  :::pagebreak\n  :::\n\n  More.\n"),
+        ("trailing.md", "Para.\n\n:::pagebreak\n:::\n"),
+    ]);
+    let rows = checked_json(check(&dir.path().join("list.md")), 1);
+    assert_eq!(codes(&rows), ["page-break-in-container"]);
+    let row = &rows[0];
+    assert_eq!(row["level"], "error");
+    assert_eq!(row["line"], 5);
+    assert!(row["file"].as_str().unwrap().ends_with("list.md"));
+    assert_eq!(
+        row["message"],
+        "`:::pagebreak` cannot break the page inside the list at line 3; move it out of the list"
+    );
+    let input = dir.path().join("trailing.md");
+    let rows = checked_json(check(&input), 0);
+    assert_eq!(codes(&rows), ["page-break-trailing"]);
+    assert_eq!(rows[0]["level"], "warning");
+    assert_eq!(rows[0]["line"], 3);
+    let mut denied = check(&input);
+    denied.arg("--deny-warnings");
+    assert_eq!(checked_json(denied, 1), rows);
+}
+
 #[test]
 fn info_is_shown_without_verbose_and_does_not_fail_deny_warnings() {
     let dir = project(&[("document.md", "# A report\n\n--\n\nThe end.\n")]);

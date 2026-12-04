@@ -296,10 +296,10 @@ layout. Values are in pt.
   page top. It takes no part in the gaps around it. Word's header or
   footer line of the same text on the same page gives its Word value
   (compared within 0.3 pt) and the print's line its print value (within
-  0.5 pt). A row whose page the print does not have, such as the empty
-  last page the PDF makes after a forced break that ends the document
-  (design.md exception 50), reads print `-`, and its verdict does not
-  flag the missing page.
+  0.5 pt). A row whose page the print does not have reads print `-`,
+  and its verdict does not flag the missing page. (A forced break that
+  ends the document no longer makes such a page: writer drops it and
+  warns, design.md D66.)
 - **`pN header rule: y`** and **`pN footer rule: y`** come after the
   last row: a header's or footer's rule (a paragraph border) in Word's
   model against the PDF's nearest stroke on that page in the same half
@@ -841,6 +841,23 @@ offset 0, `wp:extent` 7560310 × 10692130 EMU (A4), `a:stretch` and
   and five at page 3's: PC1 stays alone at page 1's foot and PD6 goes
   alone to page 4's top. Their text has no f, whose ligatures
   Ghostscript's text garbles.
+- `t118/j1.md` (table `j1`, under `t118/j1.toml`): the follow-up to
+  T118 and T119's probe of headings under justified text (D64), in
+  English (`en-GB`) with `text.justify` on and `text.hyphenate` off, so
+  that line keys stay stable. A level-1 heading over three lines and a
+  level-2 heading over two, each with a justified paragraph after it;
+  a level-2 heading in a `center` div and a level-3 heading in a
+  `right` div, each with a paragraph, whose `x:` rows compare the
+  lines' middle and end; and a level-2 heading in a div whose style
+  (`wide`) is aligned `justify`. Every line of every heading breaks
+  where the PDF's does and keeps the div's alignment, never its
+  justification. The case has no contents list: the Word model sets no
+  right tab, so its contents rows would measure the model, not Word.
+  The first line of the centred and the right-aligned bold heading
+  stands 1.90 and 3.04 pt further right in the PDF than on screen
+  (`H-1.90 Pr-2.27`, `H-3.04 Pr-3.41`), and the second line agrees: the
+  same with justification off and in plain bold Typst text, so it is
+  older than the follow-up and not settled.
 - `t119/b1.md`, `t119/b2.md` and `t119/b3.md` (tables `b1`, `b2` and
   `b3`, under `t119/t119.toml` and b3 under `t119/b3.toml`, with
   `img-a.png` and `cell.ipynb` beside them): T119's probes of the page
@@ -864,13 +881,34 @@ offset 0, `wp:extent` 7560310 × 10692130 EMU (A4), `a:stretch` and
   `Caption` and `Definition Term`, which layer 0 does not give them:
   the captions print at 81.75 and the term at 82.50 (PDF 79.81 and
   80.70), as at layer 0, where they printed 29.63 pt lower before
-  print.css's rule named `figcaption` and `dt`. Typst refuses a page
-  break inside a list item, a quote, a callout or a styled div, and
-  stacks a `.columns` grid, so neither is in the case
-  (tests/html_design.rs checks the columns). A `.no-print` div is
+  print.css's rule named `figcaption` and `dt`. writer refuses a page
+  break inside a list item, a quote, a callout or a div the PDF makes a
+  block (design.md D67, `page-break-in-container`), and the PDF stacks
+  a `.columns` grid, so neither is in the case (tests/html_design.rs
+  checks the columns). A `.no-print` div is
   hidden in print only, so a break at its end, which breaks the PDF's
   page and not the print's, is not in the case either
   (tests/html_design.rs checks that the rule skips it).
+- `t119/b4.md` and `t119/b5.md` (tables `b4` and `b5`, b4 under
+  `t119/b3.toml`, b5 under `t119/b5.toml`, which adds 30 pt after
+  `Image Caption`): the follow-up to T118 and T119's probes of a
+  caption's and a term's space in the middle of a page (design.md C97,
+  C105, C106). (b4) b3's captioned table, listing and three definition
+  terms with no break: the PDF now sets the larger of `Figure`'s space
+  and the caption's or the term's own above it, as HTML and Word do, so
+  a paragraph to a table's or a listing's caption is 46.71 pt and to a
+  term 47.60 in every format (the PDF gave 35.96 and 30.25 before). (b5)
+  An image figure at the top level and at the end of a list item, whose
+  caption's space after is the space below (46.89 pt in the PDF, 46.88
+  on screen after c, 46.90 in Word; 36.14 before), a table caption that
+  opens a quote, and a term and a captioned table that open a `center`
+  div. The PDF and HTML drop the opening caption's space at the quote's
+  top (29.36 and 29.35); Word keeps it (`W+17.35`, design.md exception
+  52; `W+6.60` at layer 0 already). The table that ends the quote is
+  `H+3.85` and with it the printed mean (+0.25 pt): HTML lets the
+  table's space after out of the quote, as at layer 0, so it is older
+  than the follow-up and not settled. The `center` div's table falls to
+  page 2 in every format.
 
 Each document's table is kept in `tests/xfmt/expected/<name>.txt`. The
 tables were recorded with writer at ead21e88 and Chrome 157.0.8103.79 on
@@ -933,8 +971,13 @@ printed at 56.25 and 54.75, and p5's page-2 gaps keep their mean, the
 0.75 pt grid's phase swapped; no other table moved), and with T119's
 review (b3 added, all rows within tolerance; `figcaption` and `dt` in
 the rule's list and its `.no-print` exception move no line of the other
-tables): 67 tables, 2014 lines in all. 1796 rows are compared, and 27
-are outside tolerance:
+tables), and with the follow-up to T118 and T119 under the same Chrome
+(j1, b4 and b5 added; no other table moved: layer 0 gives no caption or
+term a space larger than `Figure`'s, no recorded case holds a trailing
+or contained break or justifies its text, and b3's page tops after a
+break did not move): 70 tables, 2090 lines in all. 1863 rows are
+compared, and 32 are outside tolerance:
+j1's two `x:` rows and b5's three above,
 l2's nine above, b1's and b2's five above (exception 50), case-s's top
 row in print (`Pr-0.62`, above; exception 50), p10's
 figure caption on screen (`H-3.98`, below), case-x4's header rule on

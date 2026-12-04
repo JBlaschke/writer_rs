@@ -53,6 +53,19 @@ Gates after the fixes: `cargo fmt --check`, clippy and `cargo doc` with `-D warn
 `cargo build --release` clean; `cargo test`: 123 result lines, 2513 passed, 0 failed, 3
 ignored; `run.py --check`: 67 documents as expected; the harness's unit tests 81 and 21.
 
+**Follow-up (2026-12-03).** design.md §0.4's "Follow-up to T118 and T119" settles three of the
+four items this task left open. A `:::pagebreak` with no rendered block after it makes no page
+and warns `page-break-trailing` (D66; a `.typ` source's own PDF keeps a strong break's page,
+exception 51, and a break before an empty contents still makes a page in the PDF and Word,
+exception 53), and one inside a container the PDF cannot break is the error
+`page-break-in-container` (D67),
+both from one pass in `prepare` (C98), so exception 50 loses both clauses. The PDF reads a
+table's or a listing's caption's and a definition term's space before (C97) and an image
+caption's space after (C105), and HTML drops a caption's or a term's space at a quote's or a
+spaced div's top as the PDF does (C106; Word keeps it, exception 52). `notebook.css`'s screen
+prompts stay as they were. The harness adds t119/b4 and b5: 70 tables, 1863 rows compared, 32
+outside tolerance.
+
 | | |
 |---|---|
 | Milestone | M9 |

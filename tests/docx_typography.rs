@@ -331,6 +331,71 @@ fn code_never_hyphenates_nor_justifies() {
     assert!(defaults.contains(r#"<w:jc w:val="both"/>"#), "{defaults}");
 }
 
+/// D65, C102: a link never hyphenates in Word: the Hyperlink style keeps
+/// its text whole beside its colour and underline, and so does the title
+/// block's email, which has no Hyperlink style; a contents entry's
+/// paragraph style suppresses hyphenation, whatever the design.
+#[test]
+fn links_emails_and_contents_entries_never_hyphenate() {
+    let markdown = concat!(
+        "---\ntitle: Links\nauthors:\n  - name: Ada\n",
+        "    email: ada@example.org\n---\n\n",
+        "# Section\n\nSee [the site](https://example.org).\n",
+    );
+    for config in [
+        "[document]\ntoc = true\n",
+        "[document]\ntoc = true\n\n[design.text]\nhyphenate = true\n",
+    ] {
+        let parts = build(markdown, config);
+        let styles = &parts["word/styles.xml"];
+        let hyperlink = style(styles, "Hyperlink");
+        assert!(
+            hyperlink.contains("<w:rPr><w:noProof/><w:color "),
+            "{hyperlink}"
+        );
+        assert!(hyperlink.contains("<w:u w:val=\"single\"/>"), "{hyperlink}");
+        let document = &parts["word/document.xml"];
+        let email = run(document, "ada@example.org");
+        assert!(email.contains("<w:noProof/>"), "{email}");
+        assert!(!email.contains("Hyperlink"), "{email}");
+        let entry = style(styles, "TOC1");
+        assert!(entry.contains("<w:suppressAutoHyphens/>"), "{entry}");
+        assert!(document.contains("<w:pStyle w:val=\"TOC1\"/>"));
+    }
+}
+
+/// D64, C103: under justified text Heading 1-6 and toc 1-6 are aligned
+/// left, the start under `w:bidi`, unless the design aligns the style
+/// itself (C110); text that is not justified leaves them as they were.
+#[test]
+fn headings_and_contents_entries_stay_ragged_under_justify() {
+    let markdown = "# One\n\n## Two\n\nBody text.\n";
+    let toc = "[document]\ntoc = true\n\n";
+    let parts = build(
+        markdown,
+        &format!(
+            "{toc}[design.text]\njustify = true\n\n\
+             [design.styles.\"Heading 2\"]\nalign = \"center\"\n"
+        ),
+    );
+    let styles = &parts["word/styles.xml"];
+    let left = r#"<w:jc w:val="left"/>"#;
+    for id in ["Heading1", "Heading3", "TOC1", "TOC2"] {
+        let style = style(styles, id);
+        assert!(style.contains(left), "{id}: {style}");
+    }
+    let centred = style(styles, "Heading2");
+    assert!(centred.contains(r#"<w:jc w:val="center"/>"#), "{centred}");
+    let defaults = between(styles, "<w:pPrDefault>", "</w:pPrDefault>");
+    assert!(defaults.contains(r#"<w:jc w:val="both"/>"#), "{defaults}");
+
+    let parts = build(markdown, toc);
+    let styles = &parts["word/styles.xml"];
+    for id in ["Heading1", "Heading2", "TOC1"] {
+        assert!(!style(styles, id).contains("<w:jc "), "{id}");
+    }
+}
+
 /// D54: a superscript or a subscript takes `text.script_size` of the text
 /// around it and moves by `text.superscript_raise` or
 /// `text.subscript_lower` of that text, in half-points, never Word's

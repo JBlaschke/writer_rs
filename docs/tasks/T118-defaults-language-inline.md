@@ -53,6 +53,16 @@ right-to-left text; a `w:cs` font for Arabic (exception 48); code inside a right
 ar's table column (−2.4 pt in Word); C38's separator; l1 in Word; and `text.measure` and
 `text.screen_scale`, which stay T122's.
 
+**Follow-up (2026-12-03).** Two of this task's premises were wrong and were fixed after it
+(design.md §0.4, "Follow-up to T118 and T119"). Open point 17 is resolved by D64 (C103, C104,
+C110): the PDF did justify a wrapped heading, to its widest line, so headings and the contents
+are now never justified in any format and follow a container aligned left, centre or right. D65
+refines D60: T118's `show link: set text(hyphenate: true)` is gone, since Typst 0.15.1's own
+no-hyphenation default for links never applied, and links, references and contents entries
+never hyphenate (`show link`, `show ref`, `show outline.entry` in the PDF, `a{hyphens:manual}` in
+HTML, `w:noProof` on Hyperlink and other link runs and `w:suppressAutoHyphens` on the contents in
+Word, not read in Word yet: exception 47). The harness adds t118/j1.
+
 | | |
 |---|---|
 | Milestone | M9 |

@@ -1,8 +1,12 @@
 //! Document body and block rendering (docx-output.md §4.1–§4.7).
 //! Owner: T40.
 
-use crate::design::{Design, FrameAnchor, Pt, Style, defaults};
-use crate::docx::design::{face_run, half_points, hex, palette, twips};
+use crate::design::{
+    Design, FrameAnchor, Pt, Style, defaults, normalise_style_key,
+};
+use crate::docx::design::{
+    design_style, face_run, half_points, hex, palette, twips,
+};
 use crate::html::highlight::{SyntaxChoice, resolve_syntax};
 use crate::ir::{
     Attrs, Block, Cell, DefinitionItem, Document, Inline, ListItem, ListKind,
@@ -338,9 +342,14 @@ impl Emitter<'_> {
                 .skip(index + 1)
                 .filter(|(at, _)| !skip.contains(at))
                 .map(|(_, block)| block);
-            if matches!(block, Block::PageBreak { .. })
-                && next_starts_own_paragraph(rest)
+            let page_break = matches!(block, Block::PageBreak { .. });
+            if page_break
+                && !skip.is_empty()
+                && rest.clone().all(writes_nothing)
             {
+                // Before only the divs written beside the title, the break
+                // ends Word's body and would make an empty page (D66, C99).
+            } else if page_break && next_starts_own_paragraph(rest) {
                 self.content.body.pending_page_break = true;
                 // A table's space below ends with its page (C38).
                 self.content.body.table_after = None;
@@ -765,19 +774,29 @@ impl Emitter<'_> {
     /// whose own style sets no size takes the innermost container's on its
     /// mark and, through [`Self::sized`], its runs. Its own style is the
     /// chain short of the text styles the container replaces
-    /// ([`Self::text_bases`]).
+    /// ([`Self::text_bases`]). C104: a heading is never justified (D64), so
+    /// it takes the innermost container's alignment that is not `both`,
+    /// and its own style's only where the design aligns that style (C110),
+    /// not the `left` painted under justified text.
     pub(crate) fn inherit_look(&mut self, props: &mut ParaProps) {
         self.content.body.run_size = None;
+        if self.content.body.looks.is_empty() {
+            return;
+        }
+        let style = props.style.as_deref();
+        let heading = style.and_then(|style| self.heading_aligned(style));
         let looks = &self.content.body.looks;
-        let jc = looks.iter().rev().find_map(|(jc, _)| *jc);
+        let jc = looks.iter().rev().find_map(|(jc, _)| {
+            jc.filter(|jc| heading.is_none() || *jc != "both")
+        });
         let size = looks.iter().rev().find_map(|(_, size)| *size);
         if jc.is_none() && size.is_none() {
             return;
         }
-        let style = props.style.as_deref();
         let (own_jc, own_size) = style.map_or((None, None), |style| {
             self.styles.own_look(style, &self.text_bases())
         });
+        let own_jc = own_jc.filter(|_| heading != Some(false));
         let code = style.is_some_and(|style| {
             ["Source Code", "Cell Output"].into_iter().any(|name| {
                 self.styles.id_for(name, StyleKind::Paragraph) == Some(style)
@@ -794,6 +813,33 @@ impl Emitter<'_> {
                 )
             });
         }
+    }
+
+    /// Whether paragraph style `id` is a heading's (Heading 1-6, their
+    /// unlisted variants or `TOC Heading`) that the design aligns itself,
+    /// along its `basedOn` chain; `None` for any other style.
+    fn heading_aligned(&self, id: &str) -> Option<bool> {
+        let id_of = |name: &str| self.styles.id_for(name, StyleKind::Paragraph);
+        let aligned = |names: &[&str]| {
+            names.iter().any(|name| {
+                design_style(self.design, &normalise_style_key(name))
+                    .is_some_and(|style| style.align.is_some())
+            })
+        };
+        if id_of("TOC Heading") == Some(id) {
+            return Some(aligned(&["TOC Heading", "Heading 1"]));
+        }
+        (1..=6).find_map(|level| {
+            let heading = format!("Heading {level}");
+            let unlisted = format!("Heading {level} Unlisted");
+            if id_of(&heading) == Some(id) {
+                Some(aligned(&[&heading]))
+            } else if id_of(&unlisted) == Some(id) {
+                Some(aligned(&[&unlisted, &heading]))
+            } else {
+                None
+            }
+        })
     }
 
     /// [`Self::inherit_look`] for a table cell's paragraph, which keeps its

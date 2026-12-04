@@ -285,6 +285,11 @@ pub fn prepare(
         },
     );
     prepared.diagnostics.extend(diagnostics);
+    // Last, so that the generated bibliography is there (C98).
+    let breaks = crate::check::breaks::page_breaks(
+        &mut prepared.document, &prepared.design,
+    );
+    prepared.diagnostics.extend(breaks);
     Ok(prepared)
 }
 
@@ -828,7 +833,9 @@ fn build_targets_observed(
             .filter(|finding| {
                 matches!(
                     finding.code,
-                    "bibliography-error" | "citation-style-invalid"
+                    "bibliography-error"
+                        | "citation-style-invalid"
+                        | "page-break-trailing"
                 )
             })
             .collect()

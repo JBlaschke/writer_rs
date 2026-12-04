@@ -215,7 +215,14 @@ which keeps two lines at either end (T118, D59, design.md exception 46). Source 
 `<w:suppressAutoHyphens/>` and Verbatim Char's `rPr` `<w:noProof/>`: code never hyphenates (D60; T118's
 Word record found that Word hyphenates inline code without `w:noProof`). Under `text.justify`, Source
 Code's `pPr` also has `<w:jc w:val="left"/>`, so that Word does not justify a wrapped code line, as the
-PDF's raw and HTML's `pre` do not (T118's Word record).
+PDF's raw and HTML's `pre` do not (T118's Word record). Headings and the contents are never justified
+(design.md D64, C103, C104): under `text.justify`, `Heading 1`–`6` whose design style sets no `align`
+and `toc 1`–`6` get `<w:jc w:val="left"/>` too (`Heading N Unlisted` and `TOC Heading` inherit it
+through `basedOn`), and a heading in a container takes the innermost container's direct `w:jc` that is
+not `both`, its own only when its design style sets `align` (C69's contract change below). Links never
+hyphenate (D65): Hyperlink's `rPr` has `<w:noProof/>` (C101), a link's run in another character style
+(the author email, a cited entry) a direct `<w:noProof/>`, and `toc 1`–`6`'s `pPr`
+`<w:suppressAutoHyphens/>` (C102). Word has not read these yet (design.md exception 47).
 
 > **Contract change (coordinator, 2026-11-01):** design tokens edit the built-in XML, not replace
 > it: `rPrDefault` fonts/size/colour, `pPrDefault` spacing and justification, the heading and code
@@ -240,7 +247,7 @@ PDF's raw and HTML's `pre` do not (T118's Word record).
 | Abstract Title | AbstractTitle | p | Normal | Abstract | — | ✓ | keepNext, jc center, sp 240/60; b bCs, sz 20 |
 | Abstract | Abstract | p | Normal | BodyText | — | ✓ | ind left 720 right 720, sp 60/120; sz 20 |
 | Bibliography | Bibliography | p | Normal | Bibliography | — | | sp 0/120 (the design's since T115: sz 21, sp after 158 from `[design.styles.Bibliography]` 0.95em and 0.75em, the line inherited; its `indent.hanging`, 420 twips, is each entry's direct `w:ind` and label tab, §4.14) |
-| heading 1 … heading 6 | Heading1 … Heading6 | p | Normal | BodyText | Heading*N*Char | | keepNext keepLines, outlineLvl N−1, sp 360/120, 280/80, 240/60, 200/40 (4–6); b bCs (3–6); font H (1–2) else Calibri; sz 36, 30, 26, 24, 22, 22; uiPriority 9, qFormat |
+| heading 1 … heading 6 | Heading1 … Heading6 | p | Normal | BodyText | Heading*N*Char | | keepNext keepLines, outlineLvl N−1, sp 360/120, 280/80, 240/60, 200/40 (4–6); b bCs (3–6); font H (1–2) else Calibri; sz 36, 30, 26, 24, 22, 22; uiPriority 9, qFormat; jc left under `text.justify` where the design's style sets no `align` (D64, C104) |
 | Title Char, Subtitle Char, Heading 1 Char … Heading 6 Char | TitleChar, SubtitleChar, Heading1Char … | c | Default Paragraph Font | — | the paragraph style | | the paragraph style's rPr |
 | Block Text | BlockText | p | BodyText | BodyText | — | | pBdr left single sz 18 space 8 color `border`; color `muted` (the design's since T112: sz 12 space 12, the 13.75 pt gap less Word's 1.4 pt border offset in whole points, ind left 305 right 0, design.md §0.4 D26) |
 | Footnote Text | FootnoteText | p | Normal | FootnoteText | — | | sp 0/60; sz 18 szCs 18 (the design's since T115, C49: sz 20 from 0.9em, sp before 110 = `[design.footnotes] gap`, after 0, no `w:line`; its `indent.first_line` is the first paragraph's direct `w:firstLine`, §4.8) |
@@ -251,7 +258,7 @@ PDF's raw and HTML's `pre` do not (T118's Word record).
 | Table Caption / Image Caption | TableCaption / ImageCaption | p | Caption | — | — | ✓ | keepNext / — (the design's centring since T110) |
 | Figure / Captioned Figure | Figure / CaptionedFigure | p | Normal / Figure | — | — | ✓ | jc center (spaces and single line spacing the design's since T110) / keepNext |
 | TOC Heading | TOCHeading | p | Heading1 | BodyText | — | | outlineLvl 9 |
-| toc 1 … toc 6 | TOC1 … TOC6 | p | Normal | BodyText | — | | ind left (N−1)×240, sp 0/60; uiPriority 39 |
+| toc 1 … toc 6 | TOC1 … TOC6 | p | Normal | BodyText | — | | ind left (N−1)×240, sp 0/60; suppressAutoHyphens (C102); uiPriority 39; jc left under `text.justify` (C103) |
 | Source Code | SourceCode | p | Normal | — | — | ✓ | wordWrap off; font M, sz 20 (the design's since T113, design.md §0.4: pBdr left and right single sz 2 space 8 and shd clear, both in `[design.code] background`, sp 0/253 line 309 auto, ind left 190 right 190; DejaVu Sans Mono sz 19; the box's top and bottom are direct, §4.6) |
 | footer | Footer | p | Normal | — | — | | sz 18, color `muted` (no `jc` since T117, D51: the furniture's lines write their own) |
 | Default Paragraph Font | DefaultParagraphFont | c | — | — | — | | default, semiHidden, unhideWhenUsed, uiPriority 1 |
@@ -259,7 +266,7 @@ PDF's raw and HTML's `pre` do not (T118's Word record).
 | Verbatim Char | VerbatimChar | c | DefaultParagraphFont | — | — | ✓ | font M, noProof (T118), sz 20 szCs 20, shd clear (the design's: fill `[design.code] background`, T113 C15; no padding, square; Word shades the line's tallest ascent to its deepest descent, Libertinus Serif 11 pt's on a body line, not the run's own: case-l's LH1 400.60..413.20 against DejaVu Sans Mono 10 pt's 401.12..412.76, T113's Word record) |
 | Section Number | SectionNumber | c | BodyTextChar | — | — | ✓ | — |
 | Footnote Reference | FootnoteReference | c | BodyTextChar | — | — | | vertAlign superscript (the design's since T115, C45, D36: sz 14 from 0.65em and a `w:position` raise, `[design.footnotes] raise` at the body's size, 6 half points at 11 pt, in place of `vertAlign`, which would shrink the run again; no colour, C44) |
-| Hyperlink | Hyperlink | c | BodyTextChar | — | — | | color `link`, u single while `links.underline` |
+| Hyperlink | Hyperlink | c | BodyTextChar | — | — | | noProof (C101, D65), color `link`, u single while `links.underline` |
 | Normal Table | TableNormal | t | — | — | — | | default, semiHidden, unhideWhenUsed, uiPriority 99; tblInd 0 dxa; tblCellMar top 0, left 108, bottom 0, right 108 (dxa; kept by T114: an equation's numbered frame, §4.10, and a `custom-style` table use it) |
 | Table | Table | t | TableNormal | — | — | | qFormat; until T114 tblBorders top + bottom single sz 8 color `text`; tblStylePr firstRow: rPr b bCs, tcPr tcBorders bottom single sz 4 color `text`, vAlign bottom. Since T114 the asset holds the name alone and `paint_table` (src/docx/design.rs) writes `[design.table]` (`TableLook`, src/docx/tables.rs; layer 0's where the design sets none): tblBorders top + bottom single sz 12 (`rules.outer` 1.5 pt) color `rule_color` (`text`), tblCellMar top 0, left 143, bottom 0, right 143 (`inset_x` 0.65em; the y inset is Compact's spaces), tblStylePr firstRow: rPr b bCs (`header_weight` 600 and up), tcPr tcBorders bottom single sz 6 (`rules.header` 0.75 pt), shd clear of `header_fill` when set; no vAlign (C32: header cells top-aligned) |
 | 31 token styles | = name | c | DefaultParagraphFont | — | — | ✓ | none in the asset; the design's syntax theme gives each the look of one scope (§2.4, T113) |
@@ -389,7 +396,10 @@ opens the document gets one before it too, holding its space before (design.md �
 > - **Inherited alignment and size (C69).** `BodyState` keeps a stack (`looks`) of the `w:jc` and half-point size
 >   that the open design divs and quotes set. A paragraph whose own style chain, short of `Normal`, `Body Text` and
 >   `Footnote Text`, sets no `jc` gets the innermost container's as a direct `w:jc`, code (`Source Code` and `Cell
->   Output`) excepted; a table cell keeps its column's `jc` and takes the size. One whose chain sets no size gets the
+>   Output`) excepted; a heading (`Heading 1`–`6`, their Unlisted variants, `TOC Heading`) counts its own `jc` only
+>   when its design style sets `align`, and takes the innermost container's that is not `both`, so it follows a
+>   centred or right-aligned div and is never justified (follow-up to T118 and T119, D64, C104); a table cell keeps
+>   its column's `jc` and takes the size. One whose chain sets no size gets the
 >   size on its mark `w:rPr` and on each run whose character style sets none. In a note, a div whose style only
 >   aligns or sizes keeps `Footnote Text` and takes both as direct formatting. No other text key is inherited
 >   (design.md exception 43); OMML runs and a footnote mark's `w:position` keep the body's size. A display equation
@@ -442,7 +452,7 @@ direct flags accumulate.
 | `BlockQuote`, `Div` | children in the §4.1 container (a quote is a div of Block Text, so its style's spaces are its outer spaces, design.md §8.5; T112, C9; a heading or a rule that is a quote's first block gets a direct `w:before` of Block Text's space before, and one that is its last block a direct `w:after` of Block Text's space after, less a rule's exact line, in place of its own style's, as HTML's `blockquote > :first-child` and `:last-child` and the PDF's block drop a child's spaces at the quote's edges; a quote in a quote has a direct `w:ind` left one Block Text inset further, 610 twips at layer 0, C5); a `Div`/`Callout`/`Cell`/`CodeBlock`/bare `Table` with `attrs.id` gets a block-level bookmark (`w:bookmarkStart` before its first element, `w:bookmarkEnd` after its last; pandoc's `wrapBookmark`) |
 | `Raw` | `openxml`: verbatim at block level (§4.7); others dropped (`check` reports `raw-skipped`) |
 | `ThematicBreak` | `<w:p><w:pPr><w:pStyle w:val="{Horizontal Rule}"/></w:pPr></w:p>`; when the style has an exact line (`w:lineRule="exact"`) and the next paragraph's space before (direct, else its style's) is larger than the rule style's space after, that paragraph gets a direct `w:before` of its space before less the line, at least the rule's space after: Word adds the line to the larger of the two spaces (design.md §0.4, Rules; T112). The rule's space after is its direct one where it has one (a quote it ends), and the paragraph's space before is, after a design div's first paragraph, the div's inner one (`space_div`); a div paragraph whose only direct spacing is that `w:before` stays one of the div's paragraphs, which `space_div` spaces and which keeps that `w:before`. A table, a raw block or the end of the block sequence after the rule clears it |
-| `PageBreak` | before a non-empty `Paragraph` or a `Heading` (`Raw` blocks of other formats in between write nothing and are skipped, as are divs written beside the title, design.md §8.6): `<w:pageBreakBefore/>` in that paragraph's `w:pPr`, which Word ignores when the paragraph already starts a page; before anything else, or at the end of a block sequence: `<w:p><w:r><w:br w:type="page"/></w:r></w:p>`. Word renders a break paragraph that lands at the top of a page as a blank page, so a break after content that exactly fills its page, such as a TOC, must not be a paragraph |
+| `PageBreak` | A break with no rendered block after it, or inside a list item, a quote, a callout, a figure, a definition list, a footnote, the abstract or a div the PDF makes a block, never reaches the writer: the pipeline removes it (`page-break-trailing`, `page-break-in-container`; design.md D66, D67). A break whose remaining siblings are only divs written beside the title (§8.6) writes nothing (C99). Otherwise, before a non-empty `Paragraph` or a `Heading` (`Raw` blocks of other formats in between write nothing and are skipped, as are divs written beside the title, design.md §8.6): `<w:pageBreakBefore/>` in that paragraph's `w:pPr`, which Word ignores when the paragraph already starts a page; before anything else, or at the end of a block sequence: `<w:p><w:r><w:br w:type="page"/></w:r></w:p>`. Word renders a break paragraph that lands at the top of a page as a blank page, so a break after content that exactly fills its page, such as a TOC, must not be a paragraph |
 
 ### 4.4 Title block and headings
 Before the body, from `DocMeta` (plain text runs; DocMeta strings are not Markdown): `Title`,

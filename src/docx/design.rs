@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use crate::design::{
     BackgroundPages, Color, Design, LineHeight, Pt, Raise, Text, Weight,
-    defaults,
+    defaults, normalise_style_key,
 };
 
 use super::lines::{FaceQuery, WordFace, WordLines};
@@ -683,7 +683,25 @@ fn paint_style(style: &mut XmlNode, design: &Design, lines: &WordLines) {
         paint_table(style, design, lines);
     }
     paint_code(style, &name, design);
+    paint_heading(style, &name, design);
     paint_notes(style, &name, design);
+}
+
+/// Under justified text a heading and a contents entry stay ragged (D64,
+/// C103), as in the PDF and HTML: `w:jc` `left`, the start under `w:bidi`,
+/// on Heading 1-6 and toc 1-6 whose design style sets no alignment, since
+/// its own replaces this one (C110). `Heading N Unlisted` and `TOC Heading`
+/// take it through `basedOn`; one in an aligned container takes the
+/// container's alignment but never its justification (C104,
+/// `Emitter::inherit_look`).
+fn paint_heading(style: &mut XmlNode, name: &str, design: &Design) {
+    let level = name.strip_prefix("heading ").or(name.strip_prefix("toc "));
+    let listed = matches!(level, Some("1" | "2" | "3" | "4" | "5" | "6"));
+    let aligned = design_style(design, &normalise_style_key(name))
+        .is_some_and(|style| style.align.is_some());
+    if listed && !aligned && design.text.justify == Some(true) {
+        set_attrs(descend(style, &["w:pPr", "w:jc"]), &[("w:val", "left")]);
+    }
 }
 
 /// The design's style `key`, a [`crate::design::normalise_style_key`].
@@ -2126,9 +2144,10 @@ mod tests {
 
         // Only the set side is written, and a built-in name gets no
         // contextual spacing (consecutive contents entries keep the space
-        // the design gives them).
+        // the design gives them). A contents entry is never hyphenated
+        // (C102).
         let toc2 = descendant(style("TOC2"), &["w:pPr"]);
-        assert_eq!(names(toc2), ["w:spacing"]);
+        assert_eq!(names(toc2), ["w:suppressAutoHyphens", "w:spacing"]);
         let spacing = descendant(toc2, &["w:spacing"]);
         assert_eq!(spacing.attr("w:before"), None);
         assert_eq!(spacing.attr("w:after"), Some("0"));

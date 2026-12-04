@@ -89,12 +89,18 @@ expression: snapshot
         <w:basedOn w:val="Normal"/>
         <w:next w:val="BodyText"/>
         <w:uiPriority w:val="39"/>
+        <w:pPr>
+            <w:suppressAutoHyphens/>
+        </w:pPr>
     </w:style>
     <w:style w:type="paragraph" w:styleId="TOC2">
         <w:name w:val="toc 2"/>
         <w:basedOn w:val="Normal"/>
         <w:next w:val="BodyText"/>
         <w:uiPriority w:val="39"/>
+        <w:pPr>
+            <w:suppressAutoHyphens/>
+        </w:pPr>
     </w:style>
     <w:style w:type="character" w:customStyle="1" w:styleId="SectionNumber">
         <w:name w:val="Section Number"/>

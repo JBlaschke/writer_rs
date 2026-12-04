@@ -83,6 +83,7 @@ expression: snapshot
         <w:name w:val="Hyperlink"/>
         <w:basedOn w:val="BodyTextChar"/>
         <w:rPr>
+            <w:noProof/>
             <w:color w:val="235C93"/>
             <w:u w:val="single"/>
         </w:rPr>

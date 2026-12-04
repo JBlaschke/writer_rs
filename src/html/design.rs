@@ -391,6 +391,7 @@ pub fn defaults_css(design: &Design) -> String {
         );
     }
     direction_rules(&mut css);
+    heading_rule(&mut css, design);
     rules(&mut css, design, Part::Builtin);
     css.push_str(&styles_part(design, Part::Builtin));
     css.push_str(&vocabulary_part(design, Part::Builtin));
@@ -449,7 +450,8 @@ fn rules(css: &mut String, design: &Design, part: Part) {
     // a theme's bare `p { text-align }` by asking for the container's value
     // where it follows the theme, while the theme's class rules (`.date`, a
     // quote's or a cell's last child) keep their own (R13 §1.2). Code keeps
-    // its spaces where print wraps it (`pre-wrap`).
+    // its spaces where print wraps it (`pre-wrap`). Headings and the
+    // contents never justify (`heading_rule`, D64).
     let mut paragraph = Vec::new();
     if let Some(spacing) = design.text.paragraph_spacing
         && Part::of(design, &[&["text", "paragraph_spacing"]]) == part
@@ -526,9 +528,11 @@ fn rules(css: &mut String, design: &Design, part: Part) {
 
 /// What a right-to-left page needs whatever the design says (C83): code and
 /// KaTeX's math stay left to right and isolated from the text around them,
-/// as Typst sets them in the PDF, and code never hyphenates (D60). The
-/// screen furniture's are [`FURNITURE_GRID`]'s. A left-to-right page renders
-/// as it would without them.
+/// as Typst sets them in the PDF. Code never hyphenates (D60), nor does a
+/// link (D65): an external one, a cross-reference, a note's mark, a
+/// citation or a contents entry, each an `a` (C100). The screen furniture's
+/// are [`FURNITURE_GRID`]'s. A left-to-right page renders as it would
+/// without them.
 fn direction_rules(css: &mut String) {
     push_rule(
         css,
@@ -537,9 +541,55 @@ fn direction_rules(css: &mut String) {
     );
     push_rule(
         css,
+        &["a"],
+        &["-webkit-hyphens:manual".into(), "hyphens:manual".into()],
+    );
+    push_rule(
+        css,
         &["pre", "code", ".katex"],
         &["direction:ltr".into(), "unicode-bidi:isolate".into()],
     );
+}
+
+/// Headings and the contents are never justified (D64, C103). Where some
+/// text can be ([`justifies`]), they take the alignment of the nearest
+/// container that aligns its text left, centre or right, which
+/// `--_heading-align` carries ([`heading_align`]), else the start, as the
+/// PDF keeps the alignment around a heading and drops only the
+/// justification. The rule weighs nothing, so a heading style's own `align`
+/// (C110), the title's and a theme's heading rule win.
+fn heading_rule(css: &mut String, design: &Design) {
+    if justifies(design) {
+        push_rule(
+            css,
+            &[":where(h1,h2,h3,h4,h5,h6,nav.toc)"],
+            &["text-align:var(--_heading-align,start)".into()],
+        );
+    }
+}
+
+/// Whether some text can be justified: `text.justify`, or a style aligned
+/// `justify`.
+fn justifies(design: &Design) -> bool {
+    design.text.justify == Some(true)
+        || design
+            .styles
+            .values()
+            .any(|style| style.align == Some(Align::Justify))
+}
+
+/// `--_heading-align` for a container in `style`, where [`heading_rule`] is
+/// written: the headings inside a container aligned left, centre or right
+/// take its alignment; one aligned `justify` passes on the alignment around
+/// it, since a heading is never justified (D64).
+fn heading_align(design: &Design, style: &Style) -> Option<String> {
+    let value = match style.align? {
+        Align::Left => "start",
+        Align::Center => "center",
+        Align::Right => "end",
+        Align::Justify => return None,
+    };
+    justifies(design).then(|| format!("--_heading-align:{value}"))
 }
 
 /// Hyphenation, widows and orphans, kerning and ligatures on the root
@@ -1117,7 +1167,8 @@ fn styles_part(design: &Design, part: Part) -> String {
         }
         let style = &style_part(design, name, style, part);
         let (style, paragraphs) = &container_indent(style, units);
-        let declarations = block_declarations(style, units);
+        let mut declarations = block_declarations(style, units);
+        declarations.extend(heading_align(design, style));
         if declarations.is_empty() && paragraphs.is_empty() {
             continue;
         }
@@ -1135,6 +1186,11 @@ fn styles_part(design: &Design, part: Part) -> String {
         // the first or last block inside must not add its own margin to it.
         if style.space_before.is_some() {
             let _ = writeln!(css, "{selector}>:first-child{{margin-top:0}}");
+            // A caption or a term that opens the first block too (C106).
+            let _ = writeln!(
+                css,
+                "{selector}>:first-child>{OPENING}{{margin-top:0}}"
+            );
         }
         if style.space_after.is_some() {
             let _ = writeln!(css, "{selector}>:last-child{{margin-bottom:0}}");
@@ -1142,6 +1198,12 @@ fn styles_part(design: &Design, part: Part) -> String {
     }
     css
 }
+
+/// A caption above a figure's body or a definition list's first term, whose
+/// space before collapses out through the figure's or the list's top: in a
+/// container whose own space holds at its top, it gives way as the
+/// container's first block does (C106), as the PDF drops it there.
+const OPENING: &str = ":is(figcaption,dt):first-child";
 
 /// The selectors, each limited to the document's own elements. `:where` adds
 /// no specificity, so a rule keeps the specificity of the selector alone.
@@ -1282,7 +1344,7 @@ fn vocabulary_part(design: &Design, part: Part) -> String {
         }
     }
     figure_rules(&mut css, design, part, &style);
-    quote_rules(&mut css, part, &style, units);
+    quote_rules(&mut css, design, part, &style);
     code_rules(&mut css, design, part, &style);
     callout_rules(&mut css, design, part, &style);
     if let Some(style) = style("Compact") {
@@ -1379,9 +1441,10 @@ fn figure_rules(
 /// give way to its own spaces; Definition Term on `dt`; Definition on `dd`;
 /// and Horizontal Rule on `hr`, whose own border the style's replaces.
 fn quote_rules(
-    css: &mut String, part: Part, style: &dyn Fn(&str) -> Option<Style>,
-    units: Units,
+    css: &mut String, design: &Design, part: Part,
+    style: &dyn Fn(&str) -> Option<Style>,
 ) {
+    let units = Units::of(design);
     for (name, selector) in [
         ("Block Text", "blockquote"),
         ("Definition Term", "dt"),
@@ -1396,17 +1459,30 @@ fn quote_rules(
         }
         // A quote and a description hold paragraphs: theirs take the
         // style's first-line or hanging indent.
-        let (style, paragraphs) = if matches!(selector, "blockquote" | "dd") {
+        let container = matches!(selector, "blockquote" | "dd");
+        let (style, paragraphs) = if container {
             container_indent(&style, units)
         } else {
             (style, Vec::new())
         };
-        push_rule(css, &[selector], &block_declarations(&style, units));
+        let mut declarations = block_declarations(&style, units);
+        if container {
+            declarations.extend(heading_align(design, &style));
+        }
+        push_rule(css, &[selector], &declarations);
         push_rule(css, &[&format!("{selector}>p")], &paragraphs);
         if part == Part::Builtin && selector == "blockquote" {
             push_rule(
                 css,
                 &["blockquote>:first-child"],
+                &["margin-top:0".into()],
+            );
+            // A caption or a term that opens the quote's first block gives
+            // way too (C106): its margin would collapse out through the
+            // block's, where the PDF drops it at the quote's top.
+            push_rule(
+                css,
+                &[&format!("blockquote>:first-child>{OPENING}")],
                 &["margin-top:0".into()],
             );
             push_rule(
@@ -1659,6 +1735,7 @@ fn callout_rules(
         let (callout_style, paragraphs) =
             container_indent(&callout_style, units);
         declarations.extend(block_declarations(&callout_style, units));
+        declarations.extend(heading_align(design, &callout_style));
         // The title is a paragraph of the callout, as in Word, where its
         // style is a character style; `:where` lets its own rule win.
         push_rule(css, &[":where(.callout)>p"], &paragraphs);
@@ -1878,7 +1955,9 @@ fn note_rules(
     let governs =
         text.is_some() || mark.is_some() || *notes != Footnotes::default();
     if let Some(text) = text {
-        push_rule(css, &[".footnotes"], &text_declarations(&text, units));
+        let mut declarations = text_declarations(&text, units);
+        declarations.extend(heading_align(design, &text));
+        push_rule(css, &[".footnotes"], &declarations);
         // Its left and right indents move each note, as in Word and the
         // PDF; its first-line indent places the number there (D32), which
         // HTML's numbered list keeps in its own column (exception 1).
@@ -2277,11 +2356,9 @@ fn title_block_rules(
     // `Abstract Title` is based on `Abstract`.
     let (abstract_style, paragraphs) =
         container_indent(&part_style("Abstract"), units);
-    push_rule(
-        css,
-        &["section.abstract"],
-        &block_declarations(&abstract_style, units),
-    );
+    let mut declarations = block_declarations(&abstract_style, units);
+    declarations.extend(heading_align(design, &abstract_style));
+    push_rule(css, &["section.abstract"], &declarations);
     // `:where` lets `Abstract Title`'s own indent win over the one it
     // inherits.
     push_rule(css, &[":where(section.abstract)>p"], &paragraphs);

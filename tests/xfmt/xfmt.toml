@@ -399,6 +399,15 @@ config = "t118/t118.toml"
 source = "t118/l3b.md"
 config = "t118/l3b.toml"
 
+# (j1) justified text with hyphenation off (j1.toml): wrapped headings of
+# levels 1 and 2, headings in a centred and a right-aligned div with their
+# x rows, and one in a div whose style is aligned `justify`. Headings are
+# never justified (D64), so each line of a heading breaks where the PDF's
+# does and keeps the div's alignment, never its justification.
+[[doc]]
+source = "t118/j1.md"
+config = "t118/j1.toml"
+
 # T119's probes (t119/): forced page breaks (`::: pagebreak`) under the
 # built-in design, each followed by two body lines. (b1) a break before a
 # paragraph, each heading level, both lists, a quote, a table without and
@@ -424,3 +433,19 @@ config = "t119/t119.toml"
 [[doc]]
 source = "t119/b3.md"
 config = "t119/b3.toml"
+
+# (b4) b3's captioned table, listing and three definition terms under
+# b3.toml, with no break: the PDF sets the larger of Figure's space and
+# the caption's or the term's own above it, as HTML and Word do (C97).
+# (b5) under b5.toml, which adds a space after an image's caption: an
+# image figure at the top level and at the end of a list item (C105), a
+# table caption that opens a quote, and a term and a captioned table that
+# open a centred div. HTML drops a quote's opening caption's space as the
+# PDF does (C106); Word keeps it (design.md exception 52).
+[[doc]]
+source = "t119/b4.md"
+config = "t119/b3.toml"
+
+[[doc]]
+source = "t119/b5.md"
+config = "t119/b5.toml"

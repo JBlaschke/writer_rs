@@ -884,6 +884,8 @@ Large content.
 :::pagebreak
 :::
 
+The page after the break.
+
 [^one]: A footnote body.
 "#;
 

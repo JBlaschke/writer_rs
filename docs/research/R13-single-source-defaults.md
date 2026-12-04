@@ -432,8 +432,8 @@ and line numbers are main's at `5890724f`.
 | 0.5 | Extra space between paragraphs | 1.15em = 12.65 pt [t] theme.css:96 | 1.2em between line boxes: 6.05 pt [e] | Body Text 6/6 pt: 6 pt (u)† [w] styles.xml:4 | parskip | no | text.paragraph_spacing: HPW | M |
 | 0.6 | First paragraph | like the others | like the others | First Paragraph style, same spacing | – | yes | – | E |
 | 0.7 | First-line indent | 0 | 0 | 0 | 0 | yes | none | E |
-| 0.8 | Justification | ragged [e] | justified [w] lib.typ:543-545 | left [e] | justified | no | text.justify: HPW | E |
-| 0.9 | Hyphenation | none (`hyphens: manual`) [e]; T118: `text.hyphenate`, off, code never | on when justified, patterns from `lang` [e]; T118: off unless the key, independent of justify (D60) | off [e]; T118: `w:autoHyphenation` from the key, `w:lang` with its region | on, English patterns always; T118: unchanged (exception 49) | no; T118: yes, off by default (break points: exception 3) | none; T118: text.hyphenate: HPW | M |
+| 0.8 | Justification | ragged [e]; follow-up (D64): headings and the contents never justified | justified [w] lib.typ:543-545; follow-up: a wrapped heading was justified to its widest line, now never (D64) | left [e]; follow-up: `w:jc` left on the headings and the contents under justify (D64) | justified | no; follow-up: yes for headings, in all three | text.justify: HPW | E |
+| 0.9 | Hyphenation | none (`hyphens: manual`) [e]; T118: `text.hyphenate`, off, code never; follow-up: links never (D65) | on when justified, patterns from `lang` [e]; T118: off unless the key, independent of justify (D60); follow-up: links, references and contents entries never (D65) | off [e]; T118: `w:autoHyphenation` from the key, `w:lang` with its region; follow-up: links `w:noProof`, the contents `w:suppressAutoHyphens` (D65, not read in Word) | on, English patterns always; T118: unchanged (exception 49) | no; T118: yes, off by default (break points: exception 3) | none; T118: text.hyphenate: HPW | M |
 | 0.10 | Kerning, ligatures | on [e]; T118: written | on [e]; T118: written | off: no `w:kern`, no `w14:ligatures` [e]; T118: `w:kern` 2 and `standardContextual` in docDefaults | on | partly; T118: yes (Word's reading within 0.1–0.23 pt) | none; T118: text.kerning, ligatures: HPW | E |
 | 0.11 | Text colour | #23262b screen, #000 print [t] | black [w] | auto (black) [e] | black | partly | colors.text: HPW (Word rPrDefault only) | E |
 | 0.12 | Muted, accent and heading colours | muted #5c626d, accent #366b76 [t] theme.css:11-12 | black; muted and accent reach furniture only [w] | hard-coded 59636E, 0F4761, 1F2328 [w] | – | no | colors.muted: H; footer furniture H, P, W. colors.accent: H; furniture rules H, P, W | M |
@@ -726,7 +726,7 @@ value is Word's gap − c(upper style) + c(lower style) (§3.2).
 | 5.1 | Div with 8 mm after ‡ | 12.98 mm | 0.4.0: 10.55 mm | 2.42 + 22.68 + 9.83 pt = 12.32 mm (u) | ignored | 0.5.0: PW | HPW | M |
 | 5.2 | Paragraphs inside a styled div ‡ | P: 7.94 mm | 0.4.0: L + P, 7.87 mm | 0.4.0: `contextualSpacing` drops P, 4.27 mm (u) (docx/design.rs:563-569); with D1 (R12 T100): 7.87 mm (u) | – | 0.5.0: yes | indirect | M |
 | 5.3 | Div spacing 1 mm (smaller than P), Alpha to Bravo ‡ | the larger, P: 8.71 mm | 0.4.0: replaces P, 3.56 mm | max(P, 1 mm): 8.84 mm (u)† | – | 0.5.0: PW | HPW | M |
-| 5.4 | space_before at a page top: document start, after a forced break ‡ | kept, kept: 49.21 mm; T119: kept at the start, dropped after a forced break in print (print.css, C94) | 0.4.0: dropped, 42.54 mm; 0.5.0: kept at the start only | kept at the start, dropped after any break (R12 §2.4) | – | 0.5.0: PW; HTML keeps it after a forced break (T119); T119: yes, within 0.5 pt after c but Chrome's whole-pixel page margin (design.md exception 50) | none | M |
+| 5.4 | space_before at a page top: document start, after a forced break ‡ | kept, kept: 49.21 mm; T119: kept at the start, dropped after a forced break in print (print.css, C94) | 0.4.0: dropped, 42.54 mm; 0.5.0: kept at the start only | kept at the start, dropped after any break (R12 §2.4) | – | 0.5.0: PW; HTML keeps it after a forced break (T119); T119: yes, within 0.5 pt after c but Chrome's whole-pixel page margin (design.md exception 50); follow-up: a forced break that ends the document makes no page in any format (D66), and one inside a container is an error (D67) | none | M |
 | 5.5 | Exact line 12.1 pt | 12.1 pt | 12.1 pt | 12.1 pt | – | yes | line_height | E |
 | 5.6 | Line height 2.0: gaps at the paragraph's edges ‡ | half the extra on each side: 10.05 / 10.05 mm (T102; the draft read 10.34 for the first) | 0.4.0: between lines only, 8.82 / 8.82 mm | box 22 pt, 9.83 pt above the baseline and 12.17 pt below: 8.84 / 11.36 mm (u) | – | 0.5.0: PW | – | M |
 | 5.7 | First baseline in a 40 mm margin ‡ | 43.64 mm (half leading) | 0.4.0: 42.54 mm (cap height at the edge); 0.5.0: 43.47 mm | 40 mm + 9.83 pt = 43.47 mm (u) | – | 0.5.0: PW | none | H |
@@ -843,7 +843,7 @@ revises the rest.
 | M1 Spacing between blocks | R12 §2.3, §2.5, §4.2–4.4; design.md §0.3 "Blocks and their spaces"; D1. The draft's emitter rule (`above: max(S, P)` from the previous block) and its `v(.., weak: true)` alternative are superseded by 0.5.0's `par-end` and flow mark, which carry P as a block's `below` | the elements outside the model (§3.3) |
 | M2 Line edges | Word's line box (R12 §2.2; design.md §0.3 "Line box"). The CSS box is not canonical and Word has no residual. The draft's Typst formula is moot; its bottom edge also had the wrong sign, since Typst negates a length bottom edge and clamps the line at the baseline | HTML's residual (§3.2) |
 | M3 Line-height values | R12 §4.1; design.md §3.3 (`lines`) and §7.4: `w:line = round(240·m/s)`, and s and A sent to Typst | bundled metrics (T106); `atLeast` lines (T103); a code line height on the mono face (T113) |
-| M5 Space at a page top | R12 §2.4; design.md §0.3 "Page tops": only the document's first block keeps its space before, after natural and forced breaks alike. No non-weak `v` after `#pagebreak()` | HTML print after a forced break (T119; done, C94) |
+| M5 Space at a page top | R12 §2.4; design.md §0.3 "Page tops": only the document's first block keeps its space before, after natural and forced breaks alike. No non-weak `v` after `#pagebreak()` | HTML print after a forced break (T119; done, C94); the forced breaks that make no page or that the PDF cannot make (follow-up to T118 and T119; done, D66, D67) |
 
 The HTML forced-break residual needs one print rule,
 `.page-break + * { margin-top: 0 }`, after the `.page-break` rule of
@@ -1609,15 +1609,50 @@ page; a centred list's number stands 190.3 pt right of the PDF's
   row of `.authors` goes).
 - D60, hyphenation is its own key, independent of `justify`; layer 0's
   false is written explicitly in all three, so a justified PDF stops
-  hyphenating unless the key is on. When on, everything but code
-  hyphenates: headings, captions, notes, cells and links; code is exempt
-  (Typst's raw, HTML's `pre,code`, Word's `Source Code` and, after the
-  reading, `Verbatim Char`'s `w:noProof`). Word reads
+  hyphenating unless the key is on. When on, headings, captions, notes
+  and cells hyphenate; code and links (cross-references and contents
+  entries included) do not (links since D65, below). Code is exempt
+  through Typst's raw, HTML's `pre,code`, Word's `Source Code` and,
+  after the reading, `Verbatim Char`'s `w:noProof`. Word reads
   `w:autoHyphenation` in settings.xml.
 - D63, a Word reading after the change, in one session: p2's `ar`,
   `w:kern`, `w14:ligatures`, hyphenation in German, `w:widowControl` 0,
   the scripts and whether a lowered run grows its line, the highlight's
   shading, small caps, the author's id line, and T117's open D53.
+
+**Signed 2026-12-03 (follow-up to T118 and T119; design.md §0.4):**
+- D64, headings and the contents are never justified, in any format:
+  they keep their style's alignment, the start by default, and follow a
+  container aligned left, centre or right. The PDF needed it too: Typst
+  justified a wrapped heading to its widest line. Settles design.md
+  open point 17.
+- D65, link text never hyphenates in any format: external links,
+  autolinks, the author email, cross-references and contents entries
+  (refines D60). Typst 0.15.1's own no-hyphenation default for links
+  never applied, so the PDF sets it, for references and contents
+  entries too; HTML `a{hyphens:manual}`; Word `w:noProof` on Hyperlink
+  and on other link runs, `w:suppressAutoHyphens` on the contents.
+- D66, a `:::pagebreak` with no rendered block after it makes no page in
+  any format, and writer warns (`page-break-trailing`).
+- D67, a `:::pagebreak` inside a list item, a quote, a callout, a
+  figure, a definition list, a footnote, the abstract or a div the PDF
+  makes a block is an error in every format and in `writer check`
+  (`page-break-in-container`), naming the container and the line.
+- C97 (the coordinator's, open to the owner's veto), the PDF reads
+  `space_before` of `Table Caption`, `Caption` (a listing's) and
+  `Definition Term`, the larger of it and the space above the figure or
+  the list winning, as in HTML and Word.
+
+The coordinator's C98–C110 (design.md §0.4's follow-up paragraph) set out
+the rest: one pass in `prepare` (C98), Word's break before the moved divs
+(C99), the link rules in HTML and Word (C100–C102), the contents and
+Word's headings in containers (C103, C104), the image caption's space
+below (C105), HTML's caption or term that opens a container (C106, with
+design.md exception 52 for Word), the walker's fence check (C107), and
+the critic's three questions taken as recommended: raw content after a
+break counts as nothing (C108), a `.typ` source keeps its trailing PDF
+page (C109, exception 51), and a heading style aligned `justify` is
+honoured (C110).
 
 **Taken 2026-12-03 as recommended** (the coordinator, T118; the owner was
 told and may veto any of them):
@@ -2261,6 +2296,12 @@ on T103, T117.
   column's `w:jc` in right-to-left text, and the Typst dialect keeps
   Typst's absolute `left` and `right` (D62); `authors: none` or `auto` is
   no author in the PDF, as in HTML.
+- **Follow-up (2026-12-03; D64, D65 signed, C103, C104 and C110):**
+  headings and the contents are never justified in any format (the PDF
+  had justified a wrapped heading), and links, references and contents
+  entries never hyphenate (T118's `show link` rule hyphenated them and
+  Typst's own default never applied); Word's link and heading settings
+  are not read yet (design.md exception 47). The harness adds j1.
 
 **T119. HTML print: forced breaks and line-edge compensation.** S, or M
 if D18 compensates. Depends on T118; D18.
@@ -2314,6 +2355,15 @@ if D18 compensates. Depends on T118; D18.
   `cargo doc` with `-D warnings` and `cargo build --release` clean;
   `cargo test`: 123 result lines, 2513 passed, 0 failed, 3 ignored; the
   harness's unit tests 81 and 21.
+- **Follow-up (2026-12-03; D66, D67 signed, C97 and C98–C109):** a
+  forced break that ends the document is dropped with a warning and one
+  inside a container is an error, in every format and in `writer check`
+  (one pass, src/check/breaks.rs), so exception 50 loses both clauses;
+  the PDF reads a caption's and a term's space before (C97) and an image
+  caption's space after (C105), and HTML drops a caption's or a term's
+  space at a quote's or a spaced div's top (C106; Word keeps it,
+  exception 52). The harness adds b4 and b5: 70 tables as recorded,
+  1863 rows compared, 32 outside tolerance.
 
 **T120. LaTeX consumes the design.** M. Depends on T108.
 - **Owns:** assets/latex/writer-template.tex, src/latex/ (except the

@@ -259,6 +259,25 @@ fn a_page_break_before_a_moved_div_goes_on_the_next_paragraph() {
     assert!(!document.contains("<w:br w:type=\"page\"/>"));
 }
 
+/// D66, C99: a break followed only by a div moved beside the title would
+/// end Word's body and make an empty page, so Word writes none; the PDF
+/// and HTML keep it, since the div stays after the break there.
+#[test]
+fn a_page_break_before_only_a_moved_div_makes_no_page() {
+    let config = concat!(
+        "[design.styles.Badge]\n",
+        "frame = { width = \"16mm\", align = \"right\", anchor = \"title\" }\n",
+    );
+    let body = concat!(
+        "---\ntitle: A Title\n---\n\n",
+        "Para A.\n\n:::pagebreak\n:::\n\n:::badge\nBadge\n:::\n",
+    );
+    let document = part(&build(config, body), "word/document.xml");
+    assert!(document.contains(">Badge<"), "{document}");
+    assert!(!document.contains("<w:br w:type=\"page\"/>"), "{document}");
+    assert!(!document.contains("<w:pageBreakBefore/>"), "{document}");
+}
+
 #[test]
 fn a_reference_style_of_the_same_name_keeps_the_div_in_place() {
     // A reference document whose Badge style has no frame.

@@ -350,6 +350,101 @@ fn hyphenation_follows_its_own_key_and_never_reaches_code() {
     assert_eq!(hyphens(key, true), 0, "code never hyphenates");
 }
 
+/// Links, references and contents entries stay whole (D65) in German text
+/// that is hyphenated and justified: the same words hyphenate as plain
+/// text, and not as a link's text, a reference's supplement or a contents
+/// entry, alone on the first page.
+#[test]
+fn links_references_and_contents_entries_never_hyphenate() {
+    let words = concat!(
+        "Donaudampfschifffahrtsgesellschaftskapitänsmütze ",
+        "Rechtsschutzversicherungsgesellschaftsvertragsurkunde ",
+        "Bundesverfassungsgericht ",
+        "Kraftfahrzeughaftpflichtversicherungsbedingungen ",
+        "Arbeitsunfähigkeitsbescheinigungsvorschriften",
+    );
+    let body = format!(
+        "---\nlang: de\n---\n\n:::toc\n:::\n\n:::pagebreak\n:::\n\n# Kurz\n\nPLAIN {words} {words}\n\nLINK [{words} {words}](https://example.com)\n\n| CELL |\n|---|\n| 1 |\n\nTable: CAPTION {{#tbl-a}}\n\nREF @tbl-a[{words} {words}]\n\nAFTER\n\n## {words}\n"
+    );
+    let extra = "[design.text]\njustify = true\nhyphenate = true\n";
+    let runs = layout("document.md", &body, extra).runs;
+    let at = |run: &Run| (run.page, run.baseline);
+    let hyphens = |from: &str, to: &str| {
+        let (start, end) = (at(find(&runs, from)), at(find(&runs, to)));
+        runs.iter()
+            .filter(|run| (start..end).contains(&at(run)))
+            .filter(|run| run.text.contains('\u{ad}'))
+            .count()
+    };
+    assert!(hyphens("PLAIN", "LINK") > 0, "plain text hyphenates");
+    assert_eq!(hyphens("LINK", "CELL"), 0, "a link");
+    assert_eq!(hyphens("REF", "AFTER"), 0, "a reference");
+    // The contents fill the first page; its entry for the second heading
+    // wraps.
+    let contents: Vec<_> = runs.iter().filter(|run| run.page == 1).collect();
+    assert!(contents.iter().any(|run| run.text.contains("Donau")));
+    assert!(!contents.iter().any(|run| run.text.contains('\u{ad}')));
+}
+
+/// The left and right edges of each line from `first`'s baseline down to
+/// the line before `next`'s.
+fn lines(runs: &[Run], first: &str, next: &str) -> Vec<(f64, f64)> {
+    let top = find(runs, first).baseline - 0.01;
+    let bottom = find(runs, next).baseline - 0.01;
+    let mut baselines: Vec<f64> = runs
+        .iter()
+        .map(|run| run.baseline)
+        .filter(|baseline| (top..bottom).contains(baseline))
+        .collect();
+    baselines.sort_by(f64::total_cmp);
+    baselines.dedup_by(|a, b| (*a - *b).abs() < 0.01);
+    baselines
+        .into_iter()
+        .map(|baseline| {
+            let row = runs
+                .iter()
+                .filter(|run| (run.baseline - baseline).abs() < 0.01);
+            row.fold((f64::MAX, f64::MIN), |(left, right), run| {
+                (left.min(run.left), right.max(run.right))
+            })
+        })
+        .collect()
+}
+
+/// Headings are never justified (D64): Typst lays a heading out as wide
+/// as its widest line, so a wrapped one would spread. A heading in a
+/// centred div stays centred, and a heading style that names `justify`
+/// itself keeps it (C110).
+#[test]
+fn headings_are_never_justified() {
+    let heading = concat!(
+        "A heading that runs on over three lines of the page because it ",
+        "says a great deal more than any heading ought to say in a short ",
+        "document about very little at all",
+    );
+    let body = format!(
+        "# {heading}\n\nFIRST\n\n:::center\n## {heading}\n\nSECOND\n:::\n"
+    );
+    let justify = "[design.text]\njustify = true\n";
+    let runs = layout("document.md", &body, justify).runs;
+    let wrapped = lines(&runs, "A heading", "FIRST");
+    assert!(wrapped.len() >= 3, "{wrapped:?}");
+    for (left, _) in &wrapped {
+        assert_at(*left, LEFT, "a heading line's start");
+    }
+    let (first, second) = (wrapped[0].1, wrapped[1].1);
+    assert!((first - second).abs() > 1.0, "ragged: {wrapped:?}");
+    let lines_in_div = lines(&runs, "FIRST", "SECOND");
+    assert!(lines_in_div.len() >= 4, "{lines_in_div:?}");
+    for (left, right) in &lines_in_div[1..] {
+        assert_at(*left - LEFT, RIGHT - *right, "a centred heading line");
+    }
+    let style = "[design.styles.\"Heading 1\"]\nalign = \"justify\"\n";
+    let runs = layout("document.md", &body, &format!("{justify}{style}")).runs;
+    let wrapped = lines(&runs, "A heading", "FIRST");
+    assert_at(wrapped[0].1, wrapped[1].1, "a justified heading's lines");
+}
+
 /// Text that runs right to left (D61) starts at the right margin, and a
 /// style's sides mirror with it (D62): the list markers end next to the
 /// text, a quote's bar and a definition's indent are on the right and a

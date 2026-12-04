@@ -921,6 +921,37 @@
     } else { shown }
 }
 
+// The space above a figure of `kind` whose caption stands above its body, a
+// table's (Table Caption over Caption) or a listing's (Caption), where the
+// caption's space before is larger than Figure's, else `none` (C97). It
+// meets the block before the figure as any block's space does, so the
+// larger of the two holds, as HTML's margins collapse through
+// `figure.figure` and Word floors the caption's space before with Figure's.
+#let caption-top-space(design, kind) = {
+    let caption = design-style(design, "Caption")
+    let spec = if kind == table {
+        style-over(caption, design-style(design, "Table Caption"))
+    } else if kind == raw { caption } else { return none }
+    let own = style-value(spec, "space_before")
+    let figure = style-value(design-style(design, "Figure"), "space_before")
+    if own == none or (figure != none and own <= figure) { none }
+    else { own * 1pt }
+}
+
+// The space below an image figure or a sub-figure group whose caption stands
+// below its body, where the caption's space after (Image Caption over
+// Caption) is larger than Figure's, else `none` (C105): the mirror of
+// `caption-top-space`.
+#let caption-bottom-space(design) = {
+    let spec = style-over(
+        design-style(design, "Caption"), design-style(design, "Image Caption")
+    )
+    let own = style-value(spec, "space_after")
+    let figure = style-value(design-style(design, "Figure"), "space_after")
+    if own == none or (figure != none and own <= figure) { none }
+    else { own * 1pt }
+}
+
 // The figures' spaces and captions (design.md §8.7; R13 §3.3). `Figure`
 // holds the space around every figure block, so that the larger of it and
 // a neighbouring paragraph's spacing holds; the gap between a figure's body
@@ -972,7 +1003,32 @@
             it
         }
     }
-    body
+    // C97: a caption above its figure's body brings its space before to the
+    // figure's (`caption-top-space`). A figure without a caption, or with
+    // its caption moved below the body, keeps its own.
+    let tops = (std.table, raw).filter(kind => {
+        caption-top-space(design, kind) != none
+    })
+    // An image's caption below its body brings its space after down to the
+    // figure's in the same way (`caption-bottom-space`, C105).
+    let image-below = caption-bottom-space(design)
+    if tops.len() == 0 and image-below == none { body } else {
+        show figure: it => {
+            if it.caption == none { return it }
+            let position = figure.caption.position
+            if position == top and it.kind in tops {
+                set block(above: caption-top-space(design, it.kind))
+                it
+            } else if (
+                position == bottom and it.kind == std.image
+                and image-below != none
+            ) {
+                set block(below: image-below)
+                it
+            } else { it }
+        }
+        body
+    }
 }
 
 #let apply-rules(entries, body) = {

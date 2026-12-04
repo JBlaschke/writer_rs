@@ -59,7 +59,12 @@ of your own that is the page number at the foot of every page, which the screen
 view does not show
 ([page geometry](configuration.md#page-geometry-and-furniture-slots)).
 After a `:::pagebreak`, the printed page starts with the next block without
-the space above it, as the PDF and Word do.
+the space above it, as the PDF and Word do. A page break at the very end of the
+document makes no empty page in any output
+([page breaks](authoring.md#page-breaks)). A table of contents with no
+entries, in a document without headings at or above its depth, is left out of
+HTML, while the PDF and Word still print its title, on a page of its own after
+a page break.
 
 ## PDF
 
@@ -124,15 +129,19 @@ background is a behind-text picture anchored in the header. A page color from
 color behind every page; white draws none.
 Font files are not embedded; Word selects the declared family by name.
 
-Word gets the document's language with its main region when `lang` names
-only a language, so `de` becomes `de-DE` and `en` becomes `en-US`: Word for
-Mac hyphenates German only under a region. Give the region yourself, such as
-`de-AT`, to choose another. Inline code and code blocks never hyphenate, and
-a justified document leaves code lines at their start, in Word as in the PDF
-and HTML. In a right-to-left language each run of Word's text carries its
-direction, so mixed text reads in the same order as in the PDF and HTML,
-inline code stays left to right, quote and callout bars stand at the start
-of the line, and the header and footer stay on the sides the PDF puts them.
+Word gets the document's language with its main region when `lang` names only
+a language, so `de` becomes `de-DE` and `en` becomes `en-US`: Word for Mac
+hyphenates German only under a region. Give the region yourself, such as
+`de-AT`, to choose another. Inline code, code blocks, links, cross-references
+and the table of contents never hyphenate, and a justified document leaves
+code lines at their start and never justifies headings or the table of
+contents, in Word as in the PDF and HTML. Word has not yet been checked by
+hand with these settings for links, headings and the table of contents, so a
+line end there may still differ. In a right-to-left language each run of
+Word's text carries its direction, so mixed text reads in the same order as in
+the PDF and HTML, inline code stays left to right, quote and callout bars
+stand at the start of the line, and the header and footer stay on the sides
+the PDF puts them.
 
 `[design.page] columns` sets the body in two or more columns, with the title
 block, an optional lead section and each figure across the full width. See
@@ -152,6 +161,13 @@ page-break-before property, which Word ignores when the paragraph already
 starts a page. Content that exactly fills the page before the break, such as
 a table of contents, therefore never leaves a blank page. Before a table,
 figure, code block or list the break stays a paragraph holding a page break.
+A break with nothing shown after it, or one inside a list, quote or other
+container, never reaches Word
+([page breaks](authoring.md#page-breaks)). A captioned table or a definition
+list at the very start of a quote, or of a div whose style sets a space above,
+keeps its caption's or first term's space above in Word, and in such a div
+takes none of the div's own space. The PDF and HTML start the quote or the
+div with the container's own space.
 
 ## LaTeX source
 

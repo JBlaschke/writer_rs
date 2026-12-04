@@ -403,6 +403,28 @@ fn an_items_first_block_keeps_its_space_above() {
     assert_at(gap(&runs, "ITEMC", "ITEMD"), rule, "item, rule, text");
 }
 
+/// C97: the first term of a definition list takes Definition Term's
+/// `space_before` when it is larger than the space above the list, as
+/// the later terms do and HTML and Word set it; a list item that opens
+/// with the terms carries it out.
+#[test]
+fn a_first_term_takes_its_space_before() {
+    let body = concat!(
+        "BEFORE\n\nTERMA\n:   DESCA\n\nTERMB\n:   DESCB\n\n",
+        "ITEMS\n\n- TERMC\n  :   DESCC\n",
+    );
+    for (design, first) in [
+        ("", 30.25),
+        ("[design.styles.\"Definition Term\"]\nspace_before = '30pt'\n", 47.60),
+    ] {
+        let (_, document) = build_with(design, body);
+        let runs = page_runs(&document);
+        assert_at(gap(&runs, "BEFORE", "TERMA"), first, "first term");
+        assert_at(gap(&runs, "DESCA", "TERMB"), first, "second term");
+        assert_at(gap(&runs, "ITEMS", "TERMC"), first, "item's term");
+    }
+}
+
 #[test]
 fn a_code_written_enum_carries_its_items_spaces() {
     // An enum written in code has items without a number field: carrying a

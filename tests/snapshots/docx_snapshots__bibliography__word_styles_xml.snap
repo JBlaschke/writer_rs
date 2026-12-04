@@ -89,6 +89,9 @@ expression: snapshot
         <w:basedOn w:val="Normal"/>
         <w:next w:val="BodyText"/>
         <w:uiPriority w:val="39"/>
+        <w:pPr>
+            <w:suppressAutoHyphens/>
+        </w:pPr>
     </w:style>
     <w:style w:type="paragraph" w:customStyle="1" w:styleId="FirstParagraph">
         <w:name w:val="First Paragraph"/>
@@ -100,6 +103,7 @@ expression: snapshot
         <w:name w:val="Hyperlink"/>
         <w:basedOn w:val="BodyTextChar"/>
         <w:rPr>
+            <w:noProof/>
             <w:color w:val="235C93"/>
             <w:u w:val="single"/>
         </w:rPr>

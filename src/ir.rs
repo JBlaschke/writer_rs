@@ -94,6 +94,11 @@ pub struct Attrs {
     pub pairs: BTreeMap<String, String>,
 }
 
+/// The pair a `.typ` source's `#block[..]` div carries, which the PDF lays out
+/// as a container that refuses a page break (design.md D67). HTML, Word and
+/// LaTeX ignore it.
+pub(crate) const TYPST_BLOCK: &str = "typst-block";
+
 /// Inline content in source order.
 pub type Inlines = Vec<Inline>;
 
@@ -278,6 +283,10 @@ pub enum Block {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         /// The source location, when available.
         span: Option<SourceSpan>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        /// A `.typ` source's `pagebreak(weak: true)` without `to:`, which
+        /// Typst drops when nothing follows it (design.md C109).
+        weak: bool,
     },
     /// Where the table of contents goes (`:::toc`, typst `#outline()`, or
     /// inserted after the title block by the frontend when `document.toc` is
@@ -855,6 +864,12 @@ impl CellOutput {
     /// `Raw` blocks of a foreign format. `target` is one of "html", "typst",
     /// "docx", "latex".
     pub fn pick(&self, target: &str) -> &[Block] {
+        self.picked(target)
+            .map_or(&[], |index| self.candidates[index].blocks.as_slice())
+    }
+
+    /// The index of the candidate `pick` gives `target`.
+    pub(crate) fn picked(&self, target: &str) -> Option<usize> {
         let format = match target {
             "html" => "html",
             "typst" => "typst",
@@ -862,18 +877,15 @@ impl CellOutput {
             "latex" => "latex",
             _ => "",
         };
-        self.candidates
-            .iter()
-            .find(|candidate| {
-                let mut renderable = true;
-                visit_blocks(&candidate.blocks, &mut |block| {
-                    if let Block::Raw { format: raw, .. } = block {
-                        renderable &= raw == format;
-                    }
-                });
-                renderable
-            })
-            .map_or(&[], |candidate| candidate.blocks.as_slice())
+        self.candidates.iter().position(|candidate| {
+            let mut renderable = true;
+            visit_blocks(&candidate.blocks, &mut |block| {
+                if let Block::Raw { format: raw, .. } = block {
+                    renderable &= raw == format;
+                }
+            });
+            renderable
+        })
     }
 }
 
@@ -986,7 +998,7 @@ impl Block {
             | Self::Div { span, .. }
             | Self::Raw { span, .. }
             | Self::ThematicBreak { span }
-            | Self::PageBreak { span }
+            | Self::PageBreak { span, .. }
             | Self::Toc { span, .. }
             | Self::Bibliography { span } => span.as_ref(),
             Self::Cell(cell) => cell.span.as_ref(),
@@ -1106,7 +1118,9 @@ fn inline_children(inline: &Inline, f: &mut dyn FnMut(&[Inline])) {
     }
 }
 
-fn inline_children_mut(inline: &mut Inline, f: &mut dyn FnMut(&mut Inlines)) {
+pub(crate) fn inline_children_mut(
+    inline: &mut Inline, f: &mut dyn FnMut(&mut Inlines),
+) {
     match inline {
         Inline::Emph { inlines }
         | Inline::Strong { inlines }
@@ -1156,7 +1170,9 @@ fn block_own_inlines(block: &Block, f: &mut dyn FnMut(&[Inline])) {
     }
 }
 
-fn block_own_inlines_mut(block: &mut Block, f: &mut dyn FnMut(&mut Inlines)) {
+pub(crate) fn block_own_inlines_mut(
+    block: &mut Block, f: &mut dyn FnMut(&mut Inlines),
+) {
     match block {
         Block::Heading { inlines, .. } | Block::Paragraph { inlines, .. } => {
             f(inlines)
@@ -1208,7 +1224,9 @@ fn block_children(block: &Block, f: &mut dyn FnMut(&[Block])) {
     }
 }
 
-fn block_children_mut(block: &mut Block, f: &mut dyn FnMut(&mut Vec<Block>)) {
+pub(crate) fn block_children_mut(
+    block: &mut Block, f: &mut dyn FnMut(&mut Vec<Block>),
+) {
     match block {
         Block::BlockQuote { blocks, .. }
         | Block::Callout { blocks, .. }

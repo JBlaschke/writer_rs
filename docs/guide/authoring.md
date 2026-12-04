@@ -162,6 +162,33 @@ Directives are containers and need closing fences. Even empty directives use
 two lines, such as `:::pagebreak` followed by `:::`. When nesting directives,
 give the outer one a longer fence than the inner one.
 
+## Page breaks
+
+A `:::pagebreak` starts a new page in the PDF, in Word and in printed HTML.
+Put it between blocks at the top level of the document, or in a plain div
+such as `::: center`. Two places do not work:
+
+- At the very end of the document, with nothing shown after it, a page break
+  would only make an empty last page. writer drops it, and `writer check` and
+  every build warn. Content that only one output shows, such as a raw Typst or
+  HTML block, counts as nothing here: put that output's own page break inside
+  the raw block instead. An empty div counts only when its style draws a
+  border along its top or bottom, or a fill with padding above or below. A
+  page break that ends the last notebook cell's output is at the end too.
+- Inside a list item, a quote, a callout, a figure, a definition list, a
+  footnote or the abstract, or inside a div whose style gives it space above
+  or below, a border, a fill, padding, a left or right indent or a keep, the
+  PDF cannot break the page. A first-line or hanging indent does not count.
+  writer reports an error that names the container and its line and leaves
+  the break out: the build still writes its outputs, but the command exits
+  with an error. Move the break out of the container.
+
+In a Typst source, `#block[...]` is such a container too, and
+`#align(...)[...]` is not. A `#pagebreak()` at the very end is dropped from
+HTML and Word with the same warning, but the PDF, which Typst builds from the
+source itself, keeps its empty last page, so remove the break. A
+`#pagebreak(weak: true)` at the very end makes no page in the PDF either.
+
 ## Today's date
 
 Write `{{today}}` in body text to print the build date, such as

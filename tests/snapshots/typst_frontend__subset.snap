@@ -1185,7 +1185,9 @@ expression: stable_document(&parsed.document)
       "attrs": {
         "id": null,
         "classes": [],
-        "pairs": {}
+        "pairs": {
+          "typst-block": "true"
+        }
       },
       "blocks": [
         {

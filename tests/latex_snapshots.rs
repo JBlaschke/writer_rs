@@ -367,7 +367,7 @@ fn every_top_level_markdown_fixture_emits_a_body_and_honest_diagnostics() {
         })
         .collect::<Vec<_>>();
     paths.sort();
-    assert_eq!(paths.len(), 20);
+    assert_eq!(paths.len(), 21);
     for path in paths {
         let name = path.file_stem().unwrap().to_str().unwrap();
         match case(&path, Config::default()) {

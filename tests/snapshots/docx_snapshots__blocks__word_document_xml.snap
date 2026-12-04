@@ -39,6 +39,9 @@ expression: snapshot
             </w:r>
             <w:hyperlink r:id="rId5" w:history="1">
                 <w:r>
+                    <w:rPr>
+                        <w:noProof/>
+                    </w:rPr>
                     <w:t xml:space="preserve">a@example.com</w:t>
                 </w:r>
             </w:hyperlink>

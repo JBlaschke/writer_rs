@@ -144,6 +144,75 @@ fn native_only_pdf_suppresses_subset_findings_without_erasing_preparation() {
     assert!(contents(&document).contains("Loop0Loop1Loop2"));
 }
 
+/// C109: a source that ends in `#pagebreak()` warns through `prepare`, and
+/// the native PDF, compiled from the source, keeps its empty last page
+/// (design.md exception 51); a break in a container is Typst's own error
+/// there, not reported twice.
+#[test]
+fn a_trailing_native_break_warns_and_keeps_the_pdf_page() {
+    let directory = project("Para one.\n\n#pagebreak()\n");
+    let opts = options(directory.path());
+    let prepared = pipeline::prepare(&opts).unwrap();
+    let warnings: Vec<_> = prepared
+        .diagnostics
+        .iter()
+        .filter(|finding| finding.code == "page-break-trailing")
+        .collect();
+    assert_eq!(warnings.len(), 1, "{:?}", prepared.diagnostics);
+    assert_eq!(warnings[0].level, Level::Warning);
+    assert_eq!(
+        warnings[0].message,
+        "`#pagebreak()` ends the document; HTML, Word and LaTeX drop it, and the PDF compiled from this source keeps an empty last page; remove it"
+    );
+    let report = build(directory.path(), &[Target::Pdf], &mut WorldSlot::new());
+    let codes: Vec<_> =
+        report.diagnostics.iter().map(|finding| finding.code).collect();
+    assert_eq!(codes, ["page-break-trailing"]);
+    assert_eq!(pipeline::pdf::page_count(&pdf_bytes(&report)), Some(2));
+    let directory = project("Para.\n\n- Item.\n\n  #pagebreak()\n\n  More.\n");
+    let report = build(directory.path(), &[Target::Pdf], &mut WorldSlot::new());
+    assert!(
+        !report
+            .diagnostics
+            .iter()
+            .any(|finding| finding.code == "page-break-in-container"),
+        "{:?}",
+        report.diagnostics
+    );
+    assert!(report.diagnostics.iter().any(|finding| {
+        finding.level == Level::Error
+            && finding.message.contains("not allowed inside of containers")
+    }));
+}
+
+/// Typst makes no page for a weak break that ends the document, so it
+/// warns as in every other source, not as C109 does; a parity break keeps
+/// the page and C109's warning.
+#[test]
+fn a_trailing_weak_native_break_makes_no_page() {
+    let mut results = Vec::new();
+    for call in
+        ["#pagebreak(weak: true)", "#pagebreak(weak: true, to: \"odd\")"]
+    {
+        let directory = project(&format!("Para one.\n\n{call}\n"));
+        let report =
+            build(directory.path(), &[Target::Pdf], &mut WorldSlot::new());
+        let messages: Vec<_> = report
+            .diagnostics
+            .iter()
+            .map(|finding| finding.message.clone())
+            .collect();
+        let pages = pipeline::pdf::page_count(&pdf_bytes(&report));
+        results.push((messages, pages));
+    }
+    let ends = "`#pagebreak()` ends the document and makes no page; remove it";
+    let keeps = "`#pagebreak()` ends the document; HTML, Word and LaTeX drop it, and the PDF compiled from this source keeps an empty last page; remove it";
+    assert_eq!(
+        results,
+        [(vec![ends.to_string()], Some(1)), (vec![keeps.to_string()], Some(2))]
+    );
+}
+
 #[test]
 fn native_control_flow_and_computed_labels_do_not_gate_native_pdf() {
     let cases = [

@@ -1318,6 +1318,9 @@ pub mod xml {
         pub small_caps: bool,
         /// Single strikethrough.
         pub strike: bool,
+        /// Kept whole under Word's hyphenation (`w:noProof`): a link's text
+        /// that no character style keeps so (D65, C102).
+        pub no_proof: bool,
         /// Text colour value.
         pub color: Option<String>,
         /// Space added after each character, in twentieths of a point.
@@ -1358,6 +1361,7 @@ pub mod xml {
             }
             flag(&mut props, "w:smallCaps", self.small_caps);
             flag(&mut props, "w:strike", self.strike);
+            flag(&mut props, "w:noProof", self.no_proof);
             val(&mut props, "w:color", self.color.as_deref());
             if let Some(spacing) = self.spacing {
                 val(&mut props, "w:spacing", Some(&spacing.to_string()));

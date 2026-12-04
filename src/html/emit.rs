@@ -915,7 +915,7 @@ fn start_tag(
     reserved.extend(positions.iter().map(|(name, _)| name.to_string()));
     for (key, text) in &attrs.pairs {
         if consumed.contains(&key.as_str())
-            || matches!(key.as_str(), "custom-style" | "ansi")
+            || matches!(key.as_str(), "custom-style" | "ansi" | ir::TYPST_BLOCK)
         {
             continue;
         }

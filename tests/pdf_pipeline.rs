@@ -69,6 +69,66 @@ fn markdown_pdf_is_real_and_matches_the_compiler_page_count() {
     assert_eq!(pdf::page_count(&bytes), Some(compiled.output.unwrap().pages));
 }
 
+/// D67: writer reports a break inside a list item and drops it, so the PDF
+/// is written without Typst's own error; D66: a break that ends the
+/// document makes no page.
+#[test]
+fn page_breaks_that_make_no_page_leave_the_pdf_whole() {
+    let dir = project("Para.\n\n- Item.\n\n  :::pagebreak\n  :::\n\n  More.\n");
+    let report = build_pdf(dir.path(), &mut WorldSlot::new());
+    let target = &report.targets[0];
+    let bytes = fs::read(&target.written.as_ref().unwrap()[0]).unwrap();
+    assert_eq!(pdf::page_count(&bytes), Some(1));
+    let errors: Vec<_> = report
+        .diagnostics
+        .iter()
+        .filter(|finding| finding.level == Level::Error)
+        .collect();
+    assert_eq!(errors.len(), 1, "{:?}", report.diagnostics);
+    assert_eq!(errors[0].code, "page-break-in-container");
+    assert_eq!(errors[0].span.as_ref().unwrap().start_line, 5);
+    let body = "# One\n\nText.\n\n:::pagebreak\n:::\n\n# Two\n\nText.\n";
+    let mut results = Vec::new();
+    for text in [body.to_string(), format!("{body}\n:::pagebreak\n:::\n")] {
+        let dir = project(&text);
+        let report = build_pdf(dir.path(), &mut WorldSlot::new());
+        let pages = pdf::page_count(&successful_pdf(&report));
+        let trailing = report
+            .diagnostics
+            .iter()
+            .filter(|finding| finding.code == "page-break-trailing")
+            .count();
+        results.push((pages, trailing));
+    }
+    assert_eq!(results, [(Some(2), 0), (Some(2), 1)]);
+}
+
+/// D66: a break that ends the last cell's Markdown output makes no page.
+#[test]
+fn a_break_ending_the_last_cells_output_makes_no_page() {
+    let notebook = r#"{"nbformat": 4, "nbformat_minor": 5,
+ "metadata": {"kernelspec": {"name": "python3", "display_name": "Python 3",
+  "language": "python"}, "language_info": {"name": "python"}},
+ "cells": [
+  {"cell_type": "markdown", "id": "a", "metadata": {}, "source": ["Para.\n"]},
+  {"cell_type": "code", "id": "b", "metadata": {}, "execution_count": 1,
+   "source": ["x = 1"], "outputs": [
+   {"output_type": "display_data", "metadata": {}, "data": {
+    "text/markdown": ["Out one.\n", "\n", "::: pagebreak\n", ":::\n"],
+    "text/plain": ["<IPython.core.display.Markdown object>"]}}]}
+ ]}"#;
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("document.ipynb"), notebook).unwrap();
+    fs::write(dir.path().join("writer.toml"), CONFIG).unwrap();
+    let opts = BuildOptions::new(dir.path().join("document.ipynb"));
+    let report =
+        pipeline::build_targets(&opts, &[Target::Pdf], &mut WorldSlot::new());
+    let pages = pdf::page_count(&successful_pdf(&report));
+    let codes: Vec<_> =
+        report.diagnostics.iter().map(|finding| finding.code).collect();
+    assert_eq!((pages, codes), (Some(1), vec!["page-break-trailing"]));
+}
+
 #[test]
 fn fixed_timestamp_is_byte_identical_across_fresh_and_retained_worlds() {
     let dir = project("# Stable PDF\n\nEmbedded font text with $x^2$.\n");

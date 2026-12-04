@@ -396,7 +396,7 @@ fn breaks() {
     assert_eq!(
         body(vec![
             Block::ThematicBreak { span: None },
-            Block::PageBreak { span: None }
+            Block::PageBreak { span: None, weak: false }
         ]),
         "<hr>\n<div class=\"page-break\"></div>\n"
     );
@@ -1523,6 +1523,7 @@ fn attrs_are_forwarded_by_each_attributed_element() {
         &[
             ("custom-style", "skip"),
             ("ansi", "skip"),
+            ("typst-block", "true"),
             ("lang", "de"),
             ("x", "keep"),
         ],
@@ -1564,6 +1565,11 @@ fn attrs_are_forwarded_by_each_attributed_element() {
             attrs: pair.clone(),
             ..Cell::default()
         }),
+        Block::Div {
+            attrs: pair.clone(),
+            blocks: vec![Block::paragraph(text("x"))],
+            span: None,
+        },
         Block::paragraph(vec![
             Inline::Code { text: "x".into(), attrs: pair.clone() },
             Inline::Link {
@@ -1582,8 +1588,9 @@ fn attrs_are_forwarded_by_each_attributed_element() {
         ]),
     ];
     let html = body(blocks);
-    assert_eq!(html.matches("lang=\"de\" data-x=\"keep\"").count(), 9);
+    assert_eq!(html.matches("lang=\"de\" data-x=\"keep\"").count(), 10);
     assert!(!html.contains("custom-style") && !html.contains("data-ansi"));
+    assert!(!html.contains("typst-block"));
 }
 
 #[test]

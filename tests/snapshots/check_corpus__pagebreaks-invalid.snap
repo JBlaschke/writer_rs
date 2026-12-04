@@ -1,0 +1,27 @@
+---
+source: tests/check_corpus.rs
+expression: stable(&diagnostics)
+---
+[
+  {
+    "level": "error",
+    "code": "page-break-in-container",
+    "file": "md/pagebreaks-invalid.md",
+    "line": 10,
+    "cell": null
+  },
+  {
+    "level": "error",
+    "code": "page-break-in-container",
+    "file": "md/pagebreaks-invalid.md",
+    "line": 17,
+    "cell": null
+  },
+  {
+    "level": "warning",
+    "code": "page-break-trailing",
+    "file": "md/pagebreaks-invalid.md",
+    "line": 22,
+    "cell": null
+  }
+]

@@ -31,7 +31,7 @@ fn fixtures() -> Vec<PathBuf> {
         })
         .collect();
     files.sort();
-    assert_eq!(files.len(), 20, "review additions to the top-level corpus");
+    assert_eq!(files.len(), 21, "review additions to the top-level corpus");
     for excluded in EXCLUDED {
         assert!(
             files.iter().any(|path| path.file_name().unwrap() == *excluded)
@@ -40,7 +40,7 @@ fn fixtures() -> Vec<PathBuf> {
     files.retain(|path| {
         !EXCLUDED.contains(&path.file_name().unwrap().to_str().unwrap())
     });
-    assert_eq!(files.len(), 17);
+    assert_eq!(files.len(), 18);
     files
 }
 
@@ -294,7 +294,7 @@ impl Normalizer<'_> {
                 }
                 Block::Raw { span, .. }
                 | Block::ThematicBreak { span }
-                | Block::PageBreak { span }
+                | Block::PageBreak { span, .. }
                 | Block::Toc { span, .. }
                 | Block::Bibliography { span } => *span = None,
             }

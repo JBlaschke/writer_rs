@@ -1,0 +1,13 @@
+---
+source: tests/latex_snapshots.rs
+expression: "snapshot(&output, &diagnostics)"
+---
+{
+  "body": "A break inside a list item cannot start a page in the PDF.\n\n\\begin{itemize}\n\\item An item.\n\n\\writerpagebreak\n\nThe same item.\n\\end{itemize}\n\n\\begin{quote}\nA quoted paragraph.\n\n\\writerpagebreak\n\\end{quote}\n\nThe last paragraph.\n\n\\writerpagebreak\n",
+  "abstract": "",
+  "toc": 0,
+  "usage": "Usage {\n    graphics: false,\n    longtable: false,\n    table: false,\n    caption: false,\n    code: false,\n    highlighted: false,\n    listings: false,\n    ulem: false,\n    cells: false,\n    listing_caption: false,\n    uncaptioned_longtable: false,\n    math: false,\n    math_packages: [],\n    color: false,\n    unresolved: false,\n    newunicodechar: [],\n    secnumdepth: None,\n    tocdepth: None,\n}",
+  "images": [],
+  "bibliography": [],
+  "diagnostics": []
+}

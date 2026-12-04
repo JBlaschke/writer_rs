@@ -468,6 +468,10 @@ fn a_divs_spaces_replace_its_first_and_last_childs_margins() {
         "[data-style=\"Closing\"]{margin-top:1.5462rem;margin-bottom:2.0616rem;break-inside:avoid;break-after:avoid}"
     ));
     assert!(has("[data-style=\"Closing\"]>:first-child{margin-top:0}"));
+    // A caption or a term that opens the first block gives way too (C106).
+    assert!(has(
+        "[data-style=\"Closing\"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}"
+    ));
     assert!(has("[data-style=\"Closing\"]>:last-child{margin-bottom:0}"));
     assert!(has("[data-style=\"Recipient\"]>:last-child{margin-bottom:0}"));
     assert!(has("[data-style=\"Caption\"]>:first-child{margin-top:0}"));
@@ -895,15 +899,18 @@ fn a_right_to_left_language_turns_the_page() {
     assert!(page("Text.\n").contains("<html lang=\"en\">"));
 }
 
-/// C83, D60: code and KaTeX's math stay left to right and isolated from
-/// the text around them, and code never hyphenates, whatever the design.
+/// C83, D60, D65: code and KaTeX's math stay left to right and isolated
+/// from the text around them, and code and links never hyphenate, whatever
+/// the design: an external link, a cross-reference, a note's mark, a
+/// citation and a contents entry are each an `a` (C100).
 #[test]
-fn code_and_math_are_isolated_and_code_never_hyphenates() {
+fn code_and_math_are_isolated_and_code_and_links_never_hyphenate() {
     let scope = ":where([data-writer-document])";
     let expected = [
         format!(
             "{scope} pre,{scope} code{{-webkit-hyphens:manual;hyphens:manual}}"
         ),
+        format!("{scope} a{{-webkit-hyphens:manual;hyphens:manual}}"),
         format!(
             "{scope} pre,{scope} code,{scope} .katex\
              {{direction:ltr;unicode-bidi:isolate}}"
@@ -918,6 +925,89 @@ fn code_and_math_are_isolated_and_code_never_hyphenates() {
             assert!(css.lines().any(|found| found == line), "{line}\n{css}");
         }
     }
+}
+
+/// D64, C103: where some text can be justified, headings and the contents
+/// take the alignment of the nearest container aligned left, centre or
+/// right, else the start, by one rule that weighs nothing, so a heading
+/// style's own `align` wins (C110). A design that justifies nothing writes
+/// neither the rule nor the containers' property.
+#[test]
+fn headings_and_the_contents_are_never_justified() {
+    let rule = concat!(
+        ":where([data-writer-document]) :where(h1,h2,h3,h4,h5,h6,nav.toc)",
+        "{text-align:var(--_heading-align,start)}",
+    );
+    let has = |css: &str, line: &str| css.lines().any(|found| found == line);
+    let ragged = over_layer_0(serde_json::json!({}));
+    assert!(!has(&defaults_css(&ragged), rule));
+    let justified = over_layer_0(serde_json::json!({
+        "text": {"justify": true}
+    }));
+    assert!(has(&defaults_css(&justified), rule));
+    assert!(!layout(&justified).contains("h1"));
+    assert_eq!(specificity(selectors(rule)[0]), (0, 0, 0));
+    // A style aligned `justify` can justify some text as well.
+    let one_style = over_layer_0(serde_json::json!({
+        "styles": {"Wide": {"align": "justify"}}
+    }));
+    assert!(has(&defaults_css(&one_style), rule));
+
+    let containers = serde_json::json!({
+        "Centred": {"align": "center"},
+        "Raised": {"align": "right"},
+        "Plain": {"align": "left"},
+        "Wide": {"align": "justify"},
+        "Spaced": {"space_before": "6pt"},
+        "Block Text": {"align": "center"},
+        "Definition": {"align": "right"},
+    });
+    let both = design(serde_json::json!({
+        "text": {"justify": true}, "styles": containers,
+    }));
+    let styles = styles_css(&both);
+    for line in [
+        "[data-style=\"Centred\"]{text-align:center;--_heading-align:center}",
+        "[data-style=\"Raised\"]{text-align:end;--_heading-align:end}",
+        "[data-style=\"Plain\"]{text-align:start;--_heading-align:start}",
+        "[data-style=\"Wide\"]{text-align:justify}",
+        "[data-style=\"Spaced\"]{margin-top:6pt}",
+    ] {
+        assert!(has(&styles, line), "{line}\n{styles}");
+    }
+    let vocabulary = vocabulary_css(&both);
+    let scope = ":where([data-writer-document])";
+    for line in [
+        format!(
+            "{scope} blockquote{{text-align:center;--_heading-align:center}}"
+        ),
+        format!("{scope} dd{{text-align:end;--_heading-align:end}}"),
+    ] {
+        assert!(has(&vocabulary, &line), "{line}\n{vocabulary}");
+    }
+    // Without `Wide`, nothing is justified.
+    let mut ragged = containers.clone();
+    ragged.as_object_mut().unwrap().remove("Wide");
+    let start = design(serde_json::json!({
+        "text": {"justify": false}, "styles": ragged,
+    }));
+    let css = styles_css(&start) + &vocabulary_css(&start);
+    assert!(!css.contains("--_heading-align"), "{css}");
+    let centred = "[data-style=\"Centred\"]{text-align:center}";
+    assert!(has(&css, centred), "{css}");
+}
+
+/// C106: a caption or a term that opens a quote's first block gives way to
+/// the quote's own space, as the quote's first block does.
+#[test]
+fn a_caption_or_a_term_that_opens_a_quote_gives_way() {
+    let css = defaults_css(&over_layer_0(serde_json::json!({})));
+    let scope = ":where([data-writer-document])";
+    let line = format!(
+        "{scope} blockquote>:first-child>:is(figcaption,dt):first-child\
+         {{margin-top:0}}"
+    );
+    assert!(css.lines().any(|found| found == line), "{css}");
 }
 
 /// D54, C87: superscripts and subscripts are 0.65 of the text they sit in,

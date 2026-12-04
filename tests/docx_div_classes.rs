@@ -29,8 +29,13 @@ impl Renderer for NoRenderer {
 /// `word/document.xml`, `word/styles.xml` and `word/footnotes.xml` of
 /// `body` under the built-in design.
 fn build(body: &str) -> (String, String, String) {
+    build_with(body, "")
+}
+
+/// [`build`] with `config` as the writer.toml.
+fn build_with(body: &str, config: &str) -> (String, String, String) {
     let dir = tempfile::tempdir().unwrap();
-    std::fs::write(dir.path().join("writer.toml"), "").unwrap();
+    std::fs::write(dir.path().join("writer.toml"), config).unwrap();
     let input = dir.path().join("doc.md");
     std::fs::write(&input, body).unwrap();
     let prepared = pipeline::prepare(&BuildOptions::new(input)).unwrap();
@@ -166,6 +171,46 @@ fn blocks_inside_a_div_take_its_alignment_code_excepted() {
         props(&document, "After"),
         "<w:pStyle w:val=\"FirstParagraph\"/>"
     );
+}
+
+/// D64, C104: under justified text a heading in an aligned div takes the
+/// div's alignment, and one in a justified div the alignment around that
+/// div, never the justification, while the div's paragraphs stay
+/// justified. A heading style aligned by the design keeps its own (C110).
+#[test]
+fn headings_in_a_div_take_its_alignment_but_never_justify() {
+    let config = concat!(
+        "[design.text]\njustify = true\n\n",
+        "[design.styles.wide]\nalign = \"justify\"\n\n",
+        "[design.styles.\"Heading 3\"]\nalign = \"right\"\n",
+    );
+    let (document, styles, _) = build_with(
+        concat!(
+            "::: center\n## Centred head\n\nCentred text\n:::\n\n",
+            "::: wide\n## Wide head\n\nWide text\n:::\n\n",
+            "::: center\n:::: wide\n## Nested head\n::::\n:::\n\n",
+            "::: center\n### Own head\n:::\n",
+        ),
+        config,
+    );
+    let heading = style(&styles, "Heading2");
+    assert!(heading.contains("<w:jc w:val=\"left\"/>"), "{heading}");
+    assert_eq!(
+        props(&document, "Centred head"),
+        "<w:pStyle w:val=\"Heading2\"/><w:jc w:val=\"center\"/>"
+    );
+    assert_eq!(props(&document, "Wide head"), "<w:pStyle w:val=\"Heading2\"/>");
+    assert_eq!(
+        props(&document, "Nested head"),
+        "<w:pStyle w:val=\"Heading2\"/><w:jc w:val=\"center\"/>"
+    );
+    assert_eq!(props(&document, "Wide text"), "<w:pStyle w:val=\"wide\"/>");
+    let wide = style(&styles, "wide");
+    assert!(wide.contains("<w:jc w:val=\"both\"/>"), "{wide}");
+    // Heading 3's own alignment wins over the div's and the ragged default.
+    let own = style(&styles, "Heading3");
+    assert!(own.contains("<w:jc w:val=\"right\"/>"), "{own}");
+    assert_eq!(props(&document, "Own head"), "<w:pStyle w:val=\"Heading3\"/>");
 }
 
 #[test]
