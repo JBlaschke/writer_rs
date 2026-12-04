@@ -57,7 +57,7 @@ ignored; `run.py --check`: 67 documents as expected; the harness's unit tests 81
 four items this task left open. A `:::pagebreak` with no rendered block after it makes no page
 and warns `page-break-trailing` (D66; a `.typ` source's own PDF keeps a strong break's page,
 exception 51, and a break before an empty contents still makes a page in the PDF and Word,
-exception 53), and one inside a container the PDF cannot break is the error
+exception 53, retired by D68), and one inside a container the PDF cannot break is the error
 `page-break-in-container` (D67),
 both from one pass in `prepare` (C98), so exception 50 loses both clauses. The PDF reads a
 table's or a listing's caption's and a definition term's space before (C97) and an image

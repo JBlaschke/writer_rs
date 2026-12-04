@@ -290,13 +290,22 @@ pub enum Block {
     },
     /// Where the table of contents goes (`:::toc`, typst `#outline()`, or
     /// inserted after the title block by the frontend when `document.toc` is
-    /// set and no explicit block exists).
+    /// set and no explicit block exists). `pipeline::prepare` removes one
+    /// that lists no entry (design.md D68).
     Toc {
         /// The maximum heading depth to include.
         depth: u8,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         /// The source location, when available.
         span: Option<SourceSpan>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        /// Whether the PDF Typst compiles from a `.typ` source prints this
+        /// contents' title even when it lists nothing: an `#outline()`
+        /// whose title is not `none`, the one `writer-doc` places for
+        /// `toc`, or a `:::toc` in a part such a source includes. Only the
+        /// empty-contents and trailing-break checks read it (design.md
+        /// exception 54, C112).
+        native_title: bool,
     },
     /// Where the bibliography goes (`:::bibliography`, typst
     /// `#bibliography(..)`, or appended by resolve when citations exist and no

@@ -194,7 +194,8 @@ returns `Ok(LatexOutput { tex: String::new(), files: vec![], diagnostics })` wit
 
 When `toc` is not among the template's undeclared variables and `Emitted.toc > 0`, `render` prepends
 `\tableofcontents` and a blank line to `body`, so a template that ignores `toc` (such as the minimal one of §2.4)
-keeps the TOC `[document] toc` asked for.
+keeps the TOC `[document] toc` asked for. A `Toc` that lists nothing never reaches the emitter, so `Emitted.toc`
+stays 0 and no `tocdepth` is set (design.md D68).
 
 ### 2.4 Hooks and override mechanics
 The preamble defines a guarded default for each name the body uses (§3.2): a template may restyle any of them, and
@@ -353,7 +354,7 @@ a break is never placed at a line's first character, so the pass never produces 
 | `Div` | label, then each class `env-<name>` with `<name>` ∈ `^[A-Za-z]+\*?$` wraps the content in `\begin{<name>}`…`\end{<name>}` (class order, first outermost); first class `center` → `\begin{center}`; `small`/`large` → `\begingroup\small`/`\large` … `\par\endgroup`; other classes (`columns`, `column`, `fragment`, …) → children only |
 | `Raw { format: "latex" }` | `text` verbatim, trailing newlines trimmed; other formats: nothing, silently (`check --target latex` reports `raw-skipped`, §8) |
 | `ThematicBreak`, `PageBreak` | `\writerhrule`, `\writerpagebreak` |
-| `Toc { depth }` | `blocks[0]` with `span: None` (frontend-inserted) is lifted: not emitted, `Emitted.toc = depth`, `usage.tocdepth = depth + off`; otherwise `\setcounter{tocdepth}{<depth + off>}` + `\tableofcontents` |
+| `Toc { depth }` | `blocks[0]` with `span: None` (frontend-inserted) is lifted: not emitted, `Emitted.toc = depth`, `usage.tocdepth = depth + off`; otherwise `\setcounter{tocdepth}{<depth + off>}` + `\tableofcontents`. A `Toc` that lists nothing never reaches the emitter: `prepare` removes it (`toc-empty`, design.md D68) |
 
 `off` = 0 for `top_level = "section"`, −1 for `chapter`, −2 for `part`. `<a>` is always `resolve::anchor(id)`
 (references.md; `fig-plot` → `_` + 39 hex digits). "Label" for elements without a counter of their own (callouts,
@@ -716,9 +717,14 @@ mode. `Cite.resolved` and `ResolvedCite.note` are ignored (`\autocite` follows n
 with whitespace or one of `, { } % # \ ~ "` is the error `latex-cite-key` (typst frontend only).
 
 ### 7.2 `Block::Bibliography`
-`emit_bibliography = false`: nothing (the template prints it, §9.1). `true`: biblatex `\printbibliography`; natbib
-`\bibliographystyle{plainnat}`, plain `\bibliographystyle{plain}`, each followed by a line `\bibliography{<names>}`
-(`<names>` = `<stem>_assets/<name>` without its `.bib` for each `Emitted.bibliography` entry, joined by `,`). No
+`emit_bibliography = false`: nothing (the template prints it, §9.1). `true`: biblatex
+`\printbibliography[heading=bibintoc]`; natbib and plain a line `\phantomsection`, then
+`\ifdefined\chapter\addcontentsline{toc}{chapter}{\bibname}\else\addcontentsline{toc}{section}{\refname}\fi`, then
+natbib `\bibliographystyle{plainnat}`, plain `\bibliographystyle{plain}`, each followed by a line
+`\bibliography{<names>}` (`<names>` = `<stem>_assets/<name>` without its `.bib` for each `Emitted.bibliography`
+entry, joined by `,`). Every style lists the bibliography's heading in the contents, as HTML, the PDF and Word list
+the generated heading (references.md §4.8, design.md C115); `\addcontentsline` follows the class, a chapter in a
+book or report and a section in an article, and `\phantomsection` points the entry's link at the heading. No
 bibliography file, or no `Inline::Cite` in the document (`!document.features.citations`; references.md §4.9: such
 a block renders nothing in every output, while natbib and plain would print an empty "References") → nothing.
 
@@ -879,8 +885,9 @@ where there is none (§2.3).
 
 \BLOCK{if bibliography and has_citations and not emit_bibliography}
 \BLOCK{if cite == "biblatex"}
-\printbibliography
+\printbibliography[heading=bibintoc]
 \BLOCK{else}
+\phantomsection\addcontentsline{toc}{section}{\refname}
 \bibliographystyle{\BLOCK{if cite == "natbib"}plainnat\BLOCK{else}plain\BLOCK{endif}}
 \bibliography{\BLOCK{for b in bibliography}\VAR{b[:-4]}\BLOCK{if not loop.last},\BLOCK{endif}\BLOCK{endfor}}
 \BLOCK{endif}
@@ -921,7 +928,9 @@ The design (T120, §2.2's `design`; verified on 2026-11-23 with pdflatex, xelate
   id (T118, D57) as `\\\small` lines under it, as the other formats show them; authors are joined by `\and`. The
   email is plain text, not a link.
 - **Labels and metadata.** `\AtBeginDocument` renames figures, tables, the contents, the abstract and the
-  bibliography (`\refname`, which plain BibTeX and biblatex's `\printbibliography` both use), and the listing name of
+  bibliography (`\refname`, which plain BibTeX and biblatex's `\printbibliography` both use, and which the
+  contents lists: biblatex through `heading=bibintoc`, natbib and plain through `\addcontentsline` after a
+  `\phantomsection`, C115), and the listing name of
   listings and of the preamble's `writerlisting` caption type. These renames run at `\begin{document}`, after the
   preamble, so they replace a name the template sets earlier (`\renewcommand\figurename{…}`, or §2.4's
   `\DeclareCaptionType{writerlisting}[Programm][…]` before the slot). A template ejected from the sample renames

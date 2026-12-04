@@ -661,7 +661,10 @@ mod tests {
                 format!("\\VAR{{preamble}}\n{extra}\nBODY:\\VAR{{body}}");
             let (_directory, config) = custom(&source);
             let mut document = document();
-            document.blocks.insert(0, Block::Toc { depth: 3, span: None });
+            document.blocks.insert(
+                0,
+                Block::Toc { depth: 3, span: None, native_title: false },
+            );
             let output = render(
                 &document,
                 &AssetRegistry::new(),

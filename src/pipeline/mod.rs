@@ -285,11 +285,16 @@ pub fn prepare(
         },
     );
     prepared.diagnostics.extend(diagnostics);
-    // Last, so that the generated bibliography is there (C98).
+    // After resolve, so that the generated bibliography is there (C98).
+    // The breaks pass reads a contents with no entries as nothing shown
+    // (D66, D68); the contents pass then removes it (C111).
     let breaks = crate::check::breaks::page_breaks(
         &mut prepared.document, &prepared.design,
     );
     prepared.diagnostics.extend(breaks);
+    let contents =
+        crate::check::contents::empty_contents(&mut prepared.document);
+    prepared.diagnostics.extend(contents);
     Ok(prepared)
 }
 
@@ -663,6 +668,21 @@ fn extends(dir: &Path) -> Option<String> {
     table.get("extends")?.as_str().map(str::to_string)
 }
 
+/// Whether the IR of a `.typ` source holds all of it: the frontend raised
+/// no structured-subset finding, at any level, except those that drop
+/// nothing (a contents or bibliography both `writer-doc` and the body ask
+/// for, and a package version other than the embedded one; C109, C112).
+fn whole_subset(diagnostics: &Diagnostics) -> bool {
+    !diagnostics.iter().any(|finding| {
+        (finding.code.starts_with("E-TYP-")
+            || finding.code.starts_with("W-TYP-"))
+            && !matches!(
+                finding.code,
+                "W-TYP-DUPLICATE-BLOCK" | "W-TYP-PACKAGE-VERSION"
+            )
+    })
+}
+
 /// First error belonging to the structured Typst subset, in diagnostic order.
 pub fn subset_error(diagnostics: &Diagnostics) -> Option<&Diagnostic> {
     diagnostics.iter().find(|d| {
@@ -826,17 +846,19 @@ fn build_targets_observed(
     let mut diagnostics: Diagnostics = if native_only {
         // Collected configured-resource failures remain global in Serve/Check.
         // Build returned those as fatal preparation errors before this point.
+        // A trailing break and an empty contents stay in the native PDF
+        // (design.md exceptions 51 and 54), so their warnings pass too, but
+        // only when the IR they are read from holds the whole source: code
+        // outside the subset can make headings or fill the last page.
+        let whole = whole_subset(&prepared.diagnostics);
         prepared
             .diagnostics
             .clone()
             .into_iter()
-            .filter(|finding| {
-                matches!(
-                    finding.code,
-                    "bibliography-error"
-                        | "citation-style-invalid"
-                        | "page-break-trailing"
-                )
+            .filter(|finding| match finding.code {
+                "bibliography-error" | "citation-style-invalid" => true,
+                "page-break-trailing" | "toc-empty" => whole,
+                _ => false,
             })
             .collect()
     } else {

@@ -238,7 +238,10 @@ impl<'a> Resolver<'a> {
         if let Toc::Depth(depth) = opts.config.document.toc
             && !has_toc(document)
         {
-            document.blocks.insert(0, Block::Toc { depth, span: None });
+            document.blocks.insert(
+                0,
+                Block::Toc { depth, span: None, native_title: false },
+            );
         }
         resolver.taken.extend(resolver.keys.iter().cloned());
         resolver

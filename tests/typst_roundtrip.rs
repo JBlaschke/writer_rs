@@ -292,10 +292,14 @@ impl Normalizer<'_> {
                         }
                     }
                 }
+                // Only a `.typ` source's own PDF reads `native_title`.
+                Block::Toc { span, native_title, .. } => {
+                    *span = None;
+                    *native_title = false;
+                }
                 Block::Raw { span, .. }
                 | Block::ThematicBreak { span }
                 | Block::PageBreak { span, .. }
-                | Block::Toc { span, .. }
                 | Block::Bibliography { span } => *span = None,
             }
             output.push(block);

@@ -48,7 +48,8 @@ pub fn showcase_document() -> (Document, AssetRegistry) {
         footnotes: 1,
         ..Resolved::default()
     };
-    let mut blocks = vec![Block::Toc { depth: 6, span: None }];
+    let mut blocks =
+        vec![Block::Toc { depth: 6, span: None, native_title: false }];
     headings(&mut blocks, &mut resolved);
     blocks.extend([
         paragraph("This paragraph uses First Paragraph after a heading."),

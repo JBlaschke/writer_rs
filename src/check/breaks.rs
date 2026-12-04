@@ -1,16 +1,18 @@
 //! Page breaks that make no page (D66, D67, C98). One pass over the resolved
-//! document, run last by `pipeline::prepare`, so that `check`, every build
-//! target, `serve`, `eject` and `dump` report the same findings and every
-//! backend writes the same breaks.
+//! document, run by `pipeline::prepare` after resolve and before the
+//! contents pass (C111), so that `check`, every build target, `serve`,
+//! `eject` and `dump` report the same findings and every backend writes the
+//! same breaks.
 
 use std::path::PathBuf;
 
+use crate::check::contents::{lists_nothing, prints_title};
 use crate::design::{BorderSide, Design, Pt, Style, style_for};
 use crate::error::Diagnostic;
 use crate::ir::{
     Attrs, Block, CellOutput, Document, Inline, Inlines, SourceKind,
-    SourceSpan, TYPST_BLOCK, block_children_mut, block_own_inlines_mut,
-    inline_children_mut,
+    SourceSpan, TYPST_BLOCK, TocEntry, block_children_mut,
+    block_own_inlines_mut, inline_children_mut,
 };
 
 /// C108: a break with only raw blocks after it.
@@ -19,6 +21,11 @@ const RAW_ONLY: &str = "`:::pagebreak` has only raw content after it, which one 
 /// C109: a `.typ` source's PDF is compiled from the source itself and
 /// keeps a strong break (design.md exception 51).
 const TYPST_TRAILING: &str = "`#pagebreak()` ends the document; HTML, Word and LaTeX drop it, and the PDF compiled from this source keeps an empty last page; remove it";
+
+/// C109 with D68: a `.typ` source's PDF keeps a break, strong or weak,
+/// before an outline that lists nothing, and the page it starts holds that
+/// outline's title (design.md exception 54).
+const TYPST_OUTLINE: &str = "`#pagebreak()` ends the document; HTML, Word and LaTeX drop it, and the PDF compiled from this source keeps a last page with only the contents title; remove it";
 
 /// Removes each page break the PDF cannot make, inside a container (an
 /// error, D67), and each one that ends the document (a warning, D66), and
@@ -31,7 +38,9 @@ pub(crate) fn page_breaks(
         kind: document.source.kind,
         root: document.source.path.clone(),
         bibliography: document.resolved.bibliography.is_some(),
+        toc: &document.resolved.toc,
         raw: false,
+        outline: false,
         findings: Vec::new(),
     };
     if let Some(abstract_) = &mut document.meta.abstract_ {
@@ -52,8 +61,15 @@ struct Pass<'a> {
     /// Whether resolve made a bibliography, which a `Bibliography` block
     /// shows.
     bibliography: bool,
+    /// The resolved contents entries: a contents that lists none shows
+    /// nothing (D68).
+    toc: &'a [TocEntry],
     /// Whether a raw block follows the breaks the trailing walk meets.
     raw: bool,
+    /// Whether a contents that lists nothing follows the breaks the
+    /// trailing walk meets, whose title a `.typ` source's own PDF still
+    /// prints (exception 54).
+    outline: bool,
     findings: Vec<Diagnostic>,
 }
 
@@ -218,8 +234,12 @@ impl Pass<'_> {
             index -= 1;
             match &mut blocks[index] {
                 Block::PageBreak { span, weak } => {
-                    // Typst makes no page for a weak break either.
+                    // Typst makes no page for a weak break either, unless
+                    // an outline's title follows it.
                     let message = match self.kind {
+                        SourceKind::Typst if self.outline => {
+                            TYPST_OUTLINE.to_string()
+                        }
                         SourceKind::Typst if !*weak => {
                             TYPST_TRAILING.to_string()
                         }
@@ -247,6 +267,12 @@ impl Pass<'_> {
                 }
                 // A raw block belongs to one format (C108).
                 Block::Raw { .. } => self.raw = true,
+                // A contents that lists nothing is left out (D68).
+                Block::Toc { depth, native_title, .. }
+                    if lists_nothing(self.toc, *depth) =>
+                {
+                    self.outline |= prints_title(self.kind, *native_title);
+                }
                 // The outputs come after the input.
                 Block::Cell(cell) => {
                     let output = cell.show_output
@@ -322,9 +348,9 @@ impl Pass<'_> {
     }
 }
 
-/// Whether a block other than a div, a raw block, a notebook cell or a break
-/// puts something on the page in every format. A bibliography without
-/// citations puts nothing.
+/// Whether a block other than a div, a raw block, a notebook cell, a break
+/// or a contents that lists nothing (D68) puts something on the page in
+/// every format. A bibliography without citations puts nothing.
 fn shows(block: &Block, bibliography: bool) -> bool {
     match block {
         Block::Bibliography { .. } => bibliography,
@@ -659,6 +685,12 @@ size = "14pt"
                 ("main.md", "Para.\n\n::: include part.md\n:::\n"),
                 ("part.md", part),
             ],
+            // A contents with no entries shows nothing (D68), in a div too.
+            &[("main.md", "Para.\n\n::: pagebreak\n:::\n\n::: toc\n:::\n")],
+            &[(
+                "main.md",
+                "Para.\n\n::: pagebreak\n:::\n\n:::: center\n::: toc\n:::\n::::\n",
+            )],
         ] {
             let expected = (vec![ENDS.to_string()], 0);
             assert_eq!(trailing(files), expected, "{files:?}");
@@ -672,11 +704,16 @@ size = "14pt"
         assert_eq!(trailing(&[("main.md", raw)]), expected);
         // Something follows the break: a bibliography with citations, an
         // empty div whose style draws a top border or a fill that padding
-        // makes high, a rule, or text after a box.
+        // makes high, a rule, text after a box, or a contents that lists a
+        // heading.
         let cited =
             format!("{bibliography}Para [@knuth84].\n\n::: pagebreak\n:::\n");
         for files in [
             &[("main.md", cited.as_str()), ("refs.bib", REFS)][..],
+            &[(
+                "main.md",
+                "# One\n\nPara.\n\n::: pagebreak\n:::\n\n::: toc\n:::\n",
+            )],
             &[("main.md", "Para.\n\n::: pagebreak\n:::\n\n::: bt\n:::\n")],
             &[("main.md", "Para.\n\n::: pagebreak\n:::\n\n::: flp\n:::\n")],
             &[("main.md", "Para.\n\n::: pagebreak\n:::\n\n---\n")],
@@ -690,6 +727,10 @@ size = "14pt"
         // A leading break and a doubled one between blocks stay.
         let kept = "::: pagebreak\n:::\n\nOne.\n\n::: pagebreak\n:::\n\n::: pagebreak\n:::\n\nTwo.\n";
         assert_eq!(trailing(&[("main.md", kept)]), (Vec::new(), 3));
+        // So does a break after only an empty contents: it opens the
+        // document once the contents is left out (D68, C114).
+        let opening = "---\ntoc: true\n---\n\n::: pagebreak\n:::\n\nPara.\n";
+        assert_eq!(trailing(&[("main.md", opening)]), (Vec::new(), 1));
     }
 
     #[test]
@@ -722,6 +763,19 @@ size = "14pt"
         let odd = "Para one.\n\n#pagebreak(weak: true, to: \"odd\")\n";
         let expected = (vec![TYPST_TRAILING.to_string()], 0);
         assert_eq!(trailing(&[("main.typ", odd)]), expected);
+        // An outline with no entries is left out of the IR (D68), while
+        // the PDF prints its title on the page a break, strong or weak,
+        // starts, unless that title is `none`.
+        for (call, outline, message) in [
+            ("#pagebreak()", "#outline()", TYPST_OUTLINE),
+            ("#pagebreak(weak: true)", "#outline()", TYPST_OUTLINE),
+            ("#pagebreak()", "#outline(title: none)", TYPST_TRAILING),
+            ("#pagebreak(weak: true)", "#outline(title: none)", ends),
+        ] {
+            let body = format!("Para one.\n\n{call}\n\n{outline}\n");
+            let expected = (vec![message.to_string()], 0);
+            assert_eq!(trailing(&[("main.typ", &body)]), expected, "{body}");
+        }
         for (body, what) in [
             (
                 "Para one.\n\n- item one\n\n  #pagebreak()\n\n  more\n\nAfter.\n",

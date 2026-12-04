@@ -105,8 +105,9 @@ key by key); (3) drop cells that are `Unknown` or removed (§3.3); (4) collect f
 (§2.4) from every remaining markdown cell; (4b) drop cells not selected (§7.3); (5) convert every kept
 cell in order (§2.3, §2.7, §2.8); (6) the cross-cell footnote pass (§2.4); (7) unless `nested`,
 insert `Block::Toc { depth: n, span: None }` at index 0 when the effective `document.toc` is
-`Depth(n)` and no `Block::Toc` came from a markdown cell (markdown-dialect.md §2.1); (8) `Features`
-(`notebook: true` always; `code` when any `Block::Cell` or `CodeBlock` exists; `math` when any `Math`
+`Depth(n)` and no `Block::Toc` came from a markdown cell (markdown-dialect.md §2.1; `prepare`
+removes it when it lists no entry, design.md D68); (8) `Features` (`notebook: true` always;
+`code` when any `Block::Cell` or `CodeBlock` exists; `math` when any `Math`
 exists at any depth of any candidate or any kept output's `mimes` contains `text/latex` (ir.md §1: a
 `Raw { latex }` payload needs amsmath too); `citations`, `footnotes` from content over **all** candidates);
 (9) `notebook-not-run` (§8). `Document.source.kind = Notebook`, `base_dir` = the notebook's directory.

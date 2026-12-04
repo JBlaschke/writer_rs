@@ -1026,7 +1026,11 @@ fn separator<'a>(ctx: &mut Context<'a>, args: &Args<'a>, name: &str) -> Nodes {
                 wrong(ctx, args.node, "outline depth in 1..=6");
                 default
             };
-            Block::Toc { depth: depth as u8, span }
+            // The PDF compiled from the source prints the title of an
+            // outline that lists nothing, unless it is `none` (C112).
+            let title = args.named("title");
+            let native_title = !matches!(title, Some(ast::Expr::None(_)));
+            Block::Toc { depth: depth as u8, span, native_title }
         }
     };
     Nodes::Blocks(vec![block])

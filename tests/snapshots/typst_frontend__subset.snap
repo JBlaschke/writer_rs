@@ -1845,7 +1845,8 @@ expression: stable_document(&parsed.document)
         "start_line": 96,
         "end_line": 96,
         "file": "[typ]/subset.typ"
-      }
+      },
+      "native_title": true
     },
     {
       "type": "thematic_break",

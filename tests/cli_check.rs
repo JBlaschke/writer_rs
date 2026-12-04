@@ -243,6 +243,26 @@ fn page_breaks_in_containers_fail_and_trailing_ones_warn() {
     assert_eq!(checked_json(denied, 1), rows);
 }
 
+/// D68: a contents with no entries is one warning, without a line for one
+/// that `toc` inserts, and only `--deny-warnings` fails.
+#[test]
+fn an_empty_contents_warns_once() {
+    let dir = project(&[("document.md", "---\ntoc: true\n---\n\nPara.\n")]);
+    let input = dir.path().join("document.md");
+    let rows = checked_json(check(&input), 0);
+    assert_eq!(codes(&rows), ["toc-empty"]);
+    assert_eq!(rows[0]["level"], "warning");
+    assert_eq!(rows[0]["line"], Value::Null);
+    assert!(rows[0]["file"].as_str().unwrap().ends_with("document.md"));
+    assert_eq!(
+        rows[0]["message"],
+        "the table of contents has no entries and is left out; add headings, or set `toc` to false"
+    );
+    let mut denied = check(&input);
+    denied.arg("--deny-warnings");
+    assert_eq!(checked_json(denied, 1), rows);
+}
+
 #[test]
 fn info_is_shown_without_verbose_and_does_not_fail_deny_warnings() {
     let dir = project(&[("document.md", "# A report\n\n--\n\nThe end.\n")]);

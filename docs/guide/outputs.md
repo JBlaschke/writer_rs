@@ -61,10 +61,7 @@ view does not show
 After a `:::pagebreak`, the printed page starts with the next block without
 the space above it, as the PDF and Word do. A page break at the very end of the
 document makes no empty page in any output
-([page breaks](authoring.md#page-breaks)). A table of contents with no
-entries, in a document without headings at or above its depth, is left out of
-HTML, while the PDF and Word still print its title, on a page of its own after
-a page break.
+([page breaks](authoring.md#page-breaks)).
 
 ## PDF
 
@@ -160,7 +157,9 @@ A `:::pagebreak` before a paragraph or heading becomes that paragraph's
 page-break-before property, which Word ignores when the paragraph already
 starts a page. Content that exactly fills the page before the break, such as
 a table of contents, therefore never leaves a blank page. Before a table,
-figure, code block or list the break stays a paragraph holding a page break.
+figure, code block or list the break stays a paragraph holding a page break,
+and so does a break that opens the document, before any title or shown block:
+Word then starts with a blank page, as the PDF and printed HTML do.
 A break with nothing shown after it, or one inside a list, quote or other
 container, never reaches Word
 ([page breaks](authoring.md#page-breaks)). A captioned table or a definition
@@ -199,9 +198,11 @@ The sample template takes the text size, line height, paragraph spacing, fonts,
 paper, margins and colors from the
 [design](customization.md#cross-format-design), or from writer's built-in
 design when the document declares none. It names figures, tables, listings, the
-contents, the abstract and the bibliography in the document's language, and
-writes the title, authors, description, keywords and language into the PDF's
-metadata. Images without a width or height take the natural size the other
+contents, the abstract and the bibliography in the document's language, lists
+the bibliography in the contents as the other outputs do, and writes the
+title, authors, description, keywords and language into the PDF's metadata. A
+page break that opens the document makes no blank first page in LaTeX, which
+starts no page that holds nothing. Images without a width or height take the natural size the other
 formats give them, no wider than the line. Headings, captions, lists, code,
 tables and callouts keep LaTeX's own look. XeLaTeX and LuaLaTeX use the
 design's fonts when they find them installed under their family names, and

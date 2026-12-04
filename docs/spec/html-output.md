@@ -275,7 +275,9 @@ Entries = `resolved.toc` with `level ≤ depth`; an entry is the child of the ne
 else top-level. Inlines in anchor context (§1.1); no number span when `number` is `None`; an item with children writes
 `<li><a…>…</a>\n<ol>\n…</ol>\n</li>` as shown. The entry whose `anchor` is `refs` (references.md §4.8) renders
 §1.12's heading text (`reference-section-title` when a string, else its inlines) instead of its inlines. Title:
-`meta.vars["toc-title"]` when a string, else `term(&lang, Term::Contents)`. No entries → nothing.
+`meta.vars["toc-title"]` when a string, else `term(&lang, Term::Contents)`. No entries → nothing;
+`pipeline::prepare` removes such a block first, with the warning `toc-empty`, so it never reaches the emitter
+(design.md D68).
 
 ### 1.11 Footnotes
 - `Inline::Footnote{number n}`: `<sup class="footnote-ref"><a id="fnref-n" href="#fn-n" role="doc-noteref">n</a></sup>`;

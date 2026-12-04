@@ -866,7 +866,11 @@ impl<'a> Walker<'a, '_, '_, '_> {
                         }
                     },
                 };
-                Some(Block::Toc { depth, span: Some(span.clone()) })
+                Some(Block::Toc {
+                    depth,
+                    span: Some(span.clone()),
+                    native_title: false,
+                })
             }
             "bibliography" if self.bibliography_seen => {
                 self.warn(
@@ -3306,7 +3310,7 @@ mod tests {
         );
         assert!(matches!(
             result.document.blocks[0],
-            Block::Toc { depth: 2, span: None }
+            Block::Toc { depth: 2, span: None, .. }
         ));
         assert!(
             paragraph(&result.document.blocks[2])
@@ -3322,7 +3326,7 @@ mod tests {
         assert_eq!(result.document.blocks.len(), 1);
         assert!(matches!(
             result.document.blocks[0],
-            Block::Toc { depth: 4, span: Some(_) }
+            Block::Toc { depth: 4, span: Some(_), .. }
         ));
         let result =
             parsed("---\ntoc: 2\n---\n\n::::center\n:::toc\n:::\n::::\n");

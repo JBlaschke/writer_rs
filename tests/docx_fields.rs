@@ -350,21 +350,41 @@ fn toc_caches_depth_filtered_entries_and_only_known_bookmarks() {
     assert!(xml.contains(&format!("PAGEREF {} \\h", anchor("sec-method"))));
 }
 
+/// D68, C113: a contents that lists nothing writes nothing, neither its
+/// title nor a field, and the unique marker goes on the first one written.
 #[test]
-fn empty_tocs_still_have_balanced_fields_and_one_unique_marker() {
+fn empty_tocs_write_nothing() {
     let doc = document(vec![
         json!({"type": "toc", "depth": 3}),
         json!({"type": "toc", "depth": 1}),
     ]);
     let output = emit(&doc, &Config::default());
     let xml = part(&output, "word/document.xml");
-    assert_eq!(
-        instructions(&xml).iter().filter(|i| i.starts_with("TOC ")).count(),
-        2
-    );
+    assert!(!xml.contains("<w:sdt>"));
+    assert!(!instructions(&xml).iter().any(|i| i.starts_with("TOC ")));
+    assert!(!xml.contains(">Contents</w:t>"));
+    assert!(!xml.contains("docPartUnique"));
+    let mut doc = document(vec![
+        json!({"type": "toc", "depth": 1}),
+        json!({
+            "type": "heading", "level": 2, "attrs": {"id": "sec-two"},
+            "inlines": [text("Two")],
+        }),
+        json!({"type": "toc", "depth": 2}),
+    ]);
+    doc.resolved.toc = serde_json::from_value(json!([{
+        "level": 2, "number": null, "inlines": [text("Two")],
+        "anchor": "sec-two",
+    }]))
+    .unwrap();
+    let xml = part(&emit(&doc, &Config::default()), "word/document.xml");
+    assert_eq!(xml.matches("<w:sdt>").count(), 1);
     assert_eq!(xml.matches("<w:docPartUnique/>").count(), 1);
-    assert_eq!(xml.matches(">Contents</w:t>").count(), 2);
-    assert!(!xml.contains("PAGEREF"));
+    let tocs: Vec<_> = instructions(&xml)
+        .into_iter()
+        .filter(|i| i.starts_with("TOC "))
+        .collect();
+    assert_eq!(tocs, ["TOC \\o \"1-2\" \\h \\z \\u"]);
 }
 
 #[test]

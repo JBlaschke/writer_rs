@@ -120,8 +120,9 @@
 
 \BLOCK{if bibliography and has_citations and not emit_bibliography}
 \BLOCK{if cite == "biblatex"}
-\printbibliography
+\printbibliography[heading=bibintoc]
 \BLOCK{else}
+\phantomsection\addcontentsline{toc}{section}{\refname}
 \bibliographystyle{\BLOCK{if cite == "natbib"}plainnat\BLOCK{else}plain\BLOCK{endif}}
 \bibliography{\BLOCK{for b in bibliography}\VAR{b[:-4]}\BLOCK{if not loop.last},\BLOCK{endif}\BLOCK{endfor}}
 \BLOCK{endif}

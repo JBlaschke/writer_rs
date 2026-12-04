@@ -109,10 +109,13 @@ fn parse_source(
             );
         }
     }
+    // The PDF compiled from the source prints this contents only through a
+    // `writer-doc` show rule (lib.typ's `numbered-layout`).
     if let Toc::Depth(depth) = ctx.config.document.toc
         && !toc
     {
-        blocks.insert(0, Block::Toc { depth, span: None });
+        let native_title = meta.show_node.is_some();
+        blocks.insert(0, Block::Toc { depth, span: None, native_title });
     }
     Ok(ctx.finish(blocks, meta.explicit))
 }
@@ -497,6 +500,13 @@ impl<'a> Context<'a> {
         ) {
             parsed.document.blocks.remove(0);
         }
+        // The PDF compiled from the source writes a part's `:::toc` as an
+        // `outline` with its title (C112).
+        crate::ir::walk_blocks_mut(&mut parsed.document, &mut |block| {
+            if let Block::Toc { native_title, .. } = block {
+                *native_title = true;
+            }
+        });
         self.included_features.merge(&parsed.document.features);
         self.assets.merge(parsed.assets);
         self.diagnostics.extend(parsed.diagnostics);

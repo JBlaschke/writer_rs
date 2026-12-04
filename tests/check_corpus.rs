@@ -56,7 +56,10 @@ fn every_markdown_fixture_has_reviewed_check_codes() {
         ("minimal", &[]),
         ("attributes", &["label-invalid"]),
         ("attribute-recovery", &[]),
-        ("directives", &["unclosed-directive", "invalid-directive"]),
+        (
+            "directives",
+            &["unclosed-directive", "invalid-directive", "toc-empty"],
+        ),
         ("pandoc-directives", &["directive-colon-rewritten"]),
         ("figures", &["invalid-dimension"]),
         ("tables", &["table-caption-orphan", "table-caption-pandoc-colon"]),
@@ -70,7 +73,7 @@ fn every_markdown_fixture_has_reviewed_check_codes() {
         ("includes", &["parse-error"]),
         ("include-chain", &["include-meta-ignored"]),
         ("raw", &["raw-unknown-format"]),
-        ("pagebreaks", &[]),
+        ("pagebreaks", &["toc-empty"]),
         (
             "pagebreaks-invalid",
             &["page-break-in-container", "page-break-trailing"],

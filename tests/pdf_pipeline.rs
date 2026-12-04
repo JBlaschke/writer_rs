@@ -5,6 +5,7 @@ use std::path::Path;
 
 use assert_cmd::Command;
 use typst::foundations::Datetime;
+use typst::layout::{Frame, FrameItem};
 use writer::config::Target;
 use writer::error::Level;
 use writer::ir::{Attrs, Block, Inline, SourceSpan};
@@ -101,6 +102,55 @@ fn page_breaks_that_make_no_page_leave_the_pdf_whole() {
         results.push((pages, trailing));
     }
     assert_eq!(results, [(Some(2), 0), (Some(2), 1)]);
+}
+
+/// D68: a contents that lists nothing is left out of the PDF, title and
+/// all, and a break before it then ends the document and makes no page
+/// (D66).
+#[test]
+fn an_empty_contents_is_left_out_of_the_pdf() {
+    let mut results = Vec::new();
+    for text in [
+        "---\ntoc: true\n---\n\nPara.\n",
+        "Para.\n\n:::pagebreak\n:::\n\n:::toc\n:::\n",
+    ] {
+        let dir = project(text);
+        let opts = options(dir.path());
+        let mut worlds = WorldSlot::new();
+        let report =
+            pipeline::build_targets(&opts, &[Target::Pdf], &mut worlds);
+        let pages = pdf::page_count(&successful_pdf(&report));
+        let codes: Vec<_> =
+            report.diagnostics.iter().map(|finding| finding.code).collect();
+        let prepared = report.prepared.as_ref().unwrap();
+        let world = worlds.get(Some(prepared), &opts).unwrap();
+        world.reset();
+        pipeline::load_typst_main(prepared, &opts, world).unwrap();
+        let (document, _) = compile_document(world).into_result().unwrap();
+        let mut printed = String::new();
+        for page in document.pages() {
+            printed_text(&page.frame, &mut printed);
+        }
+        results.push((pages, codes, printed.contains("Contents")));
+    }
+    assert_eq!(
+        results,
+        [
+            (Some(1), vec!["toc-empty"], false),
+            (Some(1), vec!["page-break-trailing", "toc-empty"], false),
+        ]
+    );
+}
+
+/// The text a frame prints, in order.
+fn printed_text(frame: &Frame, text: &mut String) {
+    for (_, item) in frame.items() {
+        match item {
+            FrameItem::Text(run) => text.push_str(&run.text),
+            FrameItem::Group(group) => printed_text(&group.frame, text),
+            _ => {}
+        }
+    }
 }
 
 /// D66: a break that ends the last cell's Markdown output makes no page.

@@ -746,7 +746,10 @@ fn toc_and_blocks() {
     ] {
         assert!(codes(&diagnostics).contains(&code));
     }
-    assert!(matches!(document.blocks[0], Block::Toc { depth: 2, span: None }));
+    assert!(matches!(
+        document.blocks[0],
+        Block::Toc { depth: 2, span: None, .. }
+    ));
     assert_eq!(
         document
             .blocks
@@ -781,7 +784,11 @@ fn toc_and_blocks() {
     assert_eq!(alts.last().unwrap(), &text("see Figure\u{a0}1"));
     toc_document.blocks = vec![Block::Div {
         attrs: Attrs::default(),
-        blocks: vec![Block::Toc { depth: 1, span: span(1) }],
+        blocks: vec![Block::Toc {
+            depth: 1,
+            span: span(1),
+            native_title: false,
+        }],
         span: span(1),
     }];
     assert!(run(&mut toc_document, &config).is_empty());

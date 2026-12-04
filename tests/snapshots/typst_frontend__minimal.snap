@@ -101,7 +101,8 @@ expression: stable_document(&parsed.document)
   "blocks": [
     {
       "type": "toc",
-      "depth": 2
+      "depth": 2,
+      "native_title": true
     },
     {
       "type": "heading",

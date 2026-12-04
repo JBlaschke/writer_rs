@@ -56,6 +56,12 @@ individual findings rather than assuming every target has the same authority.
 `--strict` escalates specified portability warnings; see
 [configuration](configuration.md#strictness).
 
+A table of contents with nothing to list, from `writer-doc`'s `toc` or
+`#outline()`, is left out of HTML, Word and LaTeX with a warning, but the PDF,
+which Typst builds from the source, still prints its title, on a page of its
+own after a `#pagebreak()`; add headings or remove it. An empty
+`#outline(title: none)` prints nothing in any output.
+
 Use native Typst math such as `$integral_0^1 x^2 dif x$`. Word's default math
 route converts supported equations to editable OMML, with an image fallback.
 LaTeX export converts native math to LaTeX and reports unsupported syntax.

@@ -419,8 +419,10 @@ listed with `number: None`. `inlines` = the resolved heading inlines with every 
 `FootnoteRef` removed (note citations vanish with them). When `Resolved.bibliography` is `Some`,
 an entry `{ level: 1, number: None, inlines: [Text(term Bibliography)], anchor:
 BIBLIOGRAPHY_ANCHOR }` sits at the position of the `Block::Bibliography` (typst's bibliography
-title is an outlined level-1 heading). Each `Block::Toc { depth }` lists the entries with `level
-<= depth` under the title `term(Contents)`; several Toc blocks share the model.
+title is an outlined level-1 heading; LaTeX, whose BibTeX or biblatex prints the heading, lists
+it with `heading=bibintoc` or `\addcontentsline`, latex-output.md §7.2, §9.1, design.md C115). Each `Block::Toc { depth }` lists the entries with `level
+<= depth` under the title `term(Contents)`; several Toc blocks share the model. A `Toc` that lists
+none is removed after resolve, with the warning `toc-empty` (design.md D68).
 
 ### 4.9 Inserted blocks, internal links, image alt
 - With `Resolved.bibliography` `Some` and no `Block::Bibliography`, append `Bibliography { span:

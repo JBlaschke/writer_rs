@@ -219,7 +219,7 @@ pub(crate) fn emit_with_unicode(
                 .wrapped(config.latex.wrap)
         });
     let (toc, body) = match document.blocks.first() {
-        Some(Block::Toc { depth, span: None }) => {
+        Some(Block::Toc { depth, span: None, .. }) => {
             emitter.usage.tocdepth = Some(*depth as i8 + emitter.offset());
             (*depth, &document.blocks[1..])
         }
@@ -673,7 +673,7 @@ mod tests {
             }])
         };
         let mut document = document(vec![
-            Block::Toc { depth: 2, span: None },
+            Block::Toc { depth: 2, span: None, native_title: false },
             image(&body_asset),
             Block::Raw {
                 format: "html".into(),
@@ -688,6 +688,7 @@ mod tests {
                     cell: None,
                     file: None,
                 }),
+                native_title: false,
             },
         ]);
         document.meta.abstract_ = Some(vec![

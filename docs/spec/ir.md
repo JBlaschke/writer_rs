@@ -153,8 +153,14 @@ pub enum Block {
                 #[serde(default, skip_serializing_if = "std::ops::Not::not")] weak: bool },
     /// Where the table of contents goes (`:::toc`, typst `#outline()`, or inserted after the
     /// title block by the frontend when `document.toc` is set and no explicit block exists).
+    /// `pipeline::prepare` removes one that lists no entry (design.md D68). `native_title`:
+    /// the PDF Typst compiles from a `.typ` source prints this contents' title even when it
+    /// lists nothing (an `#outline()` whose title is not `none`, the one `writer-doc` places
+    /// for `toc`, or a `:::toc` in a part such a source includes); only the empty-contents and
+    /// trailing-break checks read it (design.md C112, exception 54).
     Toc { depth: u8,
-          #[serde(default, skip_serializing_if = "Option::is_none")] span: Option<SourceSpan> },
+          #[serde(default, skip_serializing_if = "Option::is_none")] span: Option<SourceSpan>,
+          #[serde(default, skip_serializing_if = "std::ops::Not::not")] native_title: bool },
     /// Where the bibliography goes (`:::bibliography`, typst `#bibliography(..)`, or appended
     /// by resolve when citations exist and no explicit block does).
     Bibliography { #[serde(default, skip_serializing_if = "Option::is_none")] span: Option<SourceSpan> },

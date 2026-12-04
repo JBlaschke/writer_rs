@@ -549,7 +549,7 @@ fn minimal_metadata_covers_literal_kinds_and_preserves_unmapped_variable_names()
     assert!(meta.vars.get("custom_value").is_none());
     assert!(matches!(
         parsed.document.blocks.first(),
-        Some(Block::Toc { depth: 2, span: None })
+        Some(Block::Toc { depth: 2, span: None, native_title: true })
     ));
 }
 

@@ -349,7 +349,14 @@ impl Emitter<'_> {
             {
                 // Before only the divs written beside the title, the break
                 // ends Word's body and would make an empty page (D66, C99).
-            } else if page_break && next_starts_own_paragraph(rest) {
+            } else if page_break
+                && !self.body.is_empty()
+                && next_starts_own_paragraph(rest)
+            {
+                // Once the body has begun. A break that opens it stays a
+                // paragraph of its own (`block`), which makes a blank first
+                // page as the PDF and HTML do, where the first paragraph
+                // would ignore `w:pageBreakBefore` (C114).
                 self.content.body.pending_page_break = true;
                 // A table's space below ends with its page (C38).
                 self.content.body.table_after = None;

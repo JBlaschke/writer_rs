@@ -261,7 +261,9 @@ fn insert_toc(document: &mut Document, config: &Config) {
         exists |= matches!(block, Block::Toc { .. });
     });
     if !exists {
-        document.blocks.insert(0, Block::Toc { depth, span: None });
+        document
+            .blocks
+            .insert(0, Block::Toc { depth, span: None, native_title: false });
     }
 }
 

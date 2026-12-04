@@ -150,7 +150,7 @@ view = ""                  # "" → "pages" for .typ inputs, "web" otherwise | "
 | Key | Default | Purpose |
 |---|---|---|
 | `lang` | `"en"` | Language, localized document terms, hyphenation patterns and text direction |
-| `toc` | `false` | TOC off, on through level three, or depth one to six |
+| `toc` | `false` | TOC off, on through level three, or depth one to six; left out, with a warning, when it lists no heading |
 
 `lang` also sets the direction of the text; there is no separate key. The
 languages `ar`, `dv`, `fa`, `he`, `ks`, `pa`, `ps`, `sd`, `ug`, `ur` and `yi`

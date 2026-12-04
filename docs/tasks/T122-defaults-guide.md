@@ -131,10 +131,17 @@ None: documentation.
     whose style sets a space above, keeps its caption's or first term's space above, and in
     such a div takes none of the div's own space; the PDF and HTML start the quote or the div
     with the container's own space (exception 52).
-  - A table of contents with no entries (no headings, or none at or above its depth) still
-    prints its title in the PDF and Word but nothing in HTML. After a page break the PDF and
-    Word get a page with only that title, so their page count is one higher (exception 53).
-    `docs/guide/outputs.md` says so in its HTML section.
+  - Retired by D68 (2026-12-04): a table of contents with no entries is left out of every output
+    with a warning (`toc-empty`), so no page holds only its title (exception 53). Written in
+    `docs/guide/authoring.md` (the `toc` paragraph and "Page breaks"), `docs/guide/typst.md` and
+    `docs/guide/configuration.md`'s `toc` row; `docs/guide/outputs.md`'s HTML sentence is gone.
+  - A Typst source's PDF still prints the title of a table of contents with nothing to list,
+    since Typst builds it from the source; HTML, Word and LaTeX leave it out, and writer warns
+    (exception 54; written in `docs/guide/typst.md`).
+  - A page break that opens the document makes a blank first page in the PDF, printed HTML and
+    Word, but not in LaTeX (exception 55; written in `docs/guide/outputs.md`'s Word and LaTeX
+    sections). LaTeX now lists the bibliography in the contents as the other outputs do (C115;
+    the same LaTeX paragraph).
   - Word's settings that keep links, cross-references and the table of contents whole, and that
     keep headings and the contents from being justified, have not been checked in Word itself
     yet (exception 47, extended).

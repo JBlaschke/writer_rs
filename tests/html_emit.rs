@@ -792,7 +792,11 @@ fn cell_output_kinds_and_empty_fallbacks() {
 
 #[test]
 fn toc_nested_and_fragment() {
-    let mut doc = document(vec![Block::Toc { depth: 2, span: None }]);
+    let mut doc = document(vec![Block::Toc {
+        depth: 2,
+        span: None,
+        native_title: false,
+    }]);
     doc.resolved.toc = vec![
         TocEntry {
             level: 1,
@@ -828,7 +832,11 @@ fn toc_nested_and_fragment() {
     assert!(!emitted.toc.contains("data-sourcepos"));
     assert_eq!(
         render(
-            &document(vec![Block::Toc { depth: 3, span: None }]),
+            &document(vec![Block::Toc {
+                depth: 3,
+                span: None,
+                native_title: false
+            }]),
             &config,
             false
         )
@@ -1136,7 +1144,11 @@ fn nested_anchors_and_toc_ids() {
         body(vec![Block::paragraph(vec![nested])]),
         "<p><a href=\"outer\">Outer inner ref</a></p>\n"
     );
-    let mut doc = document(vec![Block::Toc { depth: 3, span: None }]);
+    let mut doc = document(vec![Block::Toc {
+        depth: 3,
+        span: None,
+        native_title: false,
+    }]);
     doc.resolved.toc.push(TocEntry {
         level: 1,
         number: None,
@@ -1426,7 +1438,7 @@ fn localization_and_title_overrides() {
         );
     }
     let mut doc = document(vec![
-        Block::Toc { depth: 2, span: None },
+        Block::Toc { depth: 2, span: None, native_title: false },
         Block::Bibliography { span: None },
         Block::Figure {
             kind: FigureKind::Other,

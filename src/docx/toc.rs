@@ -7,8 +7,19 @@ use super::design::{design_style, style_or_builtin, twips};
 use super::{Emitter, StyleKind, xml};
 
 impl Emitter<'_> {
-    /// One complex TOC field spans its cached entry paragraphs inside an SDT.
+    /// One complex TOC field spans its cached entry paragraphs inside an
+    /// SDT; a contents that lists nothing writes nothing (D68, C113).
     pub(crate) fn toc(&mut self, depth: u8) {
+        let entries: Vec<_> = self
+            .doc
+            .resolved
+            .toc
+            .iter()
+            .filter(|entry| entry.level <= depth)
+            .collect();
+        if entries.is_empty() {
+            return;
+        }
         self.buffer().push_str(
             "<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val=\"Table of Contents\"/>",
         );
@@ -28,19 +39,6 @@ impl Emitter<'_> {
         self.text_paragraph(&title, "TOC Heading");
         let instruction = format!("TOC \\o \"1-{depth}\" \\h \\z \\u");
         let (begin, end) = xml::field_parts(&instruction);
-        let entries: Vec<_> = self
-            .doc
-            .resolved
-            .toc
-            .iter()
-            .filter(|entry| entry.level <= depth)
-            .collect();
-        if entries.is_empty() {
-            self.start_paragraph(xml::ParaProps::default());
-            self.buffer().push_str(&begin);
-            self.buffer().push_str(end);
-            self.end_paragraph();
-        }
         for (index, entry) in entries.iter().enumerate() {
             let style = self
                 .styles

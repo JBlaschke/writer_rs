@@ -278,7 +278,8 @@ fn paragraph_context_and_title_metadata() {
 #[test]
 fn page_breaks_before_paragraphs_and_headings_become_properties() {
     let xml = markdown_body(concat!(
-        ":::pagebreak\n:::\n\n# Heading\n\nText.\n\n:::pagebreak\n:::\n\n",
+        "Intro.\n\n:::pagebreak\n:::\n\n# Heading\n\nText.\n\n",
+        ":::pagebreak\n:::\n\n",
         "```{=html}\n<hr>\n```\n\nAfter.\n",
     ));
     assert!(paragraph(&xml, "Heading").contains(
@@ -289,6 +290,30 @@ fn page_breaks_before_paragraphs_and_headings_become_properties() {
         "<w:pageBreakBefore/></w:pPr>"
     )));
     assert_eq!(xml.matches("<w:pageBreakBefore/>").count(), 2);
+    assert!(!xml.contains("<w:br w:type=\"page\"/>"));
+}
+
+/// C114: a break that opens the body stays a break paragraph, so Word
+/// starts with a blank page as the PDF and HTML do, also where a contents
+/// with no entries stood before it (D68); after a title, the paragraph
+/// carries it.
+#[test]
+fn a_break_that_opens_the_body_stays_a_break_paragraph() {
+    let break_paragraph = "<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>";
+    for text in [
+        ":::pagebreak\n:::\n\nPara.\n",
+        "---\ntoc: true\n---\n\n:::pagebreak\n:::\n\nPara.\n",
+        ":::toc\n:::\n\n:::pagebreak\n:::\n\n# Heading {.unlisted}\n",
+    ] {
+        let xml = markdown_body(text);
+        let body = &xml[xml.find("<w:body>").unwrap() + "<w:body>".len()..];
+        assert!(body.starts_with(break_paragraph), "{text}: {body}");
+        assert!(!xml.contains("<w:pageBreakBefore/>"), "{text}");
+        assert!(!xml.contains("<w:sdt>"), "{text}");
+    }
+    let titled = "---\ntitle: Title\n---\n\n:::pagebreak\n:::\n\nPara.\n";
+    let xml = markdown_body(titled);
+    assert!(paragraph(&xml, "Para").contains("<w:pageBreakBefore/>"));
     assert!(!xml.contains("<w:br w:type=\"page\"/>"));
 }
 

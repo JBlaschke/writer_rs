@@ -2,4 +2,12 @@
 source: tests/check_corpus.rs
 expression: stable(&diagnostics)
 ---
-[]
+[
+  {
+    "level": "warning",
+    "code": "toc-empty",
+    "file": "md/pagebreaks.md",
+    "line": 9,
+    "cell": null
+  }
+]

@@ -24,6 +24,9 @@ numbering:
 The title comes from `title`, not the first heading. `toc: true` lists headings
 through level three; an integer from one to six chooses another depth. Use
 `.notoc` to omit a heading from the TOC, or `.unnumbered` to omit its number.
+A table of contents with nothing to list, because there are no headings at or
+above its depth or only `.notoc` ones, is left out of every output, and
+`writer check` and every build warn.
 
 ```markdown
 # Results {#sec-results}
@@ -172,9 +175,11 @@ such as `::: center`. Two places do not work:
   would only make an empty last page. writer drops it, and `writer check` and
   every build warn. Content that only one output shows, such as a raw Typst or
   HTML block, counts as nothing here: put that output's own page break inside
-  the raw block instead. An empty div counts only when its style draws a
-  border along its top or bottom, or a fill with padding above or below. A
-  page break that ends the last notebook cell's output is at the end too.
+  the raw block instead. A table of contents with nothing to list counts as
+  nothing too, since writer leaves it out. An empty div counts only when its
+  style draws a border along its top or bottom, or a fill with padding above
+  or below. A page break that ends the last notebook cell's output is at the
+  end too.
 - Inside a list item, a quote, a callout, a figure, a definition list, a
   footnote or the abstract, or inside a div whose style gives it space above
   or below, a border, a fill, padding, a left or right indent or a keep, the

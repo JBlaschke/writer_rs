@@ -171,7 +171,10 @@ pub(crate) fn convert(
             found |= matches!(block, Block::Toc { .. });
         });
         if !found {
-            blocks.insert(0, Block::Toc { depth, span: None });
+            blocks.insert(
+                0,
+                Block::Toc { depth, span: None, native_title: false },
+            );
         }
     }
     let mut document = Document {

@@ -349,5 +349,5 @@ Citations \autocites{doe2020}[p.~12]{lee2019}, \autocite[see][]{knuth1984},
 \writerhrule
 
 
-\printbibliography
+\printbibliography[heading=bibintoc]
 \end{document}

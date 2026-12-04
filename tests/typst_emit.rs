@@ -1425,7 +1425,7 @@ fn notebook_outputs_choose_typst_candidates_and_respect_visibility() {
 #[test]
 fn metadata_and_bibliography_arguments_use_the_frozen_order_and_shapes() {
     let mut doc = document(vec![
-        Block::Toc { depth: 2, span: None },
+        Block::Toc { depth: 2, span: None, native_title: false },
         Block::Bibliography { span: None },
     ]);
     doc.meta = DocMeta {

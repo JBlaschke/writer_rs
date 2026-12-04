@@ -26,6 +26,7 @@ use crate::notebook::nbformat::{self, CellType};
 use crate::pipeline::{self, BuildFailure, BuildOptions, Mode};
 
 pub(crate) mod breaks;
+pub(crate) mod contents;
 pub mod design;
 mod targets;
 mod visible;

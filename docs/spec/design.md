@@ -125,7 +125,8 @@ D27–D29 on 2026-11-27, D30–D35 on 2026-11-28 and D36–D43 on 2026-11-29; D4
 on 2026-12-02 as recommended (the owner said continue); on 2026-12-03 the owner chose D54, D57,
 D58, D60 and D63, and D55, D56, D59, D61 and D62 were taken as recommended (the owner may veto
 them); D53 was read in Word in T118 (D63); D64–D67 were signed on 2026-12-03 for the follow-up
-to T118 and T119, with the review's three questions answered as the coordinator's C108–C110.
+to T118 and T119, with the review's three questions answered as the coordinator's C108–C110;
+D68 was signed on 2026-12-04 (an empty contents), with C111–C115 the coordinator's.
 T105 added the built-in design as layer 0 (§1.1's contract-change box); T108 (2026-11-23) applies
 text, fonts, colours and page geometry, T109 (2026-11-23) headings, the title block, abstract and
 contents, T110 (2026-11-26) captions, the space around figures and every image's natural size, T111
@@ -194,6 +195,7 @@ for them. T118 switched on the last one, so `APPLIED` equals `Domains::ALL`:
 | T118 | typography (`TYPOGRAPHY`: `text.hyphenate`, `widows`, `orphans`, `kerning`, `ligatures`, `script_size`, `superscript_raise` and `subscript_lower`), direction from `lang`, highlight, overline, author email and id | the engines' own hyphenation, widow, kerning, ligature and script defaults; print.css's three-line widows and orphans; HTML's flex row of authors; §0.2's old invariants and this table's per-domain reading; exception 45 |
 | T119 | HTML print (no new domain): the page top after a forced break, the printed prompt's side | R13 row 5.4's "HTML keeps it after a forced break"; exception 11's shift "if R13 D18 says so" (D18: none) |
 | T118/T119 follow-up | no new domain: headings and the contents never justified (D64), links never hyphenated (D65), a forced break that ends the document or sits in a container (D66, D67), a caption's and a term's space in the PDF (C97, C105) | open point 17; D60's "links hyphenate"; exception 50's trailing-break and container clauses; T119's "Not settled" list |
+| D68 | no new domain: a contents with no entries is written by no format | exception 53 |
 | T120 | LaTeX: text, fonts, page, colours, lang and metadata | LaTeX's independence of `[design]` |
 
 **LaTeX (T120, 2026-11-23).** The sample LaTeX template reads the effective design through the
@@ -1461,7 +1463,7 @@ documented no-hyphenation default never applies, and a reference, a note mark (b
   ref` and `show outline.entry: set text(hyphenate: false)`. HTML: C100. Word: C101 and C102.
 - **D66, a trailing break.** A `:::pagebreak` with no rendered block after it makes no page in
   any format: writer removes it and warns, in `writer check` and every build, so `{pages}` agrees
-  (exception 50's clause retired; an empty contents is exception 53). Rendered means a block
+  (exception 50's clause retired; an empty contents shows nowhere since D68). Rendered means a block
   that shows in some format's output. An empty div after the break keeps it only when its style
   draws with nothing inside: a border on the top, the bottom or all sides, or a fill with top or
   bottom padding. A fill alone or a left or right border is 0 pt high and draws nothing in the
@@ -1490,7 +1492,8 @@ documented no-hyphenation default never applies, and a reference, a note mark (b
   35.96 to 46.71 pt (Word and HTML 46.71) and to the first term from 30.25 to 47.60 (Word 47.61,
   HTML 47.60). At 6 pt and at layer 0 nothing moves.
 - **C98, one pass.** `check::breaks::page_breaks(&mut Document, &Design)` (src/check/breaks.rs)
-  runs last in `pipeline::prepare` and removes every offending break from the IR, so `check`,
+  runs last in `pipeline::prepare` (since D68 just before C111's contents pass) and removes every
+  offending break from the IR, so `check`,
   every build target, `serve`, `eject` and `dump` agree. The error is not fatal, as
   `label-invalid`: the files are written and the exit code is 1.
 - **C99, Word.** A break whose remaining siblings are only divs written beside the title (§8.6)
@@ -1565,7 +1568,10 @@ holds its reference (the note's text is not inside that container), unless the a
 the note's definition, which names the abstract; a `.typ` note, written in place, takes its outer
 container.
 `page-break-trailing` (warning) reads `` `:::pagebreak` ends the document and makes no page;
-remove it ``, or C108's or C109's text where it applies, one per break in document order. Both
+remove it ``, or C108's or C109's text where it applies (before only an empty contents whose
+title a `.typ` source's own PDF prints, strong or weak, "`#pagebreak()` ends the document; HTML,
+Word and LaTeX drop it, and the PDF compiled from this source keeps a last page with only the
+contents title; remove it", exception 54), one per break in document order. Both
 are listed in markdown-dialect.md §10. `block_key` (src/check/breaks.rs) copies the condition
 under which `writer-styled` makes a block; a test compiles a break inside a div for each key, and
 for none, and checks that Typst's verdict equals `block_key`, so the two cannot drift apart
@@ -1600,7 +1606,116 @@ and in plain bold Typst text, so older than this follow-up); a table that ends a
 further from the next paragraph in HTML than in the PDF and Word (b5's `H+3.85`, and with it its
 printed mean, +0.25 pt: HTML lets the table's space after out of the quote, as at layer 0); and
 Word has not read the follow-up's `w:noProof`, `w:suppressAutoHyphens` or the headings' `w:jc`
-(exception 47) or exception 52 (docs/dev/docx-validation.md).
+(exception 47) or exception 52 (docs/dev/docx-validation.md). Open point 18 records the first
+two.
+
+**D68, an empty contents (2026-12-04; signed by the owner; C111–C115 the coordinator's, open to the
+owner's veto).** No domain joins `APPLIED`, and no layer-0 key changes.
+- **D68, a contents with no entries.** With the contents on and nothing to list, in a document
+  without headings, with none at or above the contents' depth, or with only `.notoc` (`.unlisted`)
+  ones, no format writes a contents: the PDF no `outline` and so no title, Word no `TOC Heading`
+  paragraph and no TOC field, LaTeX no `\tableofcontents` and no `\setcounter{tocdepth}`, and HTML
+  nothing, as before (html-output.md §1.10). It holds for every way the contents is turned on:
+  `[document] toc` in `writer.toml` or the `--config` file, front matter `toc`, a notebook's
+  `metadata.writer.toc` or its first Markdown cell's front matter, `writer-doc(toc:)`, and an
+  explicit `:::toc` or `#outline()`, at the top level, in a div, in a note or in an included part.
+  The bibliography's entry counts (references.md §4.8), so a contents that lists only it stays.
+  `writer check` and every build warn `toc-empty` once per contents left out. It retires exception
+  53, and D66 treats an empty contents as nothing shown: a `:::pagebreak` before only it is
+  trailing, and one after only it, at the start, opens the body (C114).
+- **C111, one pass.** `check::contents::empty_contents(&mut Document)` (src/check/contents.rs) runs
+  in `pipeline::prepare` after resolve, which completes `Resolved.toc`, and after C98's breaks pass,
+  whose trailing walk reads a contents with no entries as nothing shown, so `check`, every build
+  target, `serve` and `dump` agree. The breaks pass goes first so that it still sees the contents
+  whose title a `.typ` source's own PDF prints, and says so (C109, exception 54). Doing it at the
+  end of `resolve()` was rejected: it would split D66 and D68 between modules, and the tests that
+  call `resolve` directly (`tests/html_snapshots.rs`, `tests/typst_roundtrip.rs`) would change.
+- **C112, a `.typ` source's own PDF.** It keeps Typst's outline title (exception 54), as C109 keeps
+  a trailing page; the package is unchanged. A guard in `lib.typ` was rejected: it would fix only
+  `writer-doc(toc:)`, leave an explicit `#outline()` printing its title, and change
+  `numbered-layout`'s path. The frontend records on each contents whether that PDF prints its
+  title (`Block::Toc`'s `native_title`, ir.md §1): an `#outline()` whose `title` is not `none`,
+  the one `writer-doc` places for `toc`, and a `:::toc` in a Markdown part or notebook the source
+  includes. A `toc` from `writer.toml` or front matter in a source without `writer-doc` places no
+  outline in that PDF, and an empty `#outline(title: none)` prints nothing, so both are left out
+  everywhere and warn as in any other source. A PDF-only build of a `.typ` source compiles the
+  source and keeps writer's warnings out of it, except `toc-empty` and `page-break-trailing`, and
+  these two only when the frontend read the whole source: no `E-TYP-` or `W-TYP-` finding besides
+  `W-TYP-DUPLICATE-BLOCK` and `W-TYP-PACKAGE-VERSION` (`whole_subset`, src/pipeline/mod.rs).
+  Otherwise headings the subset cannot read, such as those a function makes, or an
+  `outline(target:)` that lists figures, would warn of a contents that PDF fills. `writer check`
+  and the builds from the IR still warn there, since the IR lacks those headings too.
+- **C113, Word.** `toc()` (src/docx/toc.rs) writes nothing when no entry is at or above the depth,
+  as HTML's does, so `docPartUnique` goes on the first TOC written. The empty TOC field is gone with
+  it: a Word user who adds headings after the export inserts the contents in Word.
+- **C114, a break that opens the body.** A `:::pagebreak` or `#pagebreak()` before every block
+  shown is leading and stays (D66), and so is one after only an empty contents at the start, once
+  D68 leaves the contents out. The PDF and HTML start with a blank page there. Word now does too:
+  a break that opens the body is the break paragraph, since the first paragraph ignores
+  `w:pageBreakBefore` on the page it already starts (src/docx/body.rs, docx-output.md §4); after a
+  title block it stays the next paragraph's `w:pageBreakBefore`. LaTeX's `\clearpage` makes no
+  page at the start (exception 55). Dropping a leading break, as D66 drops a trailing one, was
+  rejected: D66 keeps it, and an author who opens with a break wants the blank page.
+- **C115, LaTeX lists its bibliography in the contents.** HTML, the PDF and Word list the
+  generated bibliography's heading (references.md §4.8), so since D68 a contents that lists only
+  it stays; LaTeX's article class sets `\refname` with `\section*`, which the contents skips, so
+  it printed the contents' title over nothing. The sample template and `emit_bibliography` now
+  list it: biblatex with `\printbibliography[heading=bibintoc]`, natbib and plain with
+  `\phantomsection` and `\addcontentsline` (a chapter in a class that has them; latex-output.md
+  §7.2, §9.1). A BYO template that prints the bibliography itself is its own.
+
+Nothing else stays where a template or the theme places the contents. The generated Typst calls
+`writer-doc` with `toc: false` and now writes no `#outline`, whose title is an unnumbered heading
+with `outlined: false`, so no counter steps and no bookmark is made; nothing brings a page break
+with it. LaTeX writes neither `\setcounter{tocdepth}` nor `\tableofcontents` (the template's
+`\let\writer@tableofcontents` hook stays and prints nothing). Word's `TOC Heading` and `toc 1`–`6`
+styles stay in `styles.xml`, as in a document without a contents. HTML's `html.toc` sidebar context
+is `""` without entries. A BYO `[pdf] template` that calls `outline()` itself, a custom HTML layout
+that wraps `html.toc` in its own element and a LaTeX template that hardcodes `\tableofcontents` are
+the template's own and are not checked.
+
+The code: `toc-empty` (warning) reads, for the contents `toc` inserts, "the table of contents has no
+entries and is left out; add headings, or set `toc` to false", and when headings exist only below
+its depth, "the table of contents lists headings down to level {depth}, and the highest heading it
+could list is at level {level}, so it has no entries and is left out; set `toc` to {level} or more,
+or to false", {level} being the highest listed heading's level. An explicit block reads "`:::toc`
+has no entries and is left out; add headings, or remove it" or "`:::toc` lists headings down to
+level {depth}, and the highest heading it could list is at level {level}, so it has no entries and
+is left out; set its depth to {level} or more, or remove it", at its line (in an included part, the
+part's file and line; in the abstract, the file alone). A `.typ` file's own block is named
+`` `#outline()` ``, and where a `.typ` source's own PDF prints the contents' title (C112) " and is
+left out" reads "; HTML, Word and LaTeX leave it out, and the PDF compiled from this source keeps
+its title"; an `#outline(title: none)` and a `toc` in a source without `writer-doc` keep " and is
+left out". It is listed in markdown-dialect.md §10.
+
+Tests: the pass's unit tests (`toc: true`, `[document] toc`, only unlisted headings, headings below
+the depth, an explicit `:::toc` at the top level, in a `center` div, in a list item, in a note (at
+the note's line), in the abstract (no line) and in an included part, a part's heading below the
+depth, a notebook, `writer-doc(toc: true)` and `#outline()`, a Markdown part a `.typ` source
+includes (the PDF clause, at the part's line), `[document] toc` in a `.typ` source without
+`writer-doc` and `#outline(title: none)` (both without the PDF clause); a contents that lists a
+heading, depth 1 above a deeper heading and the bibliography's entry alone stay), the breaks pass's
+trailing cases (a break before only an empty `:::toc`, also in a `center` div, or `#outline()` is
+trailing, with exception 54's text for a strong and a weak `#pagebreak()` before `#outline()` and
+C109's or D66's before `#outline(title: none)`; one before a contents that lists a heading stays,
+and one after only an empty contents opens the body and stays), `tests/pdf_pipeline.rs` (no title,
+and one page for a break before an empty contents, where D66 alone left two),
+`tests/typst_source.rs` (one warning, the native PDF keeps the title, HTML and Word write nothing; a
+strong or weak `#pagebreak()` before `#outline()` keeps two pages, the last only the title, with
+both warnings; a `toc` without `writer-doc` and `#outline(title: none)` print no title; a PDF-only
+build of a source with headings a function makes, with `outline(target: figure)`, or with a break
+before `#outline()` after such headings warns nothing, while `prepare` still finds the contents
+empty), `tests/cli_check.rs` (one warning without a line; `--deny-warnings` fails),
+`tests/cli_build.rs` (a build of all four targets warns once, and the HTML, the LaTeX and Word's
+body equal a document's without a contents), `tests/cli_dump.rs` (the IR holds no contents; the
+Typst and LaTeX equal a document's without one), `tests/docx_fields.rs` (`empty_tocs_write_nothing`,
+and the unique marker on the first TOC written), `tests/docx_snapshots.rs` (C114: a break that
+opens the body, alone, after `toc: true` and after an empty `:::toc`, is the break paragraph; after
+a title it is `w:pageBreakBefore`), `tests/latex_snapshots.rs`, `tests/latex_pipeline.rs`'s tour
+snapshot and `tests/latex_compile.rs` (C115: each style lists the bibliography, read from the
+compiled `.toc`) and `tests/check_corpus.rs` (directives.md's and pagebreaks.md's `:::toc depth=2`,
+which lists nothing). Every harness document lists entries, and none opens with a page break, so
+no table moved.
 
 §0.2's new wording went in at T108's hand-off with the old invariants kept for the domains not
 yet in `APPLIED`; T118 switched on the last domain, and §0.2 dropped them (2026-12-03). T102
@@ -2141,7 +2256,7 @@ names; R13 §5 gives the reasons and the measurements.
     follows the break, and raw HTML keep their space before.
     A forced break with nothing after it was retired by D66 (2026-12-03): writer drops it and
     warns (`page-break-trailing`; a `.typ` source's own PDF is exception 51, and a break before
-    an empty contents exception 53). A break inside a
+    an empty contents is trailing since D68). A break inside a
     list item, a quote, a callout, a figure, a definition list, a footnote, the abstract or a
     styled div that the PDF makes a block is an error in every format (D67,
     `page-break-in-container`). The PDF stacks a `.columns` grid, which only HTML lays out side
@@ -2152,6 +2267,8 @@ names; R13 §5 gives the reasons and the measurements.
     Word and LaTeX, built from the IR, drop the break. writer warns `page-break-trailing` and says
     to remove it. A weak break without `to:` makes no page in Typst either, so every format
     agrees there. A `#pagebreak()` inside a container fails that PDF with Typst's own error.
+    A PDF-only build warns only when the frontend read the whole source (C112): a break before
+    headings the IR cannot read is not trailing in that PDF.
 52. **Word: a caption or a term that opens a quote or a spaced div** (follow-up to T118 and
     T119, C106). The PDF drops a table's or a listing's caption's space before (where the caption
     stands above the figure's body) and a definition list's first term's space before at the top
@@ -2166,14 +2283,26 @@ names; R13 §5 gives the reasons and the measurements.
     against 30.25); a div spaced 40 pt gives `W−10.00` and `W−9.99`, and `W−20.75` and `W−27.34` at
     layer 0 (probed with `run.py --doc`; no harness table has a spaced div). Not read in Word: the
     figure is Word's model (docs/dev/docx-validation.md).
-53. **An empty contents** (pre-existing; recorded in the follow-up to T118 and T119). A contents
-    block with no entries, in a document without headings or with none at or above its depth,
-    still prints its title in the PDF (Typst's `outline`), in Word (the `TOC Heading` paragraph
-    and an empty TOC field, docx-output.md §4.13) and in LaTeX (`\tableofcontents`); HTML writes
-    nothing (html-output.md §1.10). A `:::pagebreak` before it is therefore no trailing break (D66:
-    the contents shows in some format), and the PDF and Word get a page holding only the title
-    where printed HTML has none, so `{pages}` counts one more in the PDF and Word. writer does not
-    warn.
+53. **An empty contents** (pre-existing; recorded in the follow-up to T118 and T119). Retired by D68
+    (2026-12-04): a contents that lists nothing is left out of every format with the warning
+    `toc-empty`, so a `:::pagebreak` before it is trailing (D66) and `{pages}` agrees; a `.typ`
+    source's own PDF is exception 54. The number stays.
+54. **A `.typ` source's empty contents** (D68, C112). The PDF of a `.typ` source is compiled from
+    the source itself, so writer cannot remove an `outline` that lists nothing, whether `#outline()`
+    or the one `writer-doc` places for `toc`: Typst prints its title, where HTML, Word and LaTeX,
+    built from the IR, leave it out. So does a `:::toc` in a Markdown part such a source includes.
+    writer warns `toc-empty` and says the PDF keeps the title. With both `writer-doc(toc:)` and a
+    body `#outline()` (already `W-TYP-DUPLICATE-BLOCK`) the IR holds one contents, so one warning
+    stands for the PDF's two titles. A `#pagebreak()` before only it, strong or weak, is trailing
+    in the IR (C109), and the PDF keeps that page with the title; the warning says so ("... keeps
+    a last page with only the contents title; remove it"). An `#outline(title: none)`, and a `toc`
+    from `writer.toml` or front matter in a source without `writer-doc`, print nothing in that
+    PDF, so every format agrees there and the warnings are those of any other source (C112).
+55. **LaTeX: a page break that opens the body** (D68, C114). A `:::pagebreak` before every block
+    shown, or after only an empty contents at the start, makes a blank first page in the PDF,
+    printed HTML and Word. LaTeX's `\writerpagebreak`, `\clearpage`, starts no page that holds
+    nothing, so the LaTeX document starts with the next block. After a title block or a contents
+    that lists entries every format breaks alike.
 
 **Colour literals that stay** (T111, T113; T121's allowlist, checked by
 `tests/palette_literals.rs`): the syntax theme, `assets/typst/writer-doc/writer.tmTheme`
@@ -4724,6 +4853,19 @@ so an edit elsewhere keeps the Libraries.
     no `w:jc`. Now the PDF sets `show heading: set par(justify: false)`, HTML a rule with no
     specificity, and Word `w:jc` `left` on the heading and contents styles under `justify`, as
     `Source Code` has since T118.
+18. **End-of-container spacing** (pre-existing; found in the review of the follow-up to T118 and
+    T119). The last block of a quote or of a spaced design div disagrees between formats:
+    - a table that ends a div spaced 10 pt stands `H+6.50` from the next paragraph (the PDF 34.60,
+      HTML 41.10);
+    - a definition list that ends one, the PDF 27.60 against HTML's and Word's 30.25;
+    - one that ends a div spaced 40 pt, `W−27.34` (Word drops the div's space after);
+    - a table that ends a quote (tests/xfmt/t119/b5), `H+3.85`: HTML lets the table's space after
+      out of the quote, which puts b5's printed mean outside tolerance.
+
+    Also in j1, the first line of a wrapped bold heading in a `center` or `right` div stands 1.90
+    and 3.04 pt further right in the PDF than in HTML (the same with justification off and in plain
+    bold Typst text). Recommended: a later task that applies §0.3's collapse to a container's last
+    child, as C106 did for its first.
 
 ## Verified API hints (for the task files; each says where it was read)
 - `typst::text::FontInfo::iter(data: &[u8]) -> impl Iterator<Item = FontInfo>` and
