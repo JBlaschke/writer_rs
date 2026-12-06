@@ -8,10 +8,11 @@ documents and LaTeX templates provide further control over their outputs.
 
 Put `[design]` in an HTML theme's `theme.toml`, in `writer.toml`, or in
 front matter under `design:`. One definition supplies typography, paragraph
-styles and page furniture to HTML, Typst PDF and Word. The sample LaTeX
-template takes the design's text size, line height, paragraph spacing, fonts,
-paper, margins and colors, and keeps its own look for the rest. Without a
-design, writer's built-in design supplies these values.
+styles and page furniture to HTML, Typst PDF and Word, over writer's
+[built-in design](built-in-design.md): a key you leave unset keeps its
+built-in value in every output. The sample LaTeX template takes the design's
+text size, line height, paragraph spacing, fonts, paper, margins and colors,
+and keeps its own look for the rest.
 
 Typography and geometry use lengths with `pt`, `mm`, `cm` or `in`. Colors are
 hex values or names from the design's color table:
@@ -144,14 +145,15 @@ Typst and Word support per-line weight, italic, size and color.
 one, or of every page with `pages = "all"`, in all three outputs; the
 [configuration reference](configuration.md#page-background) lists its keys.
 
-Design sources merge parent theme first, then child theme, project settings
-and document front matter. Tables merge by key; lists replace. Resource paths
-are relative to the file declaring them, before merging. Theme resources must
-stay inside their theme. Font and image changes rebuild every affected output.
+Design sources merge over the built-in design: parent theme first, then child
+theme, project settings and document front matter. Tables merge by key; lists
+replace. Resource paths are relative to the file declaring them, before
+merging. Theme resources must stay inside their theme. Font and image changes
+rebuild every affected output.
 
 | Existing customization | How it interacts with design |
 |---|---|
-| HTML theme CSS | Token overrides win, and so does a theme rule more specific than the design's rule for the same element; dark-mode theme rules still apply. |
+| HTML theme CSS | Token overrides win, and theme rules win over values only the built-in design sets. A value your `[design]` declares wins over a plain theme rule for the same element, and a more specific theme rule wins over it; dark-mode theme rules still apply. |
 | Typst PDF template | A template delegating to `writer-doc` receives design defaults; explicit arguments and later rules win. |
 | Word reference document | Existing styles and the body section, including referenced headers and footers, win. Missing styles can use generated definitions. |
 
@@ -161,7 +163,8 @@ font book. Word selects fonts by family name and does not embed the files, so
 readers need the fonts installed. When writer can read the family's files, a
 style's `weight` gives Word the face of that weight by its own name, such as
 `Source Sans 3 SemiBold`, which readers need installed too; otherwise Word
-uses bold from weight 600 up. An unset role keeps that backend's default.
+uses bold from weight 600 up. A role you leave unset keeps the built-in
+family, and `heading` follows your `body` until you set it.
 
 Inspect, validate and package a design with:
 
@@ -171,16 +174,15 @@ writer check letter.md --target html,pdf,docx
 writer eject theme portable-theme --design letter.md
 ```
 
-`dump --design` prints resolved points, colors and absolute paths, or `null`
-when no design is declared. Ejection copies referenced resources under
-`assets/design/` and rewrites paths. `check` reports missing font files and
-images. For Markdown and notebooks, it also reports unavailable PDF font
-families, unused styles, divs whose names select more than one style, and
-reference documents or templates that shadow the design. An unavailable theme
-produces a warning when HTML is not requested.
-Native Typst keeps its own styling authority and receives only design resource
-checks.
-Missing resources and malformed design values fail a build.
+`dump --design` prints resolved points, colors and absolute paths, built-in
+values included; `dump --design --defaults` also says where each value comes
+from. Ejection copies referenced resources under `assets/design/` and rewrites
+paths. `check` reports missing font files and images. For Markdown and
+notebooks, it also reports unavailable PDF font families, unused styles, divs
+whose names select more than one style, and reference documents or templates
+that shadow the design. An unavailable theme produces a warning when HTML is not
+requested. Native Typst keeps its own styling authority and receives only design
+resource checks. Missing resources and malformed design values fail a build.
 
 See the [configuration reference](configuration.md#design) for all keys and
 the [letter example](../../examples/letter/README.md) for a complete project.
@@ -330,15 +332,16 @@ the PDF only:
 ```
 
 If your theme was tuned in Word and an older template carried the PDF's look,
-three things follow the theme once it declares the styles: the space around
-headings and contents entries, the text and padding of table cells (`Compact`)
-and the line height of header and footer lines (`Header`, `footer`). To keep a
-value for the PDF alone, write the rule after the `writer-doc` line, for
-example `show heading.where(level: 1): set block(above: 2em, below: 1em)`.
+three things follow the design's named styles, which the built-in design always
+declares: the space around headings and contents entries, the text and padding
+of table cells (`Compact`) and the line height of header and footer lines
+(`Header`, `Footer`). To keep a value for the PDF alone, write the rule after
+the `writer-doc` line, for example
+`show heading.where(level: 1): set block(above: 2em, below: 1em)`.
 
-With a `[design]`, `writer-doc` builds lines and spaces as Word does ([body
-text](configuration.md#body-text)), and a template's own rules meet that
-layout:
+`writer-doc` builds lines and spaces as Word does ([body
+text](configuration.md#body-text)), from the built-in design when nothing else
+is given, and a template's own rules meet that layout:
 
 - A line's top edge is the font's ascent instead of its cap height. Text that
   a template places against the top of a line or of the page sits lower by
@@ -391,7 +394,7 @@ copies embedded; ejection is useful for external source compilation.
 
 An exported source tree (`writer build document.md --to typst`) imports the
 package version it was generated with, so eject the packages with the same
-Writer. A project with a `[design]` also ships its font files in the export's
+Writer. A design that declares font files also ships them in the export's
 `fonts/` directory, which Typst only reads through `--font-path`:
 
 ```sh

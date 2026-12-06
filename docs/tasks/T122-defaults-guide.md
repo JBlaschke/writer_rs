@@ -1,7 +1,46 @@
 # T122 — Guide: one set of defaults
 
-**Status: brief, not ready for hand-off.** The list of guide pages to change comes first (see
-"Before hand-off").
+**Status: done (branch `claude/m9-defaults`, 2026-12-04).** Size S. A new guide page,
+`docs/guide/built-in-design.md` ("Built-in design", linked from `docs/guide/README.md` and
+listed in `tests/guide.rs`'s `GUIDE_PAGES`), shows layer 0 by domain: fonts, body text
+(`measure` and `screen_scale` included), colours, the page and its footer, headings and the
+title block, the contents and abstract, lists, quotes and definitions, code, callouts and
+equations, tables, figures and captions, footnotes and the bibliography, links and the div
+classes. Key tables give each value as it is written in `writer.toml`, with its size in points
+at 11 pt where it has one; per-section style tables mark a key a style leaves unset with "–".
+"Reading the values" says how values combine: font sizes rounded to half points (exception 15,
+as a rule), `page.paper` following `[pdf] paper`, the heading font following `fonts.body`, and a
+footer that sets any `page.footer` key replacing the built-in one whole. "Where the outputs
+differ" gives all 52 active exceptions of design.md §0.4 (1–55 but the retired 15, 45 and 53) in
+plain prose, grouped by topic, each bullet carrying a hidden `<!-- exceptions: N -->` comment
+and the section a `<!-- retired: 15 45 53 -->` (15 retired by the coordinator after T122, since
+D19 was accepted; the page keeps the half-point rounding as a rule); LaTeX's own headings, captions, code, tables and
+callouts, the HTML-only and Word-only keys and the colours outside the design are bullets with
+no number. The values are checked, not generated (the planner's choice over a
+`WRITER_UPDATE_GUIDE=1` fence): three new tests in `tests/guide.rs`.
+`built_in_design_page_matches_layer_zero` requires every value cell to equal layer 0's raw value
+(one value for a sides table meaning every side), every "(N pt)" to round the resolved value at
+the precision written, "–" and "unset" only where layer 0 has nothing, key and style names that
+exist, Notes cells without a length or a hex colour, and each of layer 0's 256 leaves shown
+exactly once. `configuration_design_defaults_match_layer_zero` requires every `[design]` row of
+configuration.md whose key is in layer 0 to start with layer 0's value, and the
+`colors.callout.<kind>` row's six colours in the order its "`<kind>` means" line gives.
+`built_in_design_page_lists_every_exception` reads design.md's numbered list (it must run 1 to
+n, and an item whose bold title is followed by "Retired by" is retired) and requires the page's
+comments to name exactly the active and the retired ones.
+`design_reference_covers_the_serialized_schema_shapes` now expects `text.measure` and
+`text.screen_scale`, which configuration.md documents, and
+`user_documents_have_no_internal_milestone_identifiers` also rejects T plus three digits, C and
+D ids and "exception N" outside HTML comments, so criterion 4's grep prints nothing. Each check
+failed under a temporary mutation of the page, configuration.md, cli.md or the schema and passed
+once the file was restored. The pages changed are listed at the end. Review fixes (2026-12-04):
+the footnote marks (only a mark's raise and a note's own number follow the text around it),
+exceptions 37, 43 and 52 restated (52 now names code listings, and Word's gap as larger or
+smaller), the footer replaced whole said in three places, `text.screen_scale` corrected on both
+pages, the div classes alike in HTML, the PDF and Word with a link to the LaTeX section, the
+callout colour check, and the edited paragraphs re-filled to 80 columns with the same words.
+Gates: `cargo test --test guide`: 14 passed; the page builds to HTML and DOCX with no comment
+text, and `writer check --target html,pdf,docx` passes on it.
 
 | | |
 |---|---|
@@ -146,5 +185,27 @@ None: documentation.
     keep headings and the contents from being justified, have not been checked in Word itself
     yet (exception 47, extended).
 
-## Before hand-off
-- The coordinator lists the pages.
+## Pages changed (as built)
+- `docs/guide/built-in-design.md` (new): the built-in design by domain and "Where the outputs
+  differ".
+- `docs/guide/README.md`: a row for the new page.
+- `docs/guide/configuration.md`: the theme sits above the built-in design and an unset key
+  keeps the built-in value; `fonts.body` and `fonts.heading` show the built-in family (Word's
+  Calibri Light paragraph is gone); `text.size`, `line_height`, `paragraph_spacing` and
+  `justify` show their built-in values, and new rows document `text.measure` and
+  `text.screen_scale`; Libertinus Serif's Word single line (1.14); HTML's line offset up to
+  about 2 pt between two styles, with a link to the new page; the "each output keeps its own
+  default" paragraph is gone and Word's paragraph-spacing paragraph rewritten; the default
+  cells of `callout.padding`, `page.paper`, `page.margin` and its four sides, `page.footer`,
+  `page.columns.gap`, the furniture's rule and colour, `image.gap` and a style's
+  `space_before` and `space_after`.
+- `docs/guide/customization.md`: the cross-format introduction, the merge order, the HTML
+  theme CSS row, unset font roles, `dump --design` (it never prints null now) and the template
+  passages.
+- `docs/guide/outputs.md`: the HTML, PDF, Word and LaTeX sections and the Typst export bundle.
+- `docs/guide/typst.md`: the shared design, line building and source exports.
+- `docs/guide/troubleshooting.md`: the upgrade note rewritten; the stale paragraph on block
+  quotes and figures is gone.
+- Unchanged: `authoring.md`, `cli.md`, `getting-started.md` and `notebooks.md` say nothing of a
+  backend's own defaults.
+- `tests/guide.rs`: `GUIDE_PAGES`, the three tests above and two widened ones.

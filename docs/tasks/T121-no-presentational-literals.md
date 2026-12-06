@@ -1,7 +1,49 @@
 # T121 — Guard test: no presentational literals
 
-**Status: brief, not ready for hand-off.** The list of literals left after T119 and T120 comes
-first (see "Before hand-off").
+**Status: done (branch `claude/m9-defaults`, 2026-12-04).** Size S.
+`tests/no_presentational_literals.rs` scans each backend's presentational code and assets (the
+list at the end) for colour and length literals, with comments blanked, and compares them with
+that backend's allowlist: a const table of (file, key, count) rows, each group under a comment
+that says why its literals stay (an R12 constant; a design.md §0.4 exception by number, or its
+"Colour literals that stay"; a fallback for a design built without layer 0; a unit conversion;
+structure; a spec constant, naming the choice that fixed it, a reason the owner signed as D69
+on 2026-12-06; or `open (point N)` for design.md's open points 19–25). A failure names the file, the lines
+and the key with the row to add, or says that a count rose or fell, or that a row names a file
+the test does not scan. It reads lengths with a CSS, Typst or TeX unit in any case and
+percentages (not zero, an unsigned `100%`, or a unit of one beside `*` or `/`), bare decimals,
+`#rgb` hex, colour functions with a literal first argument, CSS's 148 named colours and Typst's
+`eastern`, TeX colour models, mixes and relative lengths; in Rust, floats that are no unit
+factor (`UNIT_FACTORS`) or are the whole argument of `Pt(..)`, `Color([..])`, six-hex strings
+and integer `const`s other than EMU factors. Word XML attributes are keyed by element
+(`w:spacing w:after=120`), and Word's Rust also yields attribute pairs on one line, a `w:val`
+whose element an earlier string opened, tags across `concat!` pieces and every integer from 10
+up that is no unit factor. `currentColor`, `transparent` and Word's `auto` are keywords. Code
+after a Rust file's first column-0 `#[cfg(test)]` is not read, and only test modules may follow
+it. Eight tests: one per backend (HTML, the PDF, Word, LaTeX, the shared design),
+`every_scanned_set_is_non_empty`, `the_matchers_catch_each_kind_of_literal` (ten cases over
+every kind of text) and `code_after_the_tests_fails`. The allowlist's 298 rows hold R12's
+constants (the 0.8/0.2 split: design.typ's `0.8pt` and `-0.2pt`, lib.typ's 0.8 and 0.2,
+`src/html/design.rs`'s 0.8; `DEFAULT_SINGLE_LINE`, now `src/docx/lines.rs:32`; design.typ's
+0.65, `0.65em`, `1.2em`, `0.5em`, `5pt` twice and 0.85) and the dark, ANSI and LaTeX
+highlighting colours, so this test is the complete list; `tests/palette_literals.rs` stays and
+checks the palette by meaning. One genuine violation was fixed (C116, the coordinator's, open to
+the owner's veto): `picture_run` (`src/docx/images.rs`) scaled Word's equation picture by
+Normal's size over 11 pt, though `render.rs` already sets a declared design's rendition at its
+`text.size`, so a 12 pt design's equations came out 12/11 too large; it now scales by Normal's
+size over the rendition's (math.md §5), the same at layer 0's 11 pt (no snapshot or harness
+table moved), and the unit test `picture_run_scales_from_the_rendition_s_size` checks a 12 pt
+design in a 12 pt Normal. Seven others would change a snapshot, `writer init`'s project, layer
+0's output or the resolve order, so they stay allowlisted as open points 19–25. A literal added
+to each kind of file (theme.css, the scaffold's custom.css, a template's `style`,
+`src/html/design.rs`, lib.typ, numbering.typ, `src/typst/emit.rs`, styles.xml,
+`src/docx/body.rs`, writer-template.tex, `src/latex/emit/block.rs`, `src/design/resolve.rs`) and
+a second copy of an allowed one each failed with its file, line and key; every file was restored
+byte for byte. Review fixes (2026-12-04): the integers in Word's Rust (the 1440 margins, paper
+sizes in twips, the border range, weights, numbering ids), the cut at a column-0 `#[cfg(test)]`
+only, all 148 named colours in any case, CSS rule bodies in Rust strings (`.dim{opacity:.7}`),
+and regrouped reasons for callout.typ, natural_size.rs, images.rs and columns.rs
+(`DEFAULT_GAP`'s 720 twips, a §7.5 spec constant). Gates: `cargo fmt --check` and clippy with
+`-D warnings` clean; `cargo test --test no_presentational_literals`: 8 passed.
 
 | | |
 |---|---|
@@ -141,5 +183,21 @@ None: an integration test.
   `ref` and `outline.entry` (lib.typ) are structure; design.typ's `caption-top-space` and
   `caption-bottom-space` and lib.typ's `above-terms` read the design's styles and hold no value.
 
-## Before hand-off
-- The coordinator lists the literals left after T119 and T120, and the files to scan.
+## Files scanned (as built)
+- HTML: every `.css` and `.html` under `assets/themes/` (a template's lengths and colours, and
+  its `style` attributes read as CSS), the `.css` under `assets/scaffold/` (`writer init`'s
+  `custom.css`), and the strings of `src/html/**/*.rs`, read as CSS.
+- PDF: every `.typ` under `assets/typst/writer-doc/` and `assets/scaffold/` (`writer init`'s
+  `document.typ`), and the strings of `src/typst/**/*.rs` (the emitter, the frontend and
+  `html.rs`), read as Typst.
+- Word: `assets/docx/*.xml` (`styles.xml`, `numbering.xml`, `settings.xml`) and every file of
+  `src/docx/`, its strings read as Word XML and its integers from 10 up as lengths, except in
+  `package.rs` and `validate.rs`, which write no layout.
+- LaTeX: `assets/latex/writer-template.tex`, with its minijinja tags blanked, and the strings
+  of `src/latex/**/*.rs`, read as TeX.
+- Shared: `src/design/**/*.rs` and `src/assets/natural_size.rs`, read as plain text.
+- In every scanned Rust file, also the code's floats and integer `const`s, up to its first
+  column-0 `#[cfg(test)]`.
+- Not scanned: `src/design/defaults/*.toml` (the source), JavaScript, and the other Rust
+  sources, such as serve's pages and the notebook's ANSI table; `tests/palette_literals.rs`
+  still checks every Rust source's hex colours.

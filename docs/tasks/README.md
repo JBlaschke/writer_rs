@@ -108,15 +108,15 @@ Generated from PLAN.md §5 (titles shortened); PLAN.md is authoritative.
 | T111 | Links and colour palette | M9 | M | T110 | done (`claude/m9-defaults`) |
 | T112 | Lists, quotes, rules and definitions | M9 | M | T103, T111 | done (`claude/m9-defaults`) |
 | T113 | Code, math, callouts and notebook cells | M9 | L | T103, T112 | done (`claude/m9-defaults`) |
-| T114 | Tables | M9 | M | T103, T113 | brief |
-| T115 | Footnotes and bibliography | M9 | L | T103, T114 | brief |
-| T116 | Furniture, page numbers and page background | M9 | M | T115 | brief |
-| T117 | Div-class styles, weights and keep rules | M9 | M | T116 | brief |
-| T118 | Language, hyphenation, widows and inline details | M9 | M | T103, T117 | brief |
-| T119 | HTML print: forced breaks and line-edge compensation | M9 | S | T118 | brief |
+| T114 | Tables | M9 | M | T103, T113 | done (`claude/m9-defaults`) |
+| T115 | Footnotes and bibliography | M9 | L | T103, T114 | done (`claude/m9-defaults`) |
+| T116 | Furniture, page numbers and page background | M9 | M | T115 | done (`claude/m9-defaults`) |
+| T117 | Div-class styles, weights and keep rules | M9 | M | T116 | done (`claude/m9-defaults`) |
+| T118 | Language, hyphenation, widows and inline details | M9 | M | T103, T117 | done (`claude/m9-defaults`) |
+| T119 | HTML print: forced breaks and line-edge compensation | M9 | S | T118 | done (`claude/m9-defaults`) |
 | T120 | LaTeX consumes the design | M9 | M | T108 | done (`claude/m9-defaults`) |
-| T121 | Guard test: no presentational literals outside the defaults | M9 | S | T119, T120 | brief |
-| T122 | Guide: one set of defaults | M9 | S | T119, T120 | brief |
+| T121 | Guard test: no presentational literals outside the defaults | M9 | S | T119, T120 | done (`claude/m9-defaults`) |
+| T122 | Guide: one set of defaults | M9 | S | T119, T120 | done (`claude/m9-defaults`) |
 | T123 | `@writer/doc` 0.7.0: the package version wherever it is named; no behaviour change | M9 | S | T107 | done (`claude/m9-defaults`) |
 
 ## Order of execution (waves, computed from the dependency column)

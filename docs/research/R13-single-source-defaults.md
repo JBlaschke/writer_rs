@@ -1654,6 +1654,27 @@ break counts as nothing (C108), a `.typ` source keeps its trailing PDF
 page (C109, exception 51), and a heading style aligned `justify` is
 honoured (C110).
 
+**Signed 2026-12-06** (T121; proposed 2026-12-04, accepted by the owner
+as recommended):
+- D69, a guard-test allowlist row may stand as a spec constant: one
+  value the spec fixes for every format, with no design key, named by
+  the choice that fixed it. Such rows are C62's 0.3em gap between the
+  furniture's rule and its text, C15's inline code geometry, C23's
+  error box (1.5 pt, 7 % and 93 %), C12's 1.5ch gap before a code
+  line's number, the furniture's 1em column gutter, §2.2's 0.75 pt
+  border width for an unset width, §9.1's 0.5 pt for `rule = true`,
+  D11's 85 % for a printed link's URL and §7.5's 720-twip column gap in
+  Word. The alternative marks each as open, for a key that would have
+  to reach every format (T116's note on the rule's gap).
+
+The coordinator's C116 (design.md §0.4, T121 and T122's paragraph) fixes
+the one literal T121 found that restated a value the design governs
+where a user could not change it: Word's equation picture was scaled
+by Normal's size over 11 pt after `render.rs` had set it at a declared
+design's `text.size`. Seven literals stay open, each a change to a
+snapshot, `writer init`'s project, layer 0's output or the resolve
+order: design.md's open points 19–25.
+
 **Taken 2026-12-03 as recommended** (the coordinator, T118; the owner was
 told and may veto any of them):
 - D55, highlight is `colors.highlight` (#FFF0B3) in all three: the PDF's
@@ -2389,6 +2410,34 @@ if D18 compensates. Depends on T118; D18.
   `1.2em`, `0.5em`, `5pt`, and 0.85 if T115 keeps it as a fallback).
 - **Before hand-off:** the coordinator lists the literals left after
   T119 and T120.
+- **Done. As built (2026-12-04; S; C116 the coordinator's, open to the
+  owner's veto; D69 signed by the owner on 2026-12-06):**
+  tests/no_presentational_literals.rs scans, per backend, HTML's theme
+  and scaffold CSS, its templates and the strings of src/html; the
+  package's and the scaffold's Typst and the strings of src/typst;
+  Word's XML assets and src/docx (its strings as Word XML, and its
+  integers from 10 up outside package.rs and validate.rs); the LaTeX
+  template and src/latex; and the shared src/design and
+  src/assets/natural_size.rs. It reads lengths, bare decimals and
+  colours (hex, colour functions, CSS's named colours, TeX models and
+  mixes, Rust floats that are no unit factor, `Color([..])` and integer
+  consts), and compares them with a (file, key, count) allowlist whose
+  rows stand under a reason: an R12 constant, a design.md §0.4 exception
+  or its "Colour literals that stay", a fallback for a design built
+  without layer 0, a unit conversion, structure, a spec constant (D69,
+  proposed: one value the spec fixes for every format with no key, such
+  as C62's 0.3em rule gap) or an open point. Its 298 rows include all of
+  R12's constants (the 0.8/0.2 split, `DEFAULT_SINGLE_LINE`,
+  design.typ's 0.65em, 1.2em, 0.5em, 5pt and 0.85) and the hex colours
+  tests/palette_literals.rs checks by meaning; that test stays, and this
+  one is the complete list. Of the literals it found, one restated a
+  value the design governs and was fixed output-neutrally (C116: Word's
+  equation picture scaled twice by a declared design's `text.size`;
+  layer 0's 11 pt is unchanged); seven would change a snapshot,
+  `writer init`'s project, layer 0's output or the resolve order, and
+  are design.md's open points 19–25. A literal added to each kind of
+  file fails with its file, line and key, and so does a second copy of
+  an allowed one.
 
 **T122. Guide: one set of defaults.** S. Depends on T119, T120.
 - **Owns:** the docs/guide pages that describe per-backend defaults, and a
@@ -2398,6 +2447,23 @@ if D18 compensates. Depends on T118; D18.
   prints nothing (tests/guide.rs:486 catches T00–T99 and T1A-style IDs
   only).
 - **Before hand-off:** the coordinator lists those pages.
+- **Done. As built (2026-12-04; S):** a new page,
+  docs/guide/built-in-design.md, lists layer 0 by domain, each value as
+  written in `writer.toml` with its size at 11 pt, and under "Where the
+  outputs differ" every active exception of design.md §0.4 in user
+  terms, each bullet with a hidden comment naming its numbers (15, 45 and
+  53 as retired; 15 since D19 was accepted). tests/guide.rs checks the page's values against layer 0
+  (each of its 256 leaves shown once), configuration.md's `[design]`
+  defaults against layer 0, and the page's exception comments against
+  design.md's numbered list, so adding or retiring an exception fails
+  the test until the page follows. It also expects `text.measure` and
+  `text.screen_scale` in configuration.md and rejects three-digit task
+  ids, C and D ids and "exception N" in rendered guide text.
+  configuration.md, customization.md, outputs.md, typst.md and
+  troubleshooting.md no longer say that a backend keeps its own default
+  for a key the design governs (configuration.md's `text.size`,
+  `line_height`, `paragraph_spacing`, `justify` and `page.paper` rows
+  among them), and README.md links the page.
 
 ### 6.3 The draft's tasks and decisions
 

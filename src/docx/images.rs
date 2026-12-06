@@ -226,11 +226,19 @@ impl Emitter<'_> {
     }
 
     /// Shared picture seam for T42; `baseline` lowers an inline equation.
+    /// The rendition is set at the design's text size (`render.rs` reads
+    /// `writer-design`, an input of a declared design only), else at
+    /// Typst's own 11 pt; the picture scales from that size to Normal's.
     #[allow(dead_code)]
     pub(crate) fn picture_run(
         &mut self, key: &str, picture: &Picture, alt: &str, baseline: bool,
     ) {
-        let scale = normal_scale(&self.styles.to_xml());
+        let rendered = Some(self.design)
+            .filter(|design| design.declared)
+            .and_then(|design| design.text.size)
+            .map_or(11.0, |size| size.0);
+        let normal = 11.0 * normal_scale(&self.styles.to_xml());
+        let scale = normal / rendered;
         let size =
             Size::points(picture.width_pt * scale, picture.height_pt * scale);
         let (_, _, clamped_scale) = size.clamp(self.image_bounds());
@@ -535,6 +543,55 @@ mod tests {
         let violations =
             validate(&bytes, &ValidateOptions { builtin_styles: true });
         assert!(violations.is_empty(), "{violations:#?}");
+    }
+
+    /// A design's 12 pt rendition in a 12 pt Normal keeps its size: the
+    /// picture scales by Normal's size over the rendition's, once, not
+    /// again by Normal's over 11 pt (C116).
+    #[test]
+    fn picture_run_scales_from_the_rendition_s_size() {
+        let doc: Document = serde_json::from_value(serde_json::json!({
+            "meta": {}, "blocks": [], "features": {}, "assets": [],
+            "source": {"path": "/picture.md", "kind": "markdown", "base_dir": "/"}
+        })).unwrap();
+        let config = Config::default();
+        let assets = AssetRegistry::new();
+        let design = crate::design::Design {
+            declared: true,
+            text: crate::design::Text {
+                size: Some(crate::design::Pt(12.0)),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let opts = DocxOptions {
+            design: &design,
+            config: &config,
+            reference: None,
+            source_date_epoch: None,
+            all_styles: false,
+        };
+        let mut renderer = NoRenderer;
+        let mut emitter = crate::docx::prepare_emitter(
+            &doc, &assets, &mut renderer, &opts, None, "en", false,
+        )
+        .unwrap();
+        let styles =
+            emitter.styles.to_xml().replace("w:val=\"22\"", "w:val=\"24\"");
+        emitter.styles = StyleTable::from_reference(&styles).unwrap();
+        let picture = Picture {
+            png: PNG.to_vec(),
+            svg: None,
+            width_pt: 10.0,
+            height_pt: 5.0,
+            baseline_pt: 4.0,
+        };
+        emitter.start_paragraph(xml::ParaProps::default());
+        emitter.picture_run("test-equation", &picture, "x", true);
+        emitter.end_paragraph();
+        let extent = "<wp:extent cx=\"127000\" cy=\"63500\"/>";
+        assert!(emitter.body.contains(extent), "{}", emitter.body);
+        assert!(emitter.body.contains("<w:position w:val=\"-2\"/>"));
     }
 
     #[test]

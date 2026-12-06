@@ -588,9 +588,11 @@ an inline `w:drawing` in a run whose `w:rPr` carries `<w:position w:val="-<round
 (half-points; the R4 §5.2 suggestion, chosen because it is a run property writer already
 builds). T42 implements exactly this; T43 adds the item "an inline equation picture sits on the
 text baseline" to the manual Word checklist in `docs/dev/docx-validation.md`, and a failure there
-is a bug filed against T42 after the release, not a T42 decision. Picture size: the 11 pt
-rendition scaled by `s = <body font size of the reference's Normal style, 11 default> / 11`
-(extent, `w:position`; the PNG keeps its 2 px/pt pixels).
+is a bug filed against T42 after the release, not a T42 decision. Picture size: the rendition,
+set at the design's text size (Typst's own 11 pt when no design is declared), scaled by
+`s = <body font size of the reference's Normal style, 11 default> / <the rendition's size>`
+(extent, `w:position`; the PNG keeps its 2 px/pt pixels). Since C116 the picture is scaled once:
+before it, a 12 pt design's picture was scaled by 12/11 twice.
 
 ## 6. PDF (typst emitter T30; corpus and pre-flight T33)
 

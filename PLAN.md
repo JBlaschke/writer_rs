@@ -720,7 +720,7 @@ key a declared style leaves unset, which keeps each backend's built-in value: a 
 about 8 pt more than under 0.4.0, R12 §7), and the title block's parts inherit `Title`'s
 alignment in all three outputs but its other keys in Word alone.
 M9 (coordinator, 2026-11-22, `docs/research/R13-single-source-defaults.md`; design.md §0.4, planned
-and not in force): T102–T122 make writer's built-in defaults a design that every backend renders, so
+and since built): T102–T122 make writer's built-in defaults a design that every backend renders, so
 that a document without `[design]` looks the same in Word, the PDF and HTML, and bring the blocks
 R12 left outside §0.3's model into it. Every task depends on R12's T101, directly or through another
 task, and owns a file of R12's only after the R12 task that owned it. Wave 26 changes no output:
@@ -734,7 +734,8 @@ A as T103 reads it. T108 is the first switch and needs T102, T104, T105, T106 an
 The domain tasks T109–T118 each edit `theme.css`, `lib.typ`, `styles.xml` and shared snapshots, and
 T119 edits `src/html/design.rs` after them, so they run one per wave (29–39); T120 (LaTeX) runs
 beside T109 because it touches none of those, and T110 waits for it because both edit `src/latex/`.
-T121 and T122 close the milestone in wave 40. Every brief is marked "brief, not ready for hand-off"
+T121 and T122 close the milestone in wave 40. As of 2026-12-04 every M9 task, T102–T123, is built
+on the branch `claude/m9-defaults`. Every brief is marked "brief, not ready for hand-off"
 and says what the coordinator prototypes and measures first and which of the decisions D3–D19 (R13
 §4.3, §4.6, §6.3) it needs; D13, the contract change itself, gates T105, and design.md §0.4 becomes
 §0.2 before T108's hand-off (moved from T105's on 2026-11-22, since layer 0 applies no domain

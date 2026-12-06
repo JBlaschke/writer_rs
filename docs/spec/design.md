@@ -16,10 +16,14 @@ backend), T109 (§0.4 and §8.7: headings, title block, abstract and contents), 
 §2.2, §5.3, §7.1, §8.5, §8.7 and §8.8: lists, block quotes, rules and definitions), T113 (§0.3,
 §0.4, §1.1, §2.2, §4.3, §7.1, §8.7 and §8.8: code, inline code, the math font, callouts and
 notebook cells), T123 (package `0.7.0`), T120 (§0.4: the LaTeX template reads the design,
-latex-output.md §2.2), T114 (§0.3, §0.4, §1.1, §2.2, §6.2, §8.7 and §8.8: tables) and T115 (§0.4,
-§1.1, §2.2, §5.3, §6.2, §7.1, §8.7 and §8.8: footnotes and the bibliography). Planned and not in
-force: T116–T119, T121 and T122 (§0.4 one set of defaults). Consumers:
-`check` (§10, extends T71's passes), live reload (§12), T74's guide pages (T89 edits them).
+latex-output.md §2.2), T114 (§0.3, §0.4, §1.1, §2.2, §6.2, §8.7 and §8.8: tables), T115 (§0.4,
+§1.1, §2.2, §5.3, §6.2, §7.1, §8.7 and §8.8: footnotes and the bibliography), T116–T119 and their
+follow-ups (§0.4 and the sections its paragraphs name: the furniture and page background, the div
+classes and keep rules, the typography and direction, printed HTML's page tops, the page breaks
+and an empty contents), T121 (§0.4: the guard test on presentational literals) and T122 (the
+guide's built-in design page). M9 is complete on the branch `claude/m9-defaults` (2026-12-04).
+Consumers: `check` (§10, extends T71's passes), live reload (§12), T74's guide pages (T89 edits
+them).
 
 The design layer is one table, `[design]`, that describes a document's typography, colours, page
 geometry, named paragraph styles and page furniture **once**, and that every backend applies: the
@@ -126,7 +130,8 @@ on 2026-12-02 as recommended (the owner said continue); on 2026-12-03 the owner 
 D58, D60 and D63, and D55, D56, D59, D61 and D62 were taken as recommended (the owner may veto
 them); D53 was read in Word in T118 (D63); D64–D67 were signed on 2026-12-03 for the follow-up
 to T118 and T119, with the review's three questions answered as the coordinator's C108–C110;
-D68 was signed on 2026-12-04 (an empty contents), with C111–C115 the coordinator's.
+D68 was signed on 2026-12-04 (an empty contents), with C111–C115 the coordinator's; T121's C116
+is the coordinator's, and its D69, a reason for the guard test's allowlist, was signed on 2026-12-06.
 T105 added the built-in design as layer 0 (§1.1's contract-change box); T108 (2026-11-23) applies
 text, fonts, colours and page geometry, T109 (2026-11-23) headings, the title block, abstract and
 contents, T110 (2026-11-26) captions, the space around figures and every image's natural size, T111
@@ -141,7 +146,9 @@ forced break (the coordinator's C93–C96, open to the owner's veto), its follow
 (2026-12-03) headings and links under justified and hyphenated text, the page breaks that make no
 page and the space above a caption or a term in the PDF, and
 T120 (2026-11-23) the LaTeX template's text, fonts, page, colours, language and metadata. Every
-domain is applied: §0.2 states the invariants below and no longer the old two.
+domain is applied: §0.2 states the invariants below and no longer the old two. T121 and T122
+(2026-12-04) guard the single source and describe it to users, and with them M9's tasks are
+complete on the branch `claude/m9-defaults`.
 
 §0.3 gives a declared design one layout in Word, the PDF and HTML. A document without
 `[design]`, which is most documents, still gets each backend's own fonts, sizes, colours, margins
@@ -161,7 +168,7 @@ every backend renders. The invariants, which replaced §0.2's (R13 §4.4):
   entries, so a theme's CSS still wins over them (R13 D16); user-declared values keep their places
   (§5.1).
 - **One resolver, no literals.** As in §0.2, and the backends hold no presentational literals;
-  a test checks it (T121).
+  `tests/no_presentational_literals.rs` checks it (T121).
 - **Deterministic.** As in §0.2, and independent of the fonts installed on the build machine
   (T106).
 
@@ -196,6 +203,7 @@ for them. T118 switched on the last one, so `APPLIED` equals `Domains::ALL`:
 | T119 | HTML print (no new domain): the page top after a forced break, the printed prompt's side | R13 row 5.4's "HTML keeps it after a forced break"; exception 11's shift "if R13 D18 says so" (D18: none) |
 | T118/T119 follow-up | no new domain: headings and the contents never justified (D64), links never hyphenated (D65), a forced break that ends the document or sits in a container (D66, D67), a caption's and a term's space in the PDF (C97, C105) | open point 17; D60's "links hyphenate"; exception 50's trailing-break and container clauses; T119's "Not settled" list |
 | D68 | no new domain: a contents with no entries is written by no format | exception 53 |
+| T121, T122 | no new domain: the guard test on presentational literals, the guide's built-in design page, and Word's equation pictures scaled once (C116) | the guide's per-output defaults for keys the design governs (configuration.md's "Unset: …" rows); the "T121's candidates" of §7.2 and §9.4, now allowlisted fallbacks |
 | T120 | LaTeX: text, fonts, page, colours, lang and metadata | LaTeX's independence of `[design]` |
 
 **LaTeX (T120, 2026-11-23).** The sample LaTeX template reads the effective design through the
@@ -1015,7 +1023,8 @@ sets no offset (C66). Word, the PDF and printed HTML apply them:
   "T116 Word record"; "Word's reading" below); the readings below are the Word model's. The DOCX's plain `PAGE` footer
   (`reference::footer_xml`, the built-in `sectPr`'s 1440 and 720 twips, `builtin_footer` in
   `src/docx/mod.rs`) and `lib.typ`'s `0.75em` footer fallback now serve only a design without a
-  footer slot, one built by hand, which no resolved design is (T121's candidates).
+  footer slot, one built by hand, which no resolved design is (T121 allowlists their literals as
+  fallbacks for a design built without layer 0).
 
 Measured with `scripts/xfmt/run.py` (C64: `word.py` models Word's header and footer parts, their
 distances and line boxes, and moves the body's bottom and the notes area up when a footer reaches
@@ -1717,6 +1726,45 @@ compiled `.toc`) and `tests/check_corpus.rs` (directives.md's and pagebreaks.md'
 which lists nothing). Every harness document lists entries, and none opens with a page break, so
 no table moved.
 
+**Guard test and guide (T121 and T122, 2026-12-04; C116 the coordinator's, open to the owner's
+veto; D69 signed by the owner on 2026-12-06).** No domain joins `APPLIED`, and no layer-0 key changes.
+- **What guards the single source.** `tests/no_presentational_literals.rs` (T121) scans each
+  backend's presentational code and assets for colour and length literals: HTML's theme and
+  scaffold CSS, its templates and the strings of `src/html`; the package's and the scaffold's
+  Typst and the strings of `src/typst`; Word's XML assets and `src/docx`; the LaTeX template and
+  `src/latex`; and the shared `src/design` and `src/assets/natural_size.rs`. Layer 0's
+  `src/design/defaults/*.toml` is the source and is not scanned. The test fails on a literal its
+  backend's allowlist does not name, or names fewer times. Each allowlist row stands under its
+  reason: an R12 constant (§0.3), an exception below by number or the colour literals that stay
+  after them, a fallback for a design built without layer 0, a unit conversion, structure, a
+  spec constant, or an open point (19–25). A spec constant is one value the spec fixes for every
+  format with no key, named by the choice that fixed it (C12, C15, C23, C62, D11, §2.2, §7.5,
+  §9.1); taking it as a reason is D69, signed by the owner on 2026-12-06 (the alternative, rejected,
+  marked each row open until a key reached every format). `tests/palette_literals.rs` stays and checks the
+  palette by meaning; the new test is the complete list. So a colour or length a backend draws
+  comes from `[design]` (a key in `src/design/defaults/`, added if none exists), and a new
+  allowlist row needs one of those reasons in its comment.
+- **C116, Word's equation pictures.** `picture_run` (`src/docx/images.rs`) scales an equation's
+  rendition by Normal's size over the rendition's own size: a declared design's `text.size`, at
+  which `render.rs` sets it, else Typst's 11 pt (math.md §5). It scaled by Normal's size over
+  11 pt, so a 12 pt design's equations came out 12/11 too large in Word. Layer 0's `text.size`
+  is 11 pt, so no snapshot or harness table moved; `picture_run_scales_from_the_rendition_s_size`
+  checks a 12 pt design in a 12 pt Normal.
+- **The literals left open.** Seven literals restate a value the design governs, or one no key
+  holds, where removing them would change a snapshot, `writer init`'s project, layer 0's output
+  or the resolve order. They stay in the allowlist as open points 19–25 (Open points).
+- **Where the guide lists the exceptions.** `docs/guide/built-in-design.md` (T122) shows layer 0
+  by domain and, under "Where the outputs differ", every active exception below in user terms,
+  with no task, decision or exception number in its rendered text. `tests/guide.rs` checks its
+  values and configuration.md's `[design]` defaults against layer 0, and reads the list below
+  (from "Exceptions to the single source." to "Colour literals that stay"): its items are
+  numbered 1 to n, each at the line's start as `N. **Title**`, and an item is retired when
+  "Retired by" follows its title (and an optional parenthesis). Every active number must stand
+  in one of the page's hidden `<!-- exceptions: N … -->` comments, and the retired numbers in
+  its `<!-- retired: … -->` comment. Adding or retiring an exception therefore updates that page
+  in the same change: a bullet in user terms with the number in its comment, or the number
+  moved to the retired comment.
+
 §0.2's new wording went in at T108's hand-off with the old invariants kept for the domains not
 yet in `APPLIED`; T118 switched on the last domain, and §0.2 dropped them (2026-12-03). T102
 (harness), T103 (Word record), T104 (HTML paragraph rule), T106
@@ -1880,8 +1928,9 @@ names; R13 §5 gives the reasons and the measurements.
     right-to-left line's end shows as "¹.2026" in Word, where the PDF and HTML show "2026.¹".
     Code inside a right-to-left quote keeps Word's bar on the quote's left (not mirrored), and
     ar's table puts its second column's text end 2.4 pt from the PDF's (cause not known).
-15. **Word half points**, only if R13 D19 is rejected: up to 0.25 pt per font size (R13 §5
-    item 15).
+15. **Word half points** (R13 §5 item 15). Retired by D19 (signed 2026-11-23): every output
+    rounds a font size to the half point Word stores, so no size differs by the up to 0.25 pt
+    this item held for a rejected D19. The number stays.
 16. **Syntax tokenisation.** HTML and Word share two_face 0.5.2's grammars, Typst 0.15.1 uses
     two_face 0.4.5's. One `.tmTheme` (`writer.tmTheme`) and one alias map (`src/syntax.rs`,
     shared with the Typst emitter) close most of the gap (T113); one two_face release for writer
@@ -2304,8 +2353,9 @@ names; R13 §5 gives the reasons and the measurements.
     nothing, so the LaTeX document starts with the next block. After a title block or a contents
     that lists entries every format breaks alike.
 
-**Colour literals that stay** (T111, T113; T121's allowlist, checked by
-`tests/palette_literals.rs`): the syntax theme, `assets/typst/writer-doc/writer.tmTheme`
+**Colour literals that stay** (T111, T113; checked by meaning by `tests/palette_literals.rs`,
+and listed with every other literal that stays in `tests/no_presentational_literals.rs`'s
+allowlists, T121): the syntax theme, `assets/typst/writer-doc/writer.tmTheme`
 (InspiredGitHub, one file for the three formats; T113, C16), and LaTeX's highlighting colours;
 the LaTeX template's callout back colour `!5!white` and `coltitle=white` (C28); the 16 ANSI
 colours (`src/notebook/ansi.rs`, `notebook.css`); HTML's dark-mode tokens and dark code theme
@@ -3488,7 +3538,8 @@ generated parts of §9.5 and §9.6 (`type="first"` for the first-page part when 
 (`word/footer{k}.xml` with the `PAGE` field) is written only when **no** footer slot is declared;
 a declared footer slot replaces it (an empty one removes it). Since T116 layer 0 declares the footer
 slot, so a resolved design always takes the §9.5 path (the page number is a `PAGE` field in a
-generated footer part) and the plain footer serves only a design built by hand (T121). A header part
+generated footer part) and the plain footer serves only a design built by hand (T121 allowlists the
+built-in section's twips as such a fallback). A header part
 is generated for `colors.background` when no header slot exists (§9.6). `DocxOptions` gains `design: &Design`.
 
 ### 7.3 With a reference document (`[docx] reference_doc`): what wins
@@ -4449,8 +4500,8 @@ template's own `margin:` moves the furniture with it. Until T116 they were 30 % 
 writer's input numbers its pages as writer does; with a design that has no footer slot (a
 template's own), `furniture-layout` leaves Typst's own header and footer, and `numbering: "1"`
 draws Typst's own number, centred at the text's size. A footer variant without a `size` (one the
-resolver did not build, which always sets it) takes `0.75em` in `furniture-slot` (T121's
-candidate).
+resolver did not build, which always sets it) takes `0.75em` in `furniture-slot` (a fallback in
+T121's allowlist).
 Rules: `line(length: 100%, stroke: width * 1pt + rgb(color))`; `{page}`/`{pages}` per §9.2; `align`
 → `align(..)` inside the block. Rules occupy a separate block with a 0.3em
 clearance from adjacent text. Image paths are the virtual `/__assets/…` paths
@@ -4866,6 +4917,47 @@ so an edit elsewhere keeps the Libraries.
     and 3.04 pt further right in the PDF than in HTML (the same with justification off and in plain
     bold Typst text). Recommended: a later task that applies §0.3's collapse to a container's last
     child, as C106 did for its first.
+
+Points 19–25 are literals that T121's guard test found and allowlists as `open (point N)`
+(`tests/no_presentational_literals.rs`; §0.4's T121 and T122 paragraph). Each repeats a value the
+design governs, or holds one no key does, and settling it changes a snapshot, `writer init`'s
+project, layer 0's output or the resolve order, so none was changed with T121. Settling one
+removes its row from the allowlist.
+
+19. **`writer init`'s line length** (T121). The scaffold's child theme,
+    `assets/scaffold/theme/styles/custom.css`, sets `--w-measure: 46rem`. It repeats
+    `[design.text] measure` (layer 0's 42em) with another value, and as a theme entry after the
+    design's tokens (D16) it overrides that key on screen in every project `writer init` makes;
+    `tests/cli_init.rs` checks for it, and the guide's customization page shows the same line in
+    its child-theme example. Recommended: drop the line from the scaffold and the test, and from
+    the guide's example, so that a new project's line length follows `text.measure`.
+20. **An image's em in Word** (T121). `src/docx/images.rs` converts an image's width or height in
+    `em` at a fixed 12 pt (152 400 EMU), where the PDF and HTML take the size of the text around
+    it, layer 0's 11 pt, so Word draws it 12/11 as large. Recommended: `text.size` × 12 700 EMU
+    per em (it changes Word's output at layer 0).
+21. **A notebook panel's subcaption** (T121). A panel's subcaption is `.85em` in `notebook.css`
+    and `#text(size: 0.85em)` in the generated Typst (`src/typst/emit.rs`); LaTeX sets it
+    `\small` and Word at the body's size. No design key holds it. Recommended: a `Subcaption`
+    style in layer 0 that every format reads (or a key), with the size the PDF and HTML use now.
+22. **The title on a narrow screen** (T121). `theme.css` sets `.title { font-size: 2em }` under
+    `@media (max-width: 40rem)`, which overrides the design's `Title` size (2.4em at layer 0) on a
+    narrow screen. Recommended: drop it (`html_design__letter_theme.snap` changes); the
+    alternative extends exception 10, the screen's own layout, to it.
+23. **LaTeX's frames and title gap** (T121). The sample LaTeX template draws a framed callout's
+    bar 3pt wide with 6pt before the text, frames code with `framesep=2mm` and sets the subtitle
+    0.5em below the title, and no exception names them, as exceptions 21, 38, 42 and 49 name
+    LaTeX's other blocks. Recommended: a new exception beside those, that the template keeps the
+    article class's look for the title block, code and callouts (with a bullet on the guide's
+    built-in design page, which its test then requires); the alternative has the template read
+    `[design.code]` and `[design.callout]`.
+24. **A declared footer's size** (T121). `src/design/resolve.rs` gives a footer slot without a
+    `size` 0.75 × `text.size` (§3.2), which repeats the `Footer` style's 0.75em. Recommended: take
+    the size from the `Footer` style, so that one value sets both; the alternative keeps §3.2's
+    rule as written.
+25. **The size of an equation shown as source** (T121). `theme.css` sets `.math-source` to
+    `.9em`, which repeats `Verbatim Char`'s 0.9em on the span around an equation HTML could not
+    convert, while the span's `<code>` already takes the design's size. Recommended: drop the
+    size (`html_design__letter_theme.snap` changes).
 
 ## Verified API hints (for the task files; each says where it was read)
 - `typst::text::FontInfo::iter(data: &[u8]) -> impl Iterator<Item = FontInfo>` and

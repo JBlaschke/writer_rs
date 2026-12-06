@@ -14,14 +14,16 @@ use clap::CommandFactory;
 use comrak::nodes::NodeValue;
 use comrak::{Anchorizer, Arena, Options, parse_document};
 use regex::Regex;
+use serde_json::Value;
 use writer::cli::Cli;
 use writer::config::Config;
+use writer::design::{PathMode, defaults};
 
 const CONFIG_MARKER: &str = "<!-- generated: writer dump --default-config -->";
 const GUIDE_PAGES: &[&str] = &[
     "README.md", "getting-started.md", "authoring.md", "notebooks.md",
-    "typst.md", "outputs.md", "customization.md", "configuration.md", "cli.md",
-    "troubleshooting.md",
+    "typst.md", "outputs.md", "customization.md", "configuration.md",
+    "built-in-design.md", "cli.md", "troubleshooting.md",
 ];
 const EXAMPLES: &[&str] =
     &["basic", "notebook", "mixed", "typst", "latex-template", "letter"];
@@ -483,15 +485,30 @@ fn user_documents_have_no_internal_milestone_identifiers() {
     if updating() {
         return;
     }
-    let identifier = Regex::new(r"\bT(?:[0-9]{2}|[0-9][A-Z])\b").unwrap();
+    // Task, decision and finding ids and the spec's exception numbers; an
+    // HTML comment does not render, so it may name what a passage covers.
+    let comment = Regex::new(r"(?s)<!--.*?-->").unwrap();
+    let identifiers = [
+        r"\bT(?:[0-9]{2}|[0-9][A-Z])\b", r"\bT[0-9]{3}\b",
+        r"\b[CD][0-9]{1,3}\b", r"(?i)\bexception [0-9]",
+    ]
+    .map(|pattern| Regex::new(pattern).unwrap());
+    let mut found = Vec::new();
     for document in documents() {
         let text = read(&document);
-        assert!(
-            !identifier.is_match(&text),
-            "internal milestone identifier in {}",
-            document.display()
-        );
+        let text = comment.replace_all(&text, "");
+        for identifier in &identifiers {
+            if let Some(id) = identifier.find(&text) {
+                found.push(format!(
+                    "{}: {:?} matches {}",
+                    document.display(),
+                    id.as_str(),
+                    identifier.as_str()
+                ));
+            }
+        }
     }
+    assert!(found.is_empty(), "internal identifiers:\n{}", found.join("\n"));
 }
 
 #[test]
@@ -544,6 +561,137 @@ fn config_default_cells_compare_values_without_layout_assumptions() {
         Some(toml::Value::Array(vec!["html".into(), "pdf".into()]))
     );
     assert_eq!(default_cell("unset"), None);
+}
+
+/// configuration.md's `[design]` reference, up to the next section.
+fn design_section(text: &str) -> &str {
+    let heading = text.split_once("## `[design]`").unwrap().1;
+    heading.split_once("## Strictness").unwrap().0
+}
+
+/// The key of each row of the `[design]` reference.
+fn design_keys(section: &str) -> BTreeSet<String> {
+    let key_row = Regex::new(r"(?m)^\| `([^`]+)` \|").unwrap();
+    key_row.captures_iter(section).map(|row| row[1].to_owned()).collect()
+}
+
+/// A table row's cells, trimmed, without the outer pipes.
+fn cells(line: &str) -> Vec<&str> {
+    let line = line.trim();
+    let line = line.strip_prefix('|').unwrap_or(line);
+    let line = line.strip_suffix('|').unwrap_or(line);
+    line.split('|').map(str::trim).collect()
+}
+
+/// A pipe table outside fences: its header and each row with its line
+/// number.
+struct PipeTable<'t> {
+    header: Vec<&'t str>,
+    rows: Vec<(usize, Vec<&'t str>)>,
+}
+
+fn pipe_tables(text: &str) -> Vec<PipeTable<'_>> {
+    let lines: Vec<_> = text.lines().collect();
+    let mut tables = Vec::new();
+    let mut fence = None;
+    let mut index = 0;
+    while index < lines.len() {
+        let line = lines[index];
+        index += 1;
+        if let Some((c, len)) = fence {
+            let line = line.trim_end();
+            if line.chars().count() >= len && line.chars().all(|x| x == c) {
+                fence = None;
+            }
+            continue;
+        }
+        if let Some((c, len, _)) = fence_open(line) {
+            fence = Some((c, len));
+            continue;
+        }
+        let delimiter = lines.get(index).is_some_and(|l| l.starts_with("|---"));
+        if !line.starts_with('|') || !delimiter {
+            continue;
+        }
+        let mut table = PipeTable { header: cells(line), rows: Vec::new() };
+        index += 1;
+        while index < lines.len() && lines[index].starts_with('|') {
+            table.rows.push((index + 1, cells(lines[index])));
+            index += 1;
+        }
+        tables.push(table);
+    }
+    tables
+}
+
+/// The value at a key path, if there is one.
+fn node<'v>(value: &'v Value, path: &[&str]) -> Option<&'v Value> {
+    path.iter().try_fold(value, |value, key| value.get(*key))
+}
+
+/// Whether a value in the guide says what layer 0 holds: numbers by value,
+/// and one value for a table whose values all equal it, such as a margin.
+fn same(guide: &Value, layer: &Value) -> bool {
+    match (guide, layer) {
+        (Value::Number(a), Value::Number(b)) => a.as_f64() == b.as_f64(),
+        (Value::String(_), Value::Object(sides)) => {
+            !sides.is_empty() && sides.values().all(|side| same(guide, side))
+        }
+        (Value::Object(a), Value::Object(b)) => {
+            a.len() == b.len()
+                && a.iter().all(|(k, v)| b.get(k).is_some_and(|w| same(v, w)))
+        }
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(v, w)| same(v, w))
+        }
+        _ => guide == layer,
+    }
+}
+
+/// The TOML value a cell starts with, in backticks, and the rest of the
+/// cell. A lenient cell may hold a bare word, such as `bold`.
+fn cell_literal(cell: &str, lenient: bool) -> Result<(Value, &str), String> {
+    let (literal, rest) = cell
+        .strip_prefix('`')
+        .and_then(|cell| cell.split_once('`'))
+        .ok_or_else(|| format!("{cell:?} does not start with a value"))?;
+    match format!("value = {literal}").parse::<toml::Table>() {
+        Ok(mut table) => {
+            let value = table.remove("value").unwrap();
+            Ok((serde_json::to_value(value).unwrap(), rest))
+        }
+        Err(_) if lenient => Ok((Value::String(literal.to_owned()), rest)),
+        Err(error) => Err(format!("{literal:?} is not a TOML value: {error}")),
+    }
+}
+
+/// What is wrong with the text after a value: nothing, or a size such as
+/// " (12.65 pt)" that rounds the resolved value, or each of its sides.
+fn points_problem(resolved: Option<&Value>, rest: &str) -> Option<String> {
+    if rest.is_empty() {
+        return None;
+    }
+    let points = Regex::new(r"^ \((\d+(?:\.(\d+))?) pt\)$").unwrap();
+    let Some(captures) = points.captures(rest) else {
+        return Some(format!("unexpected {rest:?} after the value"));
+    };
+    let shown: f64 = captures[1].parse().unwrap();
+    let decimals = captures.get(2).map_or(0, |digits| digits.len());
+    let tolerance = 0.5 * 10f64.powi(-(decimals as i32)) + 1e-9;
+    let numbers: Vec<_> = match resolved {
+        Some(Value::Number(number)) => vec![number.as_f64()],
+        Some(Value::Object(sides)) if !sides.is_empty() => {
+            sides.values().map(Value::as_f64).collect()
+        }
+        _ => vec![None],
+    };
+    let off = |number: &Option<f64>| {
+        number.is_none_or(|number| (number - shown).abs() > tolerance)
+    };
+    numbers.iter().any(off).then(|| {
+        let resolved = resolved.map_or("nothing".into(), Value::to_string);
+        format!("({shown} pt) does not round the resolved {resolved}")
+    })
 }
 
 #[test]
@@ -624,16 +772,14 @@ fn design_reference_covers_the_serialized_schema_shapes() {
         keys(&shape, prefix, &mut expected);
     }
     // Keys added for the built-in design serialize only when set
-    // (src/design/mod.rs, `spec!`). The guide documents the style keys,
-    // `[design.title_block]`, `[design.caption]`, `[design.image]`, the
-    // palette's colours, `[design.links]`, `[design.lists]`, `fonts.math`,
-    // `[design.code]`, `[design.callout]`, `[design.table]`,
-    // `[design.footnotes]` and the typography keys of `[design.text]` so
-    // far; T122 documents the rest (`text.measure` and
-    // `text.screen_scale`). A style key is
-    // one row whatever its value's shape, and so are a padding and the six
-    // callout colours; a table's two rule widths are a row each, and so are
-    // the footnote separator's three keys.
+    // (src/design/mod.rs, `spec!`), so each is set here. The guide documents
+    // all of them: the style keys, `[design.title_block]`, `[design.caption]`,
+    // `[design.image]`, the palette's colours, `[design.links]`,
+    // `[design.lists]`, `fonts.math`, `[design.code]`, `[design.callout]`,
+    // `[design.table]`, `[design.footnotes]` and the added keys of
+    // `[design.text]`. A style key is one row whatever its value's shape, and
+    // so are a padding and the six callout colours; a table's two rule widths
+    // are a row each, and so are the footnote separator's three keys.
     let style = StyleSpec {
         case: Some(String::new()),
         letter_spacing: Some(String::new()),
@@ -686,7 +832,9 @@ fn design_reference_covers_the_serialized_schema_shapes() {
     };
     let footnotes = serde_json::to_value(footnotes).unwrap();
     keys(&footnotes, "footnotes", &mut expected);
-    let typography = TextSpec {
+    let added_text = TextSpec {
+        measure: Some(String::new()),
+        screen_scale: Some(1.0),
         hyphenate: Some(false),
         widows: Some(2),
         orphans: Some(2),
@@ -697,17 +845,259 @@ fn design_reference_covers_the_serialized_schema_shapes() {
         subscript_lower: Some(String::new()),
         ..TextSpec::default()
     };
-    let typography = serde_json::to_value(typography).unwrap();
-    keys(&typography, "text", &mut expected);
+    let added_text = serde_json::to_value(added_text).unwrap();
+    keys(&added_text, "text", &mut expected);
     let text = read(&guide("configuration.md"));
-    let heading = text.split_once("## `[design]`").unwrap().1;
-    let section = heading.split_once("## Strictness").unwrap().0;
-    let key_row = Regex::new(r"(?m)^\| `([^`]+)` \|").unwrap();
-    let actual = key_row
-        .captures_iter(section)
-        .map(|row| row[1].to_owned())
-        .collect::<BTreeSet<_>>();
-    assert_eq!(actual, expected);
+    assert_eq!(design_keys(design_section(&text)), expected);
+}
+
+#[test]
+fn built_in_design_page_matches_layer_zero() {
+    if updating() {
+        return;
+    }
+    let layer = Value::Object(defaults::table().clone());
+    let resolved = defaults::builtin().to_json(PathMode::Real);
+    let documented =
+        design_keys(design_section(&read(&guide("configuration.md"))));
+    let key_cell = Regex::new(r"^`([a-z_.]+)`$").unwrap();
+    let name_cell = Regex::new(r"^`([A-Za-z0-9 ]+)`$").unwrap();
+    // A note says what a value does; the value itself is in its own cell.
+    let value_in_note =
+        Regex::new(r"\d(?:\.\d+)? ?(?:pt|em|mm|cm|in)\b|#[0-9a-fA-F]{3,6}\b")
+            .unwrap();
+    let mut problems = Vec::new();
+    // Each value cell: its line, its key path and the cell.
+    let mut shown = Vec::new();
+    let text = read(&guide("built-in-design.md"));
+    for table in pipe_tables(&text) {
+        if table.header == ["Key", "Built-in value", "Notes"] {
+            for (line, row) in table.rows {
+                let Some(key) = key_cell.captures(row[0]) else {
+                    problems.push(format!("line {line}: key {:?}", row[0]));
+                    continue;
+                };
+                let key = key.get(1).unwrap().as_str();
+                let path: Vec<_> = key.split('.').collect();
+                if node(&layer, &path).is_none() && !documented.contains(key) {
+                    problems.push(format!("line {line}: no key `{key}`"));
+                }
+                if value_in_note.is_match(row[2]) {
+                    problems
+                        .push(format!("line {line}: a value in {:?}", row[2]));
+                }
+                shown.push((line, path, row[1]));
+            }
+        } else if table.header[0] == "Style" {
+            let columns: Vec<_> = table.header[1..]
+                .iter()
+                .map(|key| key.trim_matches('`'))
+                .collect();
+            for (line, row) in table.rows {
+                let Some(name) = name_cell.captures(row[0]) else {
+                    problems.push(format!("line {line}: style {:?}", row[0]));
+                    continue;
+                };
+                let name = name.get(1).unwrap().as_str();
+                if node(&layer, &["styles", name]).is_none() {
+                    problems.push(format!("line {line}: no style `{name}`"));
+                    continue;
+                }
+                if row.len() != table.header.len() {
+                    problems.push(format!("line {line}: {} cells", row.len()));
+                }
+                for (key, cell) in columns.iter().zip(&row[1..]) {
+                    let first = key.split('.').next().unwrap();
+                    if !documented.contains(&format!("styles.<Name>.{first}")) {
+                        problems.push(format!("line {line}: no key `{key}`"));
+                    }
+                    let mut path = vec!["styles", name];
+                    path.extend(key.split('.'));
+                    shown.push((line, path, cell));
+                }
+            }
+        } else {
+            problems.push(format!("a table headed {:?}", table.header));
+        }
+    }
+    let leaves = defaults::leaves(defaults::table());
+    let mut covered = vec![0; leaves.len()];
+    for (line, path, cell) in shown {
+        let at = format!("line {line}: `{}`", path.join("."));
+        let built_in = node(&layer, &path);
+        if cell == "unset" || cell == "–" {
+            if let Some(value) = built_in {
+                problems.push(format!("{at} is {value}, not unset"));
+            }
+            continue;
+        }
+        let Some(built_in) = built_in else {
+            problems.push(format!("{at} is unset in the built-in design"));
+            continue;
+        };
+        match cell_literal(cell, false) {
+            Ok((value, rest)) => {
+                if !same(&value, built_in) {
+                    problems.push(format!("{at} is {built_in}, not {value}"));
+                }
+                if let Some(problem) =
+                    points_problem(node(&resolved, &path), rest)
+                {
+                    problems.push(format!("{at}: {problem}"));
+                }
+            }
+            Err(problem) => problems.push(format!("{at}: {problem}")),
+        }
+        for (leaf, count) in leaves.iter().zip(&mut covered) {
+            if leaf.len() >= path.len()
+                && leaf.iter().zip(&path).all(|(a, b)| a == b)
+            {
+                *count += 1;
+            }
+        }
+    }
+    for (leaf, count) in leaves.iter().zip(&covered) {
+        if *count != 1 {
+            let leaf = leaf.join(".");
+            problems.push(format!("`{leaf}` is shown {count} times, not once"));
+        }
+    }
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+#[test]
+fn configuration_design_defaults_match_layer_zero() {
+    if updating() {
+        return;
+    }
+    let layer = Value::Object(defaults::table().clone());
+    let text = read(&guide("configuration.md"));
+    let section = design_section(&text);
+    let mut problems = Vec::new();
+    let mut checked = 0;
+    for table in pipe_tables(section) {
+        if !table.header.get(2).is_some_and(|h| h.starts_with("Default")) {
+            continue;
+        }
+        for (_, row) in &table.rows {
+            let Some(key) = row[0].strip_prefix('`') else {
+                continue;
+            };
+            let key = key.trim_end_matches('`');
+            if key == "colors.callout.<kind>" {
+                let problem = callout_colours_problem(section, row[2], &layer);
+                checked += 1;
+                problems.extend(problem);
+                continue;
+            }
+            let path: Vec<_> = key.split('.').collect();
+            let Some(built_in) = node(&layer, &path) else {
+                continue;
+            };
+            checked += 1;
+            match cell_literal(row[2], true) {
+                Ok((value, _)) if same(&value, built_in) => {}
+                Ok((value, _)) => problems.push(format!(
+                    "`{key}` is {built_in} in the built-in design, not {value}"
+                )),
+                Err(problem) => problems.push(format!("`{key}`: {problem}")),
+            }
+        }
+    }
+    assert!(checked > 50, "only {checked} built-in keys found");
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+/// What is wrong with the `colors.callout.<kind>` row's colours: they must
+/// be layer 0's, one for each kind, in the order of the section's `<kind>`
+/// line.
+fn callout_colours_problem(
+    section: &str, cell: &str, layer: &Value,
+) -> Option<String> {
+    let line = section
+        .lines()
+        .find(|line| line.starts_with("`<kind>` means"))
+        .expect("the [design] reference says what `<kind>` means");
+    let word = Regex::new(r"`([a-z]+)`").unwrap();
+    let kinds: Vec<_> =
+        word.captures_iter(line).map(|kind| kind[1].to_owned()).collect();
+    let hex = Regex::new(r"`(#[0-9a-fA-F]{6})`").unwrap();
+    let shown: Vec<_> =
+        hex.captures_iter(cell).map(|hex| hex[1].to_owned()).collect();
+    let callout = node(layer, &["colors", "callout"])
+        .and_then(Value::as_object)
+        .expect("the built-in design sets colors.callout");
+    let built_in: Vec<_> = kinds
+        .iter()
+        .map(|kind| callout.get(kind).and_then(Value::as_str).unwrap_or(""))
+        .collect();
+    let names: BTreeSet<_> = callout.keys().collect();
+    let listed: BTreeSet<_> = kinds.iter().collect();
+    (shown != built_in || names != listed).then(|| {
+        format!(
+            "`colors.callout.<kind>` shows {shown:?} for {kinds:?}; the \
+             built-in design has {callout:?}"
+        )
+    })
+}
+
+#[test]
+fn built_in_design_page_lists_every_exception() {
+    if updating() {
+        return;
+    }
+    let spec = read(&root().join("docs/spec/design.md"));
+    let list = spec
+        .split_once("**Exceptions to the single source.**")
+        .and_then(|(_, rest)| rest.split_once("**Colour literals that stay"))
+        .expect("design.md lists the exceptions to the single source")
+        .0;
+    let item = Regex::new(r"(?m)^(\d+)\. \*\*").unwrap();
+    let starts: Vec<(usize, u32)> = item
+        .captures_iter(list)
+        .map(|item| (item.get(0).unwrap().start(), item[1].parse().unwrap()))
+        .collect();
+    let numbers: Vec<_> = starts.iter().map(|(_, number)| *number).collect();
+    let expected: Vec<_> = (1..=numbers.len() as u32).collect();
+    assert_eq!(numbers, expected, "the exceptions are numbered 1 to n");
+    let retired_item =
+        Regex::new(r"^\d+\. \*\*[^*]+\*\*(?: \([^)]*\))?\.? Retired by")
+            .unwrap();
+    let mut active = BTreeSet::new();
+    let mut retired = BTreeSet::new();
+    for (index, (start, number)) in starts.iter().enumerate() {
+        let end = starts.get(index + 1).map_or(list.len(), |next| next.0);
+        let words = list[*start..end].split_whitespace();
+        let item = words.collect::<Vec<_>>().join(" ");
+        if retired_item.is_match(&item) {
+            retired.insert(*number);
+        } else {
+            active.insert(*number);
+        }
+    }
+    let page = read(&guide("built-in-design.md"));
+    let comment =
+        Regex::new(r"<!-- (exceptions|retired): ([0-9 ]+) -->").unwrap();
+    let mut listed = BTreeSet::new();
+    let mut retired_on_page = BTreeSet::new();
+    for found in comment.captures_iter(&page) {
+        let into = match &found[1] {
+            "exceptions" => &mut listed,
+            _ => &mut retired_on_page,
+        };
+        for number in found[2].split_whitespace() {
+            let number: u32 = number.parse().unwrap();
+            assert!(into.insert(number), "exception {number} is listed twice");
+        }
+    }
+    let missing: Vec<_> = active.difference(&listed).collect();
+    let unknown: Vec<_> = listed.difference(&active).collect();
+    assert!(
+        missing.is_empty() && unknown.is_empty(),
+        "built-in-design.md misses active exceptions {missing:?} and lists \
+         {unknown:?}, which design.md does not have as active"
+    );
+    assert_eq!(retired_on_page, retired, "the page names the retired ones");
 }
 
 #[test]

@@ -34,7 +34,8 @@ import zipfile
 
 GUIDE_PAGES = (
     "README", "getting-started", "authoring", "notebooks", "typst",
-    "outputs", "customization", "configuration", "cli", "troubleshooting",
+    "outputs", "customization", "configuration", "built-in-design", "cli",
+    "troubleshooting",
 )
 EXAMPLES = ("basic", "notebook", "typst", "letter")
 # What each example card says the example shows; titles come from the sources.

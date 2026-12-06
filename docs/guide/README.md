@@ -13,6 +13,7 @@ document and its resources.
 | [Outputs](outputs.md) | HTML, PDF, Word and portable source exports |
 | [Customization](customization.md) | Themes, templates, packages and Word reference documents |
 | [Configuration](configuration.md) | Defaults, precedence and resource paths |
+| [Built-in design](built-in-design.md) | The design every output starts from, its values and where the outputs still differ |
 | [Command line](cli.md) | Commands, flags, exit codes and exact help text |
 | [Troubleshooting](troubleshooting.md) | Checks, source diagnostics and preview recovery |
 

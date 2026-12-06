@@ -69,9 +69,11 @@ The [subset contract](../spec/typst-dialect.md) lists exact accepted calls.
 
 ## Shared design in Typst
 
-The bundled `writer-doc` uses the same `[design]` as HTML and Word. It receives
-resolved values in `sys.inputs` when Writer compiles a PDF. A template or a
-native document reads them as Typst values through the package:
+The bundled `writer-doc` uses the same design as HTML and Word: writer's
+built-in design with your `[design]` over it. It receives resolved values in
+`sys.inputs` when Writer compiles a PDF, and its own copy of the built-in
+design when a compile outside Writer passes none. A template or a native
+document reads them as Typst values through the package:
 
 ```typst
 #import "@writer/doc:0.7.0": *
@@ -97,11 +99,12 @@ template](customization.md#generated-typst-pdf-template). `writer-doc` takes
 `title-block: none` to leave the title block out and a function `(meta, theme)
 => content` to draw another one.
 
-With a design, `writer-doc` sets the top and bottom edge of the text and a
-leading of zero, so that lines and the spaces between blocks match Word and
-HTML. A document that sets `par(leading:)`, `par(spacing:)` or a first-line
-indent of its own after the `writer-doc` line should read the notes on [the
-PDF template](customization.md#generated-typst-pdf-template) first.
+`writer-doc` sets the top and bottom edge of the text and a leading of zero,
+from the built-in design when nothing else is given, so that lines and the
+spaces between blocks match Word and HTML. A document that sets
+`par(leading:)`, `par(spacing:)` or a first-line indent of its own after the
+`writer-doc` line should read the notes on [the PDF
+template](customization.md#generated-typst-pdf-template) first.
 
 A template that does not import the package can read the raw values, where
 lengths are points, colors are lowercase hex strings and unset keys are
@@ -131,14 +134,14 @@ The style names come from `[design.styles]`. The helper applies known styles
 and preserves content for an unknown style. Structured output reads the call
 back into a div, including its classes and `custom-style` attribute.
 
-Standalone Typst source exports carry the project's design. `writer build
-letter.md --to typst` writes `letter_assets/writer-design.json`, copies the
-header, footer and background images next to the body's assets and the
-declared font files into `letter_assets/fonts/`, and passes the design to
-`writer-doc` from the main file: `design:
-json("letter_assets/writer-design.json")`, with each image handed over as a
-`path(..)` value that the main file resolves. An external compile needs the
-package root and the font directory:
+Standalone Typst source exports carry the resolved design, the built-in one
+included. `writer build letter.md --to typst` writes
+`letter_assets/writer-design.json`, copies the header, footer and background
+images next to the body's assets and the declared font files into
+`letter_assets/fonts/`, and passes the design to `writer-doc` from the main
+file: `design: json("letter_assets/writer-design.json")`, with each image handed
+over as a `path(..)` value that the main file resolves. An external compile
+needs the package root and the font directory:
 
 ```sh
 writer eject typst-package typst-packages

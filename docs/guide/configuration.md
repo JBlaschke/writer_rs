@@ -17,8 +17,9 @@ Settings combine in this order, from lowest to highest:
 
 Tables merge key by key; lists replace the earlier list. HTML theme variables
 are template defaults, not build settings. The theme chain also supplies
-the lowest-precedence `[design]` settings, before the project and front
-matter; other theme variables do not enter build configuration.
+`[design]` settings, above writer's [built-in design](built-in-design.md) and
+below the project and front matter; other theme variables do not enter build
+configuration.
 
 Paths in `writer.toml` are relative to that file. Front-matter paths are
 relative to the source document. CLI template/reference paths are relative
@@ -313,9 +314,10 @@ Design settings describe typography, named paragraph styles and page furniture
 for HTML, Typst PDF and Word; the LaTeX sample template reads the text, fonts,
 paper, margins and colors ([LaTeX source](outputs.md#latex-source)). They can
 live in the theme's `theme.toml`, the project's `writer.toml` or document front
-matter. Theme inheritance merges parent first; project settings then front
-matter override individual keys. Lists replace earlier lists. An absent or
-empty design adds nothing.
+matter, and merge over writer's [built-in design](built-in-design.md). Theme
+inheritance merges parent first; project settings then front matter override
+individual keys. Lists replace earlier lists. An absent or empty design
+changes nothing, so the document keeps the built-in design.
 
 ```yaml
 ---
@@ -336,8 +338,9 @@ or a declared color token: `text`, `accent`, `muted`, `link`, `background`,
 Color tokens can refer to each other but cannot form a cycle. Weights accept
 `normal`, `medium`, `semibold`, `bold` or integers 100–900 in steps of 100.
 
-An unset key keeps the backend's current value. The defaults below describe
-that behavior; selecting one font role does not select any other role.
+A key you leave unset keeps the built-in value shown below, in every output;
+the [built-in design](built-in-design.md) lists them all and where the outputs
+still differ.
 `<role>` means `body`, `heading`, `mono` or `math`; `<slot>` means `header`
 or `footer`;
 `<kind>` means `note`, `tip`, `important`, `warning`, `caution` or `other`;
@@ -347,8 +350,8 @@ or `footer`;
 
 | Key | Type / unit | Default and effect |
 |---|---|---|
-| `fonts.body` | Family string or font table | Unset: HTML theme, PDF Libertinus Serif, Word Calibri |
-| `fonts.heading` | Family string or font table | Unset: HTML theme, PDF body font, Word built-in heading fonts |
+| `fonts.body` | Family string or font table | `"Libertinus Serif"`: body text in every output; headings and title lines follow it until you set `fonts.heading` |
+| `fonts.heading` | Family string or font table | `"Libertinus Serif"`: headings and title lines in every output; follows your `fonts.body` until you set it |
 | `fonts.mono` | Family string or font table | `DejaVu Sans Mono`: code blocks, inline code and notebook prompts in every output |
 | `fonts.math` | Family string or font table | `New Computer Modern Math`: equations in the PDF, in HTML's MathML and equation images, and in Word |
 | `fonts.<role>.family` | String | Required when using a font table |
@@ -357,9 +360,6 @@ or `footer`;
 Paths are relative to the file that declares them, before merging. Theme
 paths must remain inside the theme directory. A child font file list replaces
 the parent's list. Files are optional, but each declared file must exist.
-Word's built-in headings use Calibri Light at levels one and two and Calibri
-at later levels; setting `fonts.heading` selects one family for heading and
-title styles.
 
 writer bundles DejaVu Sans Mono and New Computer Modern Math. HTML serves the
 mono faces to a page with code ([`[html] fonts`](#html)) and embeds the math
@@ -376,10 +376,12 @@ names too, for `mathml_font = "system"`.
 
 | Key | Type / unit | Default and effect |
 |---|---|---|
-| `text.size` | Length | Unset: HTML theme, PDF and Word 11 pt |
-| `text.line_height` | Positive multiple or Length | Unset: HTML theme, PDF leading 0.65 em, Word multiple 1.1 |
-| `text.paragraph_spacing` | Length | Unset: HTML theme, PDF 1.2 em, Word 6 pt before and after body paragraphs; set: the space after each body paragraph, with none before |
-| `text.justify` | Boolean | Unset: HTML theme, PDF true, Word false. Headings and the table of contents are never justified: they keep their own alignment, or follow a div that centres or right-aligns its text |
+| `text.size` | Length | `"11pt"`: the body text's size and the em of the design's lengths; HTML on screen scales it by `text.screen_scale` |
+| `text.line_height` | Positive multiple or Length | `1.6`: the line pitch as a multiple of the font size; a length sets an exact pitch |
+| `text.paragraph_spacing` | Length | `"1.15em"`: the space after each body paragraph, with none before, in every output |
+| `text.justify` | Boolean | `false`: ragged right; `true` justifies body text. Headings and the table of contents are never justified: they keep their own alignment, or follow a div that centres or right-aligns its text |
+| `text.measure` | Length; em of `text.size` | `"42em"`: HTML on screen only, the longest line of text; print, the PDF and Word fill the width between the margins |
+| `text.screen_scale` | Number above 0 | `1.0909090909090908`: HTML on screen only, scales the text and the design's other sizes, spaces, indents and padding, whatever unit they are written in; line widths (a style's border, table rules, the footnote rule and the title block's rule), the page and the header and footer keep their set size; the built-in value shows text at the browser's default size |
 | `text.hyphenate` | Boolean | `false`: no automatic hyphenation; `true` hyphenates by the document's language everywhere but code, links and the table of contents, in every output |
 | `text.widows` | `1` or `2` | `2`: a paragraph that runs onto a new page brings at least two lines to it; `1` lets a single line stand at the page's top |
 | `text.orphans` | `1` or `2` | `2`: a paragraph that starts at the foot of a page leaves at least two lines there; `1` lets a single line stand there |
@@ -391,12 +393,12 @@ names too, for `mathml_font = "system"`.
 
 A `text.line_height` multiple is the line pitch as a multiple of the font size
 in every format. Word's own line spacing multiplies the font's single line
-instead: Calibri's is 1.22 times its size and Source Sans 3's is 1.42. writer
-therefore divides the value by the single line of the font it applies to. It
-reads that line from the declared font files, `[pdf] font_paths`, writer's
-embedded fonts and, when `[pdf] system_fonts` is true, the installed fonts.
-A family it cannot find is assumed to have Calibri's single line. Declare the
-font files, or enable system fonts, for Word lines as high as HTML's.
+instead: Libertinus Serif's is 1.14 times its size and Source Sans 3's is 1.42.
+writer therefore divides the value by the single line of the font it applies to.
+It reads that line from the declared font files, `[pdf] font_paths`, writer's
+embedded fonts and, when `[pdf] system_fonts` is true, the installed fonts. A
+family it cannot find is assumed to have Calibri's single line. Declare the font
+files, or enable system fonts, for Word lines as high as HTML's.
 
 The PDF keeps the same geometry and builds it as Word does. A line is a box
 as tall as the line pitch, and the boxes of one paragraph stack with nothing
@@ -412,21 +414,17 @@ template](customization.md#generated-typst-pdf-template) lists what it means
 for a template's own rules.
 
 HTML has the same pitch and the same spaces. CSS centres the text in its line
-box, where Word and the PDF hang it from the font's ascent. A line whose size
-or line height differs from the body's can therefore sit a little higher or
-lower against the body text than in the other two outputs: under 1 pt for
-headings and title lines at usual line heights, and more only for large text
-on a line height far from the font's own.
-
-Each output keeps its own default for a key the design leaves unset, as the
-table shows. Set `text.size`, `text.line_height` and `text.paragraph_spacing`
-when the three outputs should agree.
+box, where Word and the PDF hang it from the font's ascent, so the lines of
+each style sit a fixed distance from where the other two outputs put them.
+Where two styles meet, such as a heading and the text after it, the gap can
+differ by up to about 2 pt at the built-in sizes ([built-in
+design](built-in-design.md#where-the-outputs-differ)).
 
 In Word, `text.paragraph_spacing` becomes the space after Body Text and First
-Paragraph and the document's default space after. Other Word styles keep their
-own spacing, such as List Item in tight lists ([lists](#lists)), Compact in
-table cells or the headings; restyle them under [named paragraph
-styles](#named-paragraph-styles).
+Paragraph and the document's default space after. Styles with spaces of their
+own, such as the headings, `Compact` in table cells and a tight list's items
+([lists](#lists)), keep them in every output; change them under [named
+paragraph styles](#named-paragraph-styles).
 
 Hyphenation is a switch of its own: `text.justify` does not turn it on, so a
 justified document breaks lines only at spaces until `text.hyphenate` is
@@ -535,7 +533,7 @@ alone, and `writer check` warns about it.
 | `code.theme` | String | `"InspiredGitHub"`: the syntax colors; `"none"` turns them off |
 | `callout.border_width` | Length; em of `text.size` | `0.25em`: the bar on a callout's left, in its `colors.callout.<kind>` |
 | `callout.fill` | Number from 0 to 1 | `0`: a tint of the kind's color behind the callout, mixed over `colors.background`; 0 draws none |
-| `callout.padding` | Length or sides table; em of `text.size` | `0.85em` above and below and `1.15em` at the sides: between the box's edges and the text, on the left from the bar |
+| `callout.padding` | Length or sides table; em of `text.size` | `{ top = "0.85em", right = "1.15em", bottom = "0.85em", left = "1.15em" }`: between the box's edges and the text, on the left from the bar |
 | `callout.radius` | Length; em of `text.size` | `0pt`: the box's corners in HTML and the PDF |
 
 A padding is one length for every side or a table of `top`, `right`,
@@ -642,19 +640,19 @@ underline.
 
 | Key | Type / unit | Default and effect |
 |---|---|---|
-| `page.paper` | Typst paper-name string | Unset: `[pdf] paper` for PDF/Word, theme print size for HTML |
-| `page.margin` | Length or sides table | Unset: 25 mm on every side, in every output (printed HTML included); a length sets all four sides |
-| `page.margin.top` | Length | Unset: 25 mm |
-| `page.margin.right` | Length | Unset: 25 mm |
-| `page.margin.bottom` | Length | Unset: 25 mm |
-| `page.margin.left` | Length | Unset: 25 mm |
+| `page.paper` | Typst paper-name string | `"a4"`: the paper of the PDF, Word and printed HTML; `[pdf] paper` replaces it while no design sets `page.paper` |
+| `page.margin` | Length or sides table | `"25mm"` on every side, in every output (printed HTML included); a length sets all four sides, a table only the sides it names |
+| `page.margin.top` | Length | `"25mm"` |
+| `page.margin.right` | Length | `"25mm"` |
+| `page.margin.bottom` | Length | `"25mm"` |
+| `page.margin.left` | Length | `"25mm"` |
 | `page.header_offset` | Length from page top | Unset: half the top margin, in every output |
 | `page.footer_offset` | Length from page bottom | Unset: half the bottom margin, in every output |
 | `page.print` | `"margin-boxes"` or `"fixed"` | `"margin-boxes"`; HTML print behavior |
 | `page.columns` | Column count or columns table | Unset: one column; Word only, see [columns](#columns-in-word) |
 | `page.background` | Background table | Unset: no page background |
 | `page.header` | Furniture table | Unset: no header |
-| `page.footer` | Furniture table | Unset: the page number, small and centred, on every page; HTML shows it in print only |
+| `page.footer` | Furniture table | `{ lines = ["{page}"], align = "center", size = "0.75em", color = "muted" }`: the page number, small and centred, on every page; HTML shows it in print only |
 
 HTML recognizes common paper names and writes other names as CSS page sizes.
 Word recognizes A4, A5, US Letter and US Legal and falls back to A4 for other
@@ -689,7 +687,7 @@ is shorthand for `{ count = N }`.
 | Key | Type / unit | Default and effect |
 |---|---|---|
 | `page.columns.count` | Integer from 1 to 16 | Required in a table; 1 leaves the document in one column |
-| `page.columns.gap` | Length | Unset: Word's 0.5 in between columns |
+| `page.columns.gap` | Length | Unset: 0.5 in (36 pt) between columns |
 | `page.columns.start` | `"body"` or `"after-rule"` | `"body"`: columns start at the first body block, after the title block; `"after-rule"`: after the body's first top-level `---`, so the blocks above it form a full-width lead section (without a `---`, at the first body block) |
 
 ```toml
@@ -749,10 +747,10 @@ explicitly clears the slot or variant. Variants cannot contain more variants.
 | `page.<slot>.image` | Path string or image table | None |
 | `page.<slot>.lines` | List of strings or line tables | `[]`; left/main column |
 | `page.<slot>.right_lines` | List of strings or line tables | `[]`; flush-right companion column |
-| `page.<slot>.rule` | Boolean or rule table | False; true uses a 0.5 pt accent/text/black rule, below headers and above footers |
+| `page.<slot>.rule` | Boolean or rule table | False; true draws a 0.5 pt rule in `colors.accent`, below headers and above footers |
 | `page.<slot>.align` | `left`, `center` or `right` | Header center; footer left; `justify` is invalid. With `right_lines`, `lines` stay flush left in every format |
 | `page.<slot>.size` | Length | Header body size; footer 0.75 × body size |
-| `page.<slot>.color` | Color | Header text color; footer muted color, else text color |
+| `page.<slot>.color` | Color | Header `colors.text`; footer `colors.muted` |
 | `page.<slot>.weight` | Weight | Normal (400) |
 | `page.<slot>.italic` | Boolean | False |
 | `page.<slot>.first` | Furniture table | Base slot on page one |
@@ -785,14 +783,14 @@ below works in both `lines` and `right_lines`.
 | `page.<slot>.image.src` | File path | Required in an image table |
 | `page.<slot>.image.width` | Length | Unset: natural size (the file's resolution, else `image.dpi`), no wider than the text |
 | `page.<slot>.image.align` | `left`, `center` or `right` | Slot alignment |
-| `page.<slot>.image.gap` | Length | `text.paragraph_spacing`, else the backend's paragraph spacing; space between the image and the lines |
+| `page.<slot>.image.gap` | Length | `text.paragraph_spacing`: space between the image and the lines |
 | `page.<slot>.lines[].text` | String | Required in a line table |
 | `page.<slot>.lines[].weight` | Weight | Slot weight |
 | `page.<slot>.lines[].italic` | Boolean | Slot italic |
 | `page.<slot>.lines[].size` | Length | Slot size |
 | `page.<slot>.lines[].color` | Color | Slot color |
 | `page.<slot>.rule.position` | `"above"` or `"below"` | Below a header; above a footer |
-| `page.<slot>.rule.color` | Color | Accent, else text, else black |
+| `page.<slot>.rule.color` | Color | `colors.accent` |
 | `page.<slot>.rule.width` | Length | 0.5 pt |
 
 ### Named paragraph styles
@@ -935,8 +933,8 @@ choose their own line and page breaks in general, so pages can still differ.
 | `styles.<Name>.weight` | Weight | Unset: inherit; Word uses the family's face of that weight when writer can read the family's files, else bold at 600 or above |
 | `styles.<Name>.italic` | Boolean | Unset: inherit; false explicitly selects normal |
 | `styles.<Name>.align` | `left`, `center`, `right` or `justify` | Unset: inherit |
-| `styles.<Name>.space_before` | Length | Unset: backend default |
-| `styles.<Name>.space_after` | Length | Unset: backend default |
+| `styles.<Name>.space_before` | Length | Unset: none, as a body paragraph |
+| `styles.<Name>.space_after` | Length | Unset: `text.paragraph_spacing`, as a body paragraph |
 | `styles.<Name>.keep_together` | Boolean | False; true keeps the whole div on one page in every output |
 | `styles.<Name>.keep_with_next` | Boolean | False; true keeps the whole div on one page and with the block after it in every output |
 | `styles.<Name>.frame` | Frame table | Unset: the div stays in the text flow; Word only, see [frames](#frames-in-word) |

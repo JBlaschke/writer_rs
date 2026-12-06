@@ -48,11 +48,13 @@ server. User-written links, custom styles and raw HTML can still reference
 external resources.
 
 Use `--site` for separate assets and `--standalone` to override a site setting.
-HTML's theme controls its screen and print appearance. Its browser print view
-has its own layout; the PDF target uses Typst for typesetting. A printed page
-keeps the design's colors and link underlines and shows a link's text only;
-`[design.links] print_url = true` appends an external link's address after it
-([links](configuration.md#links)).
+The design sets HTML's fonts, sizes, spaces, colors and page on screen and in
+print, as it does the PDF's and Word's, and the theme's CSS can change what the
+built-in design sets ([built-in design](built-in-design.md)). The browser's
+print view breaks lines and pages itself; the PDF target uses Typst for
+typesetting. A printed page keeps the design's colors and link underlines and
+shows a link's text only; `[design.links] print_url = true` appends an external
+link's address after it ([links](configuration.md#links)).
 The printed page also fills the whole sheet, margins included, with
 `colors.background` and prints the design's header and footer. Without a footer
 of your own that is the page number at the foot of every page, which the screen
@@ -84,8 +86,9 @@ The timestamp can otherwise come from the document date or
 `SOURCE_DATE_EPOCH`. Embedded packages work offline; external package downloads
 require an explicit opt-in. Font discovery is cached for the session.
 
-A shared `[design]` supplies PDF font families, body size and line height,
-paragraph gaps, colors, page geometry, paragraph styles and page furniture.
+The design, writer's built-in one with your `[design]` keys over it, supplies
+PDF font families, body size and line height, paragraph gaps, colors, page
+geometry, paragraph styles and page furniture.
 The bundled `writer-doc` reads resolved values through the `writer-design`
 compiler input. Named styles that carry a Word style name, such as
 `Heading 1`, `Title` or `toc 2`, style the same elements here as in Word,
@@ -116,7 +119,7 @@ Word may update fields and TOC page numbers when opening the file, depending
 on its settings. A reference document supplies styles and page setup; it is
 not a body template. See [customization](customization.md) for editing it.
 
-Without a reference document, `[design]` generates Word font names, paragraph
+Without a reference document, the design generates Word font names, paragraph
 spacing, named styles, page geometry and header/footer parts. A named style
 that matches a built-in Word style name, such as `Heading 1` or `toc 2`,
 restyles that style in place and keeps the properties it does not set.
@@ -162,11 +165,11 @@ and so does a break that opens the document, before any title or shown block:
 Word then starts with a blank page, as the PDF and printed HTML do.
 A break with nothing shown after it, or one inside a list, quote or other
 container, never reaches Word
-([page breaks](authoring.md#page-breaks)). A captioned table or a definition
-list at the very start of a quote, or of a div whose style sets a space above,
-keeps its caption's or first term's space above in Word, and in such a div
-takes none of the div's own space. The PDF and HTML start the quote or the
-div with the container's own space.
+([page breaks](authoring.md#page-breaks)). A captioned table or code listing,
+or a definition list, at the very start of a quote, or of a div whose style
+sets a space above, keeps its caption's or first term's space above in Word,
+and in such a div takes none of the div's own space. The PDF and HTML start
+the quote or the div with the container's own space.
 
 ## LaTeX source
 
@@ -196,20 +199,19 @@ required slots and safe custom text.
 
 The sample template takes the text size, line height, paragraph spacing, fonts,
 paper, margins and colors from the
-[design](customization.md#cross-format-design), or from writer's built-in
-design when the document declares none. It names figures, tables, listings, the
-contents, the abstract and the bibliography in the document's language, lists
-the bibliography in the contents as the other outputs do, and writes the
-title, authors, description, keywords and language into the PDF's metadata. A
-page break that opens the document makes no blank first page in LaTeX, which
-starts no page that holds nothing. Images without a width or height take the natural size the other
-formats give them, no wider than the line. Headings, captions, lists, code,
-tables and callouts keep LaTeX's own look. XeLaTeX and LuaLaTeX use the
-design's fonts when they find them installed under their family names, and
-take Libertinus Serif and DejaVu Sans Mono, the built-in fonts, from TeX
-Live's own files otherwise; pdfLaTeX has packages for those two only.
-Otherwise Latin Modern stands in, and font files listed in the design are not
-loaded.
+[design](customization.md#cross-format-design), the built-in one included. It
+names figures, tables, listings, the contents, the abstract and the bibliography
+in the document's language, lists the bibliography in the contents as the other
+outputs do, and writes the title, authors, description, keywords and language
+into the PDF's metadata. A page break that opens the document makes no blank
+first page in LaTeX, which starts no page that holds nothing. Images without a
+width or height take the natural size the other formats give them, no wider than
+the line. Headings, captions, lists, code, tables and callouts keep LaTeX's own
+look. XeLaTeX and LuaLaTeX use the design's fonts when they find them installed
+under their family names, and take Libertinus Serif and DejaVu Sans Mono, the
+built-in fonts, from TeX Live's own files otherwise; pdfLaTeX has packages for
+those two only. Otherwise Latin Modern stands in, and font files listed in the
+design are not loaded.
 
 To inspect source without copying resources, use `writer dump document.md
 --latex`. Its stdout is the exact template result, including its final newline
@@ -227,11 +229,11 @@ notebook include parts. It also copies configured bibliography, path-valued
 CSL and custom template resources as needed by the export. The main file uses
 relative paths into that output bundle.
 
-A project that declares a `[design]` exports it too: the resolved design as
+Every export carries the resolved design, the built-in one included:
 `<stem>_assets/writer-design.json`, its header, footer and background images
 beside the other assets, and its declared font files under
 `<stem>_assets/fonts/`. The main file passes that JSON to `writer-doc`, so the
-bundle renders the letterhead, colours, margins and named styles without any
+bundle renders the same fonts, colours, margins and named styles without any
 compiler input.
 
 The exported source uses the bundled document package. To use it in an
