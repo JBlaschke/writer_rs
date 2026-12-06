@@ -560,13 +560,25 @@ impl Page {
     }
 }
 
+/// The page a paper name gives every format: Typst's paper of that name,
+/// which the PDF sets, and A4 for an unset or unknown name (D70).
+pub fn paper(name: Option<&str>) -> typst::layout::Paper {
+    name.and_then(|name| name.parse().ok()).unwrap_or(typst::layout::Paper::A4)
+}
+
+/// The space between a body's columns when `page.columns` sets none: half
+/// an inch, Word's own (a spec constant, design.md §7.5; D70). Layer 0
+/// cannot hold it, as it leaves `page.columns` unset and a bare count
+/// replaces a table whole.
+pub const COLUMN_GAP: Pt = Pt(36.0);
+
 /// A body set in columns (`page.columns`).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub struct Columns {
     /// Number of columns, 1 to 16.
     pub count: u8,
-    /// Space between columns; unset keeps the backend default.
-    pub gap: Option<Pt>,
+    /// Space between columns; [`COLUMN_GAP`] when unset.
+    pub gap: Pt,
     /// The first block set in columns.
     pub start: ColumnStart,
 }
@@ -1136,6 +1148,17 @@ pub fn installed_families(family: &str) -> &'static [&'static str] {
     }
 }
 
+/// The style a header's or a footer's lines take their font, size, colour
+/// and line height from: `Header` or `Footer`, by normalised name (D70).
+pub fn furniture_style(design: &Design, header: bool) -> Option<&Style> {
+    let key = normalise_style_key(if header { "Header" } else { "Footer" });
+    design
+        .styles
+        .iter()
+        .find(|(name, _)| normalise_style_key(name) == key)
+        .map(|(_, style)| style)
+}
+
 /// Lowercase ASCII letters and digits only, for portable style matching.
 pub fn normalise_style_key(name: &str) -> String {
     name.chars()
@@ -1144,13 +1167,24 @@ pub fn normalise_style_key(name: &str) -> String {
         .collect()
 }
 
+/// Vocabulary styles writer applies only to its own runs, which a div never
+/// selects (D70, C118): a notebook panel's subcaption.
+pub const RUN_STYLES: [&str; 1] = ["Subcaption"];
+
+/// Whether `name` is one of [`RUN_STYLES`], by normalised name.
+pub fn is_run_style(name: &str) -> bool {
+    let key = normalise_style_key(name);
+    RUN_STYLES.iter().any(|own| normalise_style_key(own) == key)
+}
+
 /// Selects a div style by custom-style first, then source-order classes.
 pub fn style_for<'a>(design: &'a Design, attrs: &Attrs) -> Option<&'a str> {
     styles_named(design, attrs).next()
 }
 
 /// The design styles a div's custom-style and classes name, in
-/// [`style_for`]'s order, of which the first applies (D49).
+/// [`style_for`]'s order, of which the first applies (D49); never one of
+/// [`RUN_STYLES`].
 pub fn styles_named<'a>(
     design: &'a Design, attrs: &Attrs,
 ) -> impl Iterator<Item = &'a str> {
@@ -1165,6 +1199,7 @@ pub fn styles_named<'a>(
                 .styles
                 .keys()
                 .find(|candidate| normalise_style_key(candidate) == key)
+                .filter(|candidate| !is_run_style(candidate))
                 .map(String::as_str)
         })
 }

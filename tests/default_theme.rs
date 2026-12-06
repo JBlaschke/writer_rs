@@ -47,11 +47,12 @@ fn builtin(rules: &[Rule], selector: &str, name: &str, value: &str) {
 /// every output is a code block in `Source Code` (C13), a stream or error
 /// one in the error frame (C23), whatever its kind; the bibliography's
 /// section holds entries in `Bibliography` (T115); a div class that names
-/// one of its styles takes that style's `[data-style]` rule (T117).
+/// one of its styles takes that style's `[data-style]` rule (T117); an
+/// equation shown as source is its `<code>`, in `Verbatim Char` (D70).
 const HOOKS: &[&str] = &[
     "output-stream", "stdout", "stderr", "output-display", "output-result",
     "output-text", "output-stream-stdout", "output-json", "references",
-    "csl-bib-body", "center", "small", "large", "left", "right",
+    "csl-bib-body", "center", "small", "large", "left", "right", "math-source",
 ];
 
 #[test]
@@ -502,7 +503,8 @@ fn notebook_rules() {
         let rule = "1.5pt solid var(--w-error)";
         builtin(&rules, selector, "border-inline-start", rule);
     }
-    base(&rules, ".subcaption", "font-size", ".85em");
+    // Subcaption's 0.85em of 11 pt, 9.5 pt (D19, D70).
+    builtin(&rules, ":where(span).subcaption", "font-size", "0.8636rem");
 }
 
 #[test]

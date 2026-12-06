@@ -19,9 +19,9 @@ right  = "25mm"
 bottom = "25mm"
 left   = "25mm"
 
-# The page number on every page, page 1 included (D6).
+# The page number on every page, page 1 included (D6), in the Footer
+# style's size and colour (styles.toml), which every footer line takes
+# unless its slot sets its own (D70).
 [design.page.footer]
 lines = ["{page}"]
 align = "center"
-size  = "0.75em"
-color = "muted"

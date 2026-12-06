@@ -114,7 +114,6 @@ span.highlight { background-color: var(--w-code-highlight); }
     font-variant-numeric: tabular-nums;
 }
 .math.inline { white-space: nowrap; }
-.math-source { font-family: var(--w-font-mono); font-size: .9em; }
 .math-error { color: var(--w-error); }
 
 @media (prefers-color-scheme: dark) {
@@ -146,7 +145,6 @@ span.overline { text-decoration: overline; }
 
 @media (max-width: 40rem) {
     [data-writer-document] { padding: 1.75rem 1rem 3rem; }
-    .title { font-size: 2em; }
     .columns { grid-auto-flow: row; grid-template-columns: 1fr !important; }
 }
 

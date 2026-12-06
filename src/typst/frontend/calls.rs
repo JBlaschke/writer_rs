@@ -63,9 +63,8 @@ pub(super) fn call<'a>(
         | "footnote" | "cite" | "ref" | "bibliography" | "callout" | "mi"
         | "mitex" | "listing" | "include-notebook" | "strong" | "emph"
         | "underline" | "strike" | "smallcaps" | "super" | "sub"
-        | "overline" | "highlight" | "writer-div" | "writer-unresolved" => {
-            Some(1)
-        }
+        | "overline" | "highlight" | "writer-div" | "writer-unresolved"
+        | "writer-subcaption" => Some(1),
         "writer-bibliography" | "writer-bib-entry" => Some(1),
         "link" | "writer-cite" => Some(2),
         _ => None,
@@ -118,9 +117,8 @@ pub(super) fn call<'a>(
             wrapper(ctx, &args, &name)
         }
         "strong" | "emph" | "underline" | "strike" | "smallcaps" | "super"
-        | "sub" | "overline" | "highlight" | "writer-unresolved" => {
-            formatting(ctx, &args, &name)
-        }
+        | "sub" | "overline" | "highlight" | "writer-unresolved"
+        | "writer-subcaption" => formatting(ctx, &args, &name),
         "raw" => raw(ctx, &args),
         "heading" => heading(ctx, &args),
         "math.equation" => equation(ctx, &args),
@@ -756,6 +754,14 @@ fn formatting<'a>(ctx: &mut Context<'a>, args: &Args<'a>, name: &str) -> Nodes {
         "writer-unresolved" => Inline::Span {
             attrs: Attrs {
                 classes: vec!["unresolved-reference".into()],
+                ..Attrs::default()
+            },
+            inlines,
+        },
+        // writer's own call for a notebook panel's subcaption (D70).
+        "writer-subcaption" => Inline::Span {
+            attrs: Attrs {
+                classes: vec!["subcaption".into()],
                 ..Attrs::default()
             },
             inlines,

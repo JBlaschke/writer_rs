@@ -201,3 +201,20 @@ None: an integration test.
 - Not scanned: `src/design/defaults/*.toml` (the source), JavaScript, and the other Rust
   sources, such as serve's pages and the notebook's ANSI table; `tests/palette_literals.rs`
   still checks every Rust source's hex colours.
+
+## From D70 (2026-12-06)
+design.md §0.4's "One value, written once" settled open points 19–25, removed the rows of
+points 19–22, 24 and 25, and the rows of the literals that C122–C124 took out of the code:
+- HTML: `custom.css`'s `46rem`; `theme.css`'s narrow-screen `2em` and `.math-source`'s `.9em`;
+  `notebook.css`'s `.subcaption` `.85em`; `src/html/design.rs`'s furniture `0.75` and `0.75em`,
+  its image gap's `1em`, its `1.2` line height and gap fallbacks, and the paper's `841.89` and
+  `595.28`.
+- PDF: `lib.typ`'s footer `0.75em`, `callout.typ`'s earlier box (`94%`, `0.8em`, `2pt` twice)
+  and `src/typst/emit.rs`'s subcaption `0.85em`.
+- Word: `furniture.rs`'s `0.75`, `images.rs`'s `152_400.0`, `columns.rs`'s `720` and
+  `design.rs`'s `w:cols w:space=720`, `code.rs`'s `9.5`, `design.rs`'s four margin `1440`s, and
+  the two four-paper tables' twips in `design.rs` and `reference.rs`.
+- Shared: `resolve.rs`'s footer `0.75` and `natural_size.rs`'s `96.0` (`DEFAULT_DPI`); a row for
+  `COLUMN_GAP`'s `36.0` in `src/design/mod.rs` joined, a spec constant (§7.5).
+- The LaTeX template's `3pt`, `6pt`, `2mm` and `0.5em` now stand under exception 56, and the
+  rows of Word's path for a design without layer 0 under open point 26.

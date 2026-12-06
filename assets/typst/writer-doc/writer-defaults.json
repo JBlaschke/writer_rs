@@ -564,6 +564,20 @@
       "keep_with_next": false,
       "frame": null
     },
+    "Subcaption": {
+      "font": null,
+      "size": 9.5,
+      "line_height": null,
+      "color": null,
+      "weight": null,
+      "italic": null,
+      "align": null,
+      "space_before": null,
+      "space_after": null,
+      "keep_together": false,
+      "keep_with_next": false,
+      "frame": null
+    },
     "Subtitle": {
       "font": "heading",
       "size": 13.0,

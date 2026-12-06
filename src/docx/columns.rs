@@ -12,9 +12,6 @@ use crate::ir::Block;
 use super::Emitter;
 use super::design::{SectionColumns, section_with, twips};
 
-/// Word's default space between columns, half an inch.
-const DEFAULT_GAP: u32 = 720;
-
 /// Holds a section break: no space before or after, a one-point line and
 /// paragraph mark, as furniture rule paragraphs are built (design.md §9.5).
 const BREAK_PARAGRAPH: &str = concat!(
@@ -44,7 +41,7 @@ impl ColumnSections {
     ) -> Option<Self> {
         let columns =
             design.page.columns.filter(|columns| columns.count > 1)?;
-        let space = columns.gap.map_or(DEFAULT_GAP, twips);
+        let space = twips(columns.gap);
         let count = u32::from(columns.count);
         let gaps = space.saturating_mul(count - 1);
         let xml = |count, continuous| {

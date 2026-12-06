@@ -537,6 +537,19 @@ pub fn follow_pdf_paper(
     design
 }
 
+/// The source `[pdf] paper` comes from, when one sets it: the front matter
+/// or the project file. A `page.paper` that follows it
+/// ([`follow_pdf_paper`]) takes that origin in `writer dump --design
+/// --defaults` (D70).
+pub fn pdf_paper_origin(prepared: &Prepared) -> Option<crate::design::Origin> {
+    if meta_sets(prepared, "paper", "pdf", "paper") {
+        return Some(crate::design::Origin::FrontMatter);
+    }
+    let file = prepared.config_path.as_deref()?;
+    sets_key(file, "pdf", "paper")
+        .then(|| crate::design::Origin::ProjectFile(file.to_path_buf()))
+}
+
 /// The validated design table with paths resolved per contributing source.
 /// Layer 0 stays out: ejection writes the user's own design.
 pub fn merged_design_table(

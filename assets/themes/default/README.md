@@ -136,7 +136,7 @@ styles without changing the document structure.
 - `.math` — Mathematical content, inline or displayed.
 - `.inline` — Inline mathematical expression.
 - `.display` — Centred display math, scrolling when too wide.
-- `.math-source` — Code-style source when math cannot be converted.
+- `.math-source` — Source shown when math cannot be converted; its code is in the inline code style (from the design).
 - `.math-error` — Visible mathematical error.
 - `.callout` — Inset note with a coloured left bar (from the design).
 - `.callout-note` — Note bar colour.
@@ -196,7 +196,7 @@ The theme also supports these directive, typst and notebook classes:
 - `.output-stream-stdout` — Standard-output code block.
 - `.output-stream-stderr` — Standard-error code block, framed as an error.
 - `.output-json` — JSON output code block.
-- `.subcaption` — Smaller group-panel caption.
+- `.subcaption` — Group-panel caption, a span in the `Subcaption` style (from the design); a div of this class is a plain div.
 - `.no-print` — Content omitted from print.
 
 The div classes `left`, `center`, `right`, `small` (85% of the body text
@@ -274,11 +274,12 @@ extends = "default"
 entries = ["styles/custom.css"]
 ```
 
-Your entries load after the inherited entries. Override tokens in a child
-`:root`, and supply a dark override if the value should change with the scheme:
+Your entries load after the inherited entries. Set a value every format
+shares in the theme's `[design]` (`[design.colors] link = "#275b4c"`), and
+override a token in a child `:root` for what only the web page has, such as
+the dark color scheme:
 
 ```css
-:root { --w-measure: 46rem; --w-link: #275b4c; }
 @media (prefers-color-scheme: dark) {
     :root { --w-link: #9bd2bd; }
 }

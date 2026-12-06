@@ -3,8 +3,8 @@ source: tests/docx_showcase.rs
 expression: counts
 ---
 {
-  "paragraphs": 114,
-  "styles": 103,
+  "paragraphs": 115,
+  "styles": 104,
   "abstract_nums": 2,
   "images": 1
 }

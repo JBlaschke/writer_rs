@@ -217,7 +217,7 @@ fn update_fields_follows_config() {
 fn all_styles_writes_the_vocabulary() {
     let result = output(&Config::default(), None, None, true).unwrap();
     let part = &parts(&result.bytes)["word/styles.xml"];
-    assert_eq!(VOCABULARY.len(), 102);
+    assert_eq!(VOCABULARY.len(), 103);
     for &(name, _) in VOCABULARY {
         let name = writer::docx::xml::escape(name);
         assert!(part.contains(&format!("<w:name w:val=\"{name}\"")), "{name}");

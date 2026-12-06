@@ -37,6 +37,7 @@ differ](#where-the-outputs-differ) lists them.
   replaces the built-in footer whole: the footer keys you leave out do not
   keep their built-in values. Include `{page}` in `lines` to keep the page
   number ([page geometry](configuration.md#page-geometry-and-furniture-slots)).
+  Its size and color still come from the `Footer` style.
 - A theme's stylesheets, a Word reference document and Typst rules written
   after `writer-doc` can still change built-in values in their own output. A
   key you declare wins over a plain theme rule for the same element
@@ -111,7 +112,7 @@ See [colors](configuration.md#colors) for every element each color reaches.
 
 | Key | Built-in value | Notes |
 |---|---|---|
-| `page.paper` | `"a4"` | `[pdf] paper` replaces it until a design sets `page.paper` |
+| `page.paper` | `"a4"` | `[pdf] paper` replaces it until a design sets `page.paper`; every output gives the page the PDF's size |
 | `page.margin` | `"25mm"` (70.9 pt) | Every side, in the PDF, Word and printed HTML |
 | `page.header_offset` | unset | Half the top margin |
 | `page.footer_offset` | unset | Half the bottom margin |
@@ -119,18 +120,18 @@ See [colors](configuration.md#colors) for every element each color reaches.
 | `page.header` | unset | No header |
 | `page.footer.lines` | `["{page}"]` | The page number, on every page; HTML on screen shows none |
 | `page.footer.align` | `"center"` | Centred |
-| `page.footer.size` | `"0.75em"` | Smaller than the text |
-| `page.footer.color` | `"muted"` | The muted color |
 | `page.background` | unset | No picture behind the page |
 | `page.columns` | unset | One column; Word only |
 
-The four `page.footer` values belong together. Setting any one of them
-replaces all four, so `align = "right"` on its own removes the page number,
-and `lines` on its own puts the number flush left. To move or restyle the
-number, set `lines = ["{page}"]` along with the keys you change.
+The two `page.footer` values belong together. Setting one of them replaces
+both, so `align = "right"` on its own removes the page number, and `lines` on
+its own puts the number flush left. To move the number, set `lines =
+["{page}"]` along with the keys you change.
 
-Header and footer lines take their font and line height from the `Header` and
-`Footer` styles ([page geometry](configuration.md#page-geometry-and-furniture-slots)).
+Header and footer lines take their font, size, color and line height from the
+`Header` and `Footer` styles, unless the header or footer sets its own size or
+color ([page geometry](configuration.md#page-geometry-and-furniture-slots)).
+Restyle the page number in the `Footer` style.
 
 | Style | `size` | `color` |
 |---|---|---|
@@ -279,11 +280,13 @@ text ([tables](configuration.md#tables)).
 | `Caption` | `"0.9em"` (10 pt) | `"muted"` | `false` | `"left"` | – | `"0.594em"` (5.94 pt) |
 | `Image Caption` | – | – | – | `"center"` | `"0.54em"` (5.94 pt) | – |
 | `Table Caption` | – | – | – | `"left"` | – | `"0.54em"` (5.94 pt) |
+| `Subcaption` | `"0.85em"` (9.5 pt) | – | – | – | – | – |
 
 `Figure` holds the space around every figure, table with a caption and code
 listing. `Image Caption` and `Table Caption` lie over `Caption`: the first
 holds the gap below an image, the second the gap above a table, and
-`Caption`'s space after the gap above a listing's code.
+`Caption`'s space after the gap above a listing's code. `Subcaption` sets the
+caption below each panel of a notebook cell's group of figures.
 
 ## Footnotes and the bibliography
 
@@ -548,9 +551,12 @@ The sample LaTeX template takes the text size, line height, paragraph
 spacing, fonts, paper, margins and colors from the design and keeps LaTeX's
 own look for the rest ([LaTeX source](outputs.md#latex-source)):
 
-- Headings, captions, lists, block quotes, horizontal rules, code, tables and
-  callouts keep LaTeX's own look. The heading font is not used, and font files
-  a design lists are not loaded. <!-- exceptions: 21 -->
+- Headings, captions, lists, block quotes, horizontal rules and tables keep
+  LaTeX's own look. The heading font is not used, and font files a design
+  lists are not loaded. <!-- exceptions: 21 -->
+- Code blocks and callouts keep the template's own frames, the subtitle
+  keeps LaTeX's gap below the title, and the caption of a notebook panel is
+  LaTeX's small size, not the `Subcaption` style. <!-- exceptions: 56 -->
 - Footnotes and the bibliography are LaTeX's own. <!-- exceptions: 34 -->
 - The page number is LaTeX's, centred at the foot of every page. The
   design's header, footer and their offsets are ignored, while the page

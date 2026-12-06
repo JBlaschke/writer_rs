@@ -266,6 +266,7 @@ hyphenate (D65): Hyperlink's `rPr` has `<w:noProof/>` (C101), a link's run in an
 | Verbatim Char | VerbatimChar | c | DefaultParagraphFont | — | — | ✓ | font M, noProof (T118), sz 20 szCs 20, shd clear (the design's: fill `[design.code] background`, T113 C15; no padding, square; Word shades the line's tallest ascent to its deepest descent, Libertinus Serif 11 pt's on a body line, not the run's own: case-l's LH1 400.60..413.20 against DejaVu Sans Mono 10 pt's 401.12..412.76, T113's Word record) |
 | Section Number | SectionNumber | c | BodyTextChar | — | — | ✓ | — |
 | Footnote Reference | FootnoteReference | c | BodyTextChar | — | — | | vertAlign superscript (the design's since T115, C45, D36: sz 14 from 0.65em and a `w:position` raise, `[design.footnotes] raise` at the body's size, 6 half points at 11 pt, in place of `vertAlign`, which would shrink the run again; no colour, C44) |
+| Subcaption † | Subcaption | c | DefaultParagraphFont | — | — | ✓ | none in the asset; a notebook panel's subcaption run (a `subcaption` span), its look `[design.styles.Subcaption]`'s (0.85em, 9.5 pt at 11 pt; design.md §0.4, D70) |
 | Hyperlink | Hyperlink | c | BodyTextChar | — | — | | noProof (C101, D65), color `link`, u single while `links.underline` |
 | Normal Table | TableNormal | t | — | — | — | | default, semiHidden, unhideWhenUsed, uiPriority 99; tblInd 0 dxa; tblCellMar top 0, left 108, bottom 0, right 108 (dxa; kept by T114: an equation's numbered frame, §4.10, and a `custom-style` table use it) |
 | Table | Table | t | TableNormal | — | — | | qFormat; until T114 tblBorders top + bottom single sz 8 color `text`; tblStylePr firstRow: rPr b bCs, tcPr tcBorders bottom single sz 4 color `text`, vAlign bottom. Since T114 the asset holds the name alone and `paint_table` (src/docx/design.rs) writes `[design.table]` (`TableLook`, src/docx/tables.rs; layer 0's where the design sets none): tblBorders top + bottom single sz 12 (`rules.outer` 1.5 pt) color `rule_color` (`text`), tblCellMar top 0, left 143, bottom 0, right 143 (`inset_x` 0.65em; the y inset is Compact's spaces), tblStylePr firstRow: rPr b bCs (`header_weight` 600 and up), tcPr tcBorders bottom single sz 6 (`rules.header` 0.75 pt), shd clear of `header_fill` when set; no vAlign (C32: header cells top-aligned) |
@@ -904,7 +905,8 @@ the stored pixels, whatever the EXIF Orientation (whether Word turns a JPEG is n
 SVG = its own `width`/`height`/
 `viewBox` in CSS px × 0.75 pt; PDF (and an SVG without a size) = `renderer.image(…, None)`'s
 `width_pt/height_pt` × 12 700 (render error: 6 × 4 in). `attrs.pairs` `width`/`height` (markdown-dialect.md grammar): px × 9 525, pt × 12 700,
-cm × 360 000, mm × 36 000, in × 914 400, em × 152 400 (12 pt), `%` of the available width (width)
+cm × 360 000, mm × 36 000, in × 914 400, em × the size of the text around the image × 12 700 (its run's or
+character style's size, else its paragraph's, else `text.size`; 152 400, 12 pt, until D70, C117), `%` of the available width (width)
 or text height (height). One given → the other keeps the aspect ratio; none → intrinsic. Clamp:
 scale both down so width ≤ available width, then so height ≤ text height; round to integers ≥ 1.
 Available width = `layout.text_width_twips × 635` EMU, inside a table cell its spanned grid width
@@ -1046,14 +1048,16 @@ header/footer rels); no reference or no body-level sectPr → the built-in one (
 pgMar/@w:right − pgMar/@w:gutter`, text height = `pgSz/@w:h − |top| − |bottom|`; a missing `pgSz`
 element or attribute takes the built-in page value, a missing `pgMar` element or
 `left`/`right`/`top`/`bottom` attribute the built-in 1440, a missing gutter 0 (pandoc's default
-reference has neither: a4 → 11906 − 2880 = 9026 twips, a T04 unit test; pandoc assumes 420 pt). Built-in sectPr (page from `[pdf] paper`:
-`a4` 11906×16838, `a5` 8391×11906, `us-letter` 12240×15840, `us-legal` 12240×20160, anything else A4):
+reference has neither: a4 → 11906 − 2880 = 9026 twips, a T04 unit test; pandoc assumes 420 pt). Built-in sectPr (page from `[pdf] paper`,
+Typst's paper of that name in twips, A4 for a name Typst does not know: `a4` 11906×16838, `a5` 8391×11906, `us-letter`
+12240×15840, `us-legal` 12240×20160; every Typst name since D70, C123, where it knew these four):
 `<w:sectPr><w:footerReference w:type="default" r:id="{footer rel}"/><w:footnotePr><w:numRestart w:val="eachSect"/></w:footnotePr><w:pgSz w:w="…" w:h="…"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/></w:sectPr>`.
 `word/footer{k}.xml`: `<w:ftr xmlns:w=… xmlns:r=…><w:p><w:pPr><w:pStyle w:val="{footer}"/></w:pPr>{PAGE field}</w:p></w:ftr>`.
 
 > **Contract change (coordinator, 2026-11-01):** without a reference (or with one lacking a
 > body-level `sectPr`) the built-in `sectPr` is generated from the design: `pgSz` from
-> `[design.page] paper` else `[pdf] paper`, `pgMar` sides from `margin` (unset 1440), `header`/`footer`
+> `[design.page] paper` else `[pdf] paper`, `pgMar` sides from `margin` (unset: layer 0's 25 mm, 1417, since D70, C124;
+> 1440 before), `header`/`footer`
 > from `header_offset`/`footer_offset` (unset 720), `w:titlePg` and header/footer references for the
 > generated parts (design.md §7.2). A reference's body-level `sectPr` wins entirely, as do its styles
 > for the names it defines; the precedence table is design.md §7.3 (T83, T87).

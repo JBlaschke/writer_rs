@@ -664,8 +664,8 @@ offset 0, `wp:extent` 7560310 × 10692130 EMU (A4), `a:stretch` and
 - `case-c.md`: T109's probe (c), the built-in design's title block (with an
   affiliation), abstract, contents and three heading levels, no
   `[design]`. Its viewport is 800 px, a desktop's: at the DOCX's text width
-  the default theme's narrow-screen rule (`max-width: 40rem`) sets the
-  title at 2em. T109's criteria 2 to 4 read it.
+  the default theme's narrow-screen rule (`max-width: 40rem`) set the title
+  at 2em until D70 removed it. T109's criteria 2 to 4 read it.
 - `case-d.md`: T110's probe (d), the built-in design's figures and
   captions, no `[design]`: three image figures (an untagged 200 × 100 px
   PNG, 150 pt wide; a 300 × 150 px PNG tagged at 300 dpi, 72 pt; a

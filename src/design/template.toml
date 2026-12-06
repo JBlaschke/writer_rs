@@ -17,7 +17,7 @@
 # [design.colors]                # Color each; default unset (HTML: theme tokens; PDF: black text; DOCX: black text)
 # text       = "#242424"         # body text
 # accent     = "#a96d4b"         # rules in furniture, HTML --w-accent
-# muted      = "#575757"         # HTML --w-muted; furniture text defaults to it in footers (§9.1)
+# muted      = "#575757"         # HTML --w-muted; the `Footer` style's colour at layer 0, so the footer's (§9.1, D70)
 # link       = "#a96d4b"         # HTML --w-link; PDF `show link`; DOCX Hyperlink style colour
 # background = "#ffffff"         # HTML --w-bg and the printed page's fill; PDF page fill; DOCX: a page-sized picture behind
 #                                # each page unless white (§9.6)
@@ -44,24 +44,23 @@
 # [design.page.header]           # a furniture table (§9.1); none built in; an empty table removes an inherited one
 # image       = "assets/logo.png"            # path, or { src = "…", width = Length, align = Align, gap = Length }; default none
 #                                            # gap: space between the image and the lines; default text.paragraph_spacing,
-#                                            # else the backend's paragraph spacing (HTML 1em, PDF writer-doc's spacing, DOCX
-#                                            # document defaults)
+#                                            # which layer 0 sets (§9.1)
 # lines       = ["Generative Biology Institute"]   # strings, or { text = "…", weight, italic, size, color }; default []
 #                                            # placeholders: {page}, {pages}, {title}, {subtitle}, {author}, {date}, {meta.KEY} (§9.2)
 # right_lines = []               # lines set flush right beside `lines` (§9.1); default []
 # rule        = false            # bool, or { position = "above" | "below", color = Color, width = Length }
 #                                # true = accent colour, "0.5pt", below for headers, above for footers
 # align       = "center"         # Align without "justify"; default: header "center", footer "left"
-# size        = "11pt"           # Length; default: the body size (header), 0.75 × the body size (footer)
-# color       = "accent"         # Color; default: text (header), muted when set else text (footer)
+# size        = "11pt"           # Length; default: the `Header` (header) or `Footer` (footer) style's size (§3.2, D70)
+# color       = "accent"         # Color; default: the `Header` or `Footer` style's colour (§3.2, D70)
 # weight      = "semibold"       # Weight; default normal
 # italic      = false            # default false
 # [design.page.header.first]     # the same keys: page 1 only; absent → page 1 uses the table above
 # [design.page.header.rest]      # the same keys: pages 2…; absent → they use the table above
 # [design.page.footer]           # same shape as header, with .first / .rest; built in: lines = ["{page}"], align = "center",
-#                                # size = "0.75em", color = "muted", on every page; a non-empty table replaces the built-in
-#                                # footer whole but adds key by key to one a theme or the project file sets; an empty table
-#                                # removes the footer
+#                                # on every page, in the `Footer` style's 0.75em and muted (D70); a non-empty table replaces
+#                                # the built-in footer whole but adds key by key to one a theme or the project file sets; an
+#                                # empty table removes the footer
 # [design.page.footer.first]
 # [design.page.footer.rest]
 # 

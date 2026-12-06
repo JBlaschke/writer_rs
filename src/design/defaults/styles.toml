@@ -165,7 +165,8 @@ indent      = { left = "6em" }
 # own em is its 10 pt, so its 0.594em is the same 5.94 pt. Figure holds the
 # space around every figure, table and listing block (R13 §3.3); the
 # captions hold the gaps inside: image to caption, caption to table, caption
-# to code.
+# to code. Subcaption, a character style, sets a notebook panel's subcaption
+# in the text's colour (D70).
 
 [design.styles.Figure]
 space_before = "1.75em"
@@ -185,6 +186,9 @@ space_before = "0.54em"
 [design.styles."Table Caption"]
 align       = "left"
 space_after = "0.54em"
+
+[design.styles.Subcaption]
+size = "0.85em"
 
 # QUOTES (T112): block quotes, rules and definition lists. Block Text keeps
 # the body's spaces; a term sits on its description, which is S below it.

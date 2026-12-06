@@ -1242,15 +1242,17 @@ fn attribute_order(tag: &str) -> Vec<&str> {
     names
 }
 
-/// Page size in twips: the design paper, else the configured paper; A4 for
-/// names the Word output does not know.
+/// Page size in twips: the design paper, else the configured paper.
 pub(crate) fn page_size(design: &Design, paper: &str) -> (u32, u32) {
-    match design.page.paper.as_deref().unwrap_or(paper) {
-        "a5" => (8391, 11906),
-        "us-letter" => (12240, 15840),
-        "us-legal" => (12240, 20160),
-        _ => (11906, 16838),
-    }
+    paper_twips(design.page.paper.as_deref().unwrap_or(paper))
+}
+
+/// A paper's size in twips, the PDF's page of that name (D70): A4 for an
+/// unknown name.
+pub(crate) fn paper_twips(name: &str) -> (u32, u32) {
+    let paper = crate::design::paper(Some(name));
+    let twips = |side: typst::layout::Abs| twips(Pt(side.to_pt()));
+    (twips(paper.width()), twips(paper.height()))
 }
 
 /// Whether page one needs furniture references of its own (`w:titlePg`):
@@ -1306,11 +1308,16 @@ pub fn section_with(
             ));
         }
     }
+    // An unset side is layer 0's, as in the PDF and HTML (D70).
     let margins = design.page.margin;
-    let top = margins.top.map(twips).unwrap_or(1440);
-    let right = margins.right.map(twips).unwrap_or(1440);
-    let bottom = margins.bottom.map(twips).unwrap_or(1440);
-    let left = margins.left.map(twips).unwrap_or(1440);
+    let builtin = defaults::builtin().page.margin;
+    let side = |side: Option<Pt>, builtin: Option<Pt>| {
+        twips(side.or(builtin).expect("layer 0 sets every page margin"))
+    };
+    let top = side(margins.top, builtin.top);
+    let right = side(margins.right, builtin.right);
+    let bottom = side(margins.bottom, builtin.bottom);
+    let left = side(margins.left, builtin.left);
     let (header, footer) = design.page.offsets();
     let header = twips(header);
     let footer = twips(footer);
@@ -1321,7 +1328,10 @@ pub fn section_with(
         ""
     };
     let (restart, kind, cols) = match columns {
-        None => ("eachSect", "", "<w:cols w:space=\"720\"/>".to_owned()),
+        None => {
+            let space = twips(crate::design::COLUMN_GAP);
+            ("eachSect", "", format!("<w:cols w:space=\"{space}\"/>"))
+        }
         Some(columns) => {
             let kind = if columns.continuous {
                 "<w:type w:val=\"continuous\"/>"
@@ -2270,7 +2280,7 @@ mod tests {
     }
 
     #[test]
-    fn geometry_uses_unrounded_points_and_preserves_unset_sides() {
+    fn geometry_uses_unrounded_points_and_layer_zero_for_unset_sides() {
         let mut design = design();
         design.page.margin = Margin {
             top: Some(Pt(50.0 * 72.0 / 25.4)),
@@ -2285,7 +2295,7 @@ mod tests {
         );
         assert!(xml.contains("w:w=\"12240\" w:h=\"15840\""));
         assert!(xml.contains(
-            "w:top=\"2835\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1247\""
+            "w:top=\"2835\" w:right=\"1417\" w:bottom=\"1417\" w:left=\"1247\""
         ));
         assert_eq!(twips(Pt(0.025)), 1);
         assert_eq!(half_points(Pt(0.25)), 1);

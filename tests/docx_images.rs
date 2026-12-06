@@ -8,6 +8,7 @@ use quick_xml::events::Event;
 use serde_json::{Value, json};
 use writer::assets::registry::AssetRegistry;
 use writer::config::Config;
+use writer::design::{Design, defaults};
 use writer::docx::{
     DocxOptions, DocxOutput, Picture, Renderer, ValidateOptions, validate,
     write,
@@ -93,12 +94,19 @@ fn register(assets: &mut AssetRegistry, bytes: &[u8], mime: &str) -> String {
 fn emit(
     doc: &Document, assets: &AssetRegistry, renderer: &mut FakeRenderer,
 ) -> DocxOutput {
+    emit_in(doc, assets, renderer, &Default::default())
+}
+
+fn emit_in(
+    doc: &Document, assets: &AssetRegistry, renderer: &mut FakeRenderer,
+    design: &Design,
+) -> DocxOutput {
     let output = write(
         doc,
         assets,
         renderer,
         &DocxOptions {
-            design: &Default::default(),
+            design,
             config: &Config::default(),
             reference: None,
             source_date_epoch: Some("0".into()),
@@ -223,7 +231,10 @@ fn dimensions_support_every_unit_ratio_and_both_axes() {
     );
     let parts = parts(&output);
     let sizes = extents(&xml(&parts, "word/document.xml"));
-    assert_eq!(&sizes[..8], &[(1_828_800, 914_400); 8]);
+    assert_eq!(&sizes[..6], &[(1_828_800, 914_400); 6]);
+    // 12em at the body's 11 pt (D70).
+    assert_eq!(sizes[6], (1_676_400, 838_200));
+    assert_eq!(sizes[7], (1_828_800, 914_400));
     assert_eq!(sizes[8], (1_270_000, 317_500));
     assert_eq!(sizes[9], (WIDTH / 2, WIDTH / 4 + 1));
     assert_eq!(sizes[10], (HEIGHT / 2, HEIGHT / 4 + 1));
@@ -234,6 +245,29 @@ fn dimensions_support_every_unit_ratio_and_both_axes() {
         parts.keys().filter(|name| name.starts_with("word/media/")).count(),
         1
     );
+}
+
+/// An image's em is the size of the text around it, as in the PDF and
+/// HTML (D70): layer 0's 11 pt body and its 20.5 pt `Heading 1`.
+#[test]
+fn an_images_em_is_the_size_of_the_text_around_it() {
+    let mut assets = AssetRegistry::new();
+    let url = register(&mut assets, PNG, "image/png");
+    let doc = document(vec![
+        json!({
+            "type": "heading", "level": 1, "attrs": {},
+            "inlines": [image(&url, json!({"width": "2em"}))]
+        }),
+        paragraph(vec![image(&url, json!({"width": "2em"}))]),
+    ]);
+    let output = emit_in(
+        &doc,
+        &assets,
+        &mut FakeRenderer::default(),
+        defaults::builtin(),
+    );
+    let sizes = extents(&xml(&parts(&output), "word/document.xml"));
+    assert_eq!(sizes, [(520_700, 260_350), (279_400, 139_700)]);
 }
 
 #[test]

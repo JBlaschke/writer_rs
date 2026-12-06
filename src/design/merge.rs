@@ -424,7 +424,10 @@ mod tests {
             "fonts": {"body": {"family": "Example", "files": ["a.ttf", "b.ttf"]}},
             "text": {"size": "12pt"}, "colors": {"link": "accent", "accent": "#AbC"},
             "page": {"footer": {"lines": ["parent"], "rule": true}},
-            "styles": {"Recipient": {"line_height": "12.1pt"}}
+            "styles": {
+                "Recipient": {"line_height": "12.1pt"},
+                "Footer": {"size": "0.75em"}
+            }
         }));
         let child = layer(json!({"fonts": {"body": {"files": ["c.ttf"]}}}));
         let design = merge(&[parent.clone(), child]).unwrap();

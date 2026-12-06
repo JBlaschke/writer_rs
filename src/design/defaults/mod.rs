@@ -66,8 +66,9 @@ impl Domains {
     /// The heading, title block, abstract and contents styles and
     /// `[design.title_block]`. Switched on by T109.
     pub const HEADINGS: Self = Self(1 << 4);
-    /// The Figure, Caption, Image Caption and Table Caption styles and
-    /// `[design.caption]`. Switched on by T110.
+    /// The Figure, Caption, Image Caption, Table Caption and Subcaption
+    /// styles and `[design.caption]`. Switched on by T110; Subcaption joined
+    /// with D70.
     pub const CAPTIONS: Self = Self(1 << 5);
     /// `[design.image]`. Switched on by T110.
     pub const IMAGES: Self = Self(1 << 6);
@@ -219,9 +220,8 @@ fn style_group(name: &str) -> Domains {
         | "Heading 6" | "Title" | "Subtitle" | "Author" | "Date"
         | "Abstract Title" | "Abstract" | "TOC Heading" | "toc 1" | "toc 2"
         | "toc 3" | "toc 4" | "toc 5" | "toc 6" => Domains::HEADINGS,
-        "Figure" | "Caption" | "Image Caption" | "Table Caption" => {
-            Domains::CAPTIONS
-        }
+        "Figure" | "Caption" | "Image Caption" | "Table Caption"
+        | "Subcaption" => Domains::CAPTIONS,
         "Block Text" | "Horizontal Rule" | "Definition Term" | "Definition" => {
             Domains::QUOTES
         }

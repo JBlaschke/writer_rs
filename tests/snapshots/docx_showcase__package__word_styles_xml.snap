@@ -546,6 +546,15 @@ expression: snapshot
             <w:szCs w:val="19"/>
         </w:rPr>
     </w:style>
+    <w:style w:customStyle="1" w:styleId="Subcaption" w:type="character">
+        <w:name w:val="Subcaption"/>
+        <w:basedOn w:val="DefaultParagraphFont"/>
+        <w:qFormat/>
+        <w:rPr>
+            <w:sz w:val="19"/>
+            <w:szCs w:val="19"/>
+        </w:rPr>
+    </w:style>
     <w:style w:styleId="SubtitleChar" w:type="character">
         <w:name w:val="Subtitle Char"/>
         <w:basedOn w:val="DefaultParagraphFont"/>

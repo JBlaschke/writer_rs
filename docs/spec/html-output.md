@@ -758,7 +758,7 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
   var(--w-code-highlight) }`, distinct from `.line.highlight`; `div.left`/`div.center`/`div.right` are the design's
   since T117), resolve's
   `unresolved-reference` (references.md §4.7), the notebook classes `output-text`, `output-stream-stdout`,
-  `output-stream-stderr`, `output-json` and `subcaption` (smaller text; notebook-mapping.md §4, §9), and the ANSI classes of notebook-mapping.md §5 (`ansi-<name>-fg|bg`,
+  `output-stream-stderr`, `output-json` and `subcaption` (the `Subcaption` style's since D70; notebook-mapping.md §4, §9), and the ANSI classes of notebook-mapping.md §5 (`ansi-<name>-fg|bg`,
   `ansi-<name>-intense-fg|bg` for its eight names, `ansi-bold|dim|italic|underline|strike|hidden`,
   `ansi-default-inverse-fg|bg`; colours from its `PALETTE`) appear as `.<class>` in a selector. Behaviour: a readable
   measure on `[data-writer-document]`; images `max-width: 100%`; booktabs-like tables (rules at `thead`/`tbody` edges,
@@ -885,8 +885,8 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 > (`[design.callout] fill` and `radius` write `color-mix(in srgb, var(--_callout) N%, transparent)` and
 > `border-radius`); its title in the heading font, bold, 0.4rem above the body (C24). A code block under a tight
 > item's text is `S` below it (C22). `theme.css` keeps `pre.hl-code { overflow-x: auto }`, `span.highlight`, the
-> equation's flex layout and the cells' positioning; `notebook.css` the wide screen's prompts in the margin, the
-> subcaption and ANSI rules; `print.css` the code's wrapping, and code prints in the design's colours and syntax
+> equation's flex layout and the cells' positioning; `notebook.css` the wide screen's prompts in the margin and the
+> ANSI rules (and the subcaption's until D70); `print.css` the code's wrapping, and code prints in the design's colours and syntax
 > theme (C16). Image math is sized in em of the text size (math.md §4.4).
 
 > **Contract change (T114, 2026-11-28; R13 §3.4 M10, D30, D31, C31–C39).** Tables are the design's (`table_rules`,
@@ -902,7 +902,7 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 > `.output>table:first-child` has none: the cell's edge holds (C39). No rule is drawn below a foot or between bodies
 > (C36). `theme.css` drops its `table`, `thead`, `tfoot, tbody + tbody`, `th, td` and `th` rules and its
 > `tabular-nums` (C34), and keeps `th > :last-child, td > :last-child { margin-bottom: 0 }`, the `.align-*` classes
-> and `.kind-table` (T121 sweeps what is left).
+> and `.kind-table` (T121's guard test allowlists what is left).
 
 > **Contract change (T115, 2026-11-28; R13 §3.4 M12, D32–D34, C44, C45, C47, C51; its follow-up, 2026-11-29, D36).**
 > Footnotes and the bibliography are the design's (§1.11, §1.12; design.md §5.3 `note_rules` and `bibliography_rules`):
@@ -1000,6 +1000,22 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 >   it needs none. Word keeps that space (design.md exception 52).
 > - **Page breaks** (D66, D67): writer removes a `:::pagebreak` that ends the document or stands inside a container
 >   before HTML is written (§1's `PageBreak` row); the emitter is unchanged.
+
+> **Contract change (D70, 2026-12-06; design.md §0.4, "One value, written once", C118, C120, C121, C123).** No value is
+> written twice:
+> - **A notebook panel's subcaption** (C118): `figure_rules` writes `:where(span).subcaption` from layer 0's
+>   `Subcaption` style (`0.85em`, `font-size:0.8636rem`, 9.5 pt at 11 pt; it was `notebook.css`'s `.85em`, 9.35 pt);
+>   a theme's own `.subcaption` rule wins over layer 0's, and a declared `Subcaption` over the theme's, as for the
+>   other styles. The rule names the span only: a div never selects `Subcaption` (`design::RUN_STYLES`), so a
+>   `::: Subcaption` or `::: subcaption` div has no `data-style` and is the body's size, as in the PDF and Word.
+> - **The furniture's size and colour** (C120): a header's or footer's lines take the `Header` or `Footer` style's size
+>   and colour where the slot sets none, in margin boxes and in `fixed` mode alike; the fixed footer's own `0.75em`
+>   is gone.
+> - **`theme.css`** drops `.title { font-size: 2em }` on a narrow screen (the `Title` style's size holds) and the whole
+>   `.math-source` rule (C121): its `<code>` takes `Verbatim Char`'s font and size.
+> - **The paper** (C123): the page height and text width the emitter computes come from Typst's paper of the design's
+>   name (`design::paper`), A4 for a name Typst does not know, as before.
+> - `writer init`'s `custom.css` sets no `--w-measure`: a new project's line length is `text.measure`.
 
 ## 8. Diagnostics
 | code | level | raised by | when |

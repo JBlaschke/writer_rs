@@ -230,6 +230,8 @@ impl Emitter<'_> {
                             "unresolved-reference" | "unresolved"
                         )
                     });
+                    // A notebook panel's subcaption keeps the article
+                    // class's \small (design.md exception 56).
                     if sub {
                         output.literal("{\\small ");
                     }

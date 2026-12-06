@@ -232,7 +232,7 @@ fn layer_0_resolves_to_r13s_proposed_values() {
     close(design.page.margin.left, 25.0 * 72.0 / 25.4);
     let footer = design.page.footer.as_ref().unwrap();
     let footer = footer.first.as_ref().unwrap();
-    // Three quarters of 11 pt, rounded to 0.5 pt (D19).
+    // The Footer style's 0.75em of 11 pt, rounded to 0.5 pt (D19, D70).
     close(footer.size, 8.5);
     assert_eq!(footer.color, design.colors.muted);
     let heading = &design.styles["Heading 1"];
@@ -1241,6 +1241,44 @@ fn a_users_slot_replaces_layer_0s_whole() {
     assert_eq!(rest.right_lines.len(), 2);
     assert!(!letter.is_builtin(&["page", "footer"]));
     assert!(!letter.is_user(&["page", "footer", "align"]));
+}
+
+/// D70: a header's or footer's lines take the `Header` or `Footer` style's
+/// size and colour unless the slot sets its own, so one value sets both,
+/// layer 0's footer and a user's slot alike.
+#[test]
+fn a_slot_without_a_size_takes_its_styles() {
+    let resolve = |value: Value| {
+        merge(&[defaults::layer(APPLIED), front(value)]).unwrap()
+    };
+    let styles = json!({
+        "styles": {
+            "Footer": {"size": "10pt", "color": "accent"},
+            "Header": {"size": "9pt"}
+        }
+    });
+    let design = resolve(styles.clone());
+    let footer = design.page.footer.as_ref().unwrap().rest.clone().unwrap();
+    close(footer.size, 10.0);
+    assert_eq!(footer.color, design.colors.accent);
+    let mut slots = styles;
+    slots["page"] = json!({
+        "header": {"lines": ["Head"]},
+        "footer": {"lines": ["Own"], "size": "7pt", "color": "text"}
+    });
+    let design = resolve(slots);
+    let header = design.page.header.as_ref().unwrap().rest.clone().unwrap();
+    close(header.size, 9.0);
+    // Layer 0's Header style is in the text's colour.
+    assert_eq!(header.color, design.colors.text);
+    let footer = design.page.footer.as_ref().unwrap().rest.clone().unwrap();
+    close(footer.size, 7.0);
+    assert_eq!(footer.color, design.colors.text);
+    // Without the styles a slot has no size or colour of its own: each
+    // format sets the text around it.
+    let bare = merge(&[front(json!({"page": {"footer": {"lines": ["x"]}}}))]);
+    let footer = bare.unwrap().page.footer.unwrap().rest.unwrap();
+    assert_eq!((footer.size, footer.color), (None, None));
 }
 
 /// D38: `dump --design --defaults` shows the slots as the backends see

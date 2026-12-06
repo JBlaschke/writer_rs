@@ -714,7 +714,7 @@ target → info `raw-skipped`. T1C snapshots `writer check` of every `tests/fixt
 | input | `pre.hl-code > code.language-<lang>`, highlighted, `CodeAttrs::from_attrs(&cell.attrs)` | code paragraphs with highlighted runs | `raw(block: true, lang: "<lang>")` | per `[latex] code` |
 | `show_input`/`show_output` false | not emitted (no CSS hiding) | not emitted | not emitted | not emitted |
 | `CodeBlock` `output-text`/`output-stream-*`/`output-error`/`output-json` | `pre` with that class; lines from `to_html` of the `ansi` pair (T18's arm, §5), else escaped `text`; `ansi` never printed | code style; ANSI runs (T18's arm, §5), else Verbatim Char runs of `text` | `raw(block: true)` of `text` | `Verbatim` of `text` |
-| `Span.subcaption` (group panels) | small (theme CSS) | plain | `text(size: 0.85em)` | `{\small …}` |
+| `Span.subcaption` (group panels) | the `Subcaption` style (`.subcaption`, design.md §0.4, D70) | rStyle `Subcaption` | `#writer-subcaption[..]` | `{\small …}` (design.md exception 56) |
 
 Outputs render `cell.outputs[j].pick(target)` (§4.2); figures (the group container is any `Figure {
 kind: Other }`), tables, math and Markdown blocks in cells render as anywhere in the document.

@@ -130,10 +130,14 @@ fn unused_styles_warn_once_and_unknown_attributes_can_fall_back_to_class() {
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].code, "design-style-unused");
     assert!(findings[0].message.contains("Postscript"));
-    // Writer's own paragraphs carry Word vocabulary names and the header
-    // furniture's Header: never unused.
+    // Writer's own paragraphs and runs carry Word vocabulary names and the
+    // header furniture's Header: never unused (D70: the character names
+    // too, such as a notebook panel's Subcaption).
     let value = design(
-        json!({"styles":{"Date":{}, "Heading-1":{}, "Header":{}}}),
+        json!({"styles":{
+            "Date":{}, "Heading-1":{}, "Header":{}, "Subcaption":{},
+            "Verbatim Char":{}
+        }}),
         root.path(),
     );
     let findings = writer::check::design::unused_styles(&value, &document);

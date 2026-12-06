@@ -270,9 +270,7 @@ fn furniture_paragraphs(
         "Footer"
     };
     let style = context.styles.ensure(name, StyleKind::Paragraph);
-    let size = furniture
-        .size
-        .unwrap_or(Pt(context.body_size.0 * if header { 1.0 } else { 0.75 }));
+    let size = furniture.size.unwrap_or(context.body_size);
     if let Some(rule) =
         furniture.rule.filter(|rule| rule.position == RulePosition::Above)
     {

@@ -155,7 +155,8 @@ struct Emitter<'a> {
 pub fn emit(
     document: &Document, registry: &AssetRegistry, config: &Config, stem: &str,
 ) -> Emitted {
-    let dpi = crate::assets::natural_size::DEFAULT_DPI;
+    let builtin = crate::design::defaults::builtin();
+    let dpi = crate::assets::natural_size::design_dpi(builtin);
     emit_with_unicode(document, registry, config, stem, dpi).0
 }
 

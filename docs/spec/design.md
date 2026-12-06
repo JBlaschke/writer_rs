@@ -131,7 +131,8 @@ D58, D60 and D63, and D55, D56, D59, D61 and D62 were taken as recommended (the 
 them); D53 was read in Word in T118 (D63); D64–D67 were signed on 2026-12-03 for the follow-up
 to T118 and T119, with the review's three questions answered as the coordinator's C108–C110;
 D68 was signed on 2026-12-04 (an empty contents), with C111–C115 the coordinator's; T121's C116
-is the coordinator's, and its D69, a reason for the guard test's allowlist, was signed on 2026-12-06.
+is the coordinator's, and its D69, a reason for the guard test's allowlist, was signed on 2026-12-06,
+as was D70, which settled the literals T121 left open, with C117–C126 the coordinator's.
 T105 added the built-in design as layer 0 (§1.1's contract-change box); T108 (2026-11-23) applies
 text, fonts, colours and page geometry, T109 (2026-11-23) headings, the title block, abstract and
 contents, T110 (2026-11-26) captions, the space around figures and every image's natural size, T111
@@ -929,7 +930,7 @@ names for the early page end.
 **Furniture, page numbers and the page background (T116, 2026-11-29; R13 §2.8 rows 5.19–5.32,
 §4.3, D6, D37–D43; the coordinator's C58–C67, all in force).** `APPLIED` gains `PAGE_NUMBERS`:
 layer 0's `[design.page.footer]` (`lines = ["{page}"]`, centred, 0.75em = 8.5 pt, `colors.muted`,
-on every page, page 1 included, D6), `page.print` (`"margin-boxes"`) and the styles `Header`
+on every page, page 1 included, D6; since D70 the size and colour are the `Footer` style's, C120), `page.print` (`"margin-boxes"`) and the styles `Header`
 (1em, `colors.text`) and `Footer` (0.75em, `colors.muted`), neither with a font (D39). Layer 0
 sets no offset (C66). Word, the PDF and printed HTML apply them:
 - **D37, the offsets.** An unset `header_offset` or `footer_offset` is half of that side's
@@ -943,7 +944,8 @@ sets no offset (C66). Word, the PDF and printed HTML apply them:
 - **D38, replacing the built-in slot.** A non-empty slot or variant from any layer above layer 0
   replaces layer 0's slot whole (`merge.rs`'s `clear_furniture`): nothing of the built-in footer,
   its alignment, size or colour, is inherited, so a user's footer takes the slot's own defaults
-  (§3.2: left, 0.75 of `text.size`, `colors.muted`), and a user's slot that sets only a `first`
+  (§3.2: left, and the `Footer` style's size and colour, 0.75 of `text.size` and `colors.muted`
+  at layer 0), and a user's slot that sets only a `first`
   variant leaves later pages without a number. Themes over themes still deep-merge, and an
   explicitly empty slot or variant still clears: an empty `[design.page.footer]` removes the
   number in all three. A layer that only empties a variant leaves layer 0's slot below, so a later
@@ -1024,7 +1026,8 @@ sets no offset (C66). Word, the PDF and printed HTML apply them:
   (`reference::footer_xml`, the built-in `sectPr`'s 1440 and 720 twips, `builtin_footer` in
   `src/docx/mod.rs`) and `lib.typ`'s `0.75em` footer fallback now serve only a design without a
   footer slot, one built by hand, which no resolved design is (T121 allowlists their literals as
-  fallbacks for a design built without layer 0).
+  fallbacks for a design built without layer 0; D70 removed the `0.75em`, open point 26 holds
+  the rest).
 
 Measured with `scripts/xfmt/run.py` (C64: `word.py` models Word's header and footer parts, their
 distances and line boxes, and moves the body's bottom and the notes area up when a footer reaches
@@ -1737,7 +1740,7 @@ veto; D69 signed by the owner on 2026-12-06).** No domain joins `APPLIED`, and n
   backend's allowlist does not name, or names fewer times. Each allowlist row stands under its
   reason: an R12 constant (§0.3), an exception below by number or the colour literals that stay
   after them, a fallback for a design built without layer 0, a unit conversion, structure, a
-  spec constant, or an open point (19–25). A spec constant is one value the spec fixes for every
+  spec constant, or an open point (19–25 until D70 settled them, below; 26 since). A spec constant is one value the spec fixes for every
   format with no key, named by the choice that fixed it (C12, C15, C23, C62, D11, §2.2, §7.5,
   §9.1); taking it as a reason is D69, signed by the owner on 2026-12-06 (the alternative, rejected,
   marked each row open until a key reached every format). `tests/palette_literals.rs` stays and checks the
@@ -1750,9 +1753,10 @@ veto; D69 signed by the owner on 2026-12-06).** No domain joins `APPLIED`, and n
   11 pt, so a 12 pt design's equations came out 12/11 too large in Word. Layer 0's `text.size`
   is 11 pt, so no snapshot or harness table moved; `picture_run_scales_from_the_rendition_s_size`
   checks a 12 pt design in a 12 pt Normal.
-- **The literals left open.** Seven literals restate a value the design governs, or one no key
-  holds, where removing them would change a snapshot, `writer init`'s project, layer 0's output
-  or the resolve order. They stay in the allowlist as open points 19–25 (Open points).
+- **The literals left open.** Seven literals restated a value the design governs, or one no key
+  held, where removing them would change a snapshot, `writer init`'s project, layer 0's output
+  or the resolve order. They stayed in the allowlist as open points 19–25 (Open points) until
+  D70 (below).
 - **Where the guide lists the exceptions.** `docs/guide/built-in-design.md` (T122) shows layer 0
   by domain and, under "Where the outputs differ", every active exception below in user terms,
   with no task, decision or exception number in its rendered text. `tests/guide.rs` checks its
@@ -1764,6 +1768,73 @@ veto; D69 signed by the owner on 2026-12-06).** No domain joins `APPLIED`, and n
   its `<!-- retired: … -->` comment. Adding or retiring an exception therefore updates that page
   in the same change: a bullet in user terms with the number in its comment, or the number
   moved to the retired comment.
+
+**One value, written once (D70, 2026-12-06; C117–C126 the coordinator's, open to the owner's
+veto).** The owner settled open points 19–25 as recommended and asked that no value be written
+twice: what a key holds is read from the design, and a value no key holds is written in one
+place. The PDF and HTML must not move at layer 0; Word may move slightly. Layer 0 gains the
+`Subcaption` style (`CAPTIONS`) and `page.footer` drops its `size` and `color`; no domain joins
+`APPLIED`. The rows of open points 19–22, 24 and 25 left `tests/no_presentational_literals.rs`,
+and so did the rows of the literals C122–C124 removed; point 23's four rows (the LaTeX template's
+`3pt`, `6pt`, `2mm` and `0.5em`) stay, under exception 56.
+- **Point 19, `writer init`'s line length.** The scaffold's `custom.css` holds only a comment, and
+  a new project's line length is `text.measure`. The guide's child-theme example sets its link
+  colour in the theme's `[design.colors]`, which reaches every format, and keeps CSS for the dark
+  scheme only (C126).
+- **C117 (point 20), an image's em in Word.** An image's `em` width or height is the size of the
+  text around it: its run's or character style's size, else its paragraph's, else `text.size`,
+  × 12 700 EMU, as the PDF and HTML read it. Word's output moves: a `2em` image in body text is 22 pt wide (it was
+  24 pt), one in a `Heading 1` 41 pt (`an_images_em_is_the_size_of_the_text_around_it`).
+- **C118 (point 21), a notebook panel's subcaption.** Layer 0's `Subcaption` style, `0.85em`, sets
+  it in every format: HTML's `:where(span).subcaption` rule comes from it, the PDF's
+  `writer-subcaption` (`@writer/doc` `0.7.0`, read back by the Typst frontend as a `subcaption`
+  span) sets its text in it, and Word's run takes a `Subcaption` character style (`styles.xml`,
+  the vocabulary's 103rd name). §3's rounding makes it 9.5 pt at 11 pt, where the PDF and HTML
+  set 9.35 pt, so their glyphs grow 0.15 pt and the PDF's subcaption line moves by up to 0.24 pt
+  (D19 holds; a 9 pt exception is the alternative). Word set it at the body's size. LaTeX keeps
+  `\small` (exception 56). `writer check` does not report `Subcaption` as unused (§10). A div
+  never selects `Subcaption` (`design::RUN_STYLES`), by a class in any spelling or by
+  `custom-style`, so `::: Subcaption` stays a plain div in every format, as before D70; since
+  HTML's rule names the span, a `::: subcaption` div is the body's size there too (it was 0.85em
+  in HTML alone), and `:where` keeps a theme's own `.subcaption` rule winning over layer 0's.
+  Word still makes a `Subcaption Paragraph` twin for a `custom-style="Subcaption"` div, as for
+  any `custom-style` that names a character style.
+- **Point 22, the title on a narrow screen.** `theme.css`'s `.title { font-size: 2em }` under
+  `@media (max-width: 40rem)` is gone; `Title`'s size holds on every screen.
+- **C119 (point 23), LaTeX's frames and title gap.** Exception 56 below, with a bullet on the
+  guide's built-in design page.
+- **C120 (point 24), the furniture's size and colour.** A header's or footer's lines take the
+  `Header` or `Footer` style's size and colour where the slot sets none (§3.2): `resolve` reads
+  them after the styles, and HTML, Word and the PDF's `furniture-slot` read the same style.
+  `page.toml`'s footer keeps `lines` and `align`, and the `Footer` style's `0.75em` and `muted`
+  set it as before. A footer a user declares still replaces layer 0's whole (D38) and still
+  takes the `Footer` style's size and colour unless it sets its own. Gone: §3.2's 0.75 ×
+  `text.size` rule, HTML's fixed-mode `0.75em`, the PDF's `0.75em` and Word's 0.75 ×.
+- **C121 (point 25), an equation shown as source.** `theme.css`'s `.math-source` rule is gone
+  whole: its `<code>` takes `Verbatim Char`'s font and size, and `math-source` is a hook of
+  the default theme (`tests/default_theme.rs`).
+- **C122, the column gap.** `design::COLUMN_GAP`, 36 pt, a spec constant (§7.5), is `page.columns`'
+  unset `gap` in `resolve`, so `Columns.gap` is always a length; Word's `DEFAULT_GAP` and its
+  `w:space="720"` for a single column are gone.
+- **C123, the paper.** `design::paper` gives every format Typst's paper of a name, A4 for an
+  unset or unknown one: HTML's page height and text width, Word's `w:pgSz` (`paper_twips`, from
+  `page_size` and the reference path alike) and LaTeX's geometry. Word knew four names and set
+  A4 for the others; it now sets the PDF's page for every Typst name. HTML's `841.89` and
+  `595.28` and Word's two four-paper tables are gone.
+- **C124, fallbacks no build reaches.** Word's section margins take layer 0's for an unset side
+  (1417 twips, 25 mm, where a design without layer 0 had 1440), `code_size` layer 0's `Source
+  Code` size, and a raster's density layer 0's `image.dpi` (`DEFAULT_DPI` is gone); HTML's
+  furniture image takes layer 0's `text.paragraph_spacing` for an unset `gap` (`image_gap` on
+  screen, where it wrote `1em`, and `margin_boxes` in print, where it used `1.2em` of the
+  furniture's size); `callout.typ` drops its earlier box for a design without
+  `[design.callout]`, since `applied-design` falls back to `writer-builtin`.
+- **C125, the paper's origin.** `writer dump --design --defaults` names the front matter or the
+  project file as `page.paper`'s origin when the paper follows `[pdf] paper` from one of them
+  (`pipeline::pdf_paper_origin`); it said `builtin`.
+- **What stays.** The spec constants written in more than one backend (open point 27), Word's
+  path for a design without layer 0 (`styles.xml`'s reference look and `builtin_section`, open
+  point 26), `[pdf] paper`'s own default (open point 28), and the other element styles a div
+  can still select in the PDF and Word but not in HTML (open point 29).
 
 §0.2's new wording went in at T108's hand-off with the old invariants kept for the domains not
 yet in `APPLIED`; T118 switched on the last domain, and §0.2 dropped them (2026-12-03). T102
@@ -2352,6 +2423,12 @@ names; R13 §5 gives the reasons and the measurements.
     printed HTML and Word. LaTeX's `\writerpagebreak`, `\clearpage`, starts no page that holds
     nothing, so the LaTeX document starts with the next block. After a title block or a contents
     that lists entries every format breaks alike.
+56. **LaTeX's frames, title gap and subcaption** (D70, C119). The sample LaTeX template keeps the
+    article class's look where no key reaches it, as exceptions 21, 38, 42 and 49 do for LaTeX's
+    other blocks: a framed callout's bar is 3pt wide with 6pt before the text, code is framed
+    with `framesep=2mm`, the subtitle stands 0.5em below the title, and a notebook panel's
+    subcaption is `\small`. The template reads no `[design.code]` or `[design.callout]` frame
+    and no `Subcaption` style.
 
 **Colour literals that stay** (T111, T113; checked by meaning by `tests/palette_literals.rs`,
 and listed with every other literal that stays in `tests/no_presentational_literals.rs`'s
@@ -2361,8 +2438,7 @@ the LaTeX template's callout back colour `!5!white` and `coltitle=white` (C28); 
 colours (`src/notebook/ansi.rs`, `notebook.css`); HTML's dark-mode tokens and dark code theme
 (exception 2); serve mode's own pages (`src/serve/`); KaTeX's `currentColor`; `currentColor` and
 Word's `auto` as fallbacks for an unset colour; `white` under a callout's tint and an error
-output's in the PDF when `colors.background` is unset, and `callout.typ`'s earlier box (a
-`lighten(94%)` tint and a kind-coloured title) for an explicit design without `[design.callout]`;
+output's in the PDF when `colors.background` is unset (C124 removed `callout.typ`'s earlier box);
 `src/design/resolve.rs`'s black furniture-rule fallback (for a design without `colors.accent` or `text`, which layer 0 never leaves; T116 kept it); and `template.typ`'s example
 heading colour (line 36). Word's `styles.xml` names no colour since T113: the token looks come
 from the theme (C18) and the callouts have no fill. Since T114 the table rules are
@@ -2439,7 +2515,7 @@ native Typst document are not a design source either (§6.6).
 >   built-in values the backends see: T105 left it empty, T108 sets `TEXT | FONTS | COLORS |
 >   PAGE`, T109 adds `HEADINGS` (the headings, the title block, the abstract and the
 >   contents), T110 `CAPTIONS | IMAGES` (captions, the space around figures and image
->   sizing), T111 `PALETTE | LINKS` (the colour tokens `code_bg`, `highlight`, `error`
+>   sizing; D70 added the `Subcaption` style to `CAPTIONS`), T111 `PALETTE | LINKS` (the colour tokens `code_bg`, `highlight`, `error`
 >   and `callout`, and `[design.links]`; T109 put `colors.border` in `COLORS` for the title
 >   rule), T112 `LISTS | QUOTES` (`[design.lists]`, and the styles `Block Text`,
 >   `Horizontal Rule`, `Definition Term` and `Definition`) and T113 `CODE | CALLOUTS |
@@ -2514,7 +2590,7 @@ after `merge_front_matter` and before `resolve`, so emitters, the World, `check`
 | Color | string `#rgb` or `#rrggbb` (any case), or a colour token name `text`, `accent`, `muted`, `link`, `background` | `Color([u8; 3])`, printed `#rrggbb` lower-case | a token name refers to `[design.colors]`; naming an unset token is an error. CSS colour names are not accepted (DOCX needs hex) |
 | Weight | `"normal"` (400), `"medium"` (500), `"semibold"` (600), `"bold"` (700), or an integer 100–900 in steps of 100 | `Weight(u16)` | DOCX: the face Typst would select among the family's readable faces, named by its legacy family with its own `w:b` and `w:i` (§7.4 "Faces", T117); bold iff ≥ 600 when no file of the family is readable (§8.5) |
 | Align | `"left"`, `"center"`, `"right"`, `"justify"` | `Align` | `justify` is rejected inside furniture |
-| Paper | a Typst paper name (`"a4"`, `"us-letter"`, …, config.md `[pdf] paper`) | `String` | passed through to Typst; HTML and DOCX use §5.3's table |
+| Paper | a Typst paper name (`"a4"`, `"us-letter"`, …, config.md `[pdf] paper`) | `String` | passed through to Typst; HTML, DOCX and LaTeX size the page by Typst's paper of that name (`design::paper`, D70, C123), A4 for a name Typst does not know; HTML names the common sizes in `@page` (§5.3) |
 | FontRef | `"body"`, `"heading"`, `"mono"` or any other string (a family name) | `FontRef` | a role name takes that role's family when set, else the backend default |
 
 Length conversions used by the backends (rounded half away from zero): CSS/Typst `<n>pt` with at
@@ -2523,7 +2599,9 @@ eighths of a point (`w:pBdr` `w:sz`) = `pt × 8`, EMU = `pt × 12700`.
 
 ### 2.2 `[design]` with every key, type, unit and default
 ```toml
-[design]                       # absent or empty: nothing is generated, every backend is unchanged
+[design]                       # every key's default is layer 0's (src/design/defaults/, §0.4; the guide's
+                               # built-in-design.md lists the values); the "default unset" notes below
+                               # describe a design built without layer 0
 
 [design.fonts]                 # each role: a family string, or { family = "…", files = ["…"] }
 body    = { family = "Source Sans 3",       # string; default unset (HTML: theme CSS; PDF: Libertinus Serif; DOCX: Calibri)
@@ -2549,10 +2627,10 @@ script_size       = "0.65em"   # Length; em of the text a superscript or subscri
 superscript_raise = "0.25em"   # Length; em of the surrounding text; each value rounded half up to 0.5 pt:
 subscript_lower   = "0.15em"   # 7 pt, +3 / -1.5 pt in 11 pt body text; never Word's w:vertAlign
 
-[design.colors]                # Color each; default unset (HTML: theme tokens; PDF: black text; DOCX: black text)
+[design.colors]                # Color each; layer 0 sets every one (unset without it: HTML theme tokens; PDF, DOCX black text)
 text       = "#242424"         # body text
 accent     = "#a96d4b"         # rules in furniture, HTML --w-accent
-muted      = "#575757"         # HTML --w-muted; furniture text defaults to it in footers (§9.1)
+muted      = "#575757"         # HTML --w-muted; the `Footer` style's colour at layer 0, so the footer's (§9.1, D70)
 link       = "#a96d4b"         # links and resolved references (T111, D20): HTML --w-link; PDF `show link`, `show ref`; DOCX Hyperlink style
 background = "#ffffff"         # HTML --w-bg, and the printed page's fill; PDF page fill; DOCX: a page-sized picture behind
                                # each page unless white (T116, C61; §9.6)
@@ -2577,7 +2655,7 @@ footer_offset = "10mm"         # Length from the bottom edge to the bottom of th
 print         = "margin-boxes" # HTML print furniture mode: "margin-boxes" (default) | "fixed" (§9.3); a slot only layer 0
                                # sets prints as margin boxes in either mode (T116)
 columns       = 2              # column count 1–16, or { count = 2, gap = Length, start = "body" | "after-rule" }; default unset:
-                               # one column. Word only (§7.5): gap default 0.5in; start "body" (default) = after the title block,
+                               # one column. Word only (§7.5): gap default 0.5in (`COLUMN_GAP`, D70, C122); start "body" (default) = after the title block,
                                # "after-rule" = after the body's first top-level `---`. HTML and PDF do not apply it
 
 [design.page.background]       # one image behind everything on the page (§9.6); default none; an empty table removes an inherited one
@@ -2589,22 +2667,23 @@ pages = "first"                # "first" (default): page 1 only, the cover case 
 [design.page.header]           # a furniture table (§9.1); layer 0 sets none; above layer 0 a non-empty table replaces
                                # layer 0's slot whole (T116, D38) and an empty one removes the slot
 image       = "assets/logo.png"            # path, or { src = "…", width = Length, align = Align, gap = Length }; default none
-                               # gap: space between the image and the lines; default text.paragraph_spacing, else the
-                               # backend's paragraph spacing (HTML 1em, PDF writer-doc's spacing, DOCX document defaults) — §9.1
+                               # gap: space between the image and the lines; default text.paragraph_spacing, which layer 0
+                               # sets — §9.1
 lines       = ["Generative Biology Institute"]   # strings, or { text = "…", weight, italic, size, color }; default []
                                # placeholders: {page}, {pages}, {title}, {subtitle}, {author}, {date}, {meta.KEY} (§9.2)
 right_lines = []               # lines set flush right beside `lines` (§9.1); default []
 rule        = false            # bool, or { position = "above" | "below", color = Color, width = Length }
                                # true = accent colour, "0.5pt", below for headers, above for footers
 align       = "center"         # Align without "justify"; default: header "center", footer "left"
-size        = "11pt"           # Length; default: the body size (header), 0.75 × the body size (footer)
-color       = "accent"         # Color; default: text (header), muted when set else text (footer)
+size        = "11pt"           # Length; default: the `Header` (header) or `Footer` (footer) style's size (§3.2, D70)
+color       = "accent"         # Color; default: the `Header` or `Footer` style's colour (§3.2, D70)
 weight      = "semibold"       # Weight; default normal
 italic      = false            # default false
 [design.page.header.first]     # the same keys: page 1 only; absent → page 1 uses the table above
 [design.page.header.rest]      # the same keys: pages 2…; absent → they use the table above
 [design.page.footer]           # same shape as header, with .first / .rest; layer 0: lines = ["{page}"], align = "center",
-                               # size = "0.75em", color = "muted", on every page (T116, D6); replaced and removed as the header
+                               # on every page (T116, D6), in the `Footer` style's 0.75em and muted (D70); replaced and
+                               # removed as the header
 [design.page.footer.first]
 [design.page.footer.rest]
 
@@ -2831,16 +2910,16 @@ image, lines, right_lines and rule are all absent is an **empty** furniture (`Sl
 None` for the page classes it covers), which still *declares* the slot (§9.1).
 
 ### 3.2 Defaults that depend on other keys (applied in `merge`, visible in `to_json`)
-- Furniture `size`: header → `text.size` when set (else unset: the backend's body size); footer →
-  `0.75 × text.size` rounded to 0.5 pt (§1.1, R13 D19) when set, else unset (backends use 0.75
-  × their body size).
-- Furniture `color`: header → `colors.text`; footer → `colors.muted`, else `colors.text`; unset
-  when neither is set (backend text colour).
+- Furniture `size` and `color` (D70, C120): a header's → the `Header` style's, a footer's → the
+  `Footer` style's, resolved with the styles (at layer 0 `1em` and `text`, `0.75em` rounded to
+  0.5 pt by §1.1 and `muted`); unset when the style sets none (the backend's body size and text
+  colour). Before D70 this rule restated the styles' values (0.75 × `text.size`, `colors.muted`)
+  and layer 0's footer set them again.
 - `rule = true` → `Rule { position: Below (header) | Above (footer), color: colors.accent else
   colors.text else #000000, width: 0.5pt }`.
 - These defaults apply to a slot a layer above layer 0 declares too: since T116 (D38) it replaces
-  layer 0's footer whole, so a user's footer is left-aligned in 0.75 × `text.size` and
-  `colors.muted` unless it says otherwise, not layer 0's centred `{page}`. `header_offset` and
+  layer 0's footer whole, so a user's footer is left-aligned in the `Footer` style's size and
+  colour unless it says otherwise, not layer 0's centred `{page}`. `header_offset` and
   `footer_offset` take no default here: they stay unset, and each backend uses half of that
   side's margin (C66).
 - `image = "path"` → `FurnitureImage { path, width: None, align: None, gap }`; a `None` width means
@@ -2848,10 +2927,11 @@ None` for the page classes it covers), which still *declares* the slot (§9.1).
   `width` in pt, Typst the JSON's `natural_width`, §6.1, DOCX the extent), `align: None` → the
   furniture's `align`. Until T110 the PDF read an untagged raster at Typst's 72 dpi.
 - Image `gap` (T90): `text.paragraph_spacing` when it is set and the image table has no `gap`;
-  unset otherwise, and each backend then uses its own paragraph spacing (HTML `1em` of the
-  furniture text, Typst `writer-doc`'s `spacing`, `1.2em` of the furniture text, DOCX the
-  document defaults' `w:after`). The
-  image and the lines are two paragraphs of the furniture, so they are spaced like body
+  unset otherwise, and each backend then uses its own paragraph spacing (HTML layer 0's
+  `text.paragraph_spacing`, on screen and in the printed margin boxes (D70, C124; before D70
+  `1em` on screen and `1.2em` in the margin boxes, of the furniture text); Typst `writer-doc`'s
+  `spacing`, `1.2em` of the furniture text; DOCX the document defaults' `w:after`). The image
+  and the lines are two paragraphs of the furniture, so they are spaced like body
   paragraphs: the §11 letter gets 3.6 mm, the distance its hand-made letterheads use.
 - Style `font = "body" | "heading" | "mono"` → `FontRef::Body | Heading | Mono`; any other string →
   `FontRef::Family`.
@@ -3528,8 +3608,10 @@ design, an undeclared one's from layer 0 (T111). `set_lang` is unchanged. Append
 
 ### 7.2 Section properties and parts (no reference document)
 The built-in `sectPr` (docx-output.md §6.3) is generated from the design: `pgSz` from `page.paper`
-(else `[pdf] paper`; §6.3's table, anything else A4); `pgMar` `top/right/bottom/left` from
-`page.margin` in twips (unset sides 1440), `header` and `footer` from `Page::offsets()` in twips
+(else `[pdf] paper`): Typst's paper of that name in twips (`design::paper`, `paper_twips`), A4
+for a name Typst does not know (D70, C123; Word knew four names before); `pgMar`
+`top/right/bottom/left` from `page.margin` in twips (an unset side layer 0's, 25 mm, 1417 twips
+since D70, C124; 1440 before), `header` and `footer` from `Page::offsets()` in twips
 (an unset offset is half of that side's margin since T116, D37: 709 at layer 0's 25 mm; 720 until
 then), `gutter` 0; `w:titlePg` when a declared slot's `first` and `rest`
 differ or `page.background.pages` is `first` (§9.6); `headerReference`/`footerReference` for the
@@ -3686,7 +3768,8 @@ first-page header and footer. In addition:
   across the breaks;
 - every section but the first has `<w:type w:val="continuous"/>`;
 - a one-column section has `<w:cols w:space="S"/>`, a section in columns
-  `<w:cols w:num="N" w:space="S"/>`, with `S` = `gap` in twips, else 720 (Word's 0.5 in).
+  `<w:cols w:num="N" w:space="S"/>`, with `S` = `gap` in twips, else 720 (Word's 0.5 in;
+  `design::COLUMN_GAP`, 36 pt, which `resolve` sets as an unset `gap`, D70, C122).
 
 The last section is the body-level `sectPr`. A section ends in the `w:pPr` of its last paragraph
 when the body ends with a paragraph writer started (the Title, a `---` rule, a caption, a body
@@ -3720,7 +3803,9 @@ the title block, the contents list, captions, footer lines), so `design-style-un
 report it (§10); a div may select it as well. Otherwise it behaves like any style; this is how a
 letter restyles `Date`. The header furniture's lines select `Header` (`docx::styles::HEADER`,
 §9.5), which §2.3 does not list: a design style of that name (compared case-insensitively) is a
-custom definition those lines use, and `design-style-unused` does not report it either.
+custom definition those lines use, and `design-style-unused` does not report it either. Nor
+does it report one of §2.3's character names (`Verbatim Char`, `Hyperlink`, `Subcaption`, …),
+whose runs writer sets itself (D70).
 
 From package `0.4.0` the PDF applies the names it has an element for to that element (§8.7:
 headings, the contents title and entries, the title block's parts, captions, table cells, the
@@ -4025,6 +4110,7 @@ in R11 (`docs/research/R11-typst-vocabulary-styles.md`).
 | `Figure` | every figure block | `show figure: set block(above: space_before, below: space_after)` (package `0.7.0`, T110); the figures and captions below |
 | `Caption` | every caption | `show figure.caption: set …` with the text keys, `align` and `line_height` only; its `space_after` is the gap above a listing's code; its `space_before`, where larger than `Figure`'s, is the space above a listing (`caption-top-space`, C97) |
 | `Table Caption`, `Image Caption` | captions of tables, of images (writer writes a sub-figure group as `kind: image`) | `show figure.caption.where(kind: table): set …`, `.where(kind: image)`, after `Caption`, the same keys; `Table Caption`'s `space_after` and `Image Caption`'s `space_before` are the figure's `gap`; `Table Caption`'s `space_before` (over `Caption`'s), where larger than `Figure`'s, is the space above a table figure (`caption-top-space`, C97), and `Image Caption`'s `space_after`, where larger than `Figure`'s, the space below an image figure or a sub-figure group whose caption stands under it (`caption-bottom-space`, C105), carried out of a list item too |
+| `Subcaption` | a notebook panel's subcaption (`writer-subcaption`, D70, C118) | `text(..style-text(design, Subcaption))` around the panel's subcaption: the text keys only (package `0.7.0`) |
 | `Compact` | table cells | `show table.cell: set …` (text keys, `align`, `line_height`) and `set table(inset: (top: space_before, bottom: space_after))` around the cell's line box, as Word's rows are built (package `0.5.0`). A side whose space is unset, and both sides under a declared design without `Compact`, is Typst's `5pt` less what the line box adds outside the capitals (`line-trim`: the top edge minus the cap height above, the bottom edge's depth below; never below `0pt`), so such a cell looks as before: 2.404 pt and 0.446 pt at 11 pt Libertinus Serif without a `line_height`. Left and right stay `5pt` in a template's own `table(..)`. Since T114 layer 0's `Compact` sets 0.5em above and below and `align: left` (C33: a cell is never justified; a column's own alignment wins), and the tables writer writes are `writer-table`s (next row) |
 | `[design.table]` | tables writer writes (`writer-table`, lib.typ; typst-dialect.md §5.4) | `table-look` (package `0.7.0`, T114, C35): `stroke: none` and three `table.hline`s, the outer rule above the first row and under the last, the header rule under the last head row (none in a table of head rows only), in `rule_color` (the text's when unset); `inset_x` left and right, `Compact`'s spaces plus the rules' halves above and below (§6.2, C36); the head rows in `header_weight` and `header_fill`, a body header cell (`writer-th`) in `header_weight` (D31); a `full` table's columns without a width as `fr` shares of their widest lines, Typst's `auto` columns when those overflow (D30, `column-widths`, `full-columns`); the table in a block labelled `<writer-table>` whose spaces `block-layout` sets from `space_before` and `space_after` (C31), carried out of a list item by its marks (C39) |
 | `Block Text` | block quotes (`quote(block: true)`) | `show quote.where(block: true)`: the quote's body in `writer-styled`'s block of the style, as a div (§8.4), with the box keys per D26 and the body's spaces where the style sets none; Typst's own quote spaces and padding are dropped (package `0.7.0`, T112) |
@@ -4217,6 +4303,7 @@ rule's specificity is therefore the selector's own (`h2` is one element), which 
 | `Figure` | `figure.figure` | `margin-top` (`space_before`), `margin-bottom` (`space_after`) (T110) |
 | `Caption` | `figcaption` | text, then `margin-top`, `margin-bottom` |
 | `Table Caption`, `Image Caption` | `.kind-table>figcaption`; `.kind-image>figcaption`, `.kind-other>figcaption` (a sub-figure group's caption is an image caption, as in Word and the PDF) | text, then `margin-top`, `margin-bottom` |
+| `Subcaption` | `:where(span).subcaption`: the span only, never a div (C118) | text only (D70, C118; `notebook.css` set `.85em` before) |
 | `Table Caption` or `Caption` with `space_after`; `Caption` with `space_after` | `.kind-table>figcaption+*`; `.kind-listing>figcaption+*` | `margin-top:0`: the caption's space is the whole gap above the table or the code |
 | `Image Caption` or `Caption` with `space_before` | `.kind-other>:has(+figcaption)` | `margin-bottom:0`: the caption's space is the whole gap below a sub-figure group's last block |
 | `[design.caption] label_weight` | `.caption-label` | `font-weight` |
@@ -4312,21 +4399,22 @@ model, the PDF and printed HTML (T116). Line text is plain
 text with §9.2 placeholders; no inline markup (open point 6). Lines
 inherit the furniture's `size`, `color`, `weight`, `italic` unless they set their own; their font
 and line height are the `Header` or `Footer` style's, else the body's, in every backend (T116, D39,
-C63). The furniture's width is the text width (page width − left − right margin); the header's top
+C63), and so are the furniture's own `size` and `color` when it sets none (§3.2, D70, C120). The furniture's width is the text width (page width − left − right margin); the header's top
 edge (its first line box's top, or its image's or rule's) is at `header_offset` from the page top,
 the footer's bottom edge at `footer_offset` from the page bottom (backends that cannot honour an
 offset exactly say so below). An unset offset is half of that side's margin in every backend (T116,
 D37; `Page::offsets`). Furniture taller than the room its offset leaves inside the margin moves
 Word's body and lies over the PDF's and HTML's (exception 37).
 
-**Built-in furniture** (T116). Layer 0 declares the footer slot: `{page}`, centred, at 0.75em
-(8.5 pt) in `colors.muted`, on every page, page 1 included (D6). Word, the PDF and printed HTML
+**Built-in furniture** (T116). Layer 0 declares the footer slot: `{page}`, centred, on every page,
+page 1 included (D6), at the `Footer` style's 0.75em (8.5 pt) in `colors.muted` (the slot's own
+`size` and `color` until D70, C120). Word, the PDF and printed HTML
 draw it alike; screen HTML leaves it out (D40, exception 10). Until T116 each backend had furniture
 of its own (Typst's `numbering: "1"` footer, DOCX's `PAGE` footer, the default theme's
 `@bottom-center { content: counter(page) }` with page 1 unnumbered), which a declared slot
 replaced; a resolved design no longer reaches them. A non-empty slot or variant from a layer above
-layer 0 replaces layer 0's slot whole (D38): its alignment, size and colour are §3.2's defaults, not
-layer 0's. An empty furniture removes a slot, the built-in number included.
+layer 0 replaces layer 0's slot whole (D38): its alignment is §3.2's default, not layer 0's, and its
+size and colour the `Footer` style's unless it sets them. An empty furniture removes a slot, the built-in number included.
 The page background of §9.6 is not a slot: it is painted behind both slots and declares nothing.
 
 ### 9.2 Placeholders
@@ -4368,7 +4456,8 @@ because Word formats a recomputed result like the field's runs, not like its cac
 </div>
 ```
 (the rule precedes the image for `above`; `style` attributes carry only set values, except the
-image's `margin-bottom`, its `gap` or `1em` when unset; the image is registered as an asset).
+image's `margin-bottom`, its `gap`, or layer 0's `text.paragraph_spacing` when unset (D70, C124);
+the image is registered as an asset).
 The default theme's `document.html` (T86's one asset change) calls
 `{{ design_furniture("header", "first") }}` before `html.main` and `{{ design_furniture("footer",
 "first") }}` after it. A slot to which no layer above layer 0 gives content renders nothing (T116,
@@ -4499,9 +4588,9 @@ template's own `margin:` moves the furniture with it. Until T116 they were 30 % 
 (`writer-defaults.json`) declares layer 0's footer, so a template that calls `writer-doc` without
 writer's input numbers its pages as writer does; with a design that has no footer slot (a
 template's own), `furniture-layout` leaves Typst's own header and footer, and `numbering: "1"`
-draws Typst's own number, centred at the text's size. A footer variant without a `size` (one the
-resolver did not build, which always sets it) takes `0.75em` in `furniture-slot` (a fallback in
-T121's allowlist).
+draws Typst's own number, centred at the text's size. A slot without a `size` or `color` (the
+resolver gives it the `Header` or `Footer` style's, §3.2) is set in the text around it:
+`furniture-slot`'s `0.75em` for a footer went with D70 (C120).
 Rules: `line(length: 100%, stroke: width * 1pt + rgb(color))`; `{page}`/`{pages}` per §9.2; `align`
 → `align(..)` inside the block. Rules occupy a separate block with a 0.3em
 clearance from adjacent text. Image paths are the virtual `/__assets/…` paths
@@ -4661,7 +4750,7 @@ references parts, nothing is generated (§7.3).
 | `design-theme-unavailable` | warning | §1.4: the theme could not be resolved for a non-HTML target; the design was merged without it |
 | `design-font-metrics` | warning | `check` with a DOCX or PDF target: a family of the user's design (§7.4's families) whose line metrics neither the bundled table nor a font source holds; one per family. Word's lines then assume Calibri's single line (T106) |
 | `design-font-family` | warning | `check --target pdf`: a declared family (with no files) is not in the World's font book after §6.5 (`FontBook::contains_family` queried with a lower-case family name, matching Typst font selection) |
-| `design-style-unused` | warning | a `[design.styles]` name that no `Div` of the document selects (§8.2) and that writer's own paragraphs do not select (`docx::styles::writer_selects`: a docx-output.md §2.3 paragraph name or `Header`, §8.1); evaluated on the resolved IR |
+| `design-style-unused` | warning | a `[design.styles]` name that no `Div` of the document selects (§8.2) and that writer's own paragraphs and runs do not select (`docx::styles::writer_selects`: a docx-output.md §2.3 paragraph name or `Header`, §8.1; `vocabulary_character`: a §2.3 character name, such as `Verbatim Char` or `Subcaption`, since D70); evaluated on the resolved IR |
 | `design-style-multiple` | warning | T117 (C81, D49): a `Div` whose `custom-style` and classes name more than one `[design.styles]` name (§8.2's matching, layer 0's div classes included); only the first applies in HTML, the PDF and Word (LaTeX applies every class, §0.4 exception 42), and nesting one div in another combines them. Once per such div, at its line, and only when a target other than LaTeX is selected; evaluated on the resolved IR, notes included |
 | `design-shadowed` | note | per target: a `[docx] reference_doc` whose `sectPr` or style names override design keys (names the parts: "page setup", "styles: Recipient, Date", "header/footer"; "hyphenation" when its `settings.xml` has a `w:autoHyphenation` and a layer above layer 0 sets `text.hyphenate`, T118, C85); a `[pdf] template` that does not import `@writer/doc` while a design is declared |
 | `design-furniture-key` | warning | T116 (C67): a header or footer line names a document key (`{title}`, `{subtitle}`, `{author}`, `{date}`, `{meta.KEY}`) that the document does not set or leaves empty, so it prints nothing; once per key and variant (`page.footer` where both variants are one, else `page.footer.first` / `.rest`), read from the slots before the pipeline fills the keys (`Design::view(APPLIED)`) |
@@ -4918,11 +5007,12 @@ so an edit elsewhere keeps the Libraries.
     bold Typst text). Recommended: a later task that applies §0.3's collapse to a container's last
     child, as C106 did for its first.
 
-Points 19–25 are literals that T121's guard test found and allowlists as `open (point N)`
-(`tests/no_presentational_literals.rs`; §0.4's T121 and T122 paragraph). Each repeats a value the
-design governs, or holds one no key does, and settling it changes a snapshot, `writer init`'s
-project, layer 0's output or the resolve order, so none was changed with T121. Settling one
-removes its row from the allowlist.
+Points 19–25 are literals that T121's guard test found and allowlisted as `open (point N)`
+(`tests/no_presentational_literals.rs`; §0.4's T121 and T122 paragraph). Each repeated a value the
+design governs, or held one no key did, and settling it changed a snapshot, `writer init`'s
+project, layer 0's output or the resolve order, so none was changed with T121. D70 settled all
+seven as recommended (§0.4, "One value, written once"): the rows of points 19–22, 24 and 25 left
+the allowlist, and point 23's stay under exception 56.
 
 19. **`writer init`'s line length** (T121). The scaffold's child theme,
     `assets/scaffold/theme/styles/custom.css`, sets `--w-measure: 46rem`. It repeats
@@ -4931,18 +5021,26 @@ removes its row from the allowlist.
     `tests/cli_init.rs` checks for it, and the guide's customization page shows the same line in
     its child-theme example. Recommended: drop the line from the scaffold and the test, and from
     the guide's example, so that a new project's line length follows `text.measure`.
+    Resolved (2026-12-06, D70): as recommended; the guide's example sets its link colour in the
+    theme's `[design]` instead (C126).
 20. **An image's em in Word** (T121). `src/docx/images.rs` converts an image's width or height in
     `em` at a fixed 12 pt (152 400 EMU), where the PDF and HTML take the size of the text around
     it, layer 0's 11 pt, so Word draws it 12/11 as large. Recommended: `text.size` × 12 700 EMU
     per em (it changes Word's output at layer 0).
+    Resolved (2026-12-06, D70, C117): the size of the text around the image, as the PDF and
+    HTML take it (the run's, else the paragraph's, else `text.size`), × 12 700 EMU per point.
 21. **A notebook panel's subcaption** (T121). A panel's subcaption is `.85em` in `notebook.css`
     and `#text(size: 0.85em)` in the generated Typst (`src/typst/emit.rs`); LaTeX sets it
     `\small` and Word at the body's size. No design key holds it. Recommended: a `Subcaption`
     style in layer 0 that every format reads (or a key), with the size the PDF and HTML use now.
+    Resolved (2026-12-06, D70, C118): layer 0's `Subcaption` style, `0.85em`, rounded to 9.5 pt
+    at 11 pt by §3 (the PDF and HTML set 9.35 pt before); Word's run takes a `Subcaption`
+    character style and LaTeX keeps `\small` (exception 56).
 22. **The title on a narrow screen** (T121). `theme.css` sets `.title { font-size: 2em }` under
     `@media (max-width: 40rem)`, which overrides the design's `Title` size (2.4em at layer 0) on a
     narrow screen. Recommended: drop it (`html_design__letter_theme.snap` changes); the
     alternative extends exception 10, the screen's own layout, to it.
+    Resolved (2026-12-06, D70): dropped.
 23. **LaTeX's frames and title gap** (T121). The sample LaTeX template draws a framed callout's
     bar 3pt wide with 6pt before the text, frames code with `framesep=2mm` and sets the subtitle
     0.5em below the title, and no exception names them, as exceptions 21, 38, 42 and 49 name
@@ -4950,14 +5048,46 @@ removes its row from the allowlist.
     article class's look for the title block, code and callouts (with a bullet on the guide's
     built-in design page, which its test then requires); the alternative has the template read
     `[design.code]` and `[design.callout]`.
+    Resolved (2026-12-06, D70, C119): exception 56, which also names a notebook panel's
+    subcaption (point 21).
 24. **A declared footer's size** (T121). `src/design/resolve.rs` gives a footer slot without a
     `size` 0.75 × `text.size` (§3.2), which repeats the `Footer` style's 0.75em. Recommended: take
     the size from the `Footer` style, so that one value sets both; the alternative keeps §3.2's
     rule as written.
+    Resolved (2026-12-06, D70, C120): a header or footer without a `size` or `color` takes the
+    `Header` or `Footer` style's, and `page.toml`'s footer sets neither.
 25. **The size of an equation shown as source** (T121). `theme.css` sets `.math-source` to
     `.9em`, which repeats `Verbatim Char`'s 0.9em on the span around an equation HTML could not
     convert, while the span's `<code>` already takes the design's size. Recommended: drop the
     size (`html_design__letter_theme.snap` changes).
+    Resolved (2026-12-06, D70, C121): the whole rule is dropped, since its font is `Verbatim
+    Char`'s too.
+26. **Word's path for a design without layer 0** (D70). `assets/docx/styles.xml`'s reference
+    look (line height, sizes, spaces, the quote's bar) and `src/docx/reference.rs`'s
+    `builtin_section` (1-inch margins, half-inch furniture offsets) serve only a design built by
+    hand (`Design::default()`), since the pipeline always applies layer 0. They restate Word's
+    own defaults, not layer 0's. Recommended: build that path from `defaults::builtin()` too, or
+    have it refuse such a design, in a later task.
+27. **Spec constants in more than one backend** (D70). D69's spec constants (C12's line-number
+    gap, C15's inline-code padding, C23's error output, C62's furniture rule gap, the furniture's
+    1em column gutter, §2.2's 0.75 pt border) are each written in more than one of HTML, the PDF
+    and Word, as the guard's allowlists show. Recommended: a later task that puts each in
+    `src/design` as one constant, as `COLUMN_GAP` is (C122), and gives the PDF a new
+    `writer-design` field for it that the package reads in place of its own literal. No such
+    field exists yet: `COLUMN_GAP` reaches the JSON only as a resolved `page.columns.gap`, and the
+    PDF does not read `page.columns`.
+28. **`[pdf] paper`'s own default** (D70). `Config::default()`'s `pdf.paper` is `"a4"`, which
+    restates layer 0's `page.paper`, and an unknown paper name fails the PDF only (HTML writes it
+    as a CSS size, Word and LaTeX set A4; C123). Recommended: make `[pdf] paper` unset by default
+    so layer 0's paper holds, and report an unknown name in `writer check` for every format.
+29. **A div named after an element style** (pre-existing; found in D70's review). HTML writes no
+    `[data-style]` rule for the vocabulary styles it applies to its own elements (C13:
+    `Source Code`, `Verbatim Char`, `Cell Prompt`, `Equation`, the callout and footnote styles,
+    `Bibliography`), but `design::style_for` still lets a div select one, so `::: Equation` takes
+    the style in the PDF and Word and not in HTML, and `::: verbatim-char` makes Word warn and
+    write a `Verbatim Char Paragraph` twin. D70 kept only `Subcaption` from divs
+    (`design::RUN_STYLES`, C118), the name it added. Recommended: move HTML's `ELEMENT_STYLES`
+    into `src/design` and have `style_for` skip them in every format, as it skips `RUN_STYLES`.
 
 ## Verified API hints (for the task files; each says where it was read)
 - `typst::text::FontInfo::iter(data: &[u8]) -> impl Iterator<Item = FontInfo>` and

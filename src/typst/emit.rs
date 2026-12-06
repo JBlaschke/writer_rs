@@ -560,6 +560,9 @@ impl<'a> Emitter<'a> {
                                     .pairs
                                     .get("custom-style")
                                     .map(String::as_str)
+                                    .filter(|name| {
+                                        !crate::design::is_run_style(name)
+                                    })
                             })
                             .map_or_else(|| "none".into(), string);
                     let classes = array(
@@ -1468,8 +1471,10 @@ impl<'a> Emitter<'a> {
                 // The resolver's placeholder, `[?label]` (R13 D21).
                 let unresolved =
                     UNRESOLVED.iter().any(|name| class(attrs, name));
+                // A notebook panel's subcaption, in its character style
+                // (D70).
                 if caption {
-                    self.write("#text(size: 0.85em)[");
+                    self.write("#writer-subcaption[");
                 }
                 if unresolved {
                     self.write("#writer-unresolved[");

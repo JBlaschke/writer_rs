@@ -127,7 +127,7 @@ impl Emitter<'_> {
             Inline::Raw { format, .. } if format != "openxml" => {}
             _ => {
                 pending.flush(self);
-                self.separate_inline(inline);
+                self.separate_inline(inline, props);
             }
         }
     }
@@ -287,6 +287,12 @@ impl Emitter<'_> {
         }
         let bookmark = self.inline_bookmark(attrs);
         let mut props = props.clone();
+        // A notebook panel's subcaption, in its character style (D70); a
+        // `custom-style` still wins.
+        if attrs.classes.iter().any(|class| class == "subcaption") {
+            props.style =
+                Some(self.styles.ensure("Subcaption", StyleKind::Character));
+        }
         if let Some(style) = attrs.pairs.get("custom-style") {
             props.style =
                 Some(self.styles.custom(style, StyleKind::Character, None));
@@ -481,7 +487,7 @@ impl Emitter<'_> {
         props
     }
 
-    fn separate_inline(&mut self, inline: &Inline) {
+    fn separate_inline(&mut self, inline: &Inline, props: &xml::RunProps) {
         match inline {
             Inline::LineBreak => self.buffer().push_str("<w:r><w:br/></w:r>"),
             Inline::Math { source, dialect } => {
@@ -489,7 +495,11 @@ impl Emitter<'_> {
             }
             Inline::Image { url, alt, title, attrs } => {
                 let bookmark = self.inline_bookmark(attrs);
-                self.image_run(url, alt, title.as_deref(), attrs);
+                // An image's em is the text's size around it (D70), as in
+                // the PDF and HTML.
+                let em = f64::from(self.text_size(props)) / 2.0
+                    * xml::EMU_PER_POINT as f64;
+                self.image_run(url, alt, title.as_deref(), attrs, em);
                 self.end_bookmark(bookmark);
             }
             Inline::Footnote { .. } => self.footnote_inline(inline),

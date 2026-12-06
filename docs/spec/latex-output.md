@@ -541,7 +541,7 @@ footnote stays a nested `\footnote` (compiles) + `latex-nested-footnote`.
 | `Link` to `#x` / plain text equal to `url` (or to `url` minus `mailto:`) / other | `x` in `document.resolved.labels` → `\hyperref[<resolve::anchor(x)>]{…}`, any other `#x` (`refs` included: the template places the bibliography) → the inlines only (references.md §4.9, `link-target-missing` is resolve's) / `\url{<§5.3>}` (moving arguments: §4.4) / `\href{<§5.3>}{…}`; `title` ignored |
 | `Image`, `Math`, `Footnote`/`FootnoteRef`, `Ref`, `Cite` | §4.5, §4.8, §4.9, §4.10, §7.1 |
 | `LineBreak` | `\\` + `\n` (a following `*` gets `{}` in front); headings, captions, terms: a space; cells: §4.6 |
-| `SoftBreak`; `Span` | §4.1; label + inlines, class `subcaption` (notebook panel captions, notebook-mapping.md §9) → `{\small <inlines>}`, other classes ignored |
+| `SoftBreak`; `Span` | §4.1; label + inlines, class `subcaption` (notebook panel captions, notebook-mapping.md §9) → `{\small <inlines>}` (design.md exception 56: no `Subcaption` style), other classes ignored |
 | `Code`, `Link`, `Image` with an id | the label (§4.3) directly before the element |
 | `Raw { format: "latex" }` | text verbatim; other formats: nothing, silently (as §4.3) |
 

@@ -205,16 +205,15 @@ extends = "default"
 
 [styles]
 entries = ["styles/custom.css"]
+
+[design.colors]
+link = "#275b4c"
 ```
 
-In `theme/styles/custom.css`:
+The theme's `[design]` reaches every format. Keep CSS for what only the web
+page has, such as the dark color scheme. In `theme/styles/custom.css`:
 
 ```css
-:root {
-    --w-measure: 46rem;
-    --w-link: #275b4c;
-}
-
 @media (prefers-color-scheme: dark) {
     :root { --w-link: #9bd2bd; }
 }

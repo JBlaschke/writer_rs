@@ -166,6 +166,7 @@ html{-webkit-hyphens:manual;hyphens:manual;orphans:2;widows:2;font-kerning:norma
 :where([data-writer-document]) .kind-image>figcaption,:where([data-writer-document]) .kind-other>figcaption{text-align:center;margin-top:0.54rem}
 :where([data-writer-document]) .kind-table>figcaption+*,:where([data-writer-document]) .kind-listing>figcaption+*{margin-top:0}
 :where([data-writer-document]) .kind-other>:has(+figcaption){margin-bottom:0}
+:where([data-writer-document]) :where(span).subcaption{font-size:0.8636rem}
 :where([data-writer-document]) .caption-label{font-weight:700}
 :where([data-writer-document]) blockquote{color:var(--w-muted);margin-inline-start:0;margin-inline-end:0;border-inline-start:1.5pt solid var(--w-border);padding-inline-start:1.25rem}
 :where([data-writer-document]) blockquote>:first-child{margin-top:0}
@@ -350,7 +351,6 @@ span.highlight { background-color: var(--w-code-highlight); }
     font-variant-numeric: tabular-nums;
 }
 .math.inline { white-space: nowrap; }
-.math-source { font-family: var(--w-font-mono); font-size: .9em; }
 .math-error { color: var(--w-error); }
 
 @media (prefers-color-scheme: dark) {
@@ -382,7 +382,6 @@ span.overline { text-decoration: overline; }
 
 @media (max-width: 40rem) {
     [data-writer-document] { padding: 1.75rem 1rem 3rem; }
-    .title { font-size: 2em; }
     .columns { grid-auto-flow: row; grid-template-columns: 1fr !important; }
 }
 
@@ -391,8 +390,9 @@ span.overline { text-decoration: overline; }
 }
 /* @default/styles/notebook.css */
 /* A cell's spaces, its prompts' look (Cell Prompt, D29) and its outputs'
-   code and error frames (C23) are the design's (T113). On a wide screen a
-   prompt sits in the margin, left of its input or output. */
+   code and error frames (C23) are the design's (T113), and so is a panel's
+   subcaption (Subcaption, D70). On a wide screen a prompt sits in the
+   margin, left of its input or output. */
 .cell, .cell-input, .output { position: relative; }
 .output { min-width: 0; }
 .cell-prompt {
@@ -403,7 +403,6 @@ span.overline { text-decoration: overline; }
     text-align: right;
     white-space: nowrap;
 }
-.subcaption { font-size: .85em; }
 
 .ansi-black-fg { color: #3e424d; }
 .ansi-black-bg { background-color: #3e424d; }

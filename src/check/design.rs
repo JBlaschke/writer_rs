@@ -222,8 +222,9 @@ pub fn docx_shadowed(
 
 /// Reports declared styles which no div in the resolved document selects.
 ///
-/// Names writer's own paragraphs select are exempt: the Word vocabulary's
-/// paragraph names and the header furniture's `Header`. So are layer 0's
+/// Names writer's own paragraphs and runs select are exempt: the Word
+/// vocabulary's paragraph and character names (`Verbatim Char`,
+/// `Subcaption`, D70) and the header furniture's `Header`. So are layer 0's
 /// own styles, which the user did not declare (R13 §1.4).
 pub fn unused_styles(
     design: &Design, document: &crate::ir::Document,
@@ -245,6 +246,7 @@ pub fn unused_styles(
         .filter(|name| {
             !selected.contains(*name)
                 && !crate::docx::styles::writer_selects(name)
+                && crate::docx::styles::vocabulary_character(name).is_none()
                 && !design.is_builtin(&["styles", name])
         })
         .map(|name| {

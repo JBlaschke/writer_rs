@@ -358,7 +358,7 @@ pub(crate) fn page_layout(
     reference: Option<&Reference>, paper: &str, footer_rel: Option<&str>,
     design: &crate::design::Design,
 ) -> PageLayout {
-    let (width, height) = paper_size(paper);
+    let (width, height) = super::design::paper_twips(paper);
     let footer_refs: Vec<(&str, String)> =
         footer_rel.map(|id| vec![("default", id.into())]).unwrap_or_default();
     // Only writer's own section is set in columns; a reference's wins.
@@ -419,15 +419,6 @@ fn dimension(node: Option<&XmlNode>, name: &str, fallback: u32) -> u32 {
         .and_then(|value| value.parse::<i64>().ok())
         .and_then(|value| u32::try_from(value.unsigned_abs()).ok())
         .unwrap_or(fallback)
-}
-
-fn paper_size(paper: &str) -> (u32, u32) {
-    match paper {
-        "a5" => (8391, 11906),
-        "us-letter" => (12240, 15840),
-        "us-legal" => (12240, 20160),
-        _ => (11906, 16838),
-    }
 }
 
 /// The section of an undeclared design without a reference section. Since
@@ -609,6 +600,10 @@ mod tests {
             ("a5", 8391, 11906),
             ("us-letter", 12240, 15840),
             ("us-legal", 12240, 20160),
+            // Typst names the old four-paper table set as A4 (C123).
+            ("a3", 16838, 23811),
+            ("iso-b5", 9978, 14173),
+            // Not a Typst name: A4.
             ("b5", 11906, 16838),
         ] {
             let layout =

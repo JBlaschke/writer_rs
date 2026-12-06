@@ -17,7 +17,7 @@ use regex::Regex;
 use serde_json::Value;
 use writer::cli::Cli;
 use writer::config::Config;
-use writer::design::{PathMode, defaults};
+use writer::design::{COLUMN_GAP, PathMode, defaults};
 
 const CONFIG_MARKER: &str = "<!-- generated: writer dump --default-config -->";
 const GUIDE_PAGES: &[&str] = &[
@@ -1006,6 +1006,20 @@ fn configuration_design_defaults_match_layer_zero() {
     }
     assert!(checked > 50, "only {checked} built-in keys found");
     assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+/// The columns' unset gap the reference gives is writer's one value,
+/// `COLUMN_GAP`, a spec constant no layer-0 key holds (D70).
+#[test]
+fn the_column_gap_in_the_reference_is_writers() {
+    let text = read(&guide("configuration.md"));
+    let row = text
+        .lines()
+        .find(|line| line.starts_with("| `page.columns.gap` |"))
+        .expect("a page.columns.gap row");
+    let gap = COLUMN_GAP.0;
+    let expected = format!("{} in ({gap} pt)", gap / 72.0);
+    assert!(row.contains(&expected), "{row}: expected {expected}");
 }
 
 /// What is wrong with the `colors.callout.<kind>` row's colours: they must

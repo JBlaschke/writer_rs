@@ -44,6 +44,7 @@ struct Run {
     text: String,
     left: f64,
     baseline: f64,
+    size: f64,
     family: String,
     weight: u16,
     fill: String,
@@ -79,6 +80,8 @@ struct Outputs {
     runs: Vec<Run>,
     shapes: Vec<Shape>,
     lines: Vec<Line>,
+    /// The codes of the build's diagnostics.
+    codes: Vec<&'static str>,
 }
 
 impl Outputs {
@@ -134,6 +137,7 @@ fn walk(frame: &Frame, transform: Transform, out: &mut Outputs) {
                     text: run.text.to_string(),
                     left: origin.x.to_pt(),
                     baseline: origin.y.to_pt(),
+                    size: run.size.to_pt(),
                     family: info.family.clone(),
                     weight: info.variant.weight.to_number(),
                     fill: hex(&run.fill).unwrap_or_default(),
@@ -188,11 +192,16 @@ fn embedded_fonts(bytes: &[u8]) -> Vec<String> {
 
 /// Builds `body` under `config` to HTML, the PDF and Word.
 fn build(config: &str, body: &str) -> Outputs {
+    build_source(config, "document.md", body)
+}
+
+/// [`build`] of a source named `name`, such as a `.typ` file.
+fn build_source(config: &str, name: &str, body: &str) -> Outputs {
     let dir = tempfile::tempdir().unwrap();
-    fs::write(dir.path().join("document.md"), body).unwrap();
+    fs::write(dir.path().join(name), body).unwrap();
     fs::write(dir.path().join("writer.toml"), format!("{CONFIG}{config}"))
         .unwrap();
-    let opts = BuildOptions::new(dir.path().join("document.md"));
+    let opts = BuildOptions::new(dir.path().join(name));
     let mut worlds = WorldSlot::new();
     let targets = [Target::Html, Target::Pdf, Target::Docx];
     let report = pipeline::build_targets(&opts, &targets, &mut worlds);
@@ -217,6 +226,7 @@ fn build(config: &str, body: &str) -> Outputs {
         runs: Vec::new(),
         shapes: Vec::new(),
         lines: Vec::new(),
+        codes: report.diagnostics.iter().map(|finding| finding.code).collect(),
     };
     let prepared = report.prepared.as_ref().unwrap();
     let world = worlds.get(Some(prepared), &opts).unwrap();
@@ -706,5 +716,115 @@ fn a_table_of_head_rows_only_ends_with_its_outer_rule_in_every_format() {
         let table = out.rules("table").join(";");
         let rule = format!("border-top:{line};border-bottom:{line}");
         assert!(table.contains(&rule), "{outer}: {table}");
+    }
+}
+
+/// A notebook whose group panels have the subcaptions `SUBCAP` and
+/// `OTHER`, after a Markdown cell `BEFORE`.
+const SUBCAPTIONS: &str = r##"{"nbformat": 4, "nbformat_minor": 5,
+ "metadata": {"kernelspec": {"name": "python3", "display_name": "Python 3",
+  "language": "python"}, "language_info": {"name": "python"}},
+ "cells": [
+  {"cell_type": "markdown", "id": "a", "metadata": {}, "source": ["BEFORE\n"]},
+  {"cell_type": "code", "id": "b", "metadata": {}, "execution_count": 1,
+   "source": ["#| fig-cap: Group\n", "#| fig-subcap: [SUBCAP, OTHER]\n", "x"],
+   "outputs": [
+   {"output_type": "display_data", "metadata": {}, "data": {
+    "image/png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mPQqnr0HwAE3gKGkp+jugAAAABJRU5ErkJggg==",
+    "text/plain": "<Figure size 1x1>"}},
+   {"output_type": "display_data", "metadata": {}, "data": {
+    "image/png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mPQqnr0HwAE3gKGkp+jugAAAABJRU5ErkJggg==",
+    "text/plain": "<Figure size 1x1>"}}]}
+ ]}"##;
+
+/// D70: a notebook panel's subcaption is the `Subcaption` character style
+/// in every format: layer 0's 0.85em of 11 pt is 9.5 pt (D19), and a
+/// theme's size reaches all three.
+#[test]
+fn a_subcaption_takes_its_style_in_every_format() {
+    // Markdown has no subcaption span. A Typst source's call writes one,
+    // whose PDF Typst compiles as written and which the frontend reads back
+    // for HTML and Word; a notebook's group panels write one, whose PDF
+    // comes from the Typst writer emits.
+    let typst = concat!(
+        "#import \"@writer/doc:0.7.0\": *\n",
+        "#show: writer-doc.with()\n",
+        "BEFORE #writer-subcaption[SUBCAP] AFTER\n",
+    );
+    let own = "[design.styles.Subcaption]\nsize = '8pt'\n";
+    let sources = [("document.typ", typst), ("document.ipynb", SUBCAPTIONS)];
+    for (name, body) in sources {
+        for (config, size, rem) in
+            [("", 9.5, "0.8636rem"), (own, 8.0, "0.7273rem")]
+        {
+            let out = build_source(config, name, body);
+            // The PDF: the run's size, the body's around it.
+            assert_eq!(out.run("SUBCAP").size, size, "{name}");
+            assert_eq!(out.run("BEFORE").size, 11.0, "{name}");
+            // Word: the run takes the style, which holds the size.
+            let run = "<w:rStyle w:val=\"Subcaption\"/>";
+            assert!(out.document.contains(run), "{name}");
+            let half = format!("<w:sz w:val=\"{}\"/>", size * 2.0);
+            assert!(out.style("Subcaption").contains(&half), "{}", out.styles);
+            // HTML: the style's rule, the user's after layer 0's.
+            let rules = out.rules(":where(span).subcaption");
+            let last = format!("font-size:{rem}");
+            assert_eq!(rules.last(), Some(&last.as_str()), "{name}");
+        }
+    }
+}
+
+/// D70: a div never selects `Subcaption`, which writer applies only to a
+/// subcaption's run, so a div of that name, in any spelling, stays a plain
+/// div in every format, as before layer 0 had the style. Word still makes
+/// a paragraph twin for a `custom-style` that names a character style, as
+/// for `Verbatim Char`.
+#[test]
+fn a_div_never_selects_the_subcaption_style() {
+    let classes = concat!(
+        "BEFORE\n\n",
+        "::: Subcaption\nCAPDIV\n:::\n\n",
+        "::: subcaption\nLOWDIV\n:::\n\n",
+        "::: sub-caption\nDASHDIV\n:::\n",
+    );
+    let custom =
+        "BEFORE\n\n::: other {custom-style=\"Subcaption\"}\nOWNDIV\n:::\n";
+    for body in [classes, custom] {
+        let out = build("", body);
+        // The PDF: every div at the body's size.
+        for text in ["BEFORE", "CAPDIV", "LOWDIV", "DASHDIV", "OWNDIV"] {
+            if body.contains(text) {
+                assert_eq!(out.run(text).size, 11.0, "{text}");
+            }
+        }
+        // HTML: no div names the style, and its rule reaches only a span.
+        let html = &out.html;
+        assert!(!html.contains("data-style=\"Subcaption\""), "{html}");
+        assert_eq!(
+            out.rules(":where(span).subcaption"),
+            ["font-size:0.8636rem"]
+        );
+        assert_eq!(out.rules(".subcaption"), Vec::<&str>::new());
+        if body == classes {
+            // Word: the divs are Body Text, with no paragraph twin of the
+            // character style and no warning.
+            assert!(!out.styles.contains("SubcaptionParagraph"));
+            let codes = &out.codes;
+            assert!(!codes.contains(&"docx-style-kind-mismatch"), "{codes:?}");
+        }
+    }
+    // The Typst writer emits: no div's style is `Subcaption`.
+    let dir = tempfile::tempdir().unwrap();
+    let body = format!("{classes}\n{custom}");
+    fs::write(dir.path().join("document.md"), body).unwrap();
+    fs::write(dir.path().join("writer.toml"), CONFIG).unwrap();
+    let opts = BuildOptions::new(dir.path().join("document.md"));
+    let mut worlds = WorldSlot::new();
+    let report = pipeline::build_targets(&opts, &[Target::Typst], &mut worlds);
+    let written = report.targets[0].written.as_ref().unwrap();
+    let typst = fs::read_to_string(&written[0]).unwrap();
+    for class in ["Subcaption", "subcaption", "sub-caption", "other"] {
+        let div = format!("#writer-div(style: none, classes: (\"{class}\",))");
+        assert!(typst.contains(&div), "{typst}");
     }
 }

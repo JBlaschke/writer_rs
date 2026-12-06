@@ -3267,6 +3267,17 @@ expression: snapshot
                 <w:pStyle w:val="FirstParagraph"/>
             </w:pPr>
             <w:r>
+                <w:rPr>
+                    <w:rStyle w:val="Subcaption"/>
+                </w:rPr>
+                <w:t xml:space="preserve">This panel caption uses Subcaption.</w:t>
+            </w:r>
+        </w:p>
+        <w:p>
+            <w:pPr>
+                <w:pStyle w:val="BodyText"/>
+            </w:pPr>
+            <w:r>
                 <w:t xml:space="preserve">The captioned PNG paragraph uses Captioned Figure.</w:t>
             </w:r>
         </w:p>

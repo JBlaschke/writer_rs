@@ -196,6 +196,9 @@ expression: uses
   "StringTok": [
     "word/document.xml"
   ],
+  "Subcaption": [
+    "word/document.xml"
+  ],
   "Subtitle": [
     "word/document.xml"
   ],

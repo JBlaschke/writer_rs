@@ -156,6 +156,7 @@ only). A required argument missing or of the wrong shape is `E-TYP-ARG-INVALID`;
 | `strong`, `emph`, `underline`, `strike`, `smallcaps`, `super`, `sub` `[..]` | `Strong`, `Emph`, `Underline`, `Strikeout`, `SmallCaps`, `Superscript`, `Subscript` | |
 | `overline[..]`, `highlight[..]` | `Span { classes: ["overline"] }` / `["highlight"]` | in the PDF (T118, D55, D56), `writer-doc` draws an overline without an explicit offset at the font's ascender, as CSS does, and fills a highlight with the design's `colors.highlight`; Word shades a highlight's runs and has no overline (design.md exception 8) |
 | `writer-unresolved[..]` | `Span { classes: ["unresolved-reference"] }`, references.md §4.7's placeholder | writer's own call for `[?label]` (§5.6; T111, R13 D21) |
+| `writer-subcaption[..]` | `Span { classes: ["subcaption"] }`, a notebook panel's subcaption | writer's own call (§5.5; §4.2's D70 contract change; design.md D70, C118) |
 | `raw(text, lang:, block:)` | `Code` / `CodeBlock` | text must be `Str` |
 | `heading(level:, numbering:, outlined:)[..]` | `Heading` (level default 1, > 6 as §2.2); `numbering: none` → class `unnumbered`; `outlined: false` → class `notoc` (references.md §2.2) | *bookmarked* |
 | `math.equation(block: true, numbering: none, $ … $)` | `Block::Math` (dialect `Typst`, class `unnumbered`) | the only accepted shape (§5.4) |
@@ -522,6 +523,18 @@ citation-locale `title:` of the bibliography the package places.
 >   refuses one inside a container before emitting (§2's `pagebreak(..)` row), so the emitter
 >   never writes a `#pagebreak()` that Typst would refuse or that would make an empty last page.
 
+> **Contract change (D70, 2026-12-06, package `0.7.0`; design.md §0.4, "One value, written once",
+> C118, C120, C124).** `writer-doc`'s arguments are unchanged.
+> - `writer-subcaption(body)` is new: a notebook panel's subcaption, its text in the design's
+>   `Subcaption` character style (`style-text`), as HTML's `.subcaption` span and Word's
+>   run; the emitter writes it where it wrote `#text(size: 0.85em)[..]`, and the frontend reads
+>   it back as a `subcaption` span.
+> - `furniture-slot` takes a header's or footer's text from the `Header` or `Footer` style
+>   (`design-style`) and no longer sets a footer without a size in 0.75em: the resolved slot
+>   carries the style's size and colour (design.md §3.2).
+> - `callout` drops its earlier box for a design without `[design.callout]`: `applied-design`
+>   falls back to `writer-builtin`, which sets it.
+
 ### 4.3 Callouts, numbering, figures
 - `callout(kind: "note", title: auto, body)`: `title: auto` → the dictionary word for the kind
   (below; "Note", "Tip", "Important", "Warning", "Caution" in English; other kinds: the kind with
@@ -748,10 +761,11 @@ omitted when it is exactly `[Text(url)]`); a `#x` url → `#link(<x>)[..]` when 
 alt: ".."))`; `LineBreak` → ` \` + newline; `SoftBreak` → newline + indentation; inside a markup
 heading and a definition-list term `SoftBreak` → one space and `LineBreak` → `#linebreak()` (typst
 ends both at the first newline; *probe*: `= a⏎b` is a heading `a` and a paragraph `b`, `/ a⏎b: c` a
-syntax error); `Span` with class `subcaption` → `#text(size: 0.85em)[..]` (group-panel
-sub-captions, notebook-mapping.md §9); with class `unresolved-reference` (the resolver's
-placeholder, references.md §4.7) or `unresolved` → `#writer-unresolved[..]` (§5.6; T111, R13 D21;
-nested inside the `#text(..)` when it has both); any other `Span` → its inlines (labels per §5.6
+syntax error); `Span` with class `subcaption` → `#writer-subcaption[..]` (group-panel
+sub-captions, notebook-mapping.md §9; `#text(size: 0.85em)[..]` until D70); with class
+`unresolved-reference` (the resolver's placeholder, references.md §4.7) or `unresolved` →
+`#writer-unresolved[..]` (§5.6; T111, R13 D21; nested inside the `#writer-subcaption[..]` when it
+has both); any other `Span` → its inlines (labels per §5.6
 either way);
 `Raw` → `typst` text verbatim, others dropped;
 `Footnote` → `#footnote[..]` (block form when not one paragraph) + ` <flabel>`; `FootnoteRef` →

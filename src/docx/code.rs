@@ -457,8 +457,9 @@ pub(crate) fn code_size(design: &Design) -> Pt {
             })
             .and_then(|(_, style)| style.size)
     };
-    let size =
-        size(design).or_else(|| size(defaults::builtin())).unwrap_or(Pt(9.5));
+    let size = size(design)
+        .or_else(|| size(defaults::builtin()))
+        .expect("layer 0 sets Source Code's size");
     Pt(f64::from(super::design::half_points(size)) / 2.0)
 }
 

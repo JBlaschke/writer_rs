@@ -70,8 +70,8 @@ config = "case-b.toml"
 # headings. Print media, as for (a) and (b): screen media sets the text at
 # 12pt (D8), and printed HTML shows the contents (D10). The viewport is a
 # desktop's: at the DOCX's text width (605 px) the default theme's narrow
-# screen rule (max-width 40rem) sets the title at 2em; no line of the probe
-# wraps at either width.
+# screen rule (max-width 40rem) set the title at 2em until D70 removed it;
+# no line of the probe wraps at either width.
 [[doc]]
 source = "case-c.md"
 config = "case-c.toml"

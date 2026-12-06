@@ -1425,6 +1425,13 @@ fn figure_rules(
             &["margin-bottom:0".into()],
         );
     }
+    // A notebook panel's subcaption, a span, in its character style (D70);
+    // a div of the class stays plain (C118), and `:where` keeps a theme's
+    // own `.subcaption` rule winning over layer 0's.
+    if let Some(subcaption) = style("Subcaption") {
+        let declarations = text_declarations(&subcaption, units);
+        push_rule(css, &[":where(span).subcaption"], &declarations);
+    }
     let label = design.caption.label_weight;
     let ours = Part::of_key(design, &["caption", "label_weight"]) == part;
     if let Some(weight) = label.filter(|_| ours) {
@@ -1499,9 +1506,10 @@ fn quote_rules(
 /// the endnotes, their marks and the bibliography's entries (C51). A div of
 /// one of these names keeps the element's look only when it is that
 /// element.
-const ELEMENT_STYLES: [&str; 9] = [
+const ELEMENT_STYLES: [&str; 10] = [
     "Source Code", "Verbatim Char", "Cell Prompt", "Equation", "Callout",
     "Callout Title", "Footnote Text", "Footnote Reference", "Bibliography",
+    "Subcaption",
 ];
 
 /// Code, inline code, notebook cells and display equations in their
@@ -2538,8 +2546,6 @@ pub fn furniture_html(
     ];
     if let Some(size) = furniture.size {
         props.push(format!("font-size:{}", css_pt(size)));
-    } else if slot == FurnitureSlot::Footer {
-        props.push("font-size:0.75em".into());
     }
     if let Some(color) = furniture.color {
         props.push(format!("color:{}", css_color(color)));
@@ -2646,9 +2652,10 @@ pub fn furniture_html(
 }
 
 // The lines below an image are a paragraph of their own: an unset gap is the
-// backend's paragraph spacing, which a stylesheet can only express as 1em.
+// paragraph spacing, which resolve.rs fills in, else layer 0's.
 fn image_gap(gap: Option<Pt>) -> String {
-    gap.map_or_else(|| "1em".into(), css_pt)
+    let spacing = defaults::builtin().text.paragraph_spacing;
+    css_pt(gap.or(spacing).expect("layer 0 sets text.paragraph_spacing"))
 }
 
 fn rule_html(rule: crate::design::Rule) -> String {
@@ -2857,9 +2864,7 @@ pub fn background_css(
 
 /// The paper height in points; A4 for an unset or unknown paper name.
 fn paper_height(paper: Option<&str>) -> Pt {
-    paper
-        .and_then(|paper| paper.parse::<typst::layout::Paper>().ok())
-        .map_or(Pt(841.89), |paper| Pt(paper.height().to_pt()))
+    Pt(crate::design::paper(paper).height().to_pt())
 }
 
 fn box_name(slot: FurnitureSlot, position: &str) -> String {
@@ -2889,15 +2894,7 @@ fn slot_margin(design: &Design, slot: FurnitureSlot) -> Pt {
 
 /// The named style of a slot's lines, `Header` or `Footer`.
 fn slot_style(design: &Design, slot: FurnitureSlot) -> Option<&Style> {
-    let key = normalise_style_key(match slot {
-        FurnitureSlot::Header => "Header",
-        FurnitureSlot::Footer => "Footer",
-    });
-    design
-        .styles
-        .iter()
-        .find(|(name, _)| normalise_style_key(name) == key)
-        .map(|(_, style)| style)
+    crate::design::furniture_style(design, slot == FurnitureSlot::Header)
 }
 
 /// The family of a slot's lines: its style's font, else the body's (C63),
@@ -2971,13 +2968,14 @@ fn margin_boxes(
     use crate::design::RulePosition;
     let header = slot == FurnitureSlot::Header;
     let style = slot_style(design, slot);
+    let builtin = defaults::builtin();
     let body = design.text.size.unwrap_or_else(defaults::text_size);
-    let size =
-        furniture.size.unwrap_or(if header { body } else { Pt(body.0 * 0.75) });
+    let size = furniture.size.unwrap_or(body);
     let height = style
         .and_then(|style| style.line_height)
         .or(design.text.line_height)
-        .unwrap_or(LineHeight::Multiple(1.2));
+        .or(builtin.text.line_height)
+        .expect("layer 0 sets text.line_height");
     let family = slot_family(design, style);
     let pitch = match height {
         LineHeight::Multiple(times) => times * size.0,
@@ -3031,7 +3029,9 @@ fn margin_boxes(
             gap = image
                 .gap
                 .or(design.text.paragraph_spacing)
-                .map_or(1.2 * size.0, |gap| gap.0);
+                .or(builtin.text.paragraph_spacing)
+                .expect("layer 0 sets text.paragraph_spacing")
+                .0;
         }
         let align = furniture_align(image.align.unwrap_or(furniture.align));
         // From the padding box's edge, where the rule or the shift lies.
@@ -3140,12 +3140,8 @@ fn margin_boxes(
 /// The paper width less the left and right margins, when the design sets
 /// both; A4 for an unset or unknown paper name.
 fn text_width(design: &Design) -> Option<Pt> {
-    let paper = design
-        .page
-        .paper
-        .as_deref()
-        .and_then(|paper| paper.parse::<typst::layout::Paper>().ok())
-        .map_or(595.28, |paper| paper.width().to_pt());
+    let paper = crate::design::paper(design.page.paper.as_deref());
+    let paper = paper.width().to_pt();
     let margin = &design.page.margin;
     Some(Pt(paper - margin.left?.0 - margin.right?.0))
 }

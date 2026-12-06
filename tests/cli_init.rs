@@ -172,11 +172,13 @@ fn all_four_scaffolds_have_real_resolving_documents_and_build_all_targets() {
                         .starts_with(b"%PDF-")
                 );
             } else {
-                assert!(
+                let html =
                     fs::read_to_string(project.join("dist/document.html"))
-                        .unwrap()
-                        .contains("46rem")
-                );
+                        .unwrap();
+                // text.measure sets the line length: no scaffold token
+                // overrides it (D70, point 19).
+                assert!(html.contains("--w-measure:42rem"));
+                assert_eq!(html.matches("--w-measure:").count(), 1);
             }
             let targets = if typst {
                 "html,docx,pdf,latex"

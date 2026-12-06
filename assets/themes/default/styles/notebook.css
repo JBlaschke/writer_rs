@@ -1,6 +1,7 @@
 /* A cell's spaces, its prompts' look (Cell Prompt, D29) and its outputs'
-   code and error frames (C23) are the design's (T113). On a wide screen a
-   prompt sits in the margin, left of its input or output. */
+   code and error frames (C23) are the design's (T113), and so is a panel's
+   subcaption (Subcaption, D70). On a wide screen a prompt sits in the
+   margin, left of its input or output. */
 .cell, .cell-input, .output { position: relative; }
 .output { min-width: 0; }
 .cell-prompt {
@@ -11,7 +12,6 @@
     text-align: right;
     white-space: nowrap;
 }
-.subcaption { font-size: .85em; }
 
 .ansi-black-fg { color: #3e424d; }
 .ansi-black-bg { background-color: #3e424d; }

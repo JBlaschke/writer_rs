@@ -53,13 +53,9 @@ pub fn context(design: &Design) -> Value {
         .or(base.text.paragraph_spacing)
         .expect("layer 0 sets text.paragraph_spacing");
     let justify = text.justify.or(base.text.justify).unwrap_or_default();
-    let paper = design
-        .page
-        .paper
-        .as_deref()
-        .or(base.page.paper.as_deref())
-        .and_then(|paper| paper.parse::<typst::layout::Paper>().ok())
-        .unwrap_or(typst::layout::Paper::A4);
+    let paper = crate::design::paper(
+        design.page.paper.as_deref().or(base.page.paper.as_deref()),
+    );
     let (width, height) =
         (mm(paper.width().to_mm()), mm(paper.height().to_mm()));
     let own = design.page.margin;

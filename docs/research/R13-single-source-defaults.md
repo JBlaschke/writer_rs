@@ -1675,6 +1675,19 @@ design's `text.size`. Seven literals stay open, each a change to a
 snapshot, `writer init`'s project, layer 0's output or the resolve
 order: design.md's open points 19–25.
 
+**Signed 2026-12-06** (by the owner, after T121):
+- D70, one value, written once: open points 19–25 are settled as
+  recommended, and no value is written twice. The PDF and HTML must not
+  move at layer 0; Word may move slightly. design.md §0.4's "One value,
+  written once" records what changed, with the coordinator's C117–C126:
+  Word's image em at the size of the text around it, a `Subcaption`
+  style (9.5 pt at 11 pt by D19, where the PDF and HTML set 9.35 pt),
+  exception 56 for the LaTeX template's frames, title gap and
+  subcaption, the furniture's size and colour from the `Header` and
+  `Footer` styles, `.math-source` and the narrow-screen title dropped,
+  one column gap, one paper table, and the fallbacks no build reaches.
+  Open points 26–28 hold what is left.
+
 **Taken 2026-12-03 as recommended** (the coordinator, T118; the owner was
 told and may veto any of them):
 - D55, highlight is `colors.highlight` (#FFF0B3) in all three: the PDF's
@@ -2435,7 +2448,7 @@ if D18 compensates. Depends on T118; D18.
   equation picture scaled twice by a declared design's `text.size`;
   layer 0's 11 pt is unchanged); seven would change a snapshot,
   `writer init`'s project, layer 0's output or the resolve order, and
-  are design.md's open points 19–25. A literal added to each kind of
+  are design.md's open points 19–25, which D70 settled on 2026-12-06. A literal added to each kind of
   file fails with its file, line and key, and so does a second copy of
   an allowed one.
 
@@ -2525,9 +2538,8 @@ list-item style), D18 (HTML line edges: stated or compensated) and D19
   The tables and notes probes were built without citations because the
   notes' refs.bib is missing.
 - **Signed decisions.** The owner signed D13 (the built-in design applies
-  to every document) and D14 (`@writer/doc` 0.6.0) on 2026-11-22. D3–D12
-  and D15–D19 are open; each gates the tasks that name it, T108 first
-  (D3, D4, D5, D7, D8, D16, D19).
+  to every document) and D14 (`@writer/doc` 0.6.0) on 2026-11-22, and
+  D3–D12 and D15–D19 on 2026-11-23 (§5).
 - **Layer 0's values that R13 does not give.** §4.2 and §4.3 name no key
   or value for the title block's closing rule, figure and table block
   spacing, display math, inline code, superscripts, callout titles and

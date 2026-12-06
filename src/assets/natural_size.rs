@@ -5,11 +5,11 @@
 //! A raster's own density sets it: a PNG's `pHYs`, a JPEG's JFIF density,
 //! the larger of its two axes' within 10–2400 dpi, so the size keeps the
 //! pixel aspect as browsers and Typst draw it; otherwise the design's
-//! `[design.image] dpi` ([`design_dpi`]). An SVG's `width`, `height` and
-//! `viewBox` are CSS pixels, 96 to the inch. A PDF has no natural size here:
-//! each backend keeps its own handling. EXIF densities are not read; the
-//! EXIF Orientation is, as Typst and browsers turn the image by it
-//! ([`NaturalSize::turned`]).
+//! `[design.image] dpi`, else layer 0's ([`design_dpi`]). An SVG's
+//! `width`, `height` and `viewBox` are CSS pixels, 96 to the inch. A PDF
+//! has no natural size here: each backend keeps its own handling. EXIF
+//! densities are not read; the EXIF Orientation is, as Typst and browsers
+//! turn the image by it ([`NaturalSize::turned`]).
 //!
 //! A point is 12700 EMU in Word, 4/3 CSS pixel in HTML and one TeX big point
 //! (`bp`) in LaTeX.
@@ -20,11 +20,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::SystemTime;
 
 use crate::assets::registry::{AssetData, AssetRegistry};
-use crate::design::{Design, Pt};
-
-/// Pixels per inch of a raster without a density of its own, when the
-/// design sets none.
-pub const DEFAULT_DPI: f64 = 96.0;
+use crate::design::{Design, Pt, defaults};
 
 /// An image's natural width and height, as it is shown.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -56,13 +52,14 @@ impl NaturalSize {
 }
 
 /// The natural size of an image of type `mime`, `dpi` being the density of
-/// a raster without its own. `None` for a PDF, an unknown type and bytes
-/// that are not an image of that type.
+/// a raster without its own (layer 0's when it is not a positive number).
+/// `None` for a PDF, an unknown type and bytes that are not an image of
+/// that type.
 pub fn natural_size(bytes: &[u8], mime: &str, dpi: f64) -> Option<NaturalSize> {
     let dpi = if dpi.is_finite() && dpi > 0.0 {
         dpi
     } else {
-        DEFAULT_DPI
+        design_dpi(defaults::builtin())
     };
     let (width, height, turned) = match mime {
         "image/png" | "image/jpeg" | "image/gif" | "image/webp" => {
@@ -96,13 +93,15 @@ pub fn natural_size(bytes: &[u8], mime: &str, dpi: f64) -> Option<NaturalSize> {
 }
 
 /// The density of a raster without its own: `[design.image] dpi`, else
-/// [`DEFAULT_DPI`].
+/// layer 0's.
 pub fn design_dpi(design: &Design) -> f64 {
+    let valid = |dpi: &f64| dpi.is_finite() && *dpi > 0.0;
     design
         .image
         .dpi
-        .filter(|dpi| dpi.is_finite() && *dpi > 0.0)
-        .unwrap_or(DEFAULT_DPI)
+        .filter(valid)
+        .or(defaults::builtin().image.dpi)
+        .expect("layer 0 sets image.dpi")
 }
 
 /// The natural size of asset `id`, as [`natural_size`] finds it; a file
@@ -408,12 +407,12 @@ mod tests {
     }
 
     #[test]
-    fn design_dpi_falls_back_to_the_default() {
+    fn design_dpi_falls_back_to_layer_zero() {
         let mut design = Design::default();
-        assert_eq!(design_dpi(&design), DEFAULT_DPI);
+        assert_eq!(design_dpi(&design), 96.0);
         design.image.dpi = Some(150.0);
         assert_eq!(design_dpi(&design), 150.0);
         design.image.dpi = Some(f64::NAN);
-        assert_eq!(design_dpi(&design), DEFAULT_DPI);
+        assert_eq!(design_dpi(&design), 96.0);
     }
 }

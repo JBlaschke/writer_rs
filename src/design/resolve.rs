@@ -42,9 +42,6 @@ pub(crate) fn resolve(table: &Map<String, Value>) -> Result<Design> {
     if let Some(value) = table.get("colors") {
         design.colors = colors(value)?;
     }
-    if let Some(value) = table.get("page") {
-        design.page = page(value, &design, body)?;
-    }
     if let Some(value) = table.get("styles") {
         let map = object(value, "design.styles")?;
         let mut names = BTreeMap::new();
@@ -64,6 +61,11 @@ pub(crate) fn resolve(table: &Map<String, Value>) -> Result<Design> {
             let style = style(name, value, &design.colors, body)?;
             design.styles.insert(name.clone(), style);
         }
+    }
+    // After the styles: a header's or footer's lines take the `Header` or
+    // `Footer` style's size and colour (D70).
+    if let Some(value) = table.get("page") {
+        design.page = page(value, &design, body)?;
     }
     super::elements::resolve(table, &mut design, body)?;
     Ok(design)
@@ -424,13 +426,14 @@ pub(super) fn sides(value: &Value, path: &str, em: Pt) -> Result<Margin> {
     })
 }
 
-/// A bare count keeps the default gap and starts at the body.
+/// A bare count keeps the default gap ([`COLUMN_GAP`]) and starts at the
+/// body.
 fn columns(value: &Value, em: Pt) -> Result<Columns> {
     let path = "design.page.columns";
     if !value.is_object() {
         return Ok(Columns {
             count: column_count(value, path)?,
-            gap: None,
+            gap: COLUMN_GAP,
             start: ColumnStart::Body,
         });
     }
@@ -452,7 +455,8 @@ fn columns(value: &Value, em: Pt) -> Result<Columns> {
             );
         }
     };
-    Ok(Columns { count, gap: length(map, "gap", path, em)?, start })
+    let gap = length(map, "gap", path, em)?.unwrap_or(COLUMN_GAP);
+    Ok(Columns { count, gap, start })
 }
 
 fn frame(value: &Value, name: &str, path: &str, em: Pt) -> Result<Frame> {
@@ -545,20 +549,13 @@ fn furniture(
     } else {
         Align::Left
     });
-    let size = font_size(map, "size", path, em)?.or_else(|| {
-        design.text.size.map(|size| {
-            if header {
-                size
-            } else {
-                round_size(Pt(size.0 * 0.75))
-            }
-        })
-    });
-    let color = color(map, "color", path, &design.colors)?.or(if header {
-        design.colors.text
-    } else {
-        design.colors.muted.or(design.colors.text)
-    });
+    // The slot's own size and colour, else its `Header` or `Footer` style's
+    // (D70), else the text's around it in each backend.
+    let style = furniture_style(design, header);
+    let size = font_size(map, "size", path, em)?
+        .or_else(|| style.and_then(|style| style.size));
+    let color = color(map, "color", path, &design.colors)?
+        .or_else(|| style.and_then(|style| style.color));
     let weight =
         optional(map, "weight", path, parse_weight)?.unwrap_or(Weight(400));
     let italic = boolean(map, "italic", path)?.unwrap_or(false);

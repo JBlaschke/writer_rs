@@ -37,15 +37,17 @@ impl Size {
         Self { width: 6.0 * EMU_PER_INCH, height: 4.0 * EMU_PER_INCH }
     }
 
-    fn specified(self, attrs: &Attrs, bounds: Self) -> Self {
+    /// The size `attrs` ask for, `em` being the size of the text around
+    /// the image in EMU, as in the PDF and HTML.
+    fn specified(self, attrs: &Attrs, bounds: Self, em: f64) -> Self {
         let width = attrs
             .pairs
             .get("width")
-            .and_then(|value| dimension(value, bounds.width));
+            .and_then(|value| dimension(value, bounds.width, em));
         let height = attrs
             .pairs
             .get("height")
-            .and_then(|value| dimension(value, bounds.height));
+            .and_then(|value| dimension(value, bounds.height, em));
         match (width, height) {
             (Some(width), Some(height)) => Self { width, height },
             (Some(width), None) => {
@@ -89,8 +91,11 @@ struct ImageData {
 }
 
 impl Emitter<'_> {
+    /// An image's run; `em` is the size of the text around it in EMU, which
+    /// an `em` width or height is relative to.
     pub(crate) fn image_run(
-        &mut self, url: &str, alt: &Inlines, title: Option<&str>, attrs: &Attrs,
+        &mut self, url: &str, alt: &Inlines, title: Option<&str>,
+        attrs: &Attrs, em: f64,
     ) {
         let alt = xml::single_line(&plain_text(alt));
         let Some(id) = url.strip_prefix("asset:") else {
@@ -116,7 +121,7 @@ impl Emitter<'_> {
             .get(id)
             .map(|asset| asset.mime.as_str())
             .unwrap_or("application/octet-stream");
-        let Some(image) = self.asset_image(bytes, mime, attrs) else {
+        let Some(image) = self.asset_image(bytes, mime, attrs, em) else {
             self.text_run(&alt);
             return;
         };
@@ -132,7 +137,7 @@ impl Emitter<'_> {
     }
 
     fn asset_image(
-        &mut self, bytes: Vec<u8>, mime: &str, attrs: &Attrs,
+        &mut self, bytes: Vec<u8>, mime: &str, attrs: &Attrs, em: f64,
     ) -> Option<ImageData> {
         if mime == "image/svg+xml"
             && !super::validate::svg_first_element(&bytes)
@@ -171,7 +176,7 @@ impl Emitter<'_> {
             }
         };
         let bounds = self.image_bounds();
-        let size = intrinsic.specified(attrs, bounds);
+        let size = intrinsic.specified(attrs, bounds, em);
         let (width, height, _) = size.clamp(bounds);
         let size = Size { width: width as f64, height: height as f64 };
         let display_width = size.width / EMU_PER_POINT;
@@ -314,7 +319,7 @@ impl Emitter<'_> {
     }
 }
 
-fn dimension(value: &str, available: f64) -> Option<f64> {
+fn dimension(value: &str, available: f64, em: f64) -> Option<f64> {
     let split = value
         .find(|c: char| !c.is_ascii_digit() && c != '.')
         .unwrap_or(value.len());
@@ -340,7 +345,7 @@ fn dimension(value: &str, available: f64) -> Option<f64> {
         "cm" => 360_000.0,
         "mm" => 36_000.0,
         "in" => EMU_PER_INCH,
-        "em" => 152_400.0,
+        "em" => em,
         "%" => available / 100.0,
         _ => return None,
     };

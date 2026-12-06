@@ -152,6 +152,37 @@ fn dump_leaves_an_empty_contents_out() {
     }
 }
 
+/// A `page.paper` that follows `[pdf] paper` names the source that set it.
+#[test]
+fn dump_names_the_source_of_a_followed_paper() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("doc.md");
+    let paper = |input: &std::path::Path| {
+        let output = writer()
+            .args(["dump", "--design", "--defaults"])
+            .arg(input)
+            .assert()
+            .success()
+            .get_output()
+            .stdout
+            .clone();
+        let value: Value = serde_json::from_slice(&output).unwrap();
+        let origin = &value["origins"]["page"]["paper"];
+        (value["design"]["page"]["paper"].clone(), origin.clone())
+    };
+    std::fs::write(&input, "# Test\n").unwrap();
+    assert_eq!(paper(&input), ("a4".into(), "builtin".into()));
+    std::fs::write(dir.path().join("writer.toml"), "[pdf]\npaper = \"a5\"\n")
+        .unwrap();
+    let (name, origin) = paper(&input);
+    assert_eq!(name, "a5");
+    let origin = origin.as_str().unwrap();
+    assert!(origin.starts_with("project "), "{origin}");
+    assert!(origin.ends_with("writer.toml"), "{origin}");
+    std::fs::write(&input, "---\npaper: us-letter\n---\n# Test\n").unwrap();
+    assert_eq!(paper(&input), ("us-letter".into(), "front matter".into()));
+}
+
 #[test]
 fn dump_flags_conflict() {
     for flags in [

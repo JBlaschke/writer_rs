@@ -702,8 +702,11 @@ fn reference_normal_size_supplies_unset_furniture_sizes_without_section() {
     for name in ["word/header1.xml", "word/header2.xml"] {
         assert!(part(&bytes, name).contains(r#"<w:sz w:val="32"/>"#));
     }
+    // A footer without a size is the text's too: the `Footer` style's
+    // 0.75em reaches it through the resolver, not here (D70).
     let footer = part(&bytes, "word/footer1.xml");
-    assert!(footer.contains(r#"<w:sz w:val="24"/>"#));
+    assert!(footer.contains(r#"<w:sz w:val="32"/>"#));
+    assert!(!footer.contains(r#"<w:sz w:val="24"/>"#));
     assert!(!footer.contains(r#"<w:sz w:val="17"/>"#));
 }
 

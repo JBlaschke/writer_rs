@@ -652,13 +652,15 @@ underline.
 | `page.columns` | Column count or columns table | Unset: one column; Word only, see [columns](#columns-in-word) |
 | `page.background` | Background table | Unset: no page background |
 | `page.header` | Furniture table | Unset: no header |
-| `page.footer` | Furniture table | `{ lines = ["{page}"], align = "center", size = "0.75em", color = "muted" }`: the page number, small and centred, on every page; HTML shows it in print only |
+| `page.footer` | Furniture table | `{ lines = ["{page}"], align = "center" }`: the page number, centred, on every page, small and muted from the `Footer` style; HTML shows it in print only |
 
-HTML recognizes common paper names and writes other names as CSS page sizes.
-Word recognizes A4, A5, US Letter and US Legal and falls back to A4 for other
-names. PDF accepts the Typst paper names. A footer you declare replaces the
-built-in page number whole: it keeps none of its lines, alignment, size or
-colour, so include `{page}` in your footer when you want the number. A theme
+Every output takes the Typst paper names and gives the page the size the PDF
+has. HTML writes the common names as CSS page sizes and the other Typst names
+as dimensions; it passes a name Typst does not know to CSS as it is, and Word
+uses A4 for such a name. A footer you declare replaces the built-in page
+number whole: it keeps none of its lines or alignment, so include `{page}` in
+your footer when you want the number. Its text still takes the `Footer`
+style's size and colour unless the footer sets its own. A theme
 that extends another theme still adds to that theme's footer key by key. An
 empty `[design.page.footer]` removes the page number from every output, and
 an empty `[design.page.footer.rest]` keeps it on page one only, still in
@@ -749,8 +751,8 @@ explicitly clears the slot or variant. Variants cannot contain more variants.
 | `page.<slot>.right_lines` | List of strings or line tables | `[]`; flush-right companion column |
 | `page.<slot>.rule` | Boolean or rule table | False; true draws a 0.5 pt rule in `colors.accent`, below headers and above footers |
 | `page.<slot>.align` | `left`, `center` or `right` | Header center; footer left; `justify` is invalid. With `right_lines`, `lines` stay flush left in every format |
-| `page.<slot>.size` | Length | Header body size; footer 0.75 × body size |
-| `page.<slot>.color` | Color | Header `colors.text`; footer `colors.muted` |
+| `page.<slot>.size` | Length | The `Header` or `Footer` style's size: the body size for a header, 0.75 × body size for a footer |
+| `page.<slot>.color` | Color | The `Header` or `Footer` style's colour: `colors.text` for a header, `colors.muted` for a footer |
 | `page.<slot>.weight` | Weight | Normal (400) |
 | `page.<slot>.italic` | Boolean | False |
 | `page.<slot>.first` | Furniture table | Base slot on page one |
@@ -841,6 +843,7 @@ names to the elements listed below.
 | The space around every figure, table and code listing block | `Figure` (`space_before`, `space_after`) |
 | Every caption; a code listing's caption | `Caption` |
 | Captions of tables and of images (and of a group of sub-figures) | `Table Caption` and `Image Caption`, laid over `Caption` |
+| A notebook panel's subcaption, below its image (never a div of that name) | `Subcaption` |
 | Table cells | `Compact` |
 | Block quotes; a quote in a quote indents once more | `Block Text` |
 | The terms and descriptions of a definition list | `Definition Term`, `Definition` |
@@ -848,7 +851,7 @@ names to the elements listed below.
 | Divs with the class `center`, `left`, `right`, `small` or `large` | `center`, `left`, `right`, `small`, `large` |
 | The lines of the title block | `Title`, `Subtitle`, `Author`, `Date` |
 | The abstract and its title | `Abstract`, `Abstract Title` |
-| Header and footer lines in the PDF, Word and HTML (font and line height) | `Header`, `footer` |
+| Header and footer lines in the PDF, Word and HTML (font, size, colour and line height) | `Header`, `footer` |
 | Code blocks, and a notebook cell's code and text output | `Source Code` |
 | Inline code | `Verbatim Char` |
 | A notebook cell's `In [n]:` and `Out [n]:` lines | `Cell Prompt` |

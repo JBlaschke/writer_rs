@@ -407,18 +407,16 @@
     let edge = if header { margin.top } else { margin.bottom }
     let offset = design-get(design, "page." + name + "_offset", none)
     let offset = if offset == none { edge / 2 } else { offset * 1pt }
-    // The lines take the font and pitch of the `Header` and `footer` styles
-    // (design.md §8.7), as Word's do; else the document's.
-    let style = design-style(design, if header { "Header" } else { "footer" })
+    // The lines take the font and pitch of the `Header` and `Footer` styles
+    // (design.md §8.7), as Word's do, and their size and colour, which
+    // writer resolves into the slot (D70); else the document's.
+    let style = design-style(design, if header { "Header" } else { "Footer" })
     let pitch = style-value(style, "line_height")
     let content = writer-furniture(
         chosen, text-width, spacing: furniture-gap(settings),
         line-height: if pitch == none { settings.line-height } else { pitch },
         font: style-face(design, style).font, design: design,
     )
-    if not header and chosen.size == none {
-        content = text(size: 0.75em, content)
-    }
     // Typst's marginal area: the margin less `header-ascent` (or
     // `footer-descent`), counted from the page edge. The box fills it, so
     // the offset still counts from the edge.
@@ -1447,6 +1445,14 @@
     if applied-design("links.underline") == true {
         underline(evade: false, body)
     } else { body }
+}
+
+// A notebook panel's subcaption (D70): its text in the `Subcaption`
+// character style, as HTML's `.subcaption` and Word's run.
+#let writer-subcaption(body) = context {
+    let design = design-state.get()
+    if design == none { design = writer-design }
+    text(..style-text(design, design-style(design, "Subcaption")), body)
 }
 
 // Citations and the bibliography as writer's own content (T115, C46, D34):

@@ -1186,12 +1186,6 @@ const HTML: &[Row] = &[
     // PDF and Word stack it): its tracks and gap.
     ("assets/themes/default/styles/theme.css", "1fr", 2),
     ("assets/themes/default/styles/theme.css", "1.5em", 1),
-    // open (point 22): the narrow screen's title size overrides the design's
-    // Title (2.4em) there; drop it, or extend exception 10 to it.
-    ("assets/themes/default/styles/theme.css", "2em", 1),
-    // open (point 25): `.math-source` restates Verbatim Char's 0.9em, while
-    // its `<code>` takes the design's size; drop it.
-    ("assets/themes/default/styles/theme.css", ".9em", 1),
     // §0.4's colours that stay: the 16 ANSI colours, as text and background.
     ("assets/themes/default/styles/notebook.css", "#3e424d", 2),
     ("assets/themes/default/styles/notebook.css", "#e75c58", 2),
@@ -1216,14 +1210,6 @@ const HTML: &[Row] = &[
     ("assets/themes/default/styles/notebook.css", ".75rem", 2),
     ("assets/themes/default/styles/notebook.css", "6rem", 1),
     ("assets/themes/default/styles/notebook.css", "64rem", 1),
-    // open (point 21): a notebook panel's subcaption has no key (the PDF's
-    // 0.85em, LaTeX's \small, Word's body size); a Subcaption style would
-    // settle it.
-    ("assets/themes/default/styles/notebook.css", ".85em", 1),
-    // open (point 19): `writer init`'s theme restates text.measure and
-    // overrides [design.text] measure in every new project; drop it (and
-    // tests/cli_init.rs's and customization.md's copies).
-    ("assets/scaffold/theme/styles/custom.css", "46rem", 1),
     // Unit conversion (D8): the root holds text.size, 12 pt as 16 px.
     ("src/html/design.rs", "1rem", 1),
     ("src/html/design.rs", "12.0", 1),
@@ -1233,9 +1219,6 @@ const HTML: &[Row] = &[
     ("src/html/design.rs", "0.75", 1),
     // Unit conversion: a px is 0.75 pt.
     ("src/html/design.rs", "0.75", 2),
-    // Fallback: a furniture slot's size, which resolve.rs always sets.
-    ("src/html/design.rs", "0.75", 1),
-    ("src/html/design.rs", "0.75em", 1),
     // Spec constant (C12): the line-number column's 1.5-digit gap.
     ("src/html/design.rs", "1.5ch", 1),
     // Spec constant (C23): the error output's rule and tint.
@@ -1249,20 +1232,13 @@ const HTML: &[Row] = &[
     // tie up.
     ("src/html/design.rs", "1em", 1),
     ("src/html/design.rs", "0.001pt", 1),
-    // Fallback: the scripts' half-point step without text.size (D36), and
-    // an image's gap without text.paragraph_spacing.
+    // Fallback: the scripts' half-point step without text.size (D36).
     ("src/html/design.rs", "0.5pt", 1),
-    ("src/html/design.rs", "1em", 1),
     // Spec constant: the furniture's column gutter (lib.typ's), and a track.
     ("src/html/design.rs", "1em", 1),
     ("src/html/design.rs", "1fr", 1),
-    // Fallback: A4 for an unset or unknown paper.
-    ("src/html/design.rs", "841.89", 1),
-    ("src/html/design.rs", "595.28", 1),
     // R12 constant: the exact-pitch split.
     ("src/html/design.rs", "0.8", 1),
-    // Fallback: Typst's 1.2 for an unset line height and paragraph spacing.
-    ("src/html/design.rs", "1.2", 2),
     // Spec constant (C62): the furniture rule's 0.3em gap.
     ("src/html/design.rs", "0.3", 1),
     // Structure: epsilons.
@@ -1311,8 +1287,6 @@ const PDF: &[Row] = &[
     // auto margin for a side a template's `margin` leaves out.
     ("assets/typst/writer-doc/lib.typ", "1.2em", 2),
     ("assets/typst/writer-doc/lib.typ", "2.5cm", 1),
-    // Fallback: a footer without a size (resolve.rs sets writer's own).
-    ("assets/typst/writer-doc/lib.typ", "0.75em", 1),
     // Structure: the centre's alignment factor.
     ("assets/typst/writer-doc/lib.typ", "0.5", 1),
     // Spec constant (C23): the error output's rule and tint.
@@ -1330,13 +1304,6 @@ const PDF: &[Row] = &[
     ("assets/typst/writer-doc/lib.typ", "0.9em", 1),
     // Spec constant (C12): the line-number column's 1.5-digit gap.
     ("assets/typst/writer-doc/lib.typ", "1.5", 2),
-    // §0.4's colours that stay: the earlier callout box's lighten(94%)
-    // tint, for a design without [design.callout].
-    ("assets/typst/writer-doc/callout.typ", "94%", 1),
-    // Fallback: the earlier box's inset, border width and radius, for a
-    // design built without layer 0's [design.callout].
-    ("assets/typst/writer-doc/callout.typ", "0.8em", 1),
-    ("assets/typst/writer-doc/callout.typ", "2pt", 2),
     // §0.4's colours that stay: the ejected template's example heading.
     ("assets/typst/writer-doc/template.typ", "rgb(\"#1a3a8a\")", 1),
     // Structure: `writer new`'s sample content (a figure's width and a
@@ -1345,10 +1312,6 @@ const PDF: &[Row] = &[
     ("assets/scaffold/document.typ", "11.2", 1),
     ("assets/scaffold/document.typ", "20.8", 1),
     ("assets/scaffold/document.typ", "30.1", 1),
-    // open (point 21): a notebook panel's subcaption has no key (HTML's
-    // .85em, LaTeX's \small, Word's body size); a Subcaption style would
-    // settle it.
-    ("src/typst/emit.rs", "0.85em", 1),
     // Unit conversion: a px is 0.75 pt.
     ("src/typst/emit.rs", "0.75", 1),
     // Structure: a grid's most slots, and typst-html 0.15.1's own MathML
@@ -1364,7 +1327,7 @@ const WORD: &[Row] = &[
     // Exception 29: Word's default tab stop.
     ("assets/docx/settings.xml", "w:defaultTabStop w:val=720", 1),
     // Fallback: the reference look for a design without layer 0, which
-    // repaints each of these.
+    // repaints each of these (open point 26).
     ("assets/docx/styles.xml", "w:spacing w:line=264", 1),
     ("assets/docx/styles.xml", "w:sz w:val=22", 1),
     ("assets/docx/styles.xml", "w:szCs w:val=22", 1),
@@ -1426,13 +1389,6 @@ const WORD: &[Row] = &[
     ("src/docx/code.rs", "1.5", 1),
     // Spec constant (C12): the line-number column's 1.5-digit gap.
     ("src/docx/code.rs", "1.5", 1),
-    // Fallback: layer 0's Source Code size, after both lookups miss.
-    ("src/docx/code.rs", "9.5", 1),
-    // Spec constant (§7.5): page.columns.gap's unset value, Word's own
-    // 0.5 in; layer 0 leaves page.columns unset, so it cannot hold a gap.
-    ("src/docx/columns.rs", "720", 1),
-    // Structure: a one-column section's space, Word's own (no gap shows).
-    ("src/docx/design.rs", "w:cols w:space=720", 1),
     // Structure: a sample table's halves in the custom-style showcase.
     ("src/docx/custom_style.rs", "0.5", 2),
     // Unit conversion: the reference styles' sizes are at 11 pt, and
@@ -1447,8 +1403,6 @@ const WORD: &[Row] = &[
     ("src/docx/footnotes.rs", "0.05", 1),
     // Structure: white paper draws no picture (C61).
     ("src/docx/furniture.rs", "Color([255; 3])", 1),
-    // Fallback: a furniture slot's size, which resolve.rs always sets.
-    ("src/docx/furniture.rs", "0.75", 1),
     // Spec constant (C62): the furniture rule's 0.3em gap.
     ("src/docx/furniture.rs", "0.3", 1),
     // Structure: the centre's alignment factor.
@@ -1456,9 +1410,6 @@ const WORD: &[Row] = &[
     // Fallback: the extent of an image that fails to render.
     ("src/docx/images.rs", "6.0", 1),
     ("src/docx/images.rs", "4.0", 1),
-    // open (point 20): an image's em is a fixed 12 pt, where HTML and the
-    // PDF take the text's size; text.size × 12 700 EMU would settle it.
-    ("src/docx/images.rs", "152_400.0", 1),
     // Fallback: Word's own 11 pt Normal, and Typst's 11 pt rendition
     // without a design (C116).
     ("src/docx/images.rs", "22.0", 1),
@@ -1470,7 +1421,8 @@ const WORD: &[Row] = &[
     // R12 constant: the Calibri fallback, DEFAULT_SINGLE_LINE.
     ("src/docx/lines.rs", "2500.0", 1),
     ("src/docx/lines.rs", "2048.0", 1),
-    // Fallback: the built-in section of a design without layer 0 (T116).
+    // Fallback: the built-in section of a design without layer 0 (T116;
+    // open point 26).
     ("src/docx/reference.rs", "w:pgMar w:top=1440", 1),
     ("src/docx/reference.rs", "w:pgMar w:right=1440", 1),
     ("src/docx/reference.rs", "w:pgMar w:bottom=1440", 1),
@@ -1478,24 +1430,9 @@ const WORD: &[Row] = &[
     ("src/docx/reference.rs", "w:pgMar w:header=720", 1),
     ("src/docx/reference.rs", "w:pgMar w:footer=720", 1),
     ("src/docx/reference.rs", "w:cols w:space=720", 1),
-    // Fallback: Word's 1-inch margins, for a design without layer 0 (which
-    // sets all four) and a reference document's section without them.
-    ("src/docx/design.rs", "1440", 4),
+    // Fallback: Word's 1-inch margins, for a reference document's section
+    // without them.
     ("src/docx/reference.rs", "1440", 4),
-    // Unit conversion: design.md §5.3's paper sizes in twips, A4 for any
-    // other name.
-    ("src/docx/design.rs", "8391", 1),
-    ("src/docx/design.rs", "11906", 2),
-    ("src/docx/design.rs", "12240", 2),
-    ("src/docx/design.rs", "15840", 1),
-    ("src/docx/design.rs", "20160", 1),
-    ("src/docx/design.rs", "16838", 1),
-    ("src/docx/reference.rs", "8391", 1),
-    ("src/docx/reference.rs", "11906", 2),
-    ("src/docx/reference.rs", "12240", 2),
-    ("src/docx/reference.rs", "15840", 1),
-    ("src/docx/reference.rs", "20160", 1),
-    ("src/docx/reference.rs", "16838", 1),
     // Unit conversion: fiftieths of a percent.
     ("src/docx/tables.rs", "5000.0", 1),
     // Structure: a numbered equation's table, 10%, 80% and 10% in
@@ -1550,9 +1487,8 @@ const LATEX: &[Row] = &[
     // §0.4's colours that stay: the callout's back colour and title (C28).
     ("assets/latex/writer-template.tex", "!5", 1),
     ("assets/latex/writer-template.tex", "white", 2),
-    // open (point 23): the template's framed callout bar and gap, code frame
-    // and subtitle gap keep LaTeX's look with no numbered exception; an
-    // exception beside 21, 38, 42 and 49 would settle it.
+    // Exception 56: the sample template keeps the article class's look for
+    // the framed callout's bar and gap, code's frame and the subtitle's gap.
     ("assets/latex/writer-template.tex", "3pt", 1),
     ("assets/latex/writer-template.tex", "6pt", 1),
     ("assets/latex/writer-template.tex", "2mm", 1),
@@ -1590,10 +1526,10 @@ const SHARED: &[Row] = &[
     ("src/design/resolve.rs", "-9mm", 1),
     // Unit conversion: points per centimetre.
     ("src/design/parse.rs", "720.0", 1),
-    // open (point 24): a user's footer without a size takes 0.75 of
-    // text.size, restating the Footer style; take it from the style, or
-    // accept it as §9.1's rule.
-    ("src/design/resolve.rs", "0.75", 1),
+    // Spec constant (§7.5, D70): COLUMN_GAP, page.columns.gap's unset value,
+    // Word's own half inch; layer 0 leaves page.columns unset, so it cannot
+    // hold a gap.
+    ("src/design/mod.rs", "36.0", 1),
     // §0.4's colours that stay: the furniture rule's black, for a design
     // without colors.accent or text.
     ("src/design/resolve.rs", "Color([0; 3])", 1),
@@ -1601,9 +1537,6 @@ const SHARED: &[Row] = &[
     ("src/design/resolve.rs", "0.5", 1),
     // Unit conversion (D19): the half-point grid.
     ("src/design/resolve.rs", "0.5", 1),
-    // Fallback: DEFAULT_DPI, a raster's density for a design without
-    // [design.image] dpi (layer 0 sets 96).
-    ("src/assets/natural_size.rs", "96.0", 1),
     // Unit conversion: an SVG's CSS px is 0.75 pt.
     ("src/assets/natural_size.rs", "0.75", 2),
     // Structure: the most dots per inch a raster's own density may give.

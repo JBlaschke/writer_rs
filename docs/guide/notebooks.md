@@ -53,7 +53,7 @@ can appear in the cell's `metadata.writer` object.
 | `error: false` | Omit saved error outputs |
 | `label`, `fig-cap`, `tbl-cap` | Label and caption figure or table outputs |
 | `lst-label`, `lst-cap` | Label and caption the input listing |
-| `fig-subcap`, `tbl-subcap` | Provide panel subcaptions for grouped outputs |
+| `fig-subcap`, `tbl-subcap` | Provide panel subcaptions for grouped outputs, in the `Subcaption` style |
 | `code-line-numbers` | Show or highlight input lines |
 | `output: asis` | Parse text output as Markdown |
 

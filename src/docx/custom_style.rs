@@ -506,6 +506,17 @@ fn figures(image: &str, resolved: &mut Resolved) -> Vec<Block> {
             number: None,
             span: None,
         },
+        // A notebook panel's subcaption, as the notebook frontend writes it.
+        Block::Paragraph {
+            inlines: vec![Inline::Span {
+                attrs: Attrs {
+                    classes: vec!["subcaption".into()],
+                    ..Attrs::default()
+                },
+                inlines: text("This panel caption uses Subcaption."),
+            }],
+            span: None,
+        },
         paragraph("The captioned PNG paragraph uses Captioned Figure."),
         Block::Figure {
             kind: FigureKind::Image,

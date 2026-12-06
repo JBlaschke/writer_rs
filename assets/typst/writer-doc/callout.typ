@@ -34,7 +34,7 @@
 // of it and a neighbour's space holding), and the marks around it let a list
 // item that starts or ends with it carry them out of the item
 // (`block-layout`, C22). The box breaks across pages, its border continuing.
-// A design without `[design.callout]` keeps the earlier box.
+// A design without `[design.callout]` takes layer 0's (D70).
 #let callout(kind: "note", title: auto, body) = {
     let shown = context {
         let design = design-state.get()
@@ -46,21 +46,6 @@
         let caption = if title == auto { writer-term(kind) } else { title }
         let titled = caption != none and caption != []
         let spec = applied-design("callout")
-        if spec == none {
-            // The bar on the side the lines start at (D62).
-            let side = if right-to-left() { "right" } else { "left" }
-            return block(
-                breakable: true, width: 100%, inset: 0.8em,
-                fill: accent.lighten(94%),
-                stroke: ((side): 2pt + accent), radius: 2pt,
-            )[
-                #if titled {
-                    strong(text(fill: accent, caption))
-                    parbreak()
-                }
-                #body
-            ]
-        }
         let padding = spec.at("padding", default: none)
         let tint = spec.at("fill", default: none)
         // The tint is over the page, as Word mixes over colors.background

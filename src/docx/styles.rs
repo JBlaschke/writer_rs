@@ -58,7 +58,7 @@ impl StyleKind {
     }
 }
 
-/// The 102 built-in names and kinds from `docx-output.md` §2.3.
+/// The 103 built-in names and kinds from `docx-output.md` §2.3.
 pub const VOCABULARY: &[(&str, StyleKind)] = &[
     ("Normal", StyleKind::Paragraph),
     ("Body Text", StyleKind::Paragraph),
@@ -110,6 +110,7 @@ pub const VOCABULARY: &[(&str, StyleKind)] = &[
     ("Verbatim Char", StyleKind::Character),
     ("Section Number", StyleKind::Character),
     ("Footnote Reference", StyleKind::Character),
+    ("Subcaption", StyleKind::Character),
     ("Hyperlink", StyleKind::Character),
     ("Normal Table", StyleKind::Table),
     ("Table", StyleKind::Table),
@@ -1465,8 +1466,8 @@ mod tests {
     fn builtin_asset_matches_vocabulary() {
         let source = crate::vendor::get_str("docx/styles.xml").unwrap();
         let definitions = definitions(&source);
-        assert_eq!(definitions.len(), 102);
-        assert_eq!(VOCABULARY.len(), 102);
+        assert_eq!(definitions.len(), 103);
+        assert_eq!(VOCABULARY.len(), 103);
         let actual: Vec<_> = definitions
             .iter()
             .map(|def| (def.name.as_str(), def.kind.unwrap()))
@@ -1958,10 +1959,10 @@ mod tests {
             table.ensure(name, kind);
         }
         let definitions = definitions(&table.to_xml());
-        assert_eq!(definitions.len(), 102);
+        assert_eq!(definitions.len(), 103);
         let ids: BTreeSet<_> =
             definitions.iter().map(|def| def.id.as_str()).collect();
-        assert_eq!(ids.len(), 102);
+        assert_eq!(ids.len(), 103);
         for def in &definitions {
             for (_, target) in &def.references {
                 assert!(
@@ -2025,6 +2026,7 @@ Body Text Char|BodyTextChar|character|DefaultParagraphFont||BodyText|0|0
 Verbatim Char|VerbatimChar|character|DefaultParagraphFont|||1|0
 Section Number|SectionNumber|character|BodyTextChar|||1|0
 Footnote Reference|FootnoteReference|character|BodyTextChar|||0|0
+Subcaption|Subcaption|character|DefaultParagraphFont|||1|0
 Hyperlink|Hyperlink|character|BodyTextChar|||0|0
 Normal Table|TableNormal|table||||0|1
 Table|Table|table|TableNormal|||0|0

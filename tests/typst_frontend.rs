@@ -859,6 +859,19 @@ fn mitex_removes_only_the_exact_leading_configured_macro_block() {
     assert_eq!(math[1]["dialect"], "latex");
 }
 
+/// writer's own call for a notebook panel's subcaption reads back as the
+/// span the emitter wrote it from (D70).
+#[test]
+fn a_subcaption_call_reads_back_as_its_span() {
+    let parsed = clean(
+        "#import \"@writer/doc:0.7.0\": *\nA #writer-subcaption[Left] panel.\n",
+    );
+    let value = json_doc(&parsed);
+    let span = nodes(&value, "span")[0];
+    assert_eq!(span["attrs"]["classes"], serde_json::json!(["subcaption"]));
+    assert_eq!(span["inlines"][0]["text"], "Left");
+}
+
 #[test]
 fn listing_and_code_cells_preserve_input_options_and_each_output_candidate() {
     let parsed = clean(
