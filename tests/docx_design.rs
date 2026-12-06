@@ -89,6 +89,35 @@ fn letter_tokens_and_section_are_generated_and_readable() {
 }
 
 #[test]
+fn an_undeclared_design_writes_layer_zero_byte_for_byte() {
+    // Word draws an undeclared design from layer 0, the paper [pdf] names
+    // included, as PDF and HTML do: no look of its own (D72, C131).
+    let input = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/design/letter/letter.md");
+    let prepared = pipeline::prepare(&BuildOptions::new(input)).unwrap();
+    let mut config = Config::default();
+    for paper in [None, Some("us-letter")] {
+        if let Some(paper) = paper {
+            config.pdf.paper = paper.into();
+        }
+        let builtin = writer::design::defaults::follow_pdf_paper(
+            writer::design::defaults::builtin().clone(),
+            &config,
+        );
+        let undeclared =
+            write(&prepared.document, &Design::default(), &config, None);
+        assert_eq!(
+            undeclared,
+            write(&prepared.document, &builtin, &config, None),
+            "{paper:?}"
+        );
+        assert!(
+            writer::docx::validate(&undeclared, &Default::default()).is_empty()
+        );
+    }
+}
+
+#[test]
 fn word_line_multiples_use_the_single_line_of_a_readable_body_font() {
     let input = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/design/letter/letter.md");

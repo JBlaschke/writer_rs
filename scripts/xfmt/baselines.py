@@ -6,16 +6,16 @@ With two PDFs, lines are paired in order by text and the gaps compared.
 
 Ghostscript's txtwrite device runs at 7200 dpi, 100 units per pt; at 720 dpi
 odd multiples of 0.75 pt fall on half units (R13 §0.2). A span's bounding box
-starts at its baseline (R12 §9). Spans on one page that overlap vertically
-form one line (see `lines`); a space joins two spans with a gap of more than
-0.2 em."""
+starts at its baseline (R12 §9), and ends at its last glyph that is not a
+space (see `parse`). Spans on one page that overlap vertically form one line
+(see `lines`); a space joins two spans with a gap of more than 0.2 em."""
 import html
 import re
 import subprocess
 import sys
 
 SPAN = re.compile(r'<span bbox="(\d+) (\d+) (\d+) (\d+)" font="([^"]*)" size="([\d.]+)">')
-CHAR = re.compile(r'<char bbox="[^"]*" c="([^"]*)"/>')
+CHAR = re.compile(r'<char bbox="([^"]*)" c="([^"]*)"/>')
 UNITS_PER_PT = 100
 MM = 25.4 / 72
 
@@ -30,8 +30,20 @@ def spans(pdf):
     out = subprocess.run(
         command, capture_output=True, text=True, check=True
     ).stdout
+    return parse(out)
+
+
+def parse(out):
+    """`spans`' spans in txtwrite's output `out`.
+
+    A span that ends in a space ends at its last other glyph (its left end
+    when it has none): Typst writes the space after a wrapped line's last
+    word as a glyph past the line's end, so a centred or right-aligned
+    line read with it stood up to a quarter em too far right (D71, C130).
+    """
     page = 0
     found = []
+    inks = []
     current = None
     for line in out.splitlines():
         if line.startswith("<page"):
@@ -45,10 +57,18 @@ def spans(pdf):
                 match.group(5).split("+")[-1], ""
             ]
             found.append(current)
+            inks.append(current[2])
             continue
         match = CHAR.search(line)
         if match and current is not None:
-            current[6] += html.unescape(match.group(1))
+            char = html.unescape(match.group(2))
+            current[6] += char
+            box = match.group(1).split()
+            if not char.isspace() and len(box) == 4:
+                inks[-1] = int(box[2]) / UNITS_PER_PT
+    for span, ink in zip(found, inks):
+        if span[6] != span[6].rstrip():
+            span[3] = ink
     return found
 
 

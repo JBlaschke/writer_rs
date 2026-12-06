@@ -260,3 +260,45 @@ fn a_div_that_names_two_styles_warns_that_only_the_first_applies() {
         ]
     );
 }
+
+#[test]
+fn an_empty_div_takes_its_style_only_when_the_style_draws() {
+    // C139: an empty div whose style draws nothing is no block, so HTML and
+    // the PDF leave its style and spaces out, as Word writes only its
+    // bookmark; a top border draws, so that div keeps its style. Both keep
+    // their ids.
+    let root = tempfile::tempdir().unwrap();
+    let input = root.path().join("document.md");
+    std::fs::write(
+        &input,
+        concat!(
+            "Before\n\n::: ten {#gap}\n:::\n\n",
+            "::: ruled {#line}\n:::\n\nAfter\n",
+        ),
+    )
+    .unwrap();
+    std::fs::write(root.path().join("writer.toml"), concat!(
+        "[design.styles.ten]\nspace_before = '10pt'\nspace_after = '10pt'\n",
+        "[design.styles.ruled]\nspace_before = '10pt'\n",
+        "border = { side = 'top', width = '1pt' }\n",
+    ))
+    .unwrap();
+    let report = pipeline::build_targets(
+        &BuildOptions::new(&input),
+        &[Target::Html, Target::Typst],
+        &mut WorldSlot::new(),
+    );
+    for result in &report.targets {
+        assert!(result.written.is_ok(), "{:?}", result.written);
+    }
+    let html = std::fs::read_to_string(root.path().join("dist/document.html"))
+        .unwrap();
+    assert!(html.contains("<div id=\"gap\" class=\"ten\">\n</div>"));
+    assert!(html.contains("class=\"ruled\" data-style=\"ruled\">"));
+    let source =
+        std::fs::read_to_string(root.path().join("dist/document.typ")).unwrap();
+    assert!(source.contains("<gap>"), "{source}");
+    assert!(source.contains("<line>"), "{source}");
+    assert!(!source.contains("writer-div(style: \"ten\""), "{source}");
+    assert!(source.contains("writer-div(style: \"ruled\""), "{source}");
+}

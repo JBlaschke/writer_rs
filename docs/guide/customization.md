@@ -254,7 +254,10 @@ writer build document.md --theme full-theme
 ```
 
 The copied theme keeps its original root-theme name and files. The destination
-must not already exist, even as an empty directory.
+must not already exist, even as an empty directory. Its `theme.toml` ends with
+every `[design]` setting as a comment, each with an example and what it
+changes; uncomment the ones you need. `writer dump --design --defaults
+document.md` lists the built-in value of each.
 
 ## Generated Typst PDF template
 

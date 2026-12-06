@@ -149,7 +149,7 @@ fn an_undeclared_design_is_the_built_in_one_and_reads_no_files() {
     let input = dir.path().join("plain.md");
     std::fs::write(&input, "# Plain\n").unwrap();
     let prepared = pipeline::prepare(&BuildOptions::new(input)).unwrap();
-    let builtin = pipeline::follow_pdf_paper(
+    let builtin = writer::design::defaults::follow_pdf_paper(
         Design::default().view(APPLIED).unwrap(),
         &prepared.config,
     );

@@ -3,6 +3,8 @@ and of code in such a div; Word's model on another page than the PDF, and
 a line's wrap across a page turn (T117). Word's widths with the font's
 kerning pairs (T118).
 
+A PDF span's right end at its last glyph that is not a space (D71).
+
 Run from the repository root:
     python3 -B -I -m unittest discover -s scripts/xfmt -p 'test_*.py'
 """
@@ -75,6 +77,37 @@ class Aligned(unittest.TestCase):
         self.assertEqual(run.aligned_x(line, "middle", 70.0), 50.0)
         self.assertEqual(run.aligned_x(line, "end", 70.0), 70.0)
         self.assertIsNone(run.aligned_x(None, "end", 70.0))
+
+
+class Spans(unittest.TestCase):
+    def test_a_trailing_space_is_not_the_end(self):
+        """Typst's space after a wrapped line's last word is a glyph past
+        the line's end: a span that ends in one ends at its last other
+        glyph, one of spaces alone at its left end; others keep their
+        box."""
+        out = "\n".join([
+            '<page>',
+            '<span bbox="9796 40117 10893 40117" font="AB+Serif-Bold"'
+            ' size="16.0000">',
+            '<char bbox="9796 40117 10293 40117" c="a"/>',
+            '<char bbox="10293 40117 10493 40117" c="b"/>',
+            '<char bbox="10493 40117 10893 40117" c=" "/>',
+            '</span>',
+            '<span bbox="10900 40117 11300 40117" font="AB+Serif-Bold"'
+            ' size="16.0000">',
+            '<char bbox="10900 40117 11300 40117" c=" "/>',
+            '</span>',
+            '<span bbox="7087 42117 7700 42117" font="AB+Serif-Bold"'
+            ' size="16.0000">',
+            '<char bbox="7087 42117 7700 42117" c="c"/>',
+            '</span>',
+            '</page>',
+        ])
+        self.assertEqual(run.baselines.parse(out), [
+            [1, 401.17, 97.96, 104.93, 16.0, "Serif-Bold", "ab "],
+            [1, 401.17, 109.0, 109.0, 16.0, "Serif-Bold", " "],
+            [1, 421.17, 70.87, 77.0, 16.0, "Serif-Bold", "c"],
+        ])
 
 
 class Rows(unittest.TestCase):

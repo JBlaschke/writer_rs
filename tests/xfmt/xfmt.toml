@@ -403,7 +403,11 @@ config = "t118/l3b.toml"
 # levels 1 and 2, headings in a centred and a right-aligned div with their
 # x rows, and one in a div whose style is aligned `justify`. Headings are
 # never justified (D64), so each line of a heading breaks where the PDF's
-# does and keeps the div's alignment, never its justification.
+# does and keeps the div's alignment, never its justification. Recorded
+# again with D71: a PDF span ends at its last glyph that is not a space
+# (C130), so the first lines of the centred and right-aligned headings
+# meet HTML's, where Typst's trailing space put them 1.90 and 3.04 pt
+# right of HTML's.
 [[doc]]
 source = "t118/j1.md"
 config = "t118/j1.toml"
@@ -441,7 +445,9 @@ config = "t119/b3.toml"
 # image figure at the top level and at the end of a list item (C105), a
 # table caption that opens a quote, and a term and a captioned table that
 # open a centred div. HTML drops a quote's opening caption's space as the
-# PDF does (C106); Word keeps it (design.md exception 52).
+# PDF does (C106); Word keeps it (design.md exception 52). Recorded again
+# with D71: the table that ends the quote no longer lets its space after
+# out in HTML (C127), which was `H+3.85` and put the printed mean outside.
 [[doc]]
 source = "t119/b4.md"
 config = "t119/b3.toml"
@@ -449,3 +455,21 @@ config = "t119/b3.toml"
 [[doc]]
 source = "t119/b5.md"
 config = "t119/b5.toml"
+
+# D71 (design.md §0.3, C127–C129): the last block of a quote, a callout
+# or a spaced design div gives way to the container's space after, at any
+# depth. (c1) a captioned table, a loose list, a definition list, a
+# callout, a display equation and an image figure that end a div spaced
+# 10 pt; a definition list that ends one spaced 40 pt; a loose list and a
+# captioned table that end a callout; a captioned table that ends a div
+# that sets only its space before, whose space after is the body's
+# (C128); an image figure that ends a quote; and exception 57's case, a
+# quote in a non-last list item of a quote, ending in a captioned table,
+# whose table's space after HTML lets out (`H+3.85`). The review's cases
+# (C136–C139): non-last loose items and a definition that end in a div
+# spaced 10 pt, a rule that ends a quote's last item or definition, a
+# callout between paragraphs in a div spaced 40 pt and 10 pt, and empty
+# divs.
+[[doc]]
+source = "d71/c1.md"
+config = "d71/c1.toml"

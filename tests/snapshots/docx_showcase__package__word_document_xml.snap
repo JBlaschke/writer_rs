@@ -3855,7 +3855,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="FirstParagraph"/>
-                <w:spacing w:before="330"/>
+                <w:spacing w:before="330" w:after="330"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">The editable Equation and Normal Table frame above are </w:t>
@@ -3870,15 +3870,6 @@ expression: snapshot
             </w:hyperlink>
             <w:r>
                 <w:t xml:space="preserve">.</w:t>
-            </w:r>
-        </w:p>
-        <w:p>
-            <w:pPr>
-                <w:pStyle w:val="Callout"/>
-                <w:spacing w:after="330"/>
-            </w:pPr>
-            <w:r>
-                <w:t xml:space="preserve">This paragraph uses the base Callout style.</w:t>
             </w:r>
         </w:p>
         <w:p>

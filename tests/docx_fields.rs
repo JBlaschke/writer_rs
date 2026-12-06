@@ -427,12 +427,14 @@ fn bibliography_hanging_indent_is_optional_and_none_emits_nothing() {
     let output = emit(&doc, &Config::default());
     let xml = part(&output, "word/document.xml");
     let paragraphs = paragraphs(&xml);
+    // A flush entry undoes the hanging indent of layer 0's Bibliography,
+    // which Word reads for an undeclared design too (D72).
     assert!(
-        !paragraphs
+        paragraphs
             .iter()
             .find(|p| p.contains("Second title."))
             .unwrap()
-            .contains("w:hanging")
+            .contains("<w:ind w:left=\"0\" w:hanging=\"0\"/>")
     );
     assert!(
         paragraphs

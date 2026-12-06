@@ -10,7 +10,7 @@
 @media print {
     :root {
         color-scheme: light;
-        --w-error-bg: color-mix(in srgb, var(--w-error) 7%, var(--w-bg));
+        --w-error-bg: initial;
     }
 
     [data-writer-document] { padding: 0; }

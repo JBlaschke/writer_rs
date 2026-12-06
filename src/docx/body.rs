@@ -643,13 +643,7 @@ impl Emitter<'_> {
         }
         if let Some((_, after)) = edge {
             self.content.body.edges.pop();
-            if last_element_is_table(self.written_since(since)) {
-                self.content.body.table_after = Some(after);
-            }
-            if let Some(last) = blocks.last().filter(|block| edge_block(block))
-            {
-                self.quote_bottom(since, after, last);
-            }
+            self.container_bottom(since, after, last_leaf(blocks));
         }
         if inner.is_some()
             && let Some(block) = self.content.body.divs.pop()
@@ -870,20 +864,49 @@ impl Emitter<'_> {
             .then(|| RunProps { size: Some(size), ..props.clone() })
     }
 
-    /// The space after of a heading or a rule that ends a block quote
-    /// written since `since`: the quote's, `after` twips, less a rule's
-    /// exact line, which Word adds under the stroke (C8, C9).
-    fn quote_bottom(&mut self, since: usize, after: u32, last: &Block) {
-        let line = match last {
-            Block::ThematicBreak { .. } => self
-                .content
-                .body
-                .rule_before
-                .as_deref()
-                .and_then(|rule| self.styles.exact_line_of(rule))
-                .unwrap_or(0),
-            _ => 0,
-        };
+    /// The end of a block quote or a spaced design div written since
+    /// `since`, whose last block at any depth is `last` ([`last_leaf`]):
+    /// its own space after, `after` twips, replaces its last block's,
+    /// whatever that block is, as the PDF and HTML drop that block's (C9,
+    /// C39, C129). A callout that ends it keeps its bottom padding under
+    /// its last paragraph, to which the container's space after adds
+    /// (C21); after a table the next paragraph holds the space (C38); a
+    /// heading, a rule or code takes it as direct formatting, and so does
+    /// a rule written last at any depth, a list item's or a definition's
+    /// (`quote_bottom`); any other last paragraph (a list's, a definition
+    /// list's, an image figure's, a nested container's) takes it where its
+    /// own differs.
+    fn container_bottom(
+        &mut self, since: usize, after: u32, last: Option<&Block>,
+    ) {
+        // A callout just written: no paragraph has started since.
+        if let Some((padding, _)) = self.content.body.callout_below {
+            self.content.body.callout_below = Some((padding, after));
+            if !self.content.body.callout_table {
+                self.set_last_after(since, |_| padding + after);
+            }
+        } else if last_element_is_table(self.written_since(since)) {
+            self.content.body.table_after = Some(after);
+        } else if last.is_some_and(edge_block)
+            || self.content.body.rule_before.is_some()
+            || self.previous_after() != after
+        {
+            self.quote_bottom(since, after);
+        }
+    }
+
+    /// The space after of the last paragraph of a block quote or a spaced
+    /// design div written since `since`: the container's, `after` twips,
+    /// less the exact line of a rule written last, at any depth, which
+    /// Word adds under the stroke (C8, C9).
+    fn quote_bottom(&mut self, since: usize, after: u32) {
+        let line = self
+            .content
+            .body
+            .rule_before
+            .as_deref()
+            .and_then(|rule| self.styles.exact_line_of(rule))
+            .unwrap_or(0);
         self.set_last_after(since, |_| after.saturating_sub(line));
     }
 
@@ -1109,34 +1132,59 @@ impl Emitter<'_> {
     /// whole space after, and it ends with the padding in HTML and the PDF
     /// (docs/dev/docx-validation.md, "T113 Word record"). Word keeps the
     /// larger of the two spaces, so the gap stays. A table or another
-    /// block written in between leaves the space where it is.
-    fn callout_gap(&mut self, props: &mut ParaProps, padding: u32) {
+    /// block written in between leaves the space where it is. Returns
+    /// whether it gave `props` a space before.
+    fn callout_gap(&mut self, props: &mut ParaProps, padding: u32) -> bool {
         let Some(at) = self.last_in_flow() else {
-            return;
+            return false;
         };
         let gap = self.previous_after();
         if gap <= padding || !self.set_last_after(at, |_| padding) {
-            return;
+            return false;
         }
-        let own = spacing_value(props.spacing.as_deref(), "w:before")
-            .unwrap_or_else(|| {
-                props
-                    .style
-                    .as_deref()
-                    .map_or(0, |style| self.styles.spacing_of(style).0)
-            });
+        // Its own, a design div's inner one included (`space_div`).
+        let own = self.own_spacing(props).0;
         props.spacing =
             Some(respaced(props.spacing.as_deref(), "w:before", gap.max(own)));
+        true
     }
 
     fn definitions(&mut self, items: &[DefinitionItem]) {
-        for item in items {
+        for (index, item) in items.iter().enumerate() {
             let style =
                 self.styles.ensure("Definition Term", StyleKind::Paragraph);
             self.inline_paragraph(&item.term, style, false);
+            let start = self.buffer().len();
             for blocks in &item.definitions {
                 self.styled_blocks(blocks, "Definition", false);
             }
+            if index + 1 < items.len() {
+                let id = self.styles.ensure("Definition", StyleKind::Paragraph);
+                self.item_bottom(start, self.styles.spacing_of(&id).1);
+            }
+        }
+    }
+
+    /// The end of a loose list's item or a definition written since
+    /// `since`, which another follows `space` twips below at least (R13
+    /// §3.4 M4): a last paragraph whose own space after is less, the last
+    /// of a div or a quote whose space after is (C129), takes `space`, as
+    /// the PDF's item spacing and HTML's `li:has(>p)+li` and non-last `dd`
+    /// give the larger (C136). A note's and a cell's lists keep their
+    /// container's spaces; after a table the next paragraph holds its
+    /// space (C38), and after a callout its padding and space (C21).
+    fn item_bottom(&mut self, since: usize, space: u32) {
+        let contained = self.containers.iter().any(|container| {
+            matches!(container, Container::Footnote | Container::TableCell)
+        });
+        if contained
+            || self.content.body.callout_below.is_some()
+            || last_element_is_table(self.written_since(since))
+        {
+            return;
+        }
+        if self.last_own_after() < space {
+            self.set_last_after(since, |_| space);
         }
     }
 
@@ -1156,15 +1204,8 @@ impl Emitter<'_> {
         // `space_div` would give it.
         if let Some(space) = self.content.body.table_after.take() {
             let direct = spacing_value(props.spacing.as_deref(), "w:before");
-            let own = direct.or(top).unwrap_or_else(|| {
-                match self.div_inner(props.style.as_deref()) {
-                    Some((before, _)) => before,
-                    None => props
-                        .style
-                        .as_deref()
-                        .map_or(0, |style| self.styles.spacing_of(style).0),
-                }
-            });
+            let own =
+                direct.or(top).unwrap_or_else(|| self.own_spacing(&props).0);
             let before = space.max(own);
             props.spacing =
                 Some(respaced(props.spacing.as_deref(), "w:before", before));
@@ -1193,13 +1234,8 @@ impl Emitter<'_> {
         let below = self.content.body.callout_below.take();
         let tabled = std::mem::take(&mut self.content.body.callout_table);
         if let Some((padding, after)) = below {
-            let own = spacing_value(props.spacing.as_deref(), "w:before")
-                .unwrap_or_else(|| {
-                    props
-                        .style
-                        .as_deref()
-                        .map_or(0, |style| self.styles.spacing_of(style).0)
-                });
+            // Its own, a design div's inner one included (`space_div`).
+            let own = self.own_spacing(&props).0;
             if tabled {
                 props.spacing = Some(respaced(
                     props.spacing.as_deref(),
@@ -1227,9 +1263,11 @@ impl Emitter<'_> {
         }
         self.quote_bar(&mut props);
         let marker = self.place_paragraph(&mut props);
-        if let Some((padding, _)) = below.filter(|_| !tabled) {
-            self.callout_gap(&mut props, padding);
-        }
+        // A callout's gap is a space before given here too.
+        let gapped = below
+            .filter(|_| !tabled)
+            .is_some_and(|(padding, _)| self.callout_gap(&mut props, padding));
+        let placed = placed || (gapped && !spaced);
         // A note's first paragraph, which takes its number.
         if !self.content.paragraph_prefix.is_empty() {
             if let Some(indent) = self.content.prefix_indent.take() {
@@ -1563,8 +1601,13 @@ impl Emitter<'_> {
                 tight,
                 opening: index == 0,
             });
+            let start = self.buffer().len();
             self.blocks(&item.blocks);
             self.ensure_list_marker();
+            if !tight && index + 1 < items.len() {
+                let id = self.styles.ensure("Body Text", StyleKind::Paragraph);
+                self.item_bottom(start, self.styles.spacing_of(&id).1);
+            }
             self.content.body.lists.pop();
         }
         self.containers.pop();
@@ -1647,7 +1690,7 @@ impl Emitter<'_> {
             if !self.note_div(blocks, name) {
                 self.styled_blocks(blocks, name, true);
             }
-        } else if let Some(name) = attrs.pairs.get("custom-style") {
+        } else if let Some(name) = crate::design::custom_style(attrs) {
             self.styled_blocks(blocks, name, true);
         } else {
             self.blocks(blocks);
@@ -1697,12 +1740,14 @@ impl Emitter<'_> {
             .and_then(|rule| self.styles.exact_line_of(rule))
             .unwrap_or(0);
         // After a table, the table's space below, and after a callout that
-        // ends with one, that callout's padding and space after (C38, C39).
+        // ends with one, that callout's padding and space after (C38, C39);
+        // else the previous paragraph's own, a design div's inner one for a
+        // paragraph of the div's style (`space_div`), not its style's.
         let (padding, previous) =
             match (self.content.body.table_after.take(), below) {
                 (Some(space), _) => (0, space),
                 (None, Some((padding, after))) if tabled => (padding, after),
-                _ => (0, self.previous_after() + line),
+                _ => (0, self.last_own_after() + line),
             };
         let before = spaces.top + padding + spaces.before.max(previous);
         // Word draws the bar through the part of the title's space before
@@ -2290,15 +2335,8 @@ impl Emitter<'_> {
             .and_then(|rule| self.styles.exact_line_of(rule))
             .unwrap_or(0);
         let space = (padding + space).saturating_sub(line);
-        // Its own: the direct one, else the one a design div gives it
-        // (`space_div`), else its style's.
-        let inner =
-            self.content.body.last_paragraph.as_ref().and_then(|(_, props)| {
-                let direct = spacing_value(props.spacing.as_deref(), "w:after");
-                let inner = self.div_inner(props.style.as_deref());
-                inner.filter(|_| direct.is_none()).map(|(_, after)| after)
-            });
-        if space > inner.unwrap_or_else(|| self.previous_after()) {
+        // Its own, as `space_div` will leave it.
+        if space > self.last_own_after() {
             self.set_last_after(at, |_| space);
         }
     }
@@ -2358,6 +2396,29 @@ impl Emitter<'_> {
         .then_some(block.inner)
     }
 
+    /// The space before and after (twips) of a paragraph with `props`, as
+    /// [`Self::space_div`] will leave them: its direct ones, else the open
+    /// design div's inner ones for a paragraph of the div's style
+    /// ([`Self::div_inner`]), else its style's.
+    fn own_spacing(&self, props: &ParaProps) -> (u32, u32) {
+        let style = props.style.as_deref();
+        let base = self.div_inner(style).unwrap_or_else(|| {
+            style.map_or((0, 0), |style| self.styles.spacing_of(style))
+        });
+        let direct = |key| spacing_value(props.spacing.as_deref(), key);
+        (
+            direct("w:before").unwrap_or(base.0),
+            direct("w:after").unwrap_or(base.1),
+        )
+    }
+
+    /// The space after (twips) of the paragraph written last, as
+    /// [`Self::own_spacing`] gives it; 0 before the first.
+    fn last_own_after(&self) -> u32 {
+        let last = self.content.body.last_paragraph.as_ref();
+        last.map_or(0, |(_, props)| self.own_spacing(props).1)
+    }
+
     /// A callout that ends the body or a footnote keeps its bottom padding
     /// alone as its last paragraph's space after, so that Word's bar ends
     /// with the padding there too (C21; [`Self::callout_gap`]).
@@ -2398,6 +2459,19 @@ fn edge_block(block: &Block) -> bool {
             | Block::ThematicBreak { .. }
             | Block::CodeBlock { .. }
     )
+}
+
+/// The last of `blocks`, or where that is a quote or a div that holds
+/// blocks, its last at any depth: the block that ends them all.
+fn last_leaf(blocks: &[Block]) -> Option<&Block> {
+    let mut last = blocks.last()?;
+    while let Block::BlockQuote { blocks, .. } | Block::Div { blocks, .. } =
+        last
+        && let Some(inner) = blocks.last()
+    {
+        last = inner;
+    }
+    Some(last)
 }
 
 /// The value of attribute `key` of a `w:spacing` element.

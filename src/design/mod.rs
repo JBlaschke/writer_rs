@@ -561,10 +561,71 @@ impl Page {
 }
 
 /// The page a paper name gives every format: Typst's paper of that name,
-/// which the PDF sets, and A4 for an unset or unknown name (D70).
+/// which the PDF sets, and A4 for an unset name (D70). `writer check`
+/// refuses an unknown one ([`known_paper`]), so a build never reaches A4
+/// for it.
 pub fn paper(name: Option<&str>) -> typst::layout::Paper {
     name.and_then(|name| name.parse().ok()).unwrap_or(typst::layout::Paper::A4)
 }
+
+/// Whether `name` is a paper Typst's `page(paper:)` takes: one of its names
+/// as written, in lowercase. Typst's own parser lowercases a name first,
+/// but the page's argument takes the exact names only (D72, C132).
+pub fn known_paper(name: &str) -> bool {
+    name == name.to_lowercase() && name.parse::<typst::layout::Paper>().is_ok()
+}
+
+/// The values the spec fixes for every format, with no design key (D72,
+/// C134; design.md §3.3): HTML, Word and `writer check` read
+/// [`CONSTANTS`], and the PDF the `constants` object of the `writer-design`
+/// input, so each is written once. Lengths in em or ch are of the text they
+/// belong to.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct Constants {
+    /// A border's width where it sets none (§2.2).
+    pub border_width: Pt,
+    /// The rule on the left of a standard error or error output (C23).
+    pub error_rule: Pt,
+    /// That output's tint of `colors.error` over the background, in percent
+    /// (C23): an integer, so the background's share, 100 less it, is exact.
+    pub error_tint: u8,
+    /// The gap between a header's or footer's two columns, in em.
+    pub furniture_gutter: f64,
+    /// The gap between a header's or footer's rule and its lines, in em
+    /// (C62).
+    pub furniture_rule_gap: f64,
+    /// Inline code's padding across, in em (C15).
+    pub inline_code_padding_x: f64,
+    /// Inline code's padding above and below, in em (C15).
+    pub inline_code_padding_y: f64,
+    /// Inline code's corner radius, in em (C15).
+    pub inline_code_radius: f64,
+    /// The fewest digits a numbered code block's number column holds (C12).
+    pub line_number_digits: u8,
+    /// The gap between that column and the code, in digits (`ch`, C12).
+    pub line_number_gap: f64,
+    /// The step a font size rounds to (D19) and a raise is set on (D36).
+    pub size_step: Pt,
+    /// The share of an exact line height above the baseline, the rest below
+    /// it (an R12 constant, §6.2).
+    pub exact_ascent: f64,
+}
+
+/// The spec's constants ([`Constants`]).
+pub const CONSTANTS: Constants = Constants {
+    border_width: Pt(0.75),
+    error_rule: Pt(1.5),
+    error_tint: 7,
+    furniture_gutter: 1.0,
+    furniture_rule_gap: 0.3,
+    inline_code_padding_x: 0.3,
+    inline_code_padding_y: 0.1,
+    inline_code_radius: 0.2,
+    line_number_digits: 3,
+    line_number_gap: 1.5,
+    size_step: Pt(0.5),
+    exact_ascent: 0.8,
+};
 
 /// The space between a body's columns when `page.columns` sets none: half
 /// an inch, Word's own (a spec constant, design.md §7.5; D70). Layer 0
@@ -1167,14 +1228,36 @@ pub fn normalise_style_key(name: &str) -> String {
         .collect()
 }
 
-/// Vocabulary styles writer applies only to its own runs, which a div never
-/// selects (D70, C118): a notebook panel's subcaption.
-pub const RUN_STYLES: [&str; 1] = ["Subcaption"];
+/// The vocabulary styles writer gives its own elements, which a div never
+/// takes in any format (D72, C133; HTML since C13 and C51, a subcaption
+/// since D70): code, inline code, prompts, equations, callouts and their
+/// titles, footnotes and their marks, the bibliography's entries and a
+/// notebook panel's subcaption.
+pub const ELEMENT_STYLES: [&str; 10] = [
+    "Source Code", "Verbatim Char", "Cell Prompt", "Equation", "Callout",
+    "Callout Title", "Footnote Text", "Footnote Reference", "Bibliography",
+    "Subcaption",
+];
 
-/// Whether `name` is one of [`RUN_STYLES`], by normalised name.
-pub fn is_run_style(name: &str) -> bool {
+/// The [`ELEMENT_STYLES`] name `name` spells, by normalised name.
+pub fn element_style(name: &str) -> Option<&'static str> {
     let key = normalise_style_key(name);
-    RUN_STYLES.iter().any(|own| normalise_style_key(own) == key)
+    ELEMENT_STYLES.into_iter().find(|own| normalise_style_key(own) == key)
+}
+
+/// Whether `name` is one of [`ELEMENT_STYLES`], by normalised name.
+pub fn is_element_style(name: &str) -> bool {
+    element_style(name).is_some()
+}
+
+/// A div's `custom-style`, unless it names one of [`ELEMENT_STYLES`]: Word
+/// and the PDF write it even where the design has no style of that name.
+pub fn custom_style(attrs: &Attrs) -> Option<&str> {
+    attrs
+        .pairs
+        .get("custom-style")
+        .map(String::as_str)
+        .filter(|name| !is_element_style(name))
 }
 
 /// Selects a div style by custom-style first, then source-order classes.
@@ -1184,7 +1267,7 @@ pub fn style_for<'a>(design: &'a Design, attrs: &Attrs) -> Option<&'a str> {
 
 /// The design styles a div's custom-style and classes name, in
 /// [`style_for`]'s order, of which the first applies (D49); never one of
-/// [`RUN_STYLES`].
+/// [`ELEMENT_STYLES`].
 pub fn styles_named<'a>(
     design: &'a Design, attrs: &Attrs,
 ) -> impl Iterator<Item = &'a str> {
@@ -1193,15 +1276,40 @@ pub fn styles_named<'a>(
         .get("custom-style")
         .into_iter()
         .chain(attrs.classes.iter())
+        .filter(|name| !is_element_style(name))
         .filter_map(|name| {
             let key = normalise_style_key(name);
             design
                 .styles
                 .keys()
                 .find(|candidate| normalise_style_key(candidate) == key)
-                .filter(|candidate| !is_run_style(candidate))
                 .map(String::as_str)
         })
+}
+
+/// Whether a div that holds no block still draws in the PDF and HTML (D66):
+/// its style has a border across its top or bottom, or a fill that top or
+/// bottom padding makes high. A fill alone or a left or right border is
+/// 0 pt high and draws nothing (design.typ's `style-box`). An empty div
+/// that draws nothing is no block in any format, so its spaces hold
+/// nowhere (C139): the PDF and HTML leave its style out, as Word writes
+/// nothing for an empty div at all.
+pub fn empty_div_draws(design: &Design, attrs: &Attrs) -> bool {
+    let Some(name) = style_for(design, attrs) else {
+        return false;
+    };
+    let style = &design.styles[name];
+    let positive = |length: Option<Pt>| length.is_some_and(|l| l.0 > 0.0);
+    let across = style.border.is_some_and(|border| {
+        matches!(
+            border.side,
+            BorderSide::Top | BorderSide::Bottom | BorderSide::All
+        ) && border.width.is_none_or(|width| width.0 > 0.0)
+    });
+    let high = style.padding.is_some_and(|padding| {
+        positive(padding.top) || positive(padding.bottom)
+    });
+    across || style.fill.is_some() && high
 }
 
 /// Splits only the documented placeholders; unknown braces stay literal.

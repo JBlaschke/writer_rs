@@ -79,7 +79,7 @@ fonts = "embed"            # writer's own families (Libertinus Serif): "embed" (
 
 [pdf]
 template = ""              # a .typ file exporting `writer-doc` (typst-dialect.md §4); "" → built-in
-paper = "a4"               # any typst paper name ("us-letter", …)
+paper = ""                 # any Typst paper name ("a4", "us-letter", …); "" → [design.page] paper (a4)
 engine = "typst"           # use the embedded Typst compiler
 allow_packages = false     # let the compiler download @preview packages (network)
 system_fonts = true        # scan the system's fonts after the embedded ones (false for byte-identical PDFs)
@@ -159,6 +159,13 @@ explain each of their keys and may not add or rename keys without a contract cha
 > the backend's default, so the built-in `writer.toml` above shows `[design]` only as a commented
 > pointer to design.md. `[pdf] paper` stays the paper for PDF and DOCX when `[design.page] paper`
 > is unset. Path-valued design keys (font files, furniture images) follow this file's path rule.
+
+> **Contract change (2026-12-06; D72, C132):** `[pdf] paper` is empty by default and an empty
+> value sets no paper: the design's `[design.page] paper` holds, layer 0's `"a4"` unless a layer
+> sets it. A non-empty `[pdf] paper` replaces `page.paper` while no design layer sets it, in every
+> format, as before. A name Typst's `page(paper:)` does not take, one in capitals (`"A4"`)
+> included, is the error `design-paper-unknown` in `writer check` and fails `writer build` for
+> every format (design.md §10).
 
 ## 3. Front matter mapping (Markdown and notebooks)
 

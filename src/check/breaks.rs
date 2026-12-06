@@ -7,12 +7,12 @@
 use std::path::PathBuf;
 
 use crate::check::contents::{lists_nothing, prints_title};
-use crate::design::{BorderSide, Design, Pt, Style, style_for};
+use crate::design::{Design, Pt, Style, empty_div_draws, style_for};
 use crate::error::Diagnostic;
 use crate::ir::{
-    Attrs, Block, CellOutput, Document, Inline, Inlines, SourceKind,
-    SourceSpan, TYPST_BLOCK, TocEntry, block_children_mut,
-    block_own_inlines_mut, inline_children_mut,
+    Block, CellOutput, Document, Inline, Inlines, SourceKind, SourceSpan,
+    TYPST_BLOCK, TocEntry, block_children_mut, block_own_inlines_mut,
+    inline_children_mut,
 };
 
 /// C108: a break with only raw blocks after it.
@@ -260,7 +260,7 @@ impl Pass<'_> {
                     blocks.remove(index);
                 }
                 Block::Div { attrs, blocks: inner, .. } => {
-                    let draws = self.draws(attrs);
+                    let draws = empty_div_draws(self.design, attrs);
                     if self.trailing(inner, findings) || draws {
                         return true;
                     }
@@ -322,29 +322,6 @@ impl Pass<'_> {
             }
         }
         false
-    }
-
-    /// Whether an empty div with this style still draws in the PDF and HTML:
-    /// a border across its top or bottom, or a fill that top or bottom
-    /// padding makes high. A fill alone or a left or right border is 0 pt
-    /// high and draws nothing (design.typ's `style-box`); Word writes nothing
-    /// for an empty div at all.
-    fn draws(&self, attrs: &Attrs) -> bool {
-        let Some(name) = style_for(self.design, attrs) else {
-            return false;
-        };
-        let style = &self.design.styles[name];
-        let positive = |length: Option<Pt>| length.is_some_and(|l| l.0 > 0.0);
-        let across = style.border.is_some_and(|border| {
-            matches!(
-                border.side,
-                BorderSide::Top | BorderSide::Bottom | BorderSide::All
-            ) && border.width.is_none_or(|width| width.0 > 0.0)
-        });
-        let high = style.padding.is_some_and(|padding| {
-            positive(padding.top) || positive(padding.bottom)
-        });
-        across || style.fill.is_some() && high
     }
 }
 

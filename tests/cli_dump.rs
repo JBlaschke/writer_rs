@@ -172,6 +172,11 @@ fn dump_names_the_source_of_a_followed_paper() {
     };
     std::fs::write(&input, "# Test\n").unwrap();
     assert_eq!(paper(&input), ("a4".into(), "builtin".into()));
+    // An empty `[pdf] paper`, the default, sets nothing: layer 0's holds
+    // (D72, C132).
+    std::fs::write(dir.path().join("writer.toml"), "[pdf]\npaper = \"\"\n")
+        .unwrap();
+    assert_eq!(paper(&input), ("a4".into(), "builtin".into()));
     std::fs::write(dir.path().join("writer.toml"), "[pdf]\npaper = \"a5\"\n")
         .unwrap();
     let (name, origin) = paper(&input);

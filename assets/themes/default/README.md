@@ -77,7 +77,7 @@ text around them.
 | `--w-callout-caution` | `#b24438` | `#e5a098` | Caution edge. |
 | `--w-callout-other` | `#5c626d` | `#acb3ba` | Edge for custom callout kinds. |
 | `--w-error` | `#cc0000` | `#ff8a80` | Unresolved references, math errors and stderr edge. |
-| `--w-error-bg` | `color-mix(in srgb, var(--w-error) 7%, var(--w-bg))` | `#3f2828` | Stderr and error-output background. |
+| `--w-error-bg` | `initial` | `#3f2828` | Stderr and error-output background; `initial` takes the design's tint of `--w-error` on `--w-bg`. |
 
 The light code theme is the design's `[design.code] theme`: writer's
 `InspiredGitHub`, the syntax theme the PDF and Word use too. It applies on

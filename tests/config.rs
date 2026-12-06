@@ -67,7 +67,7 @@ fn defaults_match_spec_section_2() {
             },
             "html": {"theme": "default", "standalone": true, "fonts": "embed"},
             "pdf": {
-                "template": "", "paper": "a4", "engine": "typst",
+                "template": "", "paper": "", "engine": "typst",
                 "allow_packages": false, "system_fonts": true,
                 "font_paths": [], "timestamp": ""
             },

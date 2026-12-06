@@ -835,7 +835,14 @@ impl<'d> Emitter<'d, '_, '_> {
         span: Option<&SourceSpan>,
     ) -> String {
         let mut own = Vec::new();
-        if let Some(name) = crate::design::style_for(self.opts.design, attrs) {
+        // An empty div whose style draws nothing takes none of its spaces,
+        // as the PDF and Word show nothing for it (C139).
+        let design = self.opts.design;
+        let shown =
+            !blocks.is_empty() || crate::design::empty_div_draws(design, attrs);
+        if let Some(name) = crate::design::style_for(design, attrs)
+            && shown
+        {
             own.push(value("data-style", name));
         }
         let mut consumed = Vec::new();
@@ -1123,7 +1130,8 @@ impl<'d> Emitter<'d, '_, '_> {
             let lines = lines.strip_suffix('\n').unwrap_or(&lines);
             let count = lines.split('\n').count() as u64;
             let digits = code.start.saturating_add(count - 1).to_string().len();
-            if digits > 3 {
+            let fewest = crate::design::CONSTANTS.line_number_digits;
+            if digits > usize::from(fewest) {
                 style.push(format!("--_line-digits:{digits}"));
             }
         }

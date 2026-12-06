@@ -36,7 +36,7 @@ pub struct ColumnSections {
 impl ColumnSections {
     /// The sections, when the design asks for more than one column.
     pub(crate) fn new(
-        design: &Design, paper: &str, header_refs: &[(&str, String)],
+        design: &Design, header_refs: &[(&str, String)],
         footer_refs: &[(&str, String)], text_width: u32,
     ) -> Option<Self> {
         let columns =
@@ -47,7 +47,6 @@ impl ColumnSections {
         let xml = |count, continuous| {
             section_with(
                 design,
-                paper,
                 header_refs,
                 footer_refs,
                 Some(SectionColumns { count, space, continuous }),

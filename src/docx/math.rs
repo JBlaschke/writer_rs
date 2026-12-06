@@ -419,7 +419,7 @@ mod tests {
         let config = Config::default();
         let assets = AssetRegistry::new();
         let opts = DocxOptions {
-            design: &Default::default(),
+            design: crate::design::defaults::builtin(),
             config: &config,
             reference: None,
             source_date_epoch: None,

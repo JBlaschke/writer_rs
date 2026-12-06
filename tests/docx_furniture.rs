@@ -748,16 +748,15 @@ fn retained_even_header_setting_aliases_rest_furniture_only_when_enabled() {
             1,
         );
     }
+    // A design without a footer slot has no footer on any page: Word draws
+    // the page from the design alone, as PDF and HTML do (D72).
     prepared.design.page.footer = None;
     let bytes = write(&prepared, Some(&reference));
     let document = part(&bytes, "word/document.xml");
-    let default = reference_id(&document, "footer", "default").unwrap();
-    assert_eq!(
-        reference_id(&document, "footer", "even"),
-        Some(default.clone()),
-    );
-    assert_eq!(reference_id(&document, "footer", "first"), Some(default));
-    assert!(part(&bytes, "word/footer1.xml").contains(" PAGE "));
+    for kind in ["default", "even", "first"] {
+        assert_eq!(reference_id(&document, "footer", kind), None, "{kind}");
+    }
+    assert!(reference_id(&document, "header", "even").is_some());
 }
 
 /// A PNG signature and header of the given size: the writer reads the size
@@ -872,7 +871,8 @@ fn page_background_is_a_behind_text_picture_in_the_first_page_header() {
     assert_eq!(first.replace(&found[0], ""), rest);
 
     // Without a header slot the picture gets a part of its own: page one only
-    // for `first`, every page for `all`; the built-in page number stays.
+    // for `first`, every page for `all`. Without a footer slot there is no
+    // footer: Word adds no page number of its own (D72).
     prepared.design.page.header = None;
     prepared.design.page.footer = None;
     let bytes = write(&prepared, None);
@@ -885,9 +885,7 @@ fn page_background_is_a_behind_text_picture_in_the_first_page_header() {
     assert!(header.contains(
         r#"<w:spacing w:before="0" w:after="0" w:line="14" w:lineRule="exact"/>"#
     ));
-    let footer = reference_id(&document, "footer", "first").unwrap();
-    assert_eq!(reference_id(&document, "footer", "default"), Some(footer));
-    assert!(part(&bytes, "word/footer1.xml").contains(" PAGE "));
+    assert!(!document.contains("<w:footerReference "));
     prepared.design.page.background =
         background(&wide, Fit::Cover, centre, All);
     let bytes = write(&prepared, None);
@@ -895,7 +893,7 @@ fn page_background_is_a_behind_text_picture_in_the_first_page_header() {
     assert!(!document.contains("<w:titlePg/>"));
     assert!(reference_id(&document, "header", "default").is_some());
     assert_eq!(reference_id(&document, "header", "first"), None);
-    assert!(part(&bytes, "word/footer1.xml").contains(" PAGE "));
+    assert!(!document.contains("<w:footerReference "));
 
     // `cover` crops the overflow on the aligned side, `contain` shrinks the
     // extent and offsets it, `stretch` fills the page of the design paper.

@@ -605,7 +605,7 @@ pub fn world_inputs(
         Toc::Off => 0,
         Toc::Depth(depth) => depth,
     };
-    let json = serde_json::json!({
+    let mut json = serde_json::json!({
         "lang": config.document.lang,
         "toc": toc,
         "numbering": {
@@ -613,9 +613,13 @@ pub fn world_inputs(
             "figures": config.numbering.figures,
             "equations": config.numbering.equations,
         },
-        "paper": config.pdf.paper,
-        "cite_locale": config.references.locale,
     });
+    // An empty `[pdf] paper` is unset: the package keeps the design's paper
+    // (D72, C132).
+    if !config.pdf.paper.is_empty() {
+        json["paper"] = config.pdf.paper.clone().into();
+    }
+    json["cite_locale"] = config.references.locale.clone().into();
     let mut inputs = BTreeMap::from([
         ("writer-version".into(), env!("CARGO_PKG_VERSION").into()),
         ("writer-config".into(), json.to_string()),
@@ -630,8 +634,9 @@ pub fn world_inputs(
 }
 
 /// The design as the Typst package reads it: the design's JSON (design.md
-/// §3.3) and, under `lines`, the line metrics of the font families it names
-/// (§6.2), read from the PDF's font sources. `null` for an undeclared
+/// §3.3), under `lines` the line metrics of the font families it names
+/// (§6.2), read from the PDF's font sources, and under `constants` the
+/// spec's [`crate::design::CONSTANTS`] (D72, C134). `null` for an undeclared
 /// design. A header or footer image without a width carries its natural
 /// width in points as `natural_width` (§4.5), which Typst's own reading of
 /// a raster (72 dpi unless tagged) would not give.
@@ -657,6 +662,9 @@ pub fn design_input(
             design, &config.pdf.font_paths, config.pdf.system_fonts,
         );
         object.insert("lines".into(), lines.to_json().into());
+        let constants = serde_json::to_value(crate::design::CONSTANTS)
+            .expect("the constants are serializable");
+        object.insert("constants".into(), constants);
     }
     json
 }
@@ -792,7 +800,7 @@ mod tests {
         assert_eq!(inputs["writer-version"], env!("CARGO_PKG_VERSION"));
         assert_eq!(
             inputs["writer-config"],
-            r#"{"lang":"en","toc":0,"numbering":{"headings":false,"figures":"document","equations":"labelled"},"paper":"a4","cite_locale":""}"#
+            r#"{"lang":"en","toc":0,"numbering":{"headings":false,"figures":"document","equations":"labelled"},"cite_locale":""}"#
         );
     }
 
@@ -806,7 +814,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             world_inputs(&config, &Design::default(), &AssetRegistry::new())["writer-config"],
-            r#"{"lang":"de","toc":3,"numbering":{"headings":"1.1","figures":"section","equations":"labelled"},"paper":"a4","cite_locale":"de"}"#
+            r#"{"lang":"de","toc":3,"numbering":{"headings":"1.1","figures":"section","equations":"labelled"},"cite_locale":"de"}"#
         );
     }
 

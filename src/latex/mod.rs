@@ -135,7 +135,7 @@ pub(crate) fn render_detailed(
         });
     }
 
-    let design = design::effective(design, config);
+    let design = crate::design::defaults::effective(design, config);
     let dpi = crate::assets::natural_size::design_dpi(&design);
     let (mut emitted, mut unicode) =
         emit::emit_with_unicode(document, registry, config, stem, dpi);

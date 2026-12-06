@@ -346,3 +346,48 @@ fn a_div_naming_two_styles_warns_only_for_formats_that_take_the_first() {
         assert!(multiple[0].message.contains("in HTML, the PDF and Word"));
     }
 }
+
+/// D72, C133: a div that names one of writer's element styles, by a class
+/// or by `custom-style`, gets a warning from `check` alone: no format gives
+/// it that style, and the build neither warns nor fails.
+#[test]
+fn a_div_naming_an_element_style_warns_in_check_alone() {
+    let mut config = Config::default();
+    config.pdf.system_fonts = false;
+    let source = concat!(
+        "::: Callout\nA\n:::\n\n",
+        "::: other {custom-style=\"Source Code\"}\nB\n:::\n\n",
+        "::: {.center .callout-title}\nC\n:::\n",
+    );
+    let directory = project(source, &config);
+    let diagnostics = check(directory.path(), Some(vec![Target::Html]));
+    let reserved = findings(&diagnostics, "design-style-reserved");
+    let messages: Vec<&str> =
+        reserved.iter().map(|finding| finding.message.as_str()).collect();
+    assert_eq!(
+        messages,
+        [
+            "'Callout' is the style writer gives callouts; a div cannot take it",
+            "'Source Code' is the style writer gives code blocks; a div cannot \
+             take it",
+            "'Callout Title' is the style writer gives callout titles; a div \
+             cannot take it",
+        ],
+        "{diagnostics:?}"
+    );
+    let lines: Vec<_> = reserved
+        .iter()
+        .map(|finding| finding.span.as_ref().unwrap().start_line)
+        .collect();
+    assert_eq!(lines, [1, 5, 9]);
+    assert!(reserved.iter().all(|finding| finding.level == Level::Warning));
+    // `.center` is the only design style the third div names.
+    assert!(findings(&diagnostics, "design-style-multiple").is_empty());
+    let mut opts = BuildOptions::new(directory.path().join("document.md"));
+    opts.config_path = Some(directory.path().join("writer.toml"));
+    let mut worlds = writer::pipeline::WorldSlot::new();
+    let report =
+        writer::pipeline::build_targets(&opts, &[Target::Html], &mut worlds);
+    assert!(!report.diagnostics.has_errors(), "{:?}", report.diagnostics);
+    assert!(findings(&report.diagnostics, "design-style-reserved").is_empty());
+}

@@ -276,7 +276,7 @@ literals (`E-TYP-TEMPLATE-ARG` otherwise); `auto` means "not given".
 | `bibliography` | `path(..)` \| array of `path(..)` | none | `[references] bibliography` | `bibliography(..)` appended after the body |
 | `cite-style` / `csl` | str (style name) \| `path(..)` (.csl) | `"ieee"` | `[references] style` | `bibliography(style:)` |
 | `cite-locale` | str | `auto` (→ `writer-config` `"cite_locale"`) | `[references] locale` (as `vars.cite_locale`: the generic `-` → `_` rule of this section, read by `Config::merge_front_matter`, config.md §3) | locale rules (references.md §3) |
-| `paper` | str | `"a4"` | `[pdf] paper` | `set page(paper:)` |
+| `paper` | str | `auto` (→ the design's `page.paper`, `"a4"` at layer 0; `writer-config`'s `"paper"` when writer passes one, D72) | `[pdf] paper` | `set page(paper:)` |
 | `design` | `auto` \| none \| dict (design.md §3.3 shape) | `auto` (→ `sys.inputs.writer-design`) | skipped, like the typography arguments | the design `writer-doc` applies (design.md §6.2); exports pass their copied design (design.md §6.7); a dictionary's `footnotes.raise` is `(em: n)` or `(pt: n)` as in the JSON, or a length or a number of points (`note-raise`; a `pt` wins over the built-in design's `em` it is laid over; D36) |
 | `title-block` | `auto` \| none \| function `(meta, theme) => content` | `auto` | skipped, like the typography arguments (a function is not a §2.5 literal) | who draws the title block (design.md §8.7): the package, nobody, or the function; a `[pdf] template` passes it, the emitter never writes it |
 | `toc-title`, `abstract-title`, `reference-section-title` | str \| content (plain text) | `auto` | `DocMeta.vars` under that name (pandoc's variables: html-output.md §1.3, §1.10, §1.12; docx-output.md §4.4, §4.13, §4.14) | titles of the outline, the abstract and the bibliography (§4.2) |
@@ -300,7 +300,8 @@ path(\"refs.bib\")".
 `cells.typ`; `oracle.typ`; `template.typ` (the starter that `eject typst-template` writes, §4.6);
 from `0.4.0` `design.typ` (the design input, its conversion rules, the vocabulary styles and the
 tokens of design.md §8.7, and from `0.5.0` the line boxes of design.md §6.2; `lib.typ` imports and
-re-exports all of it with `#import "design.typ": *`).
+re-exports all of it with `#import "design.typ": *`); `writer-defaults.json` (the built-in design,
+`writer-builtin`, design.md §6.2, with since D72 the spec's `constants` object of design.md §3.3).
 The package uses only typst built-ins (no `@preview` imports); LaTeX math needs the separate
 `#import "@preview/mitex:0.2.7": mi, mitex`. Versioning: `WRITER_DOC_VERSION` changes with any change
 of the argument vocabulary or output (minor before 1.0); emitted files import exactly it; `check`
@@ -535,6 +536,18 @@ citation-locale `title:` of the bibliography the package places.
 > - `callout` drops its earlier box for a design without `[design.callout]`: `applied-design`
 >   falls back to `writer-builtin`, which sets it.
 
+> **Contract change (D72, 2026-12-06, package `0.7.0`; design.md §0.4, §3.3, §6.2, C132, C134).**
+> `writer-doc`'s arguments are unchanged.
+> - `writer-config`'s `paper` is optional: writer leaves it out when `[pdf] paper` is empty, its
+>   default, and `paper: auto` then takes the design's `page.paper` (C132).
+> - `sys.inputs.writer-design` and `writer-defaults.json` carry a `constants` object, writer's
+>   `design::CONSTANTS` (design.md §3.3). `design.typ` binds it as `writer-constants`, from the
+>   input, else from `writer-defaults.json`, never from a template's `design:` dictionary, and
+>   reads it where the package held its own literals: a border's unset width, the error output's
+>   rule and tint, the furniture's column gutter and rule gap, inline code's padding and radius,
+>   a listing's line-number column, the raise's half-point grid and the exact pitch's split
+>   (C134). The output does not move.
+
 ### 4.3 Callouts, numbering, figures
 - `callout(kind: "note", title: auto, body)`: `title: auto` → the dictionary word for the kind
   (below; "Note", "Tip", "Important", "Warning", "Caution" in English; other kinds: the kind with
@@ -707,13 +720,15 @@ warnings (`math-conversion-failed`, `math-tag-ignored`, `unsupported-construct`)
 #show: writer-doc.with(
   title: [GPU allocation], authors: ("J. Blaschke", (name: "A. Colleague", affiliation: "EIT")),
   date: "2026-10-24", abstract: [One paragraph.], lang: "en",
-  numbering: (headings: "1.1", figures: "section", equations: "labelled"), paper: "a4", toc: false,
+  numbering: (headings: "1.1", figures: "section", equations: "labelled"), paper: auto, toc: false,
 )
 ```
 Arguments in this order, each only when set: `title subtitle authors date abstract abstract-title
 keywords description` (`abstract-title` = `meta.vars["abstract-title"]` when a string, §3; the
 other two title vars go into §5.4's `#outline`/`#bibliography` calls); always `lang` (meta, else
 config), `numbering` (effective config), `paper` and `toc: false` (the IR carries the `Toc` blocks; `auto` would add `writer-config`'s outline as well);
+`paper` is `auto`, the design's paper, unless the design sets no `page.paper` and `[pdf] paper` is
+non-empty, which it then names (D72, C132; it named `[pdf] paper` whenever the design set none);
 `cite-locale: "<code>"` when `[references] locale` is non-empty (references.md §3). `bibliography`
 is never passed (the IR carries the `Bibliography` block). Fragments and `emit_split`'s parts have
 the import lines but no show rule. Blocks are separated by one blank line; LF line ends, no trailing
@@ -745,7 +760,8 @@ spaces, final newline.
 > `style` is design.md §8.2's resolved name, else the raw `custom-style` value, else `none`
 > (`EmitOptions` gains `design: &Design`). Presenter
 > layout divs are wrapped too; `writer-div` is the identity without a matching style (design.md
-> §6.4, T84).
+> §6.4, T84). Since D71's review (design.md C139) an empty div whose style draws nothing writes
+> its label alone, no `writer-div`.
 
 ### 5.5 Inlines
 `Text` escaped; `Emph`/`Strong` → `_.._`/`*..*`, or `#emph[..]`/`#strong[..]` when a letter or digit
@@ -900,7 +916,8 @@ Two Libraries from the same `Dict`: paged (`Library::builder().with_inputs(d).bu
 of the effective config below the document, `serde_json` compact, keys in this order:
 `{"lang": document.lang, "toc": depth (0 = off), "numbering": {"headings": false | "<pattern>"
 (`true` written as its pattern "1.1"), "figures": "document" | "section", "equations": "labelled" |
-"all" | "none"}, "paper": pdf.paper, "cite_locale": references.locale ("" when unset)}`;
+"all" | "none"}, "paper": pdf.paper (left out when empty, its default since D72, C132), "cite_locale":
+references.locale ("" when unset)}`;
 `writer-oracle` = `"1"` only in the oracle test. `world_inputs(config)` (§6.1) is the only producer
 of the first two: `from_config` starts with it, `WorldSlot::get` and `load_typst_main`
 (live-reload.md §5.2–5.3) pass `world_inputs(&prepared.config)` to `set_inputs`, and the oracle test

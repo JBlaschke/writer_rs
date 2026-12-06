@@ -21,8 +21,10 @@ const JPEG: &[u8] = include_bytes!("fixtures/docx/images/jfif300.jpg");
 const SVG: &[u8] = include_bytes!("fixtures/docx/images/drawing.svg");
 const GIF: &[u8] = include_bytes!("fixtures/docx/images/anim.gif");
 const WEBP: &[u8] = include_bytes!("fixtures/docx/images/pic.webp");
-const WIDTH: u64 = 9_026 * 635;
-const HEIGHT: u64 = 13_958 * 635;
+// A4 less layer 0's 25 mm margins, 1417 twips a side, in EMU: Word reads
+// layer 0 for an undeclared design (D72).
+const WIDTH: u64 = 9_072 * 635;
+const HEIGHT: u64 = 14_004 * 635;
 
 #[derive(Default)]
 struct FakeRenderer {
@@ -236,8 +238,8 @@ fn dimensions_support_every_unit_ratio_and_both_axes() {
     assert_eq!(sizes[6], (1_676_400, 838_200));
     assert_eq!(sizes[7], (1_828_800, 914_400));
     assert_eq!(sizes[8], (1_270_000, 317_500));
-    assert_eq!(sizes[9], (WIDTH / 2, WIDTH / 4 + 1));
-    assert_eq!(sizes[10], (HEIGHT / 2, HEIGHT / 4 + 1));
+    assert_eq!(sizes[9], (WIDTH / 2, WIDTH / 4));
+    assert_eq!(sizes[10], (HEIGHT / 2, HEIGHT / 4));
     assert_eq!(sizes[11], (WIDTH, WIDTH / 2));
     assert_eq!(sizes[12], (1, 1));
     assert_eq!(sizes[13], ((HEIGHT as f64 / 100.0).round() as u64, HEIGHT));
@@ -485,10 +487,10 @@ fn table_images_use_the_cell_content_width() {
     let output = emit(&doc, &assets, &mut FakeRenderer::default());
     let parts = parts(&output);
     // Less the Table style's cell margins, inset_x (143 twips) a side.
-    let width = (4_513 - 286) * 635;
+    let width = (4_536 - 286) * 635;
     assert_eq!(
         extents(&xml(&parts, "word/document.xml")),
-        [(width, width / 2 + 1)]
+        [(width, width / 2)]
     );
 }
 

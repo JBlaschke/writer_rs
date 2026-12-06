@@ -197,7 +197,8 @@ table already has a default style of that type (V14).
 > **Contract change (coordinator, 2026-11-01):** `builtin()` becomes `generated(&Design::default())`
 > and must stay byte-identical to `assets/docx/styles.xml` (a test; since T111 it keeps the asset's bytes except
 > the palette properties of design.md §7.1's `PALETTE` table (src/docx/design.rs), which an undeclared design takes
-> from layer 0, unit test `undeclared_styles_keep_the_asset_bytes_besides_the_palette`); `StyleTable::generated(design:
+> from layer 0; since D72, C131, `builtin()` is `generated(defaults::builtin())`, layer 0's edits of the asset, and
+> no build keeps the asset's bytes); `StyleTable::generated(design:
 > &Design)` applies design.md §7.1's edits and appends `[design.styles]` definitions (design.md §8.5),
 > which `custom(name, Paragraph, None)` then finds by name (T83, T85). A design style named after a
 > §2.3 paragraph style restyles that definition in place instead (design.md §8.1, T92).
@@ -231,6 +232,32 @@ hyphenate (D65): Hyperlink's `rPr` has `<w:noProof/>` (C101), a link's run in an
 > keys are laid over its `pPr`/`rPr` child by child, `w:spacing` attribute by attribute, so
 > `outlineLvl`, `ind` and `tabs` survive (design.md §8.1, §8.5; T92 replaced the earlier
 > wholesale `pPr`/`rPr` replacement).
+
+> **Contract change (D72, C131, 2026-12-06; design.md §0.4, §7.1).** Word always draws from layer 0:
+> `docx::write` reads `design::defaults::effective(design, config)`, so a build without `[design]` writes
+> layer 0's styles, page and furniture, the same bytes as a design that restates layer 0 (test
+> `an_undeclared_design_writes_layer_zero_byte_for_byte`, tests/docx_design.rs). The asset names no face,
+> size, space, line or border width of its own: `rPrDefault` holds only `w:lang`, `pPrDefault` only
+> `<w:spacing w:after="0"/>`, and Body Text, Compact, List Item, Footnote Text, Definition, Source Code,
+> footer, Verbatim Char, Horizontal Rule and Cell Prompt lose their Calibri, Consolas, `w:sz`, `w:spacing`,
+> `w:ind` and border `w:sz` values; the design writes each. Since C140 no style holds a weight, keep,
+> space or alignment that layer 0's style of the same name sets: Heading 1–6 keep only `outlineLvl`,
+> Definition Term only `<w:spacing w:before="0"/>`, Definition and Callout Title nothing of their own,
+> and the design writes `w:keepLines` for `keep_with_next` as well as `keep_together` (TOC Heading gains
+> it). The skeleton stays: names, ids, `basedOn`, `next`, `link`, the `keepNext` and `keepLines` no
+> layer-0 key sets (Title, Subtitle, Author, Abstract Title, Table Caption, Captioned Figure, Cell
+> Prompt), `outlineLvl`, `wordWrap`, `noProof`, the border and shading carriers, Normal Table's
+> 108-twip cell margins (an equation's frame and a `custom-style` table), Figure's and Equation's
+> centring, Equation's single line, Definition Term's zero space before, and Horizontal Rule's exact
+> 1 pt line at `sz` 2, which carries its stroke. §2.2's `rPrDefault`, `pPrDefault`, fonts H
+> and M, and §2.3's sizes, spaces and fonts record pandoc's look, which the asset held until D72, and
+> its headings', Definition Term's, Definition's and Callout Title's keeps, weights and spaces, which
+> it held until C140. A reference document's own styles and section still win (§6.3, design.md §7.3).
+>
+> The values the spec fixes for every format, `design::CONSTANTS` (D72, C134; design.md §3.3), are
+> read in twips and half points where Word held its own literals: a border's unset width
+> (`design.rs`), the error output's rule and tint and the line-number column's digits and gap
+> (`code.rs`), and the furniture rule's gap (`furniture.rs`). The output is the same bytes.
 
 ### 2.3 Vocabulary (pandoc's names; writer's own marked †). `sp a/b` = `w:spacing before/after` (twips), `sz` half-points
 | w:name | styleId | type | basedOn | next | link | custom | pPr / rPr / tblPr |
@@ -389,6 +416,13 @@ opens the document gets one before it too, holding its space before (design.md �
 > design.md §8.2's `style_for` selects a design style → that style (`custom(name, Paragraph,
 > None)`, which finds the generated definition), by `custom-style` **or** by class; otherwise a
 > `Div` with `custom-style` → that style as today (T85).
+>
+> **Element styles (D72, C133; design.md §8.1, §8.2).** Neither path takes one of
+> `design::ELEMENT_STYLES` (`Source Code`, `Verbatim Char`, `Cell Prompt`, `Equation`, `Callout`,
+> `Callout Title`, `Footnote Text`, `Footnote Reference`, `Bibliography`, `Subcaption`): `style_for`
+> skips them and the `custom-style` path reads `design::custom_style`, so such a div's paragraphs
+> are body paragraphs and Word writes no `… Paragraph` twin of a character style for it, as HTML
+> and the PDF do; `writer check` warns (`design-style-reserved`).
 
 > **Contract change (T117, 2026-12-02; R13 D44–D52, C69, C70, C74, C77, C78; design.md §0.4, §7.4, §8.2, §8.5).**
 > - **Div classes.** Layer 0's `center`, `left`, `right`, `small` and `large` are design styles (custom paragraph
@@ -450,7 +484,7 @@ direct flags accumulate.
 |---|---|
 | `Heading` · `Paragraph` · `List`, `DefinitionList` · `CodeBlock` · `Callout`, `Cell` | §4.4 · §4.1 · §4.5 · §4.6 · §4.7 |
 | `Figure` · `Table` · `Toc` · `Bibliography` (T41) · `Math` (T42) | §4.10 · §4.12 · §4.13 · §4.14 · §4.15 |
-| `BlockQuote`, `Div` | children in the §4.1 container (a quote is a div of Block Text, so its style's spaces are its outer spaces, design.md §8.5; T112, C9; a heading or a rule that is a quote's first block gets a direct `w:before` of Block Text's space before, and one that is its last block a direct `w:after` of Block Text's space after, less a rule's exact line, in place of its own style's, as HTML's `blockquote > :first-child` and `:last-child` and the PDF's block drop a child's spaces at the quote's edges; a quote in a quote has a direct `w:ind` left one Block Text inset further, 610 twips at layer 0, C5); a `Div`/`Callout`/`Cell`/`CodeBlock`/bare `Table` with `attrs.id` gets a block-level bookmark (`w:bookmarkStart` before its first element, `w:bookmarkEnd` after its last; pandoc's `wrapBookmark`) |
+| `BlockQuote`, `Div` | children in the §4.1 container (a quote is a div of Block Text, so its style's spaces are its outer spaces, design.md §8.5; T112, C9; a heading or a rule that is a quote's first block gets a direct `w:before` of Block Text's space before, and one that is its last block a direct `w:after` of Block Text's space after, less a rule's exact line, in place of its own style's, as HTML's `blockquote > :first-child` and `:last-child` and the PDF's block drop a child's spaces at the quote's edges; since D71 any other last block of a quote or a spaced design div, at any depth (a list's or a definition list's last paragraph, an image figure's caption, a nested container's last), ends with the container's space after as a direct `w:after` where its own differs, a callout's last paragraph with its bottom padding plus that space, a rule at any depth with that space less its exact line (C137), and after a table the next paragraph holds it (`container_bottom`, C129, design.md §0.3); a quote in a quote has a direct `w:ind` left one Block Text inset further, 610 twips at layer 0, C5); a `Div`/`Callout`/`Cell`/`CodeBlock`/bare `Table` with `attrs.id` gets a block-level bookmark (`w:bookmarkStart` before its first element, `w:bookmarkEnd` after its last; pandoc's `wrapBookmark`) |
 | `Raw` | `openxml`: verbatim at block level (§4.7); others dropped (`check` reports `raw-skipped`) |
 | `ThematicBreak` | `<w:p><w:pPr><w:pStyle w:val="{Horizontal Rule}"/></w:pPr></w:p>`; when the style has an exact line (`w:lineRule="exact"`) and the next paragraph's space before (direct, else its style's) is larger than the rule style's space after, that paragraph gets a direct `w:before` of its space before less the line, at least the rule's space after: Word adds the line to the larger of the two spaces (design.md §0.4, Rules; T112). The rule's space after is its direct one where it has one (a quote it ends), and the paragraph's space before is, after a design div's first paragraph, the div's inner one (`space_div`); a div paragraph whose only direct spacing is that `w:before` stays one of the div's paragraphs, which `space_div` spaces and which keeps that `w:before`. A table, a raw block or the end of the block sequence after the rule clears it |
 | `PageBreak` | A break with no rendered block after it, or inside a list item, a quote, a callout, a figure, a definition list, a footnote, the abstract or a div the PDF makes a block, never reaches the writer: the pipeline removes it (`page-break-trailing`, `page-break-in-container`; design.md D66, D67). A break whose remaining siblings are only divs written beside the title (§8.6) writes nothing (C99). A break that opens the body, with nothing written before it (no title block, and no block shown, an empty contents included, design.md D68), is the break paragraph below, which makes a blank first page as the PDF and HTML do (design.md C114): `w:pageBreakBefore` on the first paragraph would be ignored. Otherwise, before a non-empty `Paragraph` or a `Heading` (`Raw` blocks of other formats in between write nothing and are skipped, as are divs written beside the title, design.md §8.6): `<w:pageBreakBefore/>` in that paragraph's `w:pPr`, which Word ignores when the paragraph already starts a page; before anything else, or at the end of a block sequence: `<w:p><w:r><w:br w:type="page"/></w:r></w:p>`. Word renders a break paragraph that lands at the top of a page as a blank page, so a break after content that exactly fills its page, such as a TOC, must not be a paragraph |
@@ -512,6 +546,10 @@ Block Text; not across a table cell or a cell output), such a paragraph whose st
 `w:pBdr`, so Word draws the quote's bar beside it at its own indent; a rule keeps its own top
 border and none on the left (design.md §0.4, exception 7).
 `DefinitionList`: per item a Definition Term paragraph, then each definition in the Definition container.
+The last paragraph of a loose list's item or of a definition, the list's last aside, takes at least P, or
+Definition's space after, as a direct `w:after` where its own is less (a div that ends the item, C129),
+as the PDF's item spacing and HTML's `li:has(>p)+li` give the larger; not in a note or a cell, and
+not after a table or a callout, whose next paragraph holds the space (`item_bottom`, design.md C136).
 
 ### 4.6 Code blocks (T113: `src/docx/body.rs` `code_block`, `code_lines`; `src/docx/code.rs`)
 `code = CodeAttrs::from_attrs(&attrs)` (markdown-dialect.md §4.6); `CodeAttrs` carries no language
@@ -579,7 +617,9 @@ along the padding, as in HTML and the PDF:
   the next paragraph starts; that paragraph then takes the larger of this and its own space before
   (the latter plus the bottom padding where larger than Callout's space after) as its `w:before`,
   and the last paragraph keeps the bottom padding alone (`callout_gap`). Word keeps the larger of
-  the two, so the gap is unchanged. A callout that ends the body or a footnote keeps the
+  the two, so the gap is unchanged. A neighbour's own spaces are those it has where it stands:
+  inside a spaced design div the div's inner spaces, not its style's outer ones (`own_spacing`,
+  design.md C138). A callout that ends the body or a footnote keeps the
   bottom padding alone (`end_callout_space`, from `finish_block_sequence`). Before a table, a
   numbered equation's frame or another callout the last paragraph keeps the whole space, and
   the bar runs through it: two adjacent callouts' bars meet (design.md exception 23).
@@ -1044,7 +1084,7 @@ root is kept as it is. Writer's definitions for vocabulary
 names the reference lacks are appended before `</w:styles>`, as are those its styles' basedOn/next/link
 name (§2.1). A reference style with a writer name wins entirely (its formatting, id and basedOn are used). sectPr: the `w:sectPr` that
 is a **direct child of `w:body`**, copied as the raw XML slice (its `r:id`s point at the kept
-header/footer rels); no reference or no body-level sectPr → the built-in one (with the footer). Text width = `pgSz/@w:w − pgMar/@w:left −
+header/footer rels); no reference or no body-level sectPr → the design's (§6.3's contract changes). Text width = `pgSz/@w:w − pgMar/@w:left −
 pgMar/@w:right − pgMar/@w:gutter`, text height = `pgSz/@w:h − |top| − |bottom|`; a missing `pgSz`
 element or attribute takes the built-in page value, a missing `pgMar` element or
 `left`/`right`/`top`/`bottom` attribute the built-in 1440, a missing gutter 0 (pandoc's default
@@ -1072,6 +1112,16 @@ Typst's paper of that name in twips, A4 for a name Typst does not know: `a4` 119
 > continuous sections: one column for the title block, the lead and each top-level figure, columns
 > for the rest of the body. Paragraph-level `sectPr` elements end all but the last; each repeats the
 > header/footer references, and only the first has `w:titlePg` (design.md §7.5).
+>
+> **Layer 0 always (D72, C131, C132, 2026-12-06; design.md §0.4, §7.2).** A build without `[design]` writes
+> layer 0's section (A4, 25 mm margins, offsets half of them) and layer 0's footer, the page number, as
+> one with `[design]` does: the built-in `sectPr` above, with 1-inch margins, half-inch offsets and a
+> plain footer, is gone, and a design whose `[design.page] footer` slot is empty writes no footer part
+> and no footer reference. A reference document's body-level `sectPr` missing a `pgMar` side still
+> takes 1440 for it. `[pdf] paper` is empty by default: the page is `[design.page] paper`, A4 at layer
+> 0, and a `[pdf] paper` someone sets replaces it until a design sets `page.paper`. A paper name Typst
+> does not know, or one not in lower case, fails `writer check` and every build with
+> `design-paper-unknown` (design.md §10) instead of falling back to A4.
 
 ### 6.4 Settings
 Built-in `assets/docx/settings.xml` children: `<w:zoom w:percent="100"/>`,
@@ -1116,7 +1166,8 @@ every §2.3 name, all 31 token styles included), a renderer that returns errors 
 used in `document.xml`, `footnotes.xml` or the footer except the 8 token styles `SCOPE_TOKENS` never
 yields (VerbatimStringTok, OtherTok, AlertTok, InformationTok, WarningTok, CommentVarTok,
 ExtensionTok, RegionMarkerTok) and the pure basedOn/link targets (Normal, Default Paragraph Font,
-Body Text Char, the `* Char` styles). eject prints the config lines `[docx]` and `reference_doc = "<FILE>"`.
+Body Text Char, the `* Char` styles, and since D72 Callout, an element style a div cannot take
+(design.md §8.1, C133), which reaches the page through `Callout <Kind>`). eject prints the config lines `[docx]` and `reference_doc = "<FILE>"`.
 
 ## 7. Validation — T04 (validator, read-back helper), T43 (smoke, checklist)
 

@@ -1687,6 +1687,19 @@ order: design.md's open points 19–25.
   `Footer` styles, `.math-source` and the narrow-screen title dropped,
   one column gap, one paper table, and the fallbacks no build reaches.
   Open points 26–28 hold what is left.
+- D71, a container's last block: design.md's open point 18 is settled as
+  recommended. §0.3's collapse applies to a quote's, a callout's and a
+  spaced design div's last block at any depth, as it did to the first;
+  the PDF is the reference and does not move (C127–C130, design.md
+  §0.4's "D71 and D72").
+- D72, open points 26–29 settled as recommended: Word draws every design
+  from layer 0 and `styles.xml` keeps only its skeleton (C131);
+  `[pdf] paper` is empty by default and an unknown paper fails `writer
+  check` and every build (C132); the ten element styles are one list
+  that no format gives a div, with a `writer check` warning (C133); the
+  spec constants are one value in `src/design`, which the package reads
+  from its input (C134); and the commented `[design]` reference block
+  names every key (C135). Open points 30 and 31 hold what is left.
 
 **Taken 2026-12-03 as recommended** (the coordinator, T118; the owner was
 told and may veto any of them):

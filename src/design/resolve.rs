@@ -872,7 +872,8 @@ pub(crate) fn round_size(size: Pt) -> Pt {
     if size.0 <= 0.0 {
         return size;
     }
-    Pt(((size.0 * 2.0).round() / 2.0).max(0.5))
+    let step = super::CONSTANTS.size_step.0;
+    Pt(((size.0 / step).round() * step).max(step))
 }
 
 /// A length that may be negative; `em` is what one em is.

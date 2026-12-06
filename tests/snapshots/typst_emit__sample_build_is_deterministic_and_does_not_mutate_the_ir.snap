@@ -17,7 +17,7 @@ expression: emitted.text
   description: "A document exercising the complete IR.",
   lang: "en",
   numbering: (headings: "1.1", figures: "document", equations: "labelled"),
-  paper: "a4",
+  paper: auto,
   toc: false,
 )
 

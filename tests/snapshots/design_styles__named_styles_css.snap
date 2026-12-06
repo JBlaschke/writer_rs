@@ -3,87 +3,90 @@ source: tests/design_styles.rs
 expression: "writer::html::design::styles_css(&prepared.design)"
 ---
 [data-style="Abstract"]{margin-inline-start:3.5rem;margin-inline-end:3.5rem}
-[data-style="Abstract Title"]{font-size:0.8636rem;font-weight:700;text-transform:uppercase;letter-spacing:0.0691rem;margin-top:0}
+[data-style="Abstract Title"]{font-size:0.8636rem;font-weight:700;text-transform:uppercase;letter-spacing:0.0691rem;margin-top:0;margin-bottom:0.9277rem}
 [data-style="Abstract Title"]>:first-child{margin-top:0}
 [data-style="Abstract Title"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Abstract Title"]>:last-child,[data-style="Abstract Title"] :last-child:where(:not([data-style="Abstract Title"] :not(:last-child):not([data-style="Abstract Title"]) *,.equation>*)){margin-bottom:0}
 [data-style="Author"]{font-size:1rem;text-align:center;margin-top:0;margin-bottom:0}
 [data-style="Author"] p{text-align:inherit}
 [data-style="Author"]>:first-child{margin-top:0}
 [data-style="Author"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
-[data-style="Author"]>:last-child{margin-bottom:0}
+[data-style="Author"]>:last-child,[data-style="Author"] :last-child:where(:not([data-style="Author"] :not(:last-child):not([data-style="Author"]) *,.equation>*)){margin-bottom:0}
 [data-style="Block Text"]{color:var(--w-muted);margin-inline-start:0;margin-inline-end:0;border-inline-start:1.5pt solid var(--w-border);padding-inline-start:1.25rem}
 [data-style="Caption"]{font-size:0.9091rem;color:var(--w-muted);font-style:normal;text-align:start;margin-bottom:0.54rem}
 [data-style="Caption"] p{text-align:inherit}
-[data-style="Caption"]>:last-child{margin-bottom:0}
+[data-style="Caption"]>:last-child,[data-style="Caption"] :last-child:where(:not([data-style="Caption"] :not(:last-child):not([data-style="Caption"]) *,.equation>*)){margin-bottom:0}
 [data-style="Compact"]{text-align:start;margin-top:0.5rem;margin-bottom:0.5rem}
 [data-style="Compact"] p{text-align:inherit}
 [data-style="Compact"]>:first-child{margin-top:0}
 [data-style="Compact"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
-[data-style="Compact"]>:last-child{margin-bottom:0}
+[data-style="Compact"]>:last-child,[data-style="Compact"] :last-child:where(:not([data-style="Compact"] :not(:last-child):not([data-style="Compact"]) *,.equation>*)){margin-bottom:0}
 [data-style="Date"]{color:var(--w-muted);text-align:center;margin-top:0.9091rem}
 [data-style="Date"] p{text-align:inherit}
 [data-style="Date"]>:first-child{margin-top:0}
 [data-style="Date"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
-[data-style="Definition"]{margin-top:0.25rem;margin-inline-start:1.5rem}
+[data-style="Definition"]{margin-top:0.25rem;margin-bottom:0.9277rem;margin-inline-start:1.5rem}
 [data-style="Definition"]>:first-child{margin-top:0}
 [data-style="Definition"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Definition"]>:last-child,[data-style="Definition"] :last-child:where(:not([data-style="Definition"] :not(:last-child):not([data-style="Definition"]) *,.equation>*)){margin-bottom:0}
 [data-style="Definition Term"]{font-weight:700;margin-bottom:0;break-inside:avoid;break-after:avoid}
-[data-style="Definition Term"]>:last-child{margin-bottom:0}
+[data-style="Definition Term"]>:last-child,[data-style="Definition Term"] :last-child:where(:not([data-style="Definition Term"] :not(:last-child):not([data-style="Definition Term"]) *,.equation>*)){margin-bottom:0}
 [data-style="Figure"]{margin-top:1.75rem;margin-bottom:1.75rem}
 [data-style="Figure"]>:first-child{margin-top:0}
 [data-style="Figure"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
-[data-style="Figure"]>:last-child{margin-bottom:0}
+[data-style="Figure"]>:last-child,[data-style="Figure"] :last-child:where(:not([data-style="Figure"] :not(:last-child):not([data-style="Figure"]) *,.equation>*)){margin-bottom:0}
 [data-style="Footer"]{font-size:0.7727rem;color:var(--w-muted)}
 [data-style="Header"]{font-size:1rem;color:var(--w-text)}
 [data-style="Heading 1"]{font-family:var(--w-font-heading);font-size:1.8636rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:3.7273rem;margin-bottom:1.2114rem;break-inside:avoid;break-after:avoid}
 [data-style="Heading 1"]>:first-child{margin-top:0}
 [data-style="Heading 1"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
-[data-style="Heading 1"]>:last-child{margin-bottom:0}
+[data-style="Heading 1"]>:last-child,[data-style="Heading 1"] :last-child:where(:not([data-style="Heading 1"] :not(:last-child):not([data-style="Heading 1"]) *,.equation>*)){margin-bottom:0}
 [data-style="Heading 2"]{font-family:var(--w-font-heading);font-size:1.4545rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:2.9091rem;margin-bottom:0.9455rem;break-inside:avoid;break-after:avoid}
 [data-style="Heading 2"]>:first-child{margin-top:0}
 [data-style="Heading 2"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
-[data-style="Heading 2"]>:last-child{margin-bottom:0}
+[data-style="Heading 2"]>:last-child,[data-style="Heading 2"] :last-child:where(:not([data-style="Heading 2"] :not(:last-child):not([data-style="Heading 2"]) *,.equation>*)){margin-bottom:0}
 [data-style="Heading 3"]{font-family:var(--w-font-heading);font-size:1.1818rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:2.3636rem;margin-bottom:0.7682rem;break-inside:avoid;break-after:avoid}
 [data-style="Heading 3"]>:first-child{margin-top:0}
 [data-style="Heading 3"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
-[data-style="Heading 3"]>:last-child{margin-bottom:0}
+[data-style="Heading 3"]>:last-child,[data-style="Heading 3"] :last-child:where(:not([data-style="Heading 3"] :not(:last-child):not([data-style="Heading 3"]) *,.equation>*)){margin-bottom:0}
 [data-style="Heading 4"]{font-family:var(--w-font-heading);font-size:1rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:2rem;margin-bottom:0.65rem;break-inside:avoid;break-after:avoid}
 [data-style="Heading 4"]>:first-child{margin-top:0}
 [data-style="Heading 4"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
-[data-style="Heading 4"]>:last-child{margin-bottom:0}
+[data-style="Heading 4"]>:last-child,[data-style="Heading 4"] :last-child:where(:not([data-style="Heading 4"] :not(:last-child):not([data-style="Heading 4"]) *,.equation>*)){margin-bottom:0}
 [data-style="Heading 5"]{font-family:var(--w-font-heading);font-size:1rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:2rem;margin-bottom:0.65rem;break-inside:avoid;break-after:avoid}
 [data-style="Heading 5"]>:first-child{margin-top:0}
 [data-style="Heading 5"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
-[data-style="Heading 5"]>:last-child{margin-bottom:0}
+[data-style="Heading 5"]>:last-child,[data-style="Heading 5"] :last-child:where(:not([data-style="Heading 5"] :not(:last-child):not([data-style="Heading 5"]) *,.equation>*)){margin-bottom:0}
 [data-style="Heading 6"]{font-family:var(--w-font-heading);font-size:1rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:2rem;margin-bottom:0.65rem;break-inside:avoid;break-after:avoid}
 [data-style="Heading 6"]>:first-child{margin-top:0}
 [data-style="Heading 6"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
-[data-style="Heading 6"]>:last-child{margin-bottom:0}
+[data-style="Heading 6"]>:last-child,[data-style="Heading 6"] :last-child:where(:not([data-style="Heading 6"] :not(:last-child):not([data-style="Heading 6"]) *,.equation>*)){margin-bottom:0}
 [data-style="Horizontal Rule"]{margin-top:2rem;margin-bottom:2rem;border-top:0.75pt solid var(--w-border)}
 [data-style="Horizontal Rule"]>:first-child{margin-top:0}
 [data-style="Horizontal Rule"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
-[data-style="Horizontal Rule"]>:last-child{margin-bottom:0}
-[data-style="Image Caption"]{text-align:center;margin-top:0.54rem}
+[data-style="Horizontal Rule"]>:last-child,[data-style="Horizontal Rule"] :last-child:where(:not([data-style="Horizontal Rule"] :not(:last-child):not([data-style="Horizontal Rule"]) *,.equation>*)){margin-bottom:0}
+[data-style="Image Caption"]{text-align:center;margin-top:0.54rem;margin-bottom:0.9277rem}
 [data-style="Image Caption"] p{text-align:inherit}
 [data-style="Image Caption"]>:first-child{margin-top:0}
 [data-style="Image Caption"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Image Caption"]>:last-child,[data-style="Image Caption"] :last-child:where(:not([data-style="Image Caption"] :not(:last-child):not([data-style="Image Caption"]) *,.equation>*)){margin-bottom:0}
 [data-style="Subtitle"]{font-family:var(--w-font-heading);font-size:1.1818rem;color:var(--w-muted);text-align:center;margin-top:0;margin-bottom:1.4773rem}
 [data-style="Subtitle"] p{text-align:inherit}
 [data-style="Subtitle"]>:first-child{margin-top:0}
 [data-style="Subtitle"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
-[data-style="Subtitle"]>:last-child{margin-bottom:0}
+[data-style="Subtitle"]>:last-child,[data-style="Subtitle"] :last-child:where(:not([data-style="Subtitle"] :not(:last-child):not([data-style="Subtitle"]) *,.equation>*)){margin-bottom:0}
 [data-style="TOC Heading"]{font-family:var(--w-font-heading);font-size:1.8636rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:3.7273rem;margin-bottom:1.2114rem;break-inside:avoid;break-after:avoid}
 [data-style="TOC Heading"]>:first-child{margin-top:0}
 [data-style="TOC Heading"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
-[data-style="TOC Heading"]>:last-child{margin-bottom:0}
+[data-style="TOC Heading"]>:last-child,[data-style="TOC Heading"] :last-child:where(:not([data-style="TOC Heading"] :not(:last-child):not([data-style="TOC Heading"]) *,.equation>*)){margin-bottom:0}
 [data-style="Table Caption"]{text-align:start;margin-bottom:0.54rem}
 [data-style="Table Caption"] p{text-align:inherit}
-[data-style="Table Caption"]>:last-child{margin-bottom:0}
+[data-style="Table Caption"]>:last-child,[data-style="Table Caption"] :last-child:where(:not([data-style="Table Caption"] :not(:last-child):not([data-style="Table Caption"]) *,.equation>*)){margin-bottom:0}
 [data-style="Title"]{font-family:var(--w-font-heading);font-size:2.4091rem;line-height:1.25;font-weight:700;text-align:center;margin-top:0;margin-bottom:0.9636rem}
 [data-style="Title"] p{text-align:inherit}
 [data-style="Title"]>:first-child{margin-top:0}
 [data-style="Title"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
-[data-style="Title"]>:last-child{margin-bottom:0}
+[data-style="Title"]>:last-child,[data-style="Title"] :last-child:where(:not([data-style="Title"] :not(:last-child):not([data-style="Title"]) *,.equation>*)){margin-bottom:0}
 [data-style="center"]{text-align:center}
 [data-style="center"] p{text-align:inherit}
 [data-style="large"]{font-size:1.2727rem}
@@ -93,31 +96,31 @@ expression: "writer::html::design::styles_css(&prepared.design)"
 [data-style="right"] p{text-align:inherit}
 [data-style="small"]{font-size:0.8636rem}
 [data-style="toc 1"]{font-family:var(--w-font-body);font-size:1rem;margin-bottom:0.25rem;margin-inline-start:0}
-[data-style="toc 1"]>:last-child{margin-bottom:0}
+[data-style="toc 1"]>:last-child,[data-style="toc 1"] :last-child:where(:not([data-style="toc 1"] :not(:last-child):not([data-style="toc 1"]) *,.equation>*)){margin-bottom:0}
 [data-style="toc 2"]{font-family:var(--w-font-body);font-size:1rem;margin-bottom:0.25rem;margin-inline-start:1.2rem}
-[data-style="toc 2"]>:last-child{margin-bottom:0}
+[data-style="toc 2"]>:last-child,[data-style="toc 2"] :last-child:where(:not([data-style="toc 2"] :not(:last-child):not([data-style="toc 2"]) *,.equation>*)){margin-bottom:0}
 [data-style="toc 3"]{font-family:var(--w-font-body);font-size:1rem;margin-bottom:0.25rem;margin-inline-start:2.4rem}
-[data-style="toc 3"]>:last-child{margin-bottom:0}
+[data-style="toc 3"]>:last-child,[data-style="toc 3"] :last-child:where(:not([data-style="toc 3"] :not(:last-child):not([data-style="toc 3"]) *,.equation>*)){margin-bottom:0}
 [data-style="toc 4"]{font-family:var(--w-font-body);font-size:1rem;margin-bottom:0.25rem;margin-inline-start:3.6rem}
-[data-style="toc 4"]>:last-child{margin-bottom:0}
+[data-style="toc 4"]>:last-child,[data-style="toc 4"] :last-child:where(:not([data-style="toc 4"] :not(:last-child):not([data-style="toc 4"]) *,.equation>*)){margin-bottom:0}
 [data-style="toc 5"]{font-family:var(--w-font-body);font-size:1rem;margin-bottom:0.25rem;margin-inline-start:4.8rem}
-[data-style="toc 5"]>:last-child{margin-bottom:0}
+[data-style="toc 5"]>:last-child,[data-style="toc 5"] :last-child:where(:not([data-style="toc 5"] :not(:last-child):not([data-style="toc 5"]) *,.equation>*)){margin-bottom:0}
 [data-style="toc 6"]{font-family:var(--w-font-body);font-size:1rem;margin-bottom:0.25rem;margin-inline-start:6rem}
-[data-style="toc 6"]>:last-child{margin-bottom:0}
+[data-style="toc 6"]>:last-child,[data-style="toc 6"] :last-child:where(:not([data-style="toc 6"] :not(:last-child):not([data-style="toc 6"]) *,.equation>*)){margin-bottom:0}
 [data-style="Closing"]{margin-top:1.5462rem;margin-bottom:2.0616rem;break-inside:avoid;break-after:avoid}
 [data-style="Closing"]>:first-child{margin-top:0}
 [data-style="Closing"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
-[data-style="Closing"]>:last-child{margin-bottom:0}
+[data-style="Closing"]>:last-child,[data-style="Closing"] :last-child:where(:not([data-style="Closing"] :not(:last-child):not([data-style="Closing"]) *,.equation>*)){margin-bottom:0}
 [data-style="Date"]{font-size:0.9091rem;margin-bottom:0.7731rem}
-[data-style="Date"]>:last-child{margin-bottom:0}
+[data-style="Date"]>:last-child,[data-style="Date"] :last-child:where(:not([data-style="Date"] :not(:last-child):not([data-style="Date"]) *,.equation>*)){margin-bottom:0}
 [data-style="Inside Address"]{break-inside:avoid}
 [data-style="Recipient"]{line-height:1.1rem;margin-bottom:1.5462rem;break-inside:avoid}
-[data-style="Recipient"]>:last-child{margin-bottom:0}
+[data-style="Recipient"]>:last-child,[data-style="Recipient"] :last-child:where(:not([data-style="Recipient"] :not(:last-child):not([data-style="Recipient"]) *,.equation>*)){margin-bottom:0}
 [data-style="Salutation"]{margin-top:1.5462rem;margin-bottom:0.7731rem}
 [data-style="Salutation"]>:first-child{margin-top:0}
 [data-style="Salutation"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
-[data-style="Salutation"]>:last-child{margin-bottom:0}
+[data-style="Salutation"]>:last-child,[data-style="Salutation"] :last-child:where(:not([data-style="Salutation"] :not(:last-child):not([data-style="Salutation"]) *,.equation>*)){margin-bottom:0}
 [data-style="Signature"]{line-height:1.1rem;margin-top:0;margin-bottom:0;break-inside:avoid}
 [data-style="Signature"]>:first-child{margin-top:0}
 [data-style="Signature"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
-[data-style="Signature"]>:last-child{margin-bottom:0}
+[data-style="Signature"]>:last-child,[data-style="Signature"] :last-child:where(:not([data-style="Signature"] :not(:last-child):not([data-style="Signature"]) *,.equation>*)){margin-bottom:0}

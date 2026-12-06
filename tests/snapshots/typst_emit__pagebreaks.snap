@@ -8,7 +8,7 @@ expression: stable_source
   title: [Page breaks and insertion points],
   lang: "en",
   numbering: (headings: false, figures: "document", equations: "labelled"),
-  paper: "a4",
+  paper: auto,
   toc: false,
 )
 

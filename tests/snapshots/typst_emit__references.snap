@@ -9,7 +9,7 @@ expression: stable_source
   title: [References and citations],
   lang: "en",
   numbering: (headings: "1.1", figures: "document", equations: "labelled"),
-  paper: "a4",
+  paper: auto,
   toc: false,
 )
 

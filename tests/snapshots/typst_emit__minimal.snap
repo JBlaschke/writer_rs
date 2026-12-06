@@ -12,7 +12,7 @@ expression: stable_source
   ],
   lang: "en",
   numbering: (headings: false, figures: "document", equations: "labelled"),
-  paper: "a4",
+  paper: auto,
   toc: false,
 )
 

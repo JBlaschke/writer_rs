@@ -63,10 +63,12 @@ For each document of `tests/xfmt/xfmt.toml`:
    in 0.01 pt (`baselines.py`). At 720 dpi, odd multiples of 0.75 pt fall on
    half units. Spans that overlap vertically form one line, so a footnote
    mark or a subscript stays with its line. Each line keeps its spans'
-   left ends (a bibliography entry's label is a span of its own), and
-   `strokes.py` reads the horizontal strokes of the PDF's content streams
-   (their y, ends, width and colour), from which the table takes the
-   footnote separator (T115).
+   left ends (a bibliography entry's label is a span of its own); a span
+   ends at its last glyph that is not a space, since Typst keeps a
+   wrapped line's trailing space as a glyph and `txtwrite` reports it
+   inside the span (D71, C130). `strokes.py` reads the horizontal strokes
+   of the PDF's content streams (their y, ends, width and colour), from
+   which the table takes the footnote separator (T115).
 3. **HTML on screen.** One headless Chrome loads the HTML with the
    document's media emulated and a viewport as wide as the DOCX's text
    width (`cdp-print.mjs`). `lines.js` reads each line box's baseline. Each
@@ -362,7 +364,8 @@ layout. Values are in pt.
   print), a right-aligned line ends at 453.54 / 453.75 / 453.38, and
   code in a centred div starts at 9.50 / 9.49 / 9.12. A line that ends
   in a stop agrees only since the PDF stopped hanging punctuation past
-  the line's end (C73).
+  the line's end (C73), and a wrapped line only since the harness ends
+  a PDF span at its last glyph that is not a space (C130, D71).
 
 The gap from the body's last line to a page's first footnote is compared
 between Word and the PDF only: HTML's endnotes follow the body
@@ -853,11 +856,13 @@ offset 0, `wp:extent` 7560310 × 10692130 EMU (A4), `a:stretch` and
   where the PDF's does and keeps the div's alignment, never its
   justification. The case has no contents list: the Word model sets no
   right tab, so its contents rows would measure the model, not Word.
-  The first line of the centred and the right-aligned bold heading
-  stands 1.90 and 3.04 pt further right in the PDF than on screen
-  (`H-1.90 Pr-2.27`, `H-3.04 Pr-3.41`), and the second line agrees: the
-  same with justification off and in plain bold Typst text, so it is
-  older than the follow-up and not settled.
+  Until D71 the first line of the centred and the right-aligned bold
+  heading stood 1.90 and 3.04 pt further right in the PDF than on
+  screen (`H-1.90 Pr-2.27`, `H-3.04 Pr-3.41`), while the second line
+  agreed: that was the line's trailing space, which Typst keeps as a
+  glyph and `txtwrite` reported inside the PDF's span. Since C130 a span
+  ends at its last glyph that is not a space, and the two rows read
+  226.77 and 453.54 in the PDF, `ok`.
 - `t119/b1.md`, `t119/b2.md` and `t119/b3.md` (tables `b1`, `b2` and
   `b3`, under `t119/t119.toml` and b3 under `t119/b3.toml`, with
   `img-a.png` and `cell.ipynb` beside them): T119's probes of the page
@@ -904,11 +909,41 @@ offset 0, `wp:extent` 7560310 × 10692130 EMU (A4), `a:stretch` and
   opens a quote, and a term and a captioned table that open a `center`
   div. The PDF and HTML drop the opening caption's space at the quote's
   top (29.36 and 29.35); Word keeps it (`W+17.35`, design.md exception
-  52; `W+6.60` at layer 0 already). The table that ends the quote is
-  `H+3.85` and with it the printed mean (+0.25 pt): HTML lets the
-  table's space after out of the quote, as at layer 0, so it is older
-  than the follow-up and not settled. The `center` div's table falls to
-  page 2 in every format.
+  52; `W+6.60` at layer 0 already). The table that ends the quote was
+  `H+3.85` and with it the printed mean (+0.25 pt) until D71: HTML let
+  the table's space after out of the quote, as at layer 0. Since C127
+  it reads 37.26 / 37.25 / 37.24 (Word / PDF / screen after c) and the
+  printed mean +0.00 pt. The `center` div's table falls to page 2 in
+  every format.
+- `d71/c1.md` (table `c1`, under `d71/c1.toml`, with `img-a.png` beside
+  it): D71's probe of a container's last block (design.md §0.3,
+  C127–C129), under styles `ten` (10 pt before and after), `forty`
+  (40 pt) and `pre` (10 pt before only, so the body's space after
+  below, C128). A captioned table, a loose list, a definition list, a
+  callout, a display equation and an image figure that end a `ten`
+  div; a definition list that ends a `forty` div; a loose list and a
+  captioned table that end a callout; a captioned table that ends a
+  `pre` div; an image figure that ends a quote; and a quote in a
+  non-last list item of a quote, ending in a captioned table. The
+  container's space after holds below each in every format: for
+  example 34.61 / 34.60 / 34.59 (Word / PDF / screen after c) below the
+  table in `ten`, 57.61 / 57.60 / 57.60 below the definition list in
+  `forty`, 50.46 / 50.45 / 50.44 below the callout's table. Before D71
+  eleven of its rows and its printed mean (+0.97 pt) were outside
+  tolerance, HTML up to 16.49 pt and Word up to 27.34 pt off the PDF.
+  The nested quote's row stays `H+3.85` (37.26 / 37.25 / 41.10):
+  below the outer quote's non-last list item HTML's chain stops, so the
+  inner quote keeps only its direct last child's rule (design.md
+  exception 57). The equation's rows are not compared. Pages 5 to 7
+  hold the review's cases (C136–C139): a non-last loose item that ends
+  in a `ten` div, the div ending in a paragraph, a definition list or a
+  loose list, and a non-last definition that ends in one, each the
+  body's 30.26 / 30.25 / 30.25 above the next item or term; a rule that
+  ends a quote's last loose item or last definition, 53.01 / 53.00 /
+  52.99 below the quote; a callout between paragraphs in a `forty` and
+  in a `ten` div, 43.46 / 43.45 / 43.44 on either side, as in the body;
+  and an empty `ten` and `forty` div, which stand nothing between their
+  neighbours (30.26 / 30.25 / 30.25).
 
 Each document's table is kept in `tests/xfmt/expected/<name>.txt`. The
 tables were recorded with writer at ead21e88 and Chrome 157.0.8103.79 on
@@ -975,9 +1010,15 @@ tables), and with the follow-up to T118 and T119 under the same Chrome
 (j1, b4 and b5 added; no other table moved: layer 0 gives no caption or
 term a space larger than `Figure`'s, no recorded case holds a trailing
 or contained break or justifies its text, and b3's page tops after a
-break did not move): 70 tables, 2090 lines in all. 1863 rows are
-compared, and 32 are outside tolerance:
-j1's two `x:` rows and b5's three above,
+break did not move), and with D71 under Chrome 158.0.8127.108 (c1
+added; j1 recorded again for its two `x:` rows, C130, and b5 for its
+table that ends a quote and its printed mean, C127, above; no other
+table moved), and with D71's and D72's review under the same Chrome
+(c1's pages 5 to 7 added, all within tolerance; no other table moved):
+71 tables, 2205 lines in all. 1973 rows are compared, and 29 are
+outside tolerance:
+c1's nested quote (`H+3.85`, exception 57) and b5's caption that opens
+a quote (`W+17.35`, exception 52) above,
 l2's nine above, b1's and b2's five above (exception 50), case-s's top
 row in print (`Pr-0.62`, above; exception 50), p10's
 figure caption on screen (`H-3.98`, below), case-x4's header rule on
@@ -1037,7 +1078,8 @@ rows of aligned lines (T117): which lines get one, where each is and
 the 0.5 pt tolerance; and the `W page N` fault and the PDF's line breaks
 taken across a page turn; and Word's widths with the font's kerning
 pairs within a piece, not across two (T118), with the standard
-ligatures and in Word's small capitals (T118's Word record).
+ligatures and in Word's small capitals (T118's Word record); and a PDF
+span's right end at its last glyph that is not a space (D71, C130).
 `scripts/xfmt/test_metrics.py` checks that a face is found by its
 typographic family and by the family Word names it by (T117), and the
 kerning pairs it reads (T118): F,A and T,A in Libertinus Serif (-59 and
@@ -1062,7 +1104,7 @@ python3 -B -I -m unittest discover -s scripts/xfmt -p 'test_*.py'
 | `scripts/xfmt/run.py` | The runner: builds, measures, matches, prints the tables |
 | `scripts/xfmt/word.py` | Word's model from the DOCX's XML |
 | `scripts/xfmt/test_word.py` | Unit tests of Word's table, footnote, furniture and keep model, of kerned, ligated and small-caps runs and of lowered runs |
-| `scripts/xfmt/test_run.py` | Unit tests of the table's x rows, `W page N`, the borrowed line breaks and shaped widths |
+| `scripts/xfmt/test_run.py` | Unit tests of the table's x rows, `W page N`, the borrowed line breaks, shaped widths and a PDF span's right end |
 | `scripts/xfmt/test_metrics.py` | Unit tests of finding a font file by name ID 16 or 1, of the kerning pairs and of the ligatures |
 | `scripts/xfmt/baselines.py` | PDF baselines through Ghostscript; usable on its own |
 | `scripts/xfmt/strokes.py` | A PDF's horizontal strokes (the footnote separator); usable on its own |

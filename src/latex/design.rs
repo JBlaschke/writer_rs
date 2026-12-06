@@ -5,25 +5,10 @@
 //! own `pt` is 1/72.27 in), or become millimetres, so the PDF that TeX makes
 //! has the sizes and margins of the one Typst makes.
 
-use std::borrow::Cow;
-
 use serde_json::{Value, json};
 
 use super::escape;
-use crate::config::Config;
 use crate::design::{Color, Design, LineHeight, Pt, defaults};
-
-/// The design the LaTeX output reads: `design` when it is declared, else
-/// layer 0 with the configured paper (design.md §1.1), as the pipeline
-/// resolves it for a document without `[design]`.
-pub fn effective<'a>(design: &'a Design, config: &Config) -> Cow<'a, Design> {
-    if design.declared {
-        Cow::Borrowed(design)
-    } else {
-        let builtin = defaults::builtin().clone();
-        Cow::Owned(crate::pipeline::follow_pdf_paper(builtin, config))
-    }
-}
 
 /// The class options the article class knows, in points.
 const CLASS_SIZES: [f64; 3] = [10.0, 11.0, 12.0];
@@ -225,7 +210,11 @@ fn number(value: f64) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::borrow::Cow;
+
     use super::*;
+    use crate::config::Config;
+    use crate::design::defaults::effective;
     use crate::design::{APPLIED, Layer, Origin, merge};
 
     fn design(user: Value) -> Design {

@@ -13,6 +13,7 @@ use std::path::PathBuf;
 use typst::layout::{Frame, FrameItem, Point, Transform};
 use typst::visualize::{Geometry, Paint};
 use writer::config::Target;
+use writer::design::ELEMENT_STYLES;
 use writer::pipeline::{self, BuildOptions, WorldSlot};
 use writer::typst::compile::compile_document;
 
@@ -774,57 +775,78 @@ fn a_subcaption_takes_its_style_in_every_format() {
     }
 }
 
-/// D70: a div never selects `Subcaption`, which writer applies only to a
-/// subcaption's run, so a div of that name, in any spelling, stays a plain
-/// div in every format, as before layer 0 had the style. Word still makes
-/// a paragraph twin for a `custom-style` that names a character style, as
-/// for `Verbatim Char`.
+/// D72, C133: a div never takes one of writer's element styles
+/// (`design::ELEMENT_STYLES`), by a class in any spelling or by
+/// `custom-style`, so it stays a plain div in every format, as it was in
+/// HTML (C13, C51; a subcaption's since D70). A theme that sizes every one
+/// of them reaches no div, and Word makes no paragraph twin of a character
+/// style for one.
 #[test]
-fn a_div_never_selects_the_subcaption_style() {
-    let classes = concat!(
-        "BEFORE\n\n",
-        "::: Subcaption\nCAPDIV\n:::\n\n",
-        "::: subcaption\nLOWDIV\n:::\n\n",
-        "::: sub-caption\nDASHDIV\n:::\n",
-    );
-    let custom =
-        "BEFORE\n\n::: other {custom-style=\"Subcaption\"}\nOWNDIV\n:::\n";
-    for body in [classes, custom] {
-        let out = build("", body);
-        // The PDF: every div at the body's size.
-        for text in ["BEFORE", "CAPDIV", "LOWDIV", "DASHDIV", "OWNDIV"] {
-            if body.contains(text) {
-                assert_eq!(out.run(text).size, 11.0, "{text}");
-            }
-        }
-        // HTML: no div names the style, and its rule reaches only a span.
-        let html = &out.html;
-        assert!(!html.contains("data-style=\"Subcaption\""), "{html}");
-        assert_eq!(
-            out.rules(":where(span).subcaption"),
-            ["font-size:0.8636rem"]
-        );
-        assert_eq!(out.rules(".subcaption"), Vec::<&str>::new());
-        if body == classes {
-            // Word: the divs are Body Text, with no paragraph twin of the
-            // character style and no warning.
-            assert!(!out.styles.contains("SubcaptionParagraph"));
-            let codes = &out.codes;
-            assert!(!codes.contains(&"docx-style-kind-mismatch"), "{codes:?}");
-        }
+fn a_div_never_takes_an_element_style() {
+    let mut own = String::new();
+    let mut classes = String::from("BEFORE\n\n");
+    let mut custom = String::from("BEFORE\n\n");
+    for (index, name) in ELEMENT_STYLES.into_iter().enumerate() {
+        own.push_str(&format!("[design.styles.{name:?}]\nsize = '20pt'\n"));
+        // Two spellings, neither a directive's name (`::: callout`).
+        let title = name.replace(' ', "-");
+        let upper = name.to_uppercase().replace(' ', "");
+        classes.push_str(&format!(
+            "::: {title}\nTITLE{index}\n:::\n\n::: {upper}\nUPPER{index}\n:::\n\n"
+        ));
+        custom.push_str(&format!(
+            "::: other {{custom-style=\"{name}\"}}\nOWN{index}\n:::\n\n"
+        ));
     }
-    // The Typst writer emits: no div's style is `Subcaption`.
+    let markers = |body: &str| -> Vec<String> {
+        body.lines()
+            .filter(|line| {
+                ["TITLE", "UPPER", "OWN"]
+                    .iter()
+                    .any(|prefix| line.starts_with(prefix))
+            })
+            .map(str::to_owned)
+            .collect()
+    };
+    for body in [&classes, &custom] {
+        let out = build(&own, body);
+        for text in markers(body) {
+            // The PDF: every div at the body's size.
+            assert_eq!(out.run(&text).size, 11.0, "{text}");
+            // Word: every div's one paragraph is First Paragraph, a body
+            // paragraph, in no element style.
+            let end = out.document.find(&text).unwrap();
+            let start = out.document[..end].rfind("<w:pPr>").unwrap();
+            let props = &out.document[start..end];
+            let style = props.split('"').nth(1).unwrap();
+            assert_eq!(style, "FirstParagraph", "{text}: {props}");
+        }
+        // Word: no paragraph twin of a character style, and no warning.
+        let characters =
+            ["VerbatimChar", "CalloutTitle", "FootnoteReference", "Subcaption"];
+        for id in characters {
+            assert!(!out.styles.contains(&format!("{id}Paragraph")), "{id}");
+        }
+        let codes = &out.codes;
+        assert!(!codes.contains(&"docx-style-kind-mismatch"), "{codes:?}");
+        // HTML: no div names an element style.
+        for name in ELEMENT_STYLES {
+            let attribute = format!("data-style=\"{name}\"");
+            assert!(!out.html.contains(&attribute), "{name}");
+        }
+        assert_eq!(out.rules(".subcaption"), Vec::<&str>::new());
+    }
+    // The Typst writer emits: no div's style is an element style.
     let dir = tempfile::tempdir().unwrap();
-    let body = format!("{classes}\n{custom}");
-    fs::write(dir.path().join("document.md"), body).unwrap();
-    fs::write(dir.path().join("writer.toml"), CONFIG).unwrap();
+    fs::write(dir.path().join("document.md"), format!("{classes}{custom}"))
+        .unwrap();
+    fs::write(dir.path().join("writer.toml"), format!("{CONFIG}{own}"))
+        .unwrap();
     let opts = BuildOptions::new(dir.path().join("document.md"));
     let mut worlds = WorldSlot::new();
     let report = pipeline::build_targets(&opts, &[Target::Typst], &mut worlds);
     let written = report.targets[0].written.as_ref().unwrap();
     let typst = fs::read_to_string(&written[0]).unwrap();
-    for class in ["Subcaption", "subcaption", "sub-caption", "other"] {
-        let div = format!("#writer-div(style: none, classes: (\"{class}\",))");
-        assert!(typst.contains(&div), "{typst}");
-    }
+    assert!(!typst.contains("#writer-div(style: \""), "{typst}");
+    assert_eq!(typst.matches("#writer-div(style: none").count(), 30);
 }

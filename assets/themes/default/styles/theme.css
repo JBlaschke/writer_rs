@@ -1,6 +1,6 @@
 :root {
     color-scheme: light dark;
-    --w-error-bg: color-mix(in srgb, var(--w-error) 7%, var(--w-bg));
+    --w-error-bg: initial;
 }
 
 @media (prefers-color-scheme: dark) {

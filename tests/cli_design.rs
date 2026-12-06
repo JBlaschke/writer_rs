@@ -158,3 +158,61 @@ fn page_background_is_ejected_with_the_design_and_checked_when_missing() {
         "{findings:?}"
     );
 }
+
+/// A paper name Typst's page cannot take stops `writer check` and every
+/// build, whatever the output, and names the source that set it (D72,
+/// C132).
+#[test]
+fn an_unknown_paper_fails_check_and_every_build() {
+    let cases = [
+        ("writer.toml", "[pdf]\npaper = 'A4'\n", "A4", "[pdf] paper (project "),
+        (
+            "writer.toml", "[pdf]\npaper = 'a5x'\n", "a5x",
+            "[pdf] paper (project ",
+        ),
+        (
+            "writer.toml", "[design.page]\npaper = 'A4'\n", "A4",
+            "[design.page] paper (project ",
+        ),
+        (
+            "document.md", "---\npaper: A4\n---\n", "A4",
+            "[pdf] paper (front matter)",
+        ),
+    ];
+    for (file, text, name, source) in cases {
+        let root = tempfile::tempdir().unwrap();
+        fs::write(root.path().join("document.md"), "# Paper\n").unwrap();
+        let path = root.path().join(file);
+        let before = fs::read_to_string(&path).unwrap_or_default();
+        fs::write(&path, format!("{text}{before}")).unwrap();
+        let opts = writer::pipeline::BuildOptions::new(
+            root.path().join("document.md"),
+        );
+        let findings = writer::check::run(&opts, &Default::default()).unwrap();
+        let unknown: Vec<_> = findings
+            .iter()
+            .filter(|finding| finding.code == "design-paper-unknown")
+            .collect();
+        assert_eq!(unknown.len(), 1, "{text}: {findings:?}");
+        let message = &unknown[0].message;
+        let expected = format!("unknown paper \"{name}\" in {source}");
+        assert!(message.contains(&expected), "{message}");
+        let hint = if name == "A4" {
+            "did you mean \"a4\"?"
+        } else {
+            "such as \"a4\" or \"us-letter\""
+        };
+        assert!(message.ends_with(hint), "{message}");
+        for to in ["html", "pdf", "docx", "latex"] {
+            let output = writer(root.path())
+                .args(["build", "document.md", "--to", to, "-o", "out"])
+                .assert()
+                .failure()
+                .get_output()
+                .clone();
+            let stderr = String::from_utf8(output.stderr).unwrap();
+            assert!(stderr.contains(&expected), "{to}: {stderr}");
+        }
+        assert!(!root.path().join("out").exists());
+    }
+}

@@ -584,17 +584,11 @@ fn table() -> Block {
     }
 }
 
+/// The callouts. The base Callout is an element style, which a div's
+/// `custom-style` cannot take (design.md §8.1, D72): it reaches the page
+/// through `Callout <Kind>`, which is based on it.
 fn callouts() -> Vec<Block> {
-    let mut blocks = vec![Block::Div {
-        attrs: Attrs {
-            pairs: [("custom-style".into(), "Callout".into())]
-                .into_iter()
-                .collect(),
-            ..Attrs::default()
-        },
-        blocks: vec![paragraph("This paragraph uses the base Callout style.")],
-        span: None,
-    }];
+    let mut blocks = Vec::new();
     for (kind, name) in [
         ("note", "Note"),
         ("tip", "Tip"),

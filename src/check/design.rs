@@ -1,11 +1,15 @@
 //! Findings for design resources shared by output targets.
 
 use crate::config::Target;
-use crate::design::{Design, Furniture, LineHeight};
+use crate::design::{CONSTANTS, Design, Furniture, LineHeight};
 use crate::error::Diagnostic;
 
-/// Reports missing fonts and furniture images before backend rendering.
-pub fn problems(design: &Design, _targets: &[Target]) -> Vec<Diagnostic> {
+/// Reports missing fonts and furniture images, and an unknown paper name,
+/// before backend rendering. A build fails on the first.
+pub fn problems(
+    prepared: &crate::pipeline::Prepared, _targets: &[Target],
+) -> Vec<Diagnostic> {
+    let design = &prepared.design;
     let mut findings = Vec::new();
     let mut fonts = std::collections::BTreeSet::new();
     let roles = &design.fonts;
@@ -32,7 +36,53 @@ pub fn problems(design: &Design, _targets: &[Target]) -> Vec<Diagnostic> {
             .with_path(path),
         );
     }
+    findings.extend(paper_problems(prepared));
     findings
+}
+
+/// Refuses a paper name Typst's page cannot take, in every format: the PDF
+/// fails on it, and HTML, Word and LaTeX would draw A4 instead
+/// (`design-paper-unknown`; D72, C132). The design's paper is checked, and
+/// a `[pdf] paper` that the design's own paper overrides.
+fn paper_problems(prepared: &crate::pipeline::Prepared) -> Vec<Diagnostic> {
+    let design = &prepared.design;
+    let config = &prepared.config.pdf.paper;
+    let follows =
+        crate::design::defaults::follows_pdf_paper(design, &prepared.config);
+    let pdf_source = || match crate::pipeline::pdf_paper_origin(prepared) {
+        Some(origin) => format!("[pdf] paper ({})", origin.label()),
+        None => "[pdf] paper".into(),
+    };
+    let mut named = Vec::new();
+    if let Some(paper) = &design.page.paper
+        && !follows
+    {
+        let origin = design
+            .origin(&["page", "paper"])
+            .map_or_else(String::new, |origin| {
+                format!(" ({})", origin.label())
+            });
+        named.push((paper.as_str(), format!("[design.page] paper{origin}")));
+    }
+    if !config.is_empty() {
+        named.push((config.as_str(), pdf_source()));
+    }
+    named
+        .into_iter()
+        .filter(|(name, _)| !crate::design::known_paper(name))
+        .map(|(name, source)| {
+            let lower = name.to_lowercase();
+            let hint = if crate::design::known_paper(&lower) {
+                format!("did you mean \"{lower}\"?")
+            } else {
+                "use a Typst paper name such as \"a4\" or \"us-letter\"".into()
+            };
+            Diagnostic::error(
+                "design-paper-unknown",
+                format!("unknown paper \"{name}\" in {source}; {hint}"),
+            )
+        })
+        .collect()
 }
 
 /// Checks PDF font availability and templates that replace the design layout.
@@ -304,6 +354,58 @@ pub fn combined_styles(
     findings
 }
 
+/// Reports divs that name one of writer's element styles
+/// ([`crate::design::ELEMENT_STYLES`]) by `custom-style` or a class, which
+/// no format gives a div (D72, C133). It is a warning of `check` alone and
+/// never fails a build.
+pub fn reserved_styles(document: &crate::ir::Document) -> Vec<Diagnostic> {
+    let mut findings = Vec::new();
+    crate::ir::walk_blocks(document, &mut |block| {
+        let crate::ir::Block::Div { attrs, span, .. } = block else {
+            return;
+        };
+        let Some(style) = attrs
+            .pairs
+            .get("custom-style")
+            .into_iter()
+            .chain(attrs.classes.iter())
+            .find_map(|name| crate::design::element_style(name))
+        else {
+            return;
+        };
+        let mut finding = Diagnostic::warning(
+            "design-style-reserved",
+            format!(
+                "'{style}' is the style writer gives {}; a div cannot take it",
+                element(style)
+            ),
+        );
+        if let Some(span) = span {
+            finding = finding.with_span(span.clone());
+        }
+        findings.push(finding);
+    });
+    findings
+}
+
+/// What writer gives the element style `style` to, in
+/// [`reserved_styles`]' message.
+fn element(style: &str) -> &'static str {
+    match style {
+        "Source Code" => "code blocks",
+        "Verbatim Char" => "inline code",
+        "Cell Prompt" => "a notebook cell's prompts",
+        "Equation" => "display equations",
+        "Callout" => "callouts",
+        "Callout Title" => "callout titles",
+        "Footnote Text" => "footnotes",
+        "Footnote Reference" => "footnote marks",
+        "Bibliography" => "the bibliography's entries",
+        "Subcaption" => "a notebook panel's subcaptions",
+        _ => "its own elements",
+    }
+}
+
 /// Each declared header and footer variant with its dotted name: one
 /// `page.footer` where both variants are the same, else `page.footer.first`
 /// and `page.footer.rest`.
@@ -449,7 +551,9 @@ fn furniture_height(
         left += height + gap;
     }
     let right: f64 = furniture.right_lines.iter().map(pitch).sum();
-    let rule = furniture.rule.map_or(0.0, |rule| 0.3 * size.0 + rule.width.0);
+    let rule = furniture.rule.map_or(0.0, |rule| {
+        CONSTANTS.furniture_rule_gap * size.0 + rule.width.0
+    });
     left.max(right) + rule
 }
 
@@ -474,4 +578,15 @@ pub fn list_item_spaces(design: &Design) -> Vec<Diagnostic> {
             )
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    /// Every element style's warning says what writer gives it to.
+    #[test]
+    fn every_element_style_names_its_element() {
+        for style in crate::design::ELEMENT_STYLES {
+            assert_ne!(super::element(style), "its own elements", "{style}");
+        }
+    }
 }

@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 
 use crate::design::{
-    BackgroundPages, Color, Design, LineHeight, Pt, Raise, Text, Weight,
-    defaults, normalise_style_key,
+    BackgroundPages, CONSTANTS, Color, Design, LineHeight, Pt, Raise, Text,
+    Weight, defaults, normalise_style_key,
 };
 
 use super::lines::{FaceQuery, WordFace, WordLines};
@@ -79,29 +79,13 @@ fn spacing_attrs(attrs: &BTreeMap<String, String>) -> Vec<(&str, String)> {
         .collect()
 }
 
-fn run_props(
-    node: &XmlNode, design: &Design, defaults: bool, scale: bool,
-) -> String {
+/// A style's run properties: the asset's, which hold no look (D72, C131),
+/// and for the document defaults the body font and size.
+fn run_props(node: &XmlNode, design: &Design, defaults: bool) -> String {
     let mut props = seeded("w:rPr", RPR, Some(node));
-    // The headings and the title block take their faces from the design's
-    // styles (T109); the asset's other run properties name a role's
-    // stand-in.
-    let font = if defaults {
-        design.fonts.body.as_ref()
-    } else {
-        let family = node
-            .children
-            .iter()
-            .find(|n| n.name == "w:rFonts")
-            .and_then(|n| n.attr("w:ascii"));
-        match family {
-            Some("Calibri Light") => design.fonts.heading.as_ref(),
-            Some("Calibri") => design.fonts.body.as_ref(),
-            Some("Consolas") => design.fonts.mono.as_ref(),
-            _ => None,
-        }
-    };
-    if let Some(font) = font {
+    // Every other style takes its face and size from the design's styles
+    // (T109).
+    if defaults && let Some(font) = &design.fonts.body {
         props.set(
             "w:rFonts",
             property(
@@ -114,23 +98,10 @@ fn run_props(
             ),
         );
     }
-    if let Some(size) = design.text.size {
+    if defaults && let Some(size) = design.text.size {
         for tag in ["w:sz", "w:szCs"] {
-            let value = if defaults {
-                Some(half_points(size))
-            } else if scale {
-                node.children
-                    .iter()
-                    .find(|n| n.name == tag)
-                    .and_then(|n| n.attr("w:val"))
-                    .and_then(|n| n.parse::<f64>().ok())
-                    .map(|old| half_points(Pt(old / 2.0 * size.0 / 11.0)))
-            } else {
-                None
-            };
-            if let Some(value) = value {
-                props.set(tag, property(tag, &[("w:val", value.to_string())]));
-            }
+            let value = half_points(size).to_string();
+            props.set(tag, property(tag, &[("w:val", value)]));
         }
     }
     if defaults && let Some(color) = design.colors.text {
@@ -354,11 +325,10 @@ fn figure_spacing(
 
 fn rewrite(
     node: &XmlNode, design: &Design, line: Option<(u32, &str)>, parent: &str,
-    scale: bool,
 ) -> String {
     let mut spaced = None;
     let mut figure = None;
-    let scale = if node.name == "w:style" {
+    if node.name == "w:style" {
         let name = node
             .children
             .iter()
@@ -381,21 +351,9 @@ fn rewrite(
         } else if FIGURE_PARTS.contains(&name.as_str()) {
             figure = Some(name.clone());
         }
-        // The asset's sizes that follow the body size; the headings, the
-        // title block (T109) and the captions (T110) have none of their own.
-        matches!(
-            name.as_str(),
-            "footnote text"
-                | "footnote block text"
-                | "footnote reference"
-                | "source code"
-                | "verbatim char"
-        )
-    } else {
-        scale
-    };
+    }
     if node.name == "w:rPr" {
-        return run_props(node, design, parent == "w:rPrDefault", scale);
+        return run_props(node, design, parent == "w:rPrDefault");
     }
     if node.name == "w:pPr" && parent == "w:pPrDefault" {
         return paragraph_defaults(node, design, line);
@@ -419,7 +377,7 @@ fn rewrite(
                         figure_spacing(name, design, attrs);
                     })
                 }
-                _ => rewrite(n, design, line, &node.name, scale),
+                _ => rewrite(n, design, line, &node.name),
             })
             .collect::<String>()
     );
@@ -436,47 +394,34 @@ pub(crate) fn hex(color: Color) -> String {
 
 /// Applies a design's tokens to parsed writer style definitions.
 ///
-/// A declared design writes its tokens and edits, with the palette and the
+/// The design writes its tokens and edits, with the palette and the
 /// Hyperlink underline taken from layer 0 where it sets none, and the
-/// styles are rewritten in order. An undeclared design (a caller's
-/// `Design::default()`) gets only layer 0's palette and Hyperlink underline
-/// (T111); the asset's bytes are kept everywhere else.
+/// styles are rewritten in order. Word reads a declared design only: layer
+/// 0, or a design merged over it, since `docx::write` reads a design built
+/// by hand as layer 0 ([`defaults::effective`]; D72, C131).
 ///
 /// `lines` converts a `line_height` multiple for Word's `auto` rule, in the
-/// body font or, without one, the font the document defaults name.
+/// body font or, without one, writer's default single line: the asset
+/// names no font of its own (D72).
 pub fn apply_tokens(
     styles_xml: &str, design: &Design, lines: &WordLines,
 ) -> String {
     // A lone style is parsed inside a wrapper; `offset` is where the
     // style's source starts in what was parsed.
-    let wrapped;
-    let (mut tree, source, offset) = match parse_xml(styles_xml) {
-        Ok(tree) => (tree, styles_xml, 0),
-        Err(_) => {
-            let offset;
-            (wrapped, offset) = wrapper(styles_xml);
-            (fragment(styles_xml), wrapped.as_str(), offset)
-        }
+    let (mut tree, offset) = match parse_xml(styles_xml) {
+        Ok(tree) => (tree, 0),
+        Err(_) => (fragment(styles_xml), wrapper(styles_xml).1),
     };
-    let (start, end) = (tree.range.start - offset, tree.range.end - offset);
-    let prefix = &styles_xml[..start];
-    // The asset names no colours (see above).
-    if !design.declared {
-        let original = tree.clone();
-        paint(&mut tree, defaults::builtin(), lines);
-        let painted = preserved(&tree, &original, source);
-        return format!("{prefix}{painted}{}", &styles_xml[end..]);
-    }
-    let family = design
-        .fonts
-        .body
-        .as_ref()
-        .map(|font| font.family.as_str())
-        .or_else(|| default_family(&tree));
+    let prefix = &styles_xml[..tree.range.start - offset];
+    debug_assert!(
+        design.declared,
+        "Word reads layer 0: pass design::defaults::effective's design"
+    );
+    let family = design.fonts.body.as_ref().map(|font| font.family.as_str());
     let line =
         design.text.line_height.map(|height| word_line(height, lines, family));
     paint(&mut tree, design, lines);
-    format!("{prefix}{}", rewrite(&tree, design, line, "", false))
+    format!("{prefix}{}", rewrite(&tree, design, line, ""))
 }
 
 /// The palette properties of writer's built-in styles (T111): the style's
@@ -1098,8 +1043,8 @@ fn descend<'a>(node: &'a mut XmlNode, path: &[&str]) -> &'a mut XmlNode {
         let index = match node.children.iter().position(|n| n.name == *name) {
             Some(index) => index,
             None => {
-                // In schema order, which an undeclared design's styles
-                // keep without the rewrite that reorders run properties.
+                // In schema order, as Word's schema requires of a
+                // style and its paragraph and run properties.
                 let order = match node.name.as_str() {
                     "w:rPr" => RPR,
                     "w:pPr" => PPR,
@@ -1130,16 +1075,6 @@ fn descend<'a>(node: &'a mut XmlNode, path: &[&str]) -> &'a mut XmlNode {
         };
         &mut node.children[index]
     })
-}
-
-/// The `w:ascii` family of the document defaults' run properties.
-fn default_family(tree: &XmlNode) -> Option<&str> {
-    ["w:docDefaults", "w:rPrDefault", "w:rPr", "w:rFonts"]
-        .iter()
-        .try_fold(tree, |node, name| {
-            node.children.iter().find(|child| child.name == *name)
-        })
-        .and_then(|fonts| fonts.attr("w:ascii"))
 }
 
 /// A line height as `w:spacing`'s `w:line` and `w:lineRule`.
@@ -1174,8 +1109,8 @@ fn wrapper(source: &str) -> (String, usize) {
 
 /// `node` as XML, with `source`'s bytes wherever it still equals
 /// `original`, and elsewhere `original`'s attribute order and the text
-/// between its children: an undeclared design's styles then differ from
-/// the asset only by the palette written into them (T111).
+/// between its children: a definition then differs from its source only
+/// by what was set in it ([`left_to_right`]).
 fn preserved(node: &XmlNode, original: &XmlNode, source: &str) -> String {
     if node == original {
         return source[node.range.clone()].to_owned();
@@ -1242,15 +1177,10 @@ fn attribute_order(tag: &str) -> Vec<&str> {
     names
 }
 
-/// Page size in twips: the design paper, else the configured paper.
-pub(crate) fn page_size(design: &Design, paper: &str) -> (u32, u32) {
-    paper_twips(design.page.paper.as_deref().unwrap_or(paper))
-}
-
-/// A paper's size in twips, the PDF's page of that name (D70): A4 for an
-/// unknown name.
-pub(crate) fn paper_twips(name: &str) -> (u32, u32) {
-    let paper = crate::design::paper(Some(name));
+/// The design's page size in twips, the PDF's page of its `page.paper`
+/// (D70), which layer 0 or `[pdf] paper` always sets (D72).
+pub(crate) fn page_size(design: &Design) -> (u32, u32) {
+    let paper = crate::design::paper(design.page.paper.as_deref());
     let twips = |side: typst::layout::Abs| twips(Pt(side.to_pt()));
     (twips(paper.width()), twips(paper.height()))
 }
@@ -1280,10 +1210,10 @@ pub struct SectionColumns {
 
 /// Generates page geometry with references to the planned furniture parts.
 pub fn section(
-    design: &Design, paper: &str, header_refs: &[(&str, String)],
+    design: &Design, header_refs: &[(&str, String)],
     footer_refs: &[(&str, String)],
 ) -> String {
-    section_with(design, paper, header_refs, footer_refs, None)
+    section_with(design, header_refs, footer_refs, None)
 }
 
 /// [`section`] for one section of a multi-column document, or for the
@@ -1294,10 +1224,10 @@ pub fn section(
 /// section on it, and a continuous section that happens to start at the top
 /// of a later page would otherwise show the first-page header and footer.
 pub fn section_with(
-    design: &Design, paper: &str, header_refs: &[(&str, String)],
+    design: &Design, header_refs: &[(&str, String)],
     footer_refs: &[(&str, String)], columns: Option<SectionColumns>,
 ) -> String {
-    let (width, height) = page_size(design, paper);
+    let (width, height) = page_size(design);
     let mut refs = String::new();
     for (kind, values) in [("header", header_refs), ("footer", footer_refs)] {
         for (page, id) in values {
@@ -1408,7 +1338,9 @@ pub fn style_xml(
     if style.keep_with_next {
         paragraph.set("w:keepNext", "<w:keepNext/>");
     }
-    if style.keep_together {
+    // D44: a block kept with the next stays whole too, as HTML's
+    // `break-inside: avoid` and Typst's sticky block keep it.
+    if style.keep_together || style.keep_with_next {
         paragraph.set("w:keepLines", "<w:keepLines/>");
     }
     if let Some(frame) = &style.frame {
@@ -1640,7 +1572,7 @@ fn border_sides(
 
 /// A border's stroke width: its own, else 0.75 pt.
 fn border_width(border: &crate::design::Border) -> Pt {
-    border.width.unwrap_or(Pt(0.75))
+    border.width.unwrap_or(CONSTANTS.border_width)
 }
 
 /// The space between a border's stroke and the text on `side`: the
@@ -1892,15 +1824,14 @@ mod tests {
             .find(|n| n.attr("w:styleId") == Some("Heading1"))
             .unwrap();
         assert!(heading.children.iter().all(|n| n.name != "w:rPr"));
+        // Nor has the code: its face and size are the design's Source Code
+        // style, and the asset holds no look of its own (D72).
         let code = tree
             .children
             .iter()
             .find(|n| n.attr("w:styleId") == Some("SourceCode"))
             .unwrap();
-        assert_eq!(
-            descendant(code, &["w:rPr", "w:rFonts"]).attr("w:ascii"),
-            Some("Code Family")
-        );
+        assert!(code.children.iter().all(|n| n.name != "w:rPr"));
         let link = tree
             .children
             .iter()
@@ -1911,8 +1842,8 @@ mod tests {
             Some("A96D4B")
         );
 
-        // The paragraph spacing replaces Body Text's own 6 pt before and
-        // after; First Paragraph inherits it and Compact keeps its own.
+        // The paragraph spacing is Body Text's; First Paragraph inherits it
+        // and Compact's own is the design's Compact style.
         let style = |tree: &XmlNode, id: &str| {
             tree.children
                 .iter()
@@ -1930,21 +1861,18 @@ mod tests {
                 .iter()
                 .all(|n| n.name != "w:pPr")
         );
-        let compact = style(&tree, "Compact");
-        let spacing = descendant(&compact, &["w:pPr", "w:spacing"]);
-        assert_eq!(spacing.attr("w:before"), Some("36"));
-        assert_eq!(spacing.attr("w:after"), Some("36"));
+        assert!(
+            style(&tree, "Compact").children.iter().all(|n| n.name != "w:pPr")
+        );
 
-        // Without the token Body Text keeps its built-in spacing.
+        // Without the token Body Text has no spacing: the asset holds none.
         let mut unset = design();
         unset.text.paragraph_spacing = None;
         let tree =
             parse_xml(&apply_tokens(&source, &unset, &WordLines::default()))
                 .unwrap();
         let body = style(&tree, "BodyText");
-        let spacing = descendant(&body, &["w:pPr", "w:spacing"]);
-        assert_eq!(spacing.attr("w:before"), Some("120"));
-        assert_eq!(spacing.attr("w:after"), Some("120"));
+        assert!(descendant(&body, &["w:pPr"]).children.is_empty());
     }
 
     #[test]
@@ -1960,14 +1888,14 @@ mod tests {
             .attr("w:line")
             .map(str::to_owned)
         };
-        let lines =
-            WordLines::default().with("Body Family", 1.5).with("Calibri", 1.25);
+        let lines = WordLines::default().with("Body Family", 1.5);
         // 1.35 × 240 / 1.5.
         assert_eq!(line(&design(), &lines).as_deref(), Some("216"));
-        // Without a body font, the family the document defaults name.
+        // Without a body font, writer's default single line: 1.35 × 240 /
+        // 1.2207. The asset names no font to read instead (D72).
         let mut unset = design();
         unset.fonts.body = None;
-        assert_eq!(line(&unset, &lines).as_deref(), Some("259"));
+        assert_eq!(line(&unset, &lines).as_deref(), Some("265"));
         unset.text.line_height = Some(LineHeight::Exact(Pt(15.0)));
         assert_eq!(line(&unset, &lines).as_deref(), Some("300"));
     }
@@ -2250,49 +2178,15 @@ mod tests {
     }
 
     #[test]
-    fn undeclared_styles_keep_the_asset_bytes_besides_the_palette() {
-        let source = concat!(
-            "<w:style w:type=\"paragraph\" w:styleId=\"BlockText\">",
-            "<w:name w:val=\"Block Text\"/><w:pPr><w:pBdr>",
-            "<w:left w:val=\"single\" w:sz=\"18\" w:space=\"8\"/></w:pBdr>",
-            "<w:ind w:left=\"480\" w:right=\"480\"/></w:pPr><w:rPr/></w:style>",
-        );
-        let xml =
-            apply_tokens(source, &Design::default(), &WordLines::default());
-        assert_eq!(
-            xml,
-            concat!(
-                "<w:style w:type=\"paragraph\" w:styleId=\"BlockText\">",
-                "<w:name w:val=\"Block Text\"/><w:pPr><w:pBdr>",
-                "<w:left w:val=\"single\" w:sz=\"18\" w:space=\"8\" ",
-                "w:color=\"C8C9C3\"/></w:pBdr>",
-                "<w:ind w:left=\"480\" w:right=\"480\"/></w:pPr>",
-                "<w:rPr><w:color w:val=\"5C626D\"/></w:rPr></w:style>",
-            )
-        );
-        let normal = concat!(
-            "\n<w:style w:type=\"paragraph\" w:default=\"1\" ",
-            "w:styleId=\"Normal\"><w:name w:val=\"Normal\"/></w:style>\n",
-        );
-        let xml =
-            apply_tokens(normal, &Design::default(), &WordLines::default());
-        assert_eq!(xml, normal);
-    }
-
-    #[test]
     fn geometry_uses_unrounded_points_and_layer_zero_for_unset_sides() {
         let mut design = design();
+        design.page.paper = Some("us-letter".into());
         design.page.margin = Margin {
             top: Some(Pt(50.0 * 72.0 / 25.4)),
             left: Some(Pt(22.0 * 72.0 / 25.4)),
             ..Margin::default()
         };
-        let xml = section(
-            &design,
-            "us-letter",
-            &[],
-            &[("default", "rFooter".into())],
-        );
+        let xml = section(&design, &[], &[("default", "rFooter".into())]);
         assert!(xml.contains("w:w=\"12240\" w:h=\"15840\""));
         assert!(xml.contains(
             "w:top=\"2835\" w:right=\"1417\" w:bottom=\"1417\" w:left=\"1247\""

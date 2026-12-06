@@ -227,6 +227,11 @@ impl Emitter<'_> {
 
 /// Builds a deterministic DOCX package.
 ///
+/// A design that is not declared (`Design::default()`) is read as layer 0
+/// with the configured paper, as the pipeline resolves a document without
+/// `[design]` ([`defaults::effective`](crate::design::defaults::effective);
+/// D72, C131), so every Word path draws from layer 0.
+///
 /// Content limitations become diagnostics. Errors are an invalid reference
 /// document, an unknown asset id, an invalid explicit timestamp, or I/O. ZIP
 /// writing errors are converted to [`crate::error::Error::Io`].
@@ -234,6 +239,14 @@ pub fn write(
     doc: &Document, assets: &AssetRegistry, renderer: &mut dyn Renderer,
     opts: &DocxOptions<'_>,
 ) -> Result<DocxOutput> {
+    let design = crate::design::defaults::effective(opts.design, opts.config);
+    let opts = &DocxOptions {
+        design: &design,
+        config: opts.config,
+        reference: opts.reference,
+        source_date_epoch: opts.source_date_epoch.clone(),
+        all_styles: opts.all_styles,
+    };
     let timestamp = core_timestamp(
         &opts.config.pdf.timestamp,
         doc.meta.date.as_deref(),
@@ -253,7 +266,6 @@ pub fn write(
         has_notes,
     )?;
     furniture::generate(&mut emitter, reference.as_ref())?;
-    let footer = emitter.package.footer().map(|(path, _)| path.to_owned());
     emitter.document();
     emitter.finish_footnotes();
     if let Some(error) = emitter.deferred_error.take() {
@@ -263,14 +275,6 @@ pub fn write(
         for &(name, kind) in styles::VOCABULARY {
             emitter.styles.ensure(name, kind);
         }
-    }
-    if let Some(path) = footer {
-        let style = emitter.styles.ensure("footer", StyleKind::Paragraph);
-        emitter.package.insert(
-            path,
-            reference::footer_xml(&style).into_bytes(),
-            xml::CT_FOOTER,
-        );
     }
     // An ejected reference leaves hyphenation to the documents built with
     // it, whose key it would otherwise override (C85).
@@ -350,22 +354,11 @@ fn prepare_emitter<'a>(
     let (kept, copied) = reference
         .map(|r| (r.kept_rels.clone(), r.copied_parts.clone()))
         .unwrap_or_default();
-    // Writer's plain page-number footer (`reference::footer_xml`). Since
-    // layer 0 declares the footer slot (T116), a resolved design never takes
-    // it: only a design with no footer slot (an undeclared one, or one built
-    // by hand) without a reference section of its own does.
-    let builtin_footer = reference.is_none_or(|r| r.sect_pr.is_none())
-        && opts.design.page.footer.is_none();
-    let mut package = Package::new(kept, copied, has_notes, builtin_footer);
+    let mut package = Package::new(kept, copied, has_notes);
     if let Some(reference) = reference {
         package.set_defaults(reference.copied_defaults.clone());
     }
-    let layout = reference::page_layout(
-        reference,
-        &opts.config.pdf.paper,
-        package.footer().map(|(_, id)| id),
-        opts.design,
-    );
+    let layout = reference::page_layout(reference, opts.design);
     let lang = LangTag::effective(&doc.meta, opts.config)
         .unwrap_or_else(|| LangTag { lang: "en".into(), region: None });
     let mut ids = reference.map_or_else(Ids::default, |r| r.ids);

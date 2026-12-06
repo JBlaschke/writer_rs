@@ -1819,7 +1819,7 @@ expression: ctx
     },
     "pdf": {
       "template": "",
-      "paper": "a4",
+      "paper": "",
       "engine": "typst",
       "allow_packages": false,
       "system_fonts": true,

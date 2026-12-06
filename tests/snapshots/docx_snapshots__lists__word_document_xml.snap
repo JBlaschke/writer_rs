@@ -33,7 +33,7 @@ expression: snapshot
                     <w:ilvl w:val="1"/>
                     <w:numId w:val="1002"/>
                 </w:numPr>
-                <w:spacing w:after="120"/>
+                <w:spacing w:after="253"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">Nested bullet</w:t>
@@ -124,7 +124,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="ListItem"/>
-                <w:spacing w:after="120"/>
+                <w:spacing w:after="253"/>
                 <w:ind w:left="605" w:firstLine="0"/>
             </w:pPr>
             <w:r>
@@ -192,7 +192,7 @@ expression: snapshot
                 <w:numRestart w:val="eachSect"/>
             </w:footnotePr>
             <w:pgSz w:w="11906" w:h="16838"/>
-            <w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>
+            <w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417" w:header="709" w:footer="709" w:gutter="0"/>
             <w:cols w:space="720"/>
         </w:sectPr>
     </w:body>

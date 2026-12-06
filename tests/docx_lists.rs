@@ -654,3 +654,28 @@ fn a_quotes_first_and_last_blocks_give_way_to_its_spaces() {
         "<w:pStyle w:val=\"Heading2\"/><w:spacing w:before=\"280\"/>"
     );
 }
+
+#[test]
+fn a_rule_that_ends_a_quote_at_any_depth_gives_up_its_line() {
+    // C137: a rule that ends a quote's last loose item or last definition
+    // takes Block Text's space after (P, 253 twips) less its exact line
+    // (20), as a rule that ends the quote itself does (C9).
+    let parts = build(
+        "",
+        concat!(
+            "> QuoteA\n>\n> - ItemA\n>\n> - ItemB\n>\n>   ***\n\n",
+            "AfterList\n\n",
+            "> QuoteB\n>\n> Term\n> : Definition\n>\n>   ***\n\n",
+            "AfterTerms\n",
+        ),
+    );
+    let rules = rules(&parts.document);
+    assert_eq!(rules.len(), 2);
+    for rule in rules {
+        assert!(rule.contains("<w:spacing w:after=\"233\"/>"), "{rule}");
+    }
+    for text in ["AfterList", "AfterTerms"] {
+        let props = props(&parts.document, text);
+        assert!(!props.contains("<w:spacing"), "{text}: {props}");
+    }
+}

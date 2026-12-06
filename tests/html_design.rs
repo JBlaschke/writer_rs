@@ -460,6 +460,14 @@ fn vocabulary_names_match_by_key_and_justified_authors_stay_stacked() {
     );
 }
 
+/// C127's rule for `container`: its last block gives way at any depth,
+/// except inside a display equation.
+fn closing(container: &str) -> String {
+    format!(
+        "{container}>:last-child,{container} :last-child:where(:not({container} :not(:last-child):not({container}) *,.equation>*)){{margin-bottom:0}}"
+    )
+}
+
 #[test]
 fn a_divs_spaces_replace_its_first_and_last_childs_margins() {
     let css = styles_css(&vocabulary_design());
@@ -472,15 +480,71 @@ fn a_divs_spaces_replace_its_first_and_last_childs_margins() {
     assert!(has(
         "[data-style=\"Closing\"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}"
     ));
-    assert!(has("[data-style=\"Closing\"]>:last-child{margin-bottom:0}"));
-    assert!(has("[data-style=\"Recipient\"]>:last-child{margin-bottom:0}"));
+    // Its last block gives way at any depth (C127).
+    assert!(has(&closing("[data-style=\"Closing\"]")));
+    assert!(has(&closing("[data-style=\"Recipient\"]")));
     assert!(has("[data-style=\"Caption\"]>:first-child{margin-top:0}"));
     assert!(has("[data-style=\"Note\"]{text-align:center}"));
     assert!(has("[data-style=\"Note\"] p{text-align:inherit}"));
     assert!(!has("[data-style=\"Recipient\"]>:first-child{margin-top:0}"));
-    assert!(!has("[data-style=\"Caption\"]>:last-child{margin-bottom:0}"));
+    // Without a paragraph spacing, a space before alone sets no bottom.
+    assert!(!css.contains("[data-style=\"Caption\"]>:last-child"));
     assert!(!css.contains("[data-style=\"Note\"]>"));
     assert!(!css.contains("[data-style=\"Subtitle\"]>"));
+}
+
+#[test]
+fn a_containers_last_block_gives_way_at_any_depth() {
+    let css = styles_css(&design(serde_json::json!({
+        "styles": {"ten": {"space_before": "10pt", "space_after": "10pt"}}
+    })));
+    let rule = closing("[data-style=\"ten\"]");
+    assert!(css.lines().any(|line| line == rule), "{css}");
+    // A block inside a display equation keeps its margin, which centres it.
+    assert!(rule.contains(",.equation>*))"));
+    // The chain weighs as much as the direct child's rule.
+    let [last, deep] = selectors(&rule)[..] else {
+        panic!("{rule}");
+    };
+    assert_eq!(specificity(last), (0, 2, 0));
+    assert_eq!(specificity(deep), specificity(last));
+}
+
+#[test]
+fn a_space_before_alone_keeps_the_bodys_space_after() {
+    // §0.3 key by key: the unset space after is the body's, as in the PDF,
+    // and the last block gives way to it (C128).
+    let css = styles_css(&design(serde_json::json!({
+        "text": {"paragraph_spacing": "6pt"},
+        "styles": {"pre": {"space_before": "10pt"}}
+    })));
+    let has = |expected: &str| css.lines().any(|line| line == expected);
+    assert!(has("[data-style=\"pre\"]{margin-top:10pt;margin-bottom:6pt}"));
+    assert!(has("[data-style=\"pre\"]>:first-child{margin-top:0}"));
+    assert!(has(&closing("[data-style=\"pre\"]")));
+}
+
+#[test]
+fn a_users_space_before_keeps_layer_0s_space_after() {
+    // Layer 0's Caption sets a space after; a user's space before adds no
+    // space after over it, and the chain stays layer 0's, written once.
+    let css = styles_css(&over_layer_0(serde_json::json!({
+        "styles": {"Caption": {"space_before": "4pt"}}
+    })));
+    let rules: Vec<_> = css
+        .lines()
+        .filter(|line| line.starts_with("[data-style=\"Caption\"]{"))
+        .collect();
+    let [builtin, user] = rules[..] else {
+        panic!("{css}");
+    };
+    assert!(builtin.contains("margin-bottom:"), "{builtin}");
+    assert!(user.contains("margin-top:"), "{user}");
+    assert!(!user.contains("margin-bottom"), "{user}");
+    let chain = closing("[data-style=\"Caption\"]");
+    assert_eq!(css.matches(&chain).count(), 1, "{css}");
+    assert!(css.find(builtin) < css.find(&chain));
+    assert!(css.find(&chain) < css.find(user));
 }
 
 #[test]
@@ -497,9 +561,7 @@ fn vocabulary_rules_stand_between_named_styles_and_furniture() {
     );
     let css = &rendered.theme_css;
     let css = &css[css.find("/* design: layout */").unwrap()..];
-    let named = css
-        .find("[data-style=\"Signature\"]>:last-child{margin-bottom:0}")
-        .unwrap();
+    let named = css.find(&closing("[data-style=\"Signature\"]")).unwrap();
     let date = css
         .find(
             ":where([data-writer-document]) p.date{font-size:0.9091rem;margin-bottom:0.7731rem}",
@@ -684,11 +746,18 @@ fn the_themes_class_rules_outrank_the_paragraph_rule() {
         assert!(rule.contains("margin-top:"), "{rule}");
         assert!(specificity(selectors(rule)[0]) > paragraph, "{rule}");
     }
-    // And layer 0's for a block quote's last paragraph (T112), a callout's
-    // title and last paragraph and a cell's last part (T113).
+    // And layer 0's for a block quote's last block at any depth (T112,
+    // C127), a callout's title and last block (T113, C127) and a cell's
+    // last part (T113).
     for (selector, margin) in [
-        ("blockquote>:last-child", "{margin-bottom:0}"),
-        (".callout>:last-child", "{margin-bottom:0}"),
+        (
+            "blockquote :last-child:where(:not(blockquote :not(:last-child):not(blockquote) *,.equation>*))",
+            "{margin-bottom:0}",
+        ),
+        (
+            ".callout :last-child:where(:not(.callout :not(:last-child):not(.callout) *,.equation>*))",
+            "{margin-bottom:0}",
+        ),
         (".callout-title", ";margin-bottom:0.4rem}"),
         (".output>:last-child", "{margin-bottom:0}"),
     ] {
@@ -764,6 +833,15 @@ fn layer_zeros_lists_cycle_the_body_fonts_bullets() {
         .unwrap();
     assert!(builtin.contains(&format!(
         ":where([data-writer-document]) li:has(>p)>:is(ul,ol)\
+         {{margin-bottom:{space}}}\n"
+    )));
+    // C136: a loose item, and a definition but the last, is P above the
+    // next whatever it ends with, as the PDF's gap holds.
+    assert!(builtin.contains(&format!(
+        ":where([data-writer-document]) li:has(>p)+li{{margin-top:{space}}}\n"
+    )));
+    assert!(builtin.contains(&format!(
+        ":where([data-writer-document]) dd:where(:not(:last-child))\
          {{margin-bottom:{space}}}\n"
     )));
 

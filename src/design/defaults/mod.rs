@@ -7,6 +7,7 @@
 //! ([`group`]). [`APPLIED`] lists the groups whose built-in values the
 //! backends see; [`layer`] keeps only those.
 
+use std::borrow::Cow;
 use std::path::Path;
 use std::sync::LazyLock;
 
@@ -14,6 +15,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use super::{Design, Layer, Origin, Pt};
+use crate::config::Config;
 
 /// The groups whose built-in values reach the backends: body text, fonts,
 /// colours and page geometry since T108; headings, the title block and the
@@ -309,6 +311,33 @@ pub fn builtin() -> &'static Design {
 /// Layer 0's `text.size`: what em is of where no layer sets `text.size`.
 pub fn text_size() -> Pt {
     *TEXT_SIZE
+}
+
+/// Whether `[pdf] paper` gives the design's paper: it is set, and no source
+/// above layer 0 sets `page.paper` (design.md §2.2; D72).
+pub fn follows_pdf_paper(design: &Design, config: &Config) -> bool {
+    !config.pdf.paper.is_empty() && design.is_builtin(&["page", "paper"])
+}
+
+/// Layer 0's paper gives way to `[pdf] paper` when that is set and no
+/// source above layer 0 sets `page.paper` ([`follows_pdf_paper`]).
+pub fn follow_pdf_paper(mut design: Design, config: &Config) -> Design {
+    if follows_pdf_paper(&design, config) {
+        design.page.paper = Some(config.pdf.paper.clone());
+    }
+    design
+}
+
+/// The design a backend reads: `design` when it is declared, else layer 0
+/// with the configured paper, as the pipeline resolves a document without
+/// `[design]` (design.md §1.1). Word and LaTeX call it at their entry, so
+/// a design built by hand (`Design::default()`) draws from layer 0 too.
+pub fn effective<'a>(design: &'a Design, config: &Config) -> Cow<'a, Design> {
+    if design.declared {
+        Cow::Borrowed(design)
+    } else {
+        Cow::Owned(follow_pdf_paper(builtin().clone(), config))
+    }
 }
 
 /// Layer 0 with the leaves of the `applied` groups only, for

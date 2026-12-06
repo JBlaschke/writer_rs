@@ -32,9 +32,12 @@ pub fn run(args: &DumpArgs, global: &GlobalArgs) -> anyhow::Result<ExitCode> {
             .design
             .view(crate::design::Domains::ALL)
             .map(|design| {
-                let followed = design.is_builtin(&["page", "paper"]);
-                let mut design =
-                    pipeline::follow_pdf_paper(design, &prepared.config);
+                let followed = crate::design::defaults::follows_pdf_paper(
+                    &design, &prepared.config,
+                );
+                let mut design = crate::design::defaults::follow_pdf_paper(
+                    design, &prepared.config,
+                );
                 if followed
                     && let Some(origin) = pipeline::pdf_paper_origin(&prepared)
                 {

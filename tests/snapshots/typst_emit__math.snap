@@ -9,7 +9,7 @@ expression: stable_source
   title: [Math sources and labels],
   lang: "en",
   numbering: (headings: false, figures: "document", equations: "labelled"),
-  paper: "a4",
+  paper: auto,
   toc: false,
 )
 

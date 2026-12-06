@@ -479,3 +479,116 @@ fn a_paragraph_after_a_table_in_a_div_keeps_the_space_between() {
         "<w:pStyle w:val=\"boxed\"/><w:spacing w:before=\"0\"/>"
     );
 }
+
+/// The divs of C129's tests, whose space after differs from the body's.
+const ENDS: &str = concat!(
+    "[design.styles.six]\nspace_before = '6pt'\nspace_after = '6pt'\n",
+    "[design.styles.forty]\nspace_before = '40pt'\nspace_after = '40pt'\n",
+);
+
+/// The value (twips) of `key` in the `w:spacing` of `xml`, if any.
+fn spacing(xml: &str, key: &str) -> Option<u32> {
+    let (_, rest) = xml.split_once(&format!(" {key}=\""))?;
+    rest[..rest.find('"')?].parse().ok()
+}
+
+/// The space after (twips) of the paragraph whose text starts with `text`:
+/// its own, else its style's.
+fn space_after(document: &str, styles: &str, text: &str) -> u32 {
+    let props = props(document, text);
+    spacing(props, "w:after").unwrap_or_else(|| {
+        let (_, rest) = props.split_once("<w:pStyle w:val=\"").unwrap();
+        let id = &rest[..rest.find('"').unwrap()];
+        let (_, style) =
+            styles.split_once(&format!("w:styleId=\"{id}\"")).unwrap();
+        let style = &style[..style.find("</w:style>").unwrap()];
+        spacing(style, "w:after").unwrap_or(0)
+    })
+}
+
+#[test]
+fn a_containers_space_after_replaces_its_last_blocks() {
+    // C129: a definition list, an image figure, a loose list or a quote
+    // that ends a spaced div ends with the div's space after, at any
+    // depth, as the PDF drops the block's own there and HTML's chain does
+    // (C127).
+    for (style, after) in [("six", 120), ("forty", 800)] {
+        for (body, last) in [
+            ("Term\n: Last one", "Last one"),
+            ("![Last one](pic.png){#fig-a}", "Figure"),
+            ("- Item\n\n- Last one", "Last one"),
+            ("> Quoted\n>\n> Last one", "Last one"),
+        ] {
+            let (document, styles) = build(
+                ENDS,
+                &format!(":::{style}\nFirst\n\n{body}\n:::\n\nAfter\n"),
+            );
+            assert_eq!(
+                space_after(&document, &styles, last),
+                after,
+                "{style}: {body}"
+            );
+        }
+    }
+    // An image figure that ends a quote: Block Text's space after, the
+    // body's under `DESIGN`.
+    let (document, styles) =
+        build("", "> Quoted\n>\n> ![Last one](pic.png){#fig-a}\n\nAfter\n");
+    assert_eq!(space_after(&document, &styles, "Figure"), 200);
+}
+
+#[test]
+fn a_callout_that_ends_a_container_keeps_its_padding_under_it() {
+    // C21, C129: the callout's last paragraph keeps its bottom padding, and
+    // the next paragraph stands the padding and the div's space after
+    // below it, as the callout's box ends at the padding in the PDF and
+    // HTML and the div's space holds under it.
+    for (style, after) in [("six", 120), ("forty", 800)] {
+        let (document, _) = build(
+            ENDS,
+            &format!(
+                ":::{style}\nFirst\n\n> [!NOTE]\n> Last one\n:::\n\nAfter\n"
+            ),
+        );
+        let padding = spacing(props(&document, "Last one"), "w:after").unwrap();
+        assert!(padding > 0, "{document}");
+        assert_eq!(
+            spacing(props(&document, "After"), "w:before"),
+            Some(padding + after),
+            "{style}"
+        );
+    }
+}
+
+#[test]
+fn a_callout_in_a_spaced_div_stands_as_in_the_body() {
+    // C138: the paragraphs around a callout inside a spaced div keep the
+    // div's inner spacing, so the callout stands from them as it does in
+    // the body, not the div's outer space away.
+    let callout = "PV1\n\n> [!NOTE]\n> QV1\n\nPV2\n\nPV3\n";
+    let (body, _) = build(ENDS, callout);
+    let (div, _) = build(ENDS, &format!(":::forty\n{callout}:::\n\nPV4\n"));
+    for document in [&body, &div] {
+        assert_eq!(spacing(props(document, "PV1"), "w:after"), Some(330));
+        assert_eq!(spacing(props(document, "Note"), "w:before"), Some(517));
+        assert_eq!(spacing(props(document, "PV2"), "w:before"), Some(517));
+    }
+}
+
+#[test]
+fn a_loose_item_or_definition_ending_in_a_div_keeps_p_under_it() {
+    // C136: a non-last loose item or definition stands P (200 twips) from
+    // the next, as HTML's `li:has(>p)+li` and the PDF's gap have it, even
+    // when it ends in a div whose own space after (6 pt, 120) is smaller.
+    let (document, styles) = build(
+        ENDS,
+        concat!(
+            "- LP1\n\n  :::six\n  PP2\n  :::\n\n- LP2\n\n",
+            "Term DS1\n: PS2\n\n  :::six\n  PS3\n  :::\n\n",
+            "Term DS4\n: DS5\n",
+        ),
+    );
+    for text in ["PP2", "PS3"] {
+        assert_eq!(space_after(&document, &styles, text), 200, "{text}");
+    }
+}

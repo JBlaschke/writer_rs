@@ -12,9 +12,9 @@ use crate::assets::natural_size::design_image_size;
 use crate::assets::registry::AssetRegistry;
 use crate::config::HtmlFonts;
 use crate::design::{
-    Align, BorderSide, Callouts, Case, Code, Color, Design, FontRef, Footnotes,
-    Furniture, Indent, Line, LineHeight, Pt, Raise, Style, TableWidth, Tables,
-    defaults, metrics, normalise_style_key,
+    Align, BorderSide, CONSTANTS, Callouts, Case, Code, Color, Design, FontRef,
+    Footnotes, Furniture, Indent, Line, LineHeight, Pt, Raise, Style,
+    TableWidth, Tables, defaults, metrics, normalise_style_key,
 };
 use crate::error::{Error, Result};
 
@@ -473,7 +473,12 @@ fn rules(css: &mut String, design: &Design, part: Part) {
     // paragraph's spaces (R13 §3.4 M4); `pre`'s are T113's. A list in a
     // loose list's item (one with paragraphs) keeps P below it, before the
     // next item or the item's next block, as a loose list's items are P
-    // apart; one in a tight item is S from the next item.
+    // apart; one in a tight item is S from the next item. A loose list's
+    // next item and a definition's next term stand P below at least, which
+    // collapses with what leaves the item above (a closing div's or
+    // quote's space after, its last block's given way, C127) to the larger,
+    // as the PDF's item spacing does (C136). A `Definition` space after,
+    // written later at the same specificity, replaces P there.
     if let Some(spacing) = design.text.paragraph_spacing
         && Part::of(design, &[&["text", "paragraph_spacing"]]) == part
     {
@@ -486,6 +491,12 @@ fn rules(css: &mut String, design: &Design, part: Part) {
         push_rule(
             css,
             &["li:has(>p)>:is(ul,ol)"],
+            &[format!("margin-bottom:{space}")],
+        );
+        push_rule(css, &["li:has(>p)+li"], &[format!("margin-top:{space}")]);
+        push_rule(
+            css,
+            &["dd:where(:not(:last-child))"],
             &[format!("margin-bottom:{space}")],
         );
     }
@@ -531,7 +542,7 @@ fn rules(css: &mut String, design: &Design, part: Part) {
 /// as Typst sets them in the PDF. Code never hyphenates (D60), nor does a
 /// link (D65): an external one, a cross-reference, a note's mark, a
 /// citation or a contents entry, each an `a` (C100). The screen furniture's
-/// are [`FURNITURE_GRID`]'s. A left-to-right page renders as it would
+/// are [`furniture_grid`]'s. A left-to-right page renders as it would
 /// without them.
 fn direction_rules(css: &mut String) {
     push_rule(
@@ -1058,7 +1069,7 @@ fn box_declarations(style: &Style, units: Units) -> Vec<String> {
     }
     let mut padding = style.padding.unwrap_or_default();
     if let Some(border) = style.border {
-        let width = border.width.unwrap_or(Pt(0.75));
+        let width = border.width.unwrap_or(CONSTANTS.border_width);
         let color = border
             .color
             .map_or_else(|| "currentColor".into(), |color| units.color(color));
@@ -1160,13 +1171,22 @@ pub fn styles_css(design: &Design) -> String {
 fn styles_part(design: &Design, part: Part) -> String {
     let units = Units::of(design);
     let mut css = String::new();
-    for (name, style) in &design.styles {
-        let key = normalise_style_key(name);
-        if ELEMENT_STYLES.iter().any(|own| normalise_style_key(own) == key) {
+    for (name, full) in &design.styles {
+        // An element style is its element's alone (C13; every format since
+        // D72, C133): `code_rules` and the others write it.
+        if crate::design::is_element_style(name) {
             continue;
         }
-        let style = &style_part(design, name, style, part);
-        let (style, paragraphs) = &container_indent(style, units);
+        let mut style = style_part(design, name, full, part);
+        // §0.3, key by key: a style that sets only its space before keeps
+        // the body's space after below it, as `writer-styled`'s `below` is
+        // the paragraph spacing in the PDF (C128). The merged style decides,
+        // so a part that sets only the space before over a space after set
+        // in another layer leaves that one alone.
+        if style.space_before.is_some() && full.space_after.is_none() {
+            style.space_after = design.text.paragraph_spacing;
+        }
+        let (style, paragraphs) = &container_indent(&style, units);
         let mut declarations = block_declarations(style, units);
         declarations.extend(heading_align(design, style));
         if declarations.is_empty() && paragraphs.is_empty() {
@@ -1192,8 +1212,14 @@ fn styles_part(design: &Design, part: Part) -> String {
                 "{selector}>:first-child>{OPENING}{{margin-top:0}}"
             );
         }
+        // Its space after, set or the body's (C128), is the whole space
+        // below it: the last block gives way at any depth (C127).
         if style.space_after.is_some() {
-            let _ = writeln!(css, "{selector}>:last-child{{margin-bottom:0}}");
+            let _ = writeln!(
+                css,
+                "{}{{margin-bottom:0}}",
+                closing(&selector).join(",")
+            );
         }
     }
     css
@@ -1204,6 +1230,27 @@ fn styles_part(design: &Design, part: Part) -> String {
 /// container whose own space holds at its top, it gives way as the
 /// container's first block does (C106), as the PDF drops it there.
 const OPENING: &str = ":is(figcaption,dt):first-child";
+
+/// C106's mirror (D71; §0.3, C39): the selectors of the blocks at the end
+/// of `container`, a quote, a callout or a spaced design div, whose space
+/// after gives way to the container's own, which holds at its edge. Its
+/// last child, and at any depth a last child whose ancestors up to the
+/// container are last children too, as Typst's flow drops a block's last
+/// child's space below at every depth; otherwise a table's margin inside
+/// its figure, or a definition list's or a loose list's last paragraph's,
+/// collapses out through the container's bottom. A block inside a display
+/// equation keeps its margin, which centres it (`.equation>.math.display`).
+/// The chain stops at a non-last block, also one of an outer container of
+/// the same kind, which leaves a nested one its last child only (exception
+/// 57). `:where` keeps the specificity of `container>:last-child`.
+fn closing(container: &str) -> [String; 2] {
+    [
+        format!("{container}>:last-child"),
+        format!(
+            "{container} :last-child:where(:not({container} :not(:last-child):not({container}) *,.equation>*))"
+        ),
+    ]
+}
 
 /// The selectors, each limited to the document's own elements. `:where` adds
 /// no specificity, so a rule keeps the specificity of the selector alone.
@@ -1492,25 +1539,12 @@ fn quote_rules(
                 &[&format!("blockquote>:first-child>{OPENING}")],
                 &["margin-top:0".into()],
             );
-            push_rule(
-                css,
-                &["blockquote>:last-child"],
-                &["margin-bottom:0".into()],
-            );
+            // Its last block gives way at any depth (C127).
+            let [last, deep] = closing("blockquote");
+            push_rule(css, &[&last, &deep], &["margin-bottom:0".into()]);
         }
     }
 }
-
-/// The vocabulary styles HTML applies to its own elements and not to a div
-/// that names them (C13): code, inline code, prompts, equations, callouts,
-/// the endnotes, their marks and the bibliography's entries (C51). A div of
-/// one of these names keeps the element's look only when it is that
-/// element.
-const ELEMENT_STYLES: [&str; 10] = [
-    "Source Code", "Verbatim Char", "Cell Prompt", "Equation", "Callout",
-    "Callout Title", "Footnote Text", "Footnote Reference", "Bibliography",
-    "Subcaption",
-];
 
 /// Code, inline code, notebook cells and display equations in their
 /// vocabulary styles and `[design.code]` (R13 §4.3, design.md §8.8; T113,
@@ -1555,8 +1589,11 @@ fn code_rules(
             "counter-increment:line".to_string(),
             "content:counter(line)".into(),
             "display:inline-block".into(),
-            "min-width:calc(var(--_line-digits,3)*1ch)".into(),
-            "margin-right:1.5ch".into(),
+            format!(
+                "min-width:calc(var(--_line-digits,{})*1ch)",
+                CONSTANTS.line_number_digits
+            ),
+            format!("margin-right:{}ch", number(CONSTANTS.line_number_gap)),
         ];
         if design.colors.muted.is_some() {
             number.push("color:var(--w-muted)".into());
@@ -1578,14 +1615,17 @@ fn code_rules(
                 css,
                 &["pre.output-stream-stderr", "pre.output-error"],
                 &[
-                    "border-inline-start:1.5pt solid var(--w-error)".into(),
+                    format!(
+                        "border-inline-start:{} solid var(--w-error)",
+                        css_pt(CONSTANTS.error_rule)
+                    ),
                     "border-start-start-radius:0".into(),
                     "border-end-start-radius:0".into(),
-                    concat!(
-                        "background-color:var(--w-error-bg,",
-                        "color-mix(in srgb,var(--w-error) 7%,var(--w-bg)))"
-                    )
-                    .into(),
+                    format!(
+                        "background-color:var(--w-error-bg,\
+                         color-mix(in srgb,var(--w-error) {}%,var(--w-bg)))",
+                        CONSTANTS.error_tint
+                    ),
                 ],
             );
         }
@@ -1665,8 +1705,15 @@ fn code_rules(
     let verbatim = style("Verbatim Char");
     let mut inline = Vec::new();
     if part == Part::Builtin && (governs || verbatim.is_some()) {
-        inline.push("padding:0.1em 0.3em".into());
-        inline.push("border-radius:0.2em".into());
+        inline.push(format!(
+            "padding:{} {}",
+            em(CONSTANTS.inline_code_padding_y),
+            em(CONSTANTS.inline_code_padding_x)
+        ));
+        inline.push(format!(
+            "border-radius:{}",
+            em(CONSTANTS.inline_code_radius)
+        ));
     }
     inline.extend(background);
     if let Some(verbatim) = verbatim {
@@ -1736,7 +1783,10 @@ fn callout_rules(
     }
     if part == Part::Builtin && governs {
         push_rule(css, &[".callout>:first-child"], &["margin-top:0".into()]);
-        push_rule(css, &[".callout>:last-child"], &["margin-bottom:0".into()]);
+        // A last block's margin, which would add to the padding inside the
+        // box, gives way at any depth, as in a quote (C127).
+        let [last, deep] = closing(".callout");
+        push_rule(css, &[&last, &deep], &["margin-bottom:0".into()]);
     }
     let mut declarations = Vec::new();
     if let Some(callout_style) = style("Callout") {
@@ -2170,7 +2220,7 @@ fn script_rules(css: &mut String, design: &Design, part: Part) {
         );
     }
     let step = units.size.map_or_else(
-        || "0.5pt".into(),
+        || css_pt(CONSTANTS.size_step),
         |size| format!("calc(1rem/{})", number(size.0 * 2.0)),
     );
     for (key, value, selector, property) in scripts {
@@ -2677,10 +2727,18 @@ fn furniture_align(align: crate::design::Align) -> &'static str {
 
 /// The screen furniture's layout, for the slots a layer above layer 0 set:
 /// its sides are the page's, left to right in any language (D62, D38), and
-/// its lines run in the page's direction (C83).
-const FURNITURE_GRID: &str = "\
-.w-furniture{display:grid;grid-template-columns:1fr auto;gap:0 1em;\
-direction:ltr}\n\
+/// its lines run in the page's direction (C83). Its two columns are
+/// [`CONSTANTS`]' gutter apart, as in the PDF (D72, C134).
+fn furniture_grid() -> String {
+    let gutter = em(CONSTANTS.furniture_gutter);
+    format!(
+        ".w-furniture{{display:grid;grid-template-columns:1fr auto;\
+         gap:0 {gutter};direction:ltr}}\n{FURNITURE_LAYOUT}"
+    )
+}
+
+/// [`furniture_grid`]'s rules past the grid's own.
+const FURNITURE_LAYOUT: &str = "\
 [dir=rtl] .w-furniture>*{direction:rtl}\n\
 .w-furniture[data-align=left]{text-align:left}\n\
 .w-furniture[data-align=center]{text-align:center}\n\
@@ -2732,7 +2790,7 @@ fn furniture_part(
     let fixed = design.page.print == PrintMode::Fixed;
     let mut css = String::new();
     if !screen.is_empty() {
-        css.push_str(FURNITURE_GRID);
+        css.push_str(&furniture_grid());
         if !fixed {
             css.push_str("@media print{.w-furniture{display:none}}\n");
         }
@@ -2928,7 +2986,7 @@ fn line_shift(family: Option<&str>, size: Pt, height: LineHeight) -> f64 {
     };
     let word = match height {
         LineHeight::Multiple(times) => (times / row.s).min(1.0) * row.a * size,
-        LineHeight::Exact(pitch) => 0.8 * pitch.0,
+        LineHeight::Exact(pitch) => CONSTANTS.exact_ascent * pitch.0,
     };
     let chrome = if known.is_some() {
         let px = |pt: f64| pt / 0.75;
@@ -2997,7 +3055,7 @@ fn margin_boxes(
     } else {
         0.0
     };
-    let em = 0.3 * size.0;
+    let em = CONSTANTS.furniture_rule_gap * size.0;
     let rule = furniture.rule;
     let stroke = rule.map_or(0.0, |rule| rule.width.0);
     let above = rule.is_some_and(|rule| rule.position == RulePosition::Above);

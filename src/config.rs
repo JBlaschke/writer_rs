@@ -226,7 +226,7 @@ pub enum HtmlFonts {
 pub struct PdfConfig {
     /// Typst template exporting writer-doc; empty means built-in.
     pub template: PathBuf,
-    /// Typst paper name.
+    /// Typst paper name; empty leaves `[design.page] paper` (D72).
     pub paper: String,
     /// PDF rendering engine.
     pub engine: PdfEngine,
@@ -244,7 +244,7 @@ impl Default for PdfConfig {
     fn default() -> Self {
         Self {
             template: PathBuf::new(),
-            paper: "a4".into(),
+            paper: String::new(),
             engine: PdfEngine::Typst,
             allow_packages: false,
             system_fonts: true,
@@ -1061,7 +1061,7 @@ fonts = "embed"            # writer's own families (Libertinus Serif): "embed" (
 
 [pdf]
 template = ""              # a .typ file exporting `writer-doc` (typst-dialect.md §4); "" → built-in
-paper = "a4"               # any typst paper name ("us-letter", …)
+paper = ""                 # any Typst paper name ("a4", "us-letter", …); "" → [design.page] paper (a4)
 engine = "typst"           # use the embedded Typst compiler
 allow_packages = false     # let the compiler download @preview packages (network)
 system_fonts = true        # scan the system's fonts after the embedded ones (false for byte-identical PDFs)

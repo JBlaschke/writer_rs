@@ -931,5 +931,19 @@
       "single": 1.14,
       "ascent": 0.894
     }
+  },
+  "constants": {
+    "border_width": 0.75,
+    "error_rule": 1.5,
+    "error_tint": 7,
+    "furniture_gutter": 1.0,
+    "furniture_rule_gap": 0.3,
+    "inline_code_padding_x": 0.3,
+    "inline_code_padding_y": 0.1,
+    "inline_code_radius": 0.2,
+    "line_number_digits": 3,
+    "line_number_gap": 1.5,
+    "size_step": 0.5,
+    "exact_ascent": 0.8
   }
 }

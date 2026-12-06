@@ -19,7 +19,7 @@ use syntect::util::LinesWithEndings;
 
 use std::sync::LazyLock;
 
-use crate::design::{Color, Design, Pt, defaults};
+use crate::design::{CONSTANTS, Color, Design, Pt, defaults};
 use crate::html::highlight::SYNTAXES;
 
 use super::design::{eighths, hex, mix, palette, twips};
@@ -327,8 +327,9 @@ impl CodeBox {
     pub(crate) fn error(design: &Design) -> Self {
         let mut code = Self::of(design);
         let error = palette(design, "error");
-        code.fill = mix(&error, &palette(design, "background"), 0.07);
-        code.rule = Some((Pt(1.5), error));
+        let tint = f64::from(CONSTANTS.error_tint) / 100.0;
+        code.fill = mix(&error, &palette(design, "background"), tint);
+        code.rule = Some((CONSTANTS.error_rule, error));
         code
     }
 
@@ -441,7 +442,8 @@ pub(crate) fn shading(fill: &str) -> String {
 /// three digits wide, and 1.5 digits to the code (as HTML's `min-width:
 /// 3ch` and `margin-right: 1.5ch` and the PDF's column set them).
 pub(crate) fn number_column(digits: usize, size: Pt) -> i64 {
-    let digits = digits.max(3) as f64 + 1.5;
+    let fewest = usize::from(CONSTANTS.line_number_digits);
+    let digits = digits.max(fewest) as f64 + CONSTANTS.line_number_gap;
     i64::from(twips(Pt(digits * DIGIT_ADVANCE * size.0)))
 }
 

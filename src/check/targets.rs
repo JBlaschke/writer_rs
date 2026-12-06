@@ -25,6 +25,11 @@ pub(super) fn run(prepared: &Prepared, opts: &BuildOptions) -> Vec<Diagnostic> {
         path: prepared.document.source.path.clone(),
         span: None,
     };
+    diagnostics.extend(
+        super::design::reserved_styles(&prepared.document)
+            .into_iter()
+            .map(|finding| locate(finding, &root)),
+    );
     // LaTeX applies every class of a div (design.md §0.4 exception 42): a
     // div that names two styles is worth a warning only for the formats
     // that take the first.
@@ -43,7 +48,7 @@ pub(super) fn run(prepared: &Prepared, opts: &BuildOptions) -> Vec<Diagnostic> {
     diagnostics.extend(super::design::furniture_overflow(&prepared.design));
     let mut selected = Vec::new();
     let mut world = CheckWorld::default();
-    diagnostics.extend(super::design::problems(&prepared.design, &targets));
+    diagnostics.extend(super::design::problems(prepared, &targets));
     let paged = |target: &Target| matches!(target, Target::Docx | Target::Pdf);
     if targets.iter().any(paged) {
         diagnostics.extend(super::design::metrics_problems(prepared));

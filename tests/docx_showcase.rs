@@ -119,6 +119,7 @@ fn pure_base_or_link(name: &str) -> bool {
         name,
         "Normal"
             | "Default Paragraph Font"
+            | "Callout"
             | "Body Text Char"
             | "Title Char"
             | "Subtitle Char"

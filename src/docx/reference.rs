@@ -14,7 +14,7 @@ use super::package::Relationship;
 use super::validate::{XmlNode, parse_xml, resolve_target};
 use super::xml::{
     NS_M, NS_O, NS_R, NS_SL, NS_V, NS_W, NS_W10, REL_FONT_TABLE, REL_FOOTER,
-    REL_HEADER, REL_THEME, REL_WEB_SETTINGS, SETTINGS, XML_HEAD, escape, field,
+    REL_HEADER, REL_THEME, REL_WEB_SETTINGS, SETTINGS, XML_HEAD, escape,
 };
 use super::{Ids, PageLayout};
 
@@ -353,26 +353,18 @@ fn body_section_node(document: &XmlNode) -> Option<&XmlNode> {
         .find(|node| node.name == "w:sectPr")
 }
 
-/// Selects the reference's body section or writer's footer-bearing page setup.
+/// Selects the reference's body section, else writer's own from the
+/// design (design.md §7.2). A reference section without a page size takes
+/// the design's paper.
 pub(crate) fn page_layout(
-    reference: Option<&Reference>, paper: &str, footer_rel: Option<&str>,
-    design: &crate::design::Design,
+    reference: Option<&Reference>, design: &crate::design::Design,
 ) -> PageLayout {
-    let (width, height) = super::design::paper_twips(paper);
-    let footer_refs: Vec<(&str, String)> =
-        footer_rel.map(|id| vec![("default", id.into())]).unwrap_or_default();
+    let (width, height) = super::design::page_size(design);
     // Only writer's own section is set in columns; a reference's wins.
-    let generated =
-        design.declared && reference.is_none_or(|r| r.sect_pr.is_none());
+    let generated = reference.is_none_or(|r| r.sect_pr.is_none());
     let sect_pr = reference
         .and_then(|reference| reference.sect_pr.clone())
-        .unwrap_or_else(|| {
-            if design.declared {
-                super::design::section(design, paper, &[], &footer_refs)
-            } else {
-                builtin_section(width, height, footer_rel.unwrap_or(""))
-            }
-        });
+        .unwrap_or_else(|| super::design::section(design, &[], &[]));
     let builtin;
     let section =
         if let Some(section) = reference.and_then(|r| r.section.as_ref()) {
@@ -396,15 +388,7 @@ pub(crate) fn page_layout(
     let text_width_twips =
         width.saturating_sub(left).saturating_sub(right).saturating_sub(gutter);
     let columns = generated
-        .then(|| {
-            super::ColumnSections::new(
-                design,
-                paper,
-                &[],
-                &footer_refs,
-                text_width_twips,
-            )
-        })
+        .then(|| super::ColumnSections::new(design, &[], &[], text_width_twips))
         .flatten();
     PageLayout {
         sect_pr,
@@ -419,28 +403,6 @@ fn dimension(node: Option<&XmlNode>, name: &str, fallback: u32) -> u32 {
         .and_then(|value| value.parse::<i64>().ok())
         .and_then(|value| u32::try_from(value.unsigned_abs()).ok())
         .unwrap_or(fallback)
-}
-
-/// The section of an undeclared design without a reference section. Since
-/// layer 0 applies (M9), the pipeline's design is always declared, so only a
-/// design built without it (`Design::default()`) gets these literals.
-fn builtin_section(width: u32, height: u32, footer_rel: &str) -> String {
-    format!(
-        r#"<w:sectPr><w:footerReference w:type="default" r:id="{}"/><w:footnotePr><w:numRestart w:val="eachSect"/></w:footnotePr><w:pgSz w:w="{width}" w:h="{height}"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/></w:sectPr>"#,
-        escape(footer_rel)
-    )
-}
-
-/// Renders the simple PAGE field in writer's built-in footer. Since layer 0
-/// declares the footer slot (T116), the furniture code writes a resolved
-/// design's page number; this serves only a design with no footer slot.
-pub(crate) fn footer_xml(style_id: &str) -> String {
-    let result = r#"<w:r><w:t xml:space="preserve">1</w:t></w:r>"#;
-    format!(
-        r#"{XML_HEAD}<w:ftr xmlns:w="{NS_W}" xmlns:r="{NS_R}"><w:p><w:pPr><w:pStyle w:val="{}"/></w:pPr>{}</w:p></w:ftr>"#,
-        escape(style_id),
-        field("PAGE", result)
-    )
 }
 
 /// The document-wide note properties of a document with notes: the ids of
@@ -554,6 +516,7 @@ mod tests {
     use super::super::package::zip_parts;
     use super::super::xml::{CT_DOCUMENT, CT_RELS, CT_STYLES, NS_RELS, NS_WP};
     use super::*;
+    use crate::design::defaults;
 
     fn parts(body: &str) -> BTreeMap<String, Vec<u8>> {
         [
@@ -586,15 +549,16 @@ mod tests {
     fn pandoc_default_reference_text_width() {
         let reference =
             load(parts("<w:sectPr><w:footnotePr/></w:sectPr>")).unwrap();
-        let layout =
-            page_layout(Some(&reference), "a4", None, &Default::default());
+        let layout = page_layout(Some(&reference), defaults::builtin());
         assert_eq!(layout.text_width_twips, 9026);
         assert_eq!(layout.text_height_twips, 13958);
         assert_eq!(layout.sect_pr, "<w:sectPr><w:footnotePr/></w:sectPr>");
     }
 
+    /// Writer's own section takes the design's paper and layer 0's 25 mm
+    /// margins, 1417 twips a side (D72, C131).
     #[test]
-    fn builtin_sect_pr_per_paper() {
+    fn writer_s_section_per_paper() {
         for (paper, width, height) in [
             ("a4", 11906, 16838),
             ("a5", 8391, 11906),
@@ -606,29 +570,25 @@ mod tests {
             // Not a Typst name: A4.
             ("b5", 11906, 16838),
         ] {
-            let layout =
-                page_layout(None, paper, Some("rId9"), &Default::default());
-            assert_eq!(layout.text_width_twips, width - 2880);
-            assert_eq!(layout.text_height_twips, height - 2880);
+            let mut design = defaults::builtin().clone();
+            design.page.paper = Some(paper.into());
+            let layout = page_layout(None, &design);
+            assert_eq!(layout.text_width_twips, width - 2834);
+            assert_eq!(layout.text_height_twips, height - 2834);
             assert!(
                 layout
                     .sect_pr
                     .contains(&format!(r#"w:w="{width}" w:h="{height}""#))
             );
-            assert!(layout.sect_pr.contains(
-                r#"<w:footerReference w:type="default" r:id="rId9"/>"#
-            ));
+            assert!(!layout.sect_pr.contains("w:footerReference"));
         }
         let reference = load(parts(
             r#"<w:sectPr><w:pgSz w:w="10000"/><w:pgMar w:top="-1000" w:bottom="-2000" w:left="100" w:right="200" w:gutter="300"/></w:sectPr>"#
         ))
         .unwrap();
-        let layout = page_layout(
-            Some(&reference),
-            "us-letter",
-            None,
-            &Default::default(),
-        );
+        let mut design = defaults::builtin().clone();
+        design.page.paper = Some("us-letter".into());
+        let layout = page_layout(Some(&reference), &design);
         assert_eq!(layout.text_width_twips, 9400);
         assert_eq!(layout.text_height_twips, 12840);
     }
@@ -641,14 +601,8 @@ mod tests {
         .unwrap();
         assert!(reference.sect_pr.is_none());
         assert_eq!(
-            page_layout(
-                Some(&reference),
-                "a4",
-                Some("rId4"),
-                &Default::default()
-            )
-            .text_width_twips,
-            9026
+            page_layout(Some(&reference), defaults::builtin()).text_width_twips,
+            9072
         );
     }
 
@@ -783,10 +737,9 @@ mod tests {
             );
         }
         let reference = load(parts).unwrap();
-        let package = Package::new(
-            reference.kept_rels, reference.copied_parts, false, true,
-        );
-        assert_eq!(package.footer(), Some(("word/footer3.xml", "rId16")));
+        let mut package =
+            Package::new(reference.kept_rels, reference.copied_parts, false);
+        assert_eq!(package.reserve_furniture(false), (3, "rId16".into()));
     }
 
     #[test]
@@ -857,7 +810,7 @@ mod tests {
         let reference = load(parts).unwrap();
         assert_eq!(reference.document_namespaces["xmlns:w14"], "urn:w14");
         assert!(
-            page_layout(Some(&reference), "a4", None, &Default::default())
+            page_layout(Some(&reference), defaults::builtin())
                 .sect_pr
                 .contains("w14:extra")
         );

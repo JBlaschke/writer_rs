@@ -1,83 +1,183 @@
-
 # Cross-format design (uncomment the settings you need).
-# [design]                       # absent or empty: nothing is generated, every backend is unchanged
-# 
-# [design.fonts]                 # each role: a family string, or { family = "…", files = ["…"] }
-# body    = { family = "Source Sans 3",       # string; default unset (HTML: theme CSS; PDF: Libertinus Serif; DOCX: Calibri)
-#             files  = ["assets/fonts/SourceSans3-Regular.ttf"] }   # paths (§1.3); default []; see §4.3 for what each backend does with them
-# heading = "Source Sans 3"      # same shape; default unset (HTML: theme; PDF: the body font; DOCX: Calibri Light)
-# mono    = "Source Code Pro"    # same shape; default unset (HTML: theme; PDF: DejaVu Sans Mono; DOCX: Consolas)
-# 
+# [design]                       # one look for HTML, the PDF and Word; every key is optional,
+#                                # and `writer dump --design --defaults <INPUT>` lists the
+#                                # built-in value of each
+#
+# [design.fonts]                 # each role: a family, or { family = "…", files = ["…"] }
+# body    = { family = "Source Sans 3", files = ["assets/fonts/SourceSans3-Regular.ttf"] }
+#                                # the body text; files are font files, relative to this file
+# heading = "Source Sans 3"      # headings, the title and the contents' heading
+# mono    = "Source Code Pro"    # code
+# math    = "New Computer Modern Math"   # equations
+#
 # [design.text]
-# size              = "11pt"     # Length; default unset (HTML: theme; PDF 11pt; DOCX 11pt)
-# line_height       = 1.35       # LineHeight; default unset (HTML: theme; PDF: leading 0.65em; DOCX: 1.1 = line 264)
-# paragraph_spacing = "3.6mm"    # Length between paragraphs; default unset (HTML: theme; PDF: par spacing 1.2em; DOCX: 0)
-# justify           = false      # bool; default unset (HTML: theme, i.e. off; PDF: true; DOCX: off)
-# 
-# [design.colors]                # Color each; default unset (HTML: theme tokens; PDF: black text; DOCX: black text)
-# text       = "#242424"         # body text
-# accent     = "#a96d4b"         # rules in furniture, HTML --w-accent
-# muted      = "#575757"         # HTML --w-muted; the `Footer` style's colour at layer 0, so the footer's (§9.1, D70)
-# link       = "#a96d4b"         # HTML --w-link; PDF `show link`; DOCX Hyperlink style colour
-# background = "#ffffff"         # HTML --w-bg and the printed page's fill; PDF page fill; DOCX: a page-sized picture behind
-#                                # each page unless white (§9.6)
-# 
+# size              = "11pt"     # the body text's size; lengths take pt, mm, cm, in or em
+# line_height       = 1.35       # a multiple of the size, or an exact length such as "15pt"
+# paragraph_spacing = "3.6mm"    # the space between paragraphs
+# justify           = false      # justified lines
+# hyphenate         = false      # hyphenated words at line ends (code never is)
+# widows            = 2          # 2 keeps a paragraph's last two lines together at a page's
+# orphans           = 2          # top, orphans its first two at a page's foot; 1 lets a
+#                                # single line stand there
+# kerning           = true       # the font's kerning
+# ligatures         = true       # the font's standard ligatures, such as fi
+# script_size       = "0.65em"   # superscripts and subscripts, in em of the text around them
+# superscript_raise = "0.25em"   # how far a superscript rises
+# subscript_lower   = "0.15em"   # how far a subscript drops
+# measure           = "42em"     # HTML on screen: the longest line
+# screen_scale      = 1.1        # HTML on screen: the text's size over its printed size
+#
+# [design.colors]                # "#rgb" or "#rrggbb"; a colour elsewhere may name one of
+#                                # these, such as color = "accent"
+# text       = "#242424"         # the text
+# accent     = "#a96d4b"         # header and footer rules, and HTML's focus marks
+# muted      = "#575757"         # quieter text: subtitles, captions, the page number
+# link       = "#a96d4b"         # links and cross-references
+# background = "#ffffff"         # the page
+# border     = "#c8c9c3"         # rules and the bar beside a quote
+# code_bg    = "#f2f1ec"         # behind code
+# highlight  = "#fff0b3"         # highlighted code lines
+# error      = "#cc0000"         # unresolved references, and a notebook's error output
+# [design.colors.callout]        # the bar beside each kind of callout
+# note      = "#326b9a"
+# tip       = "#2c7758"
+# important = "#7954a1"
+# warning   = "#946118"
+# caution   = "#b24438"
+# other     = "#5c626d"          # any other kind
+#
 # [design.page]
-# paper         = "a4"           # Paper; default unset → `[pdf] paper` (default "a4") for PDF and DOCX, the theme's @page for HTML
+# paper         = "a4"           # a paper name in lower case: "a4", "a5", "us-letter", …
 # margin        = { top = "50mm", right = "22mm", bottom = "38mm", left = "22mm" }
-#                                # one Length (all sides) or a table of optional sides; an unset side keeps a theme's, else
-#                                # the built-in 25mm
-# header_offset = "17mm"         # Length from the top edge to the top of the header furniture; default unset: half the top margin
-# footer_offset = "10mm"         # Length from the bottom edge to the bottom of the footer furniture; default unset: half the bottom margin
-# print         = "margin-boxes" # HTML print furniture mode: "margin-boxes" (default) | "fixed" (§9.3); the built-in page
-#                                # number prints as margin boxes in either mode
-# columns       = 2              # column count 1–16, or { count = 2, gap = Length, start = "body" | "after-rule" }; default unset:
-#                                # one column. Word only: gap default 0.5in; start "body" (default) = after the title block,
-#                                # "after-rule" = after the body's first top-level `---`. HTML and PDF do not apply it
-# 
-# [design.page.background]       # one image behind everything on the page (§9.6); default none; an empty table removes an inherited one
+#                                # one length for every side, or any of the four sides
+# header_offset = "17mm"         # from the page's top edge to the header; unset: half the
+#                                # top margin
+# footer_offset = "10mm"         # from the page's bottom edge to the footer; unset: half the
+#                                # bottom margin
+# print         = "margin-boxes" # printed HTML's header and footer: "margin-boxes" or "fixed"
+# columns       = 2              # Word only: 1 to 16 columns, or { count = 2, gap = "12mm",
+#                                # start = "body" | "after-rule" }; "after-rule" starts them
+#                                # after the body's first top-level `---`
+#
+# [design.page.background]       # one image behind everything on the page; an empty table
+#                                # removes one a theme sets
 # image = { src = "assets/cover.jpg", fit = "cover", align = "center" }
-#                                # path, or { src = "…", fit = "cover" | "contain" | "stretch", align = "<keywords>" }; `src` required
-#                                # fit default "cover"; align default "center": one or two of top, bottom, left, right, center
-# pages = "first"                # "first" (default): page 1 only, the cover case | "all": every page
-# 
-# [design.page.header]           # a furniture table (§9.1); none built in; an empty table removes an inherited one
-# image       = "assets/logo.png"            # path, or { src = "…", width = Length, align = Align, gap = Length }; default none
-#                                            # gap: space between the image and the lines; default text.paragraph_spacing,
-#                                            # which layer 0 sets (§9.1)
-# lines       = ["Generative Biology Institute"]   # strings, or { text = "…", weight, italic, size, color }; default []
-#                                            # placeholders: {page}, {pages}, {title}, {subtitle}, {author}, {date}, {meta.KEY} (§9.2)
-# right_lines = []               # lines set flush right beside `lines` (§9.1); default []
-# rule        = false            # bool, or { position = "above" | "below", color = Color, width = Length }
-#                                # true = accent colour, "0.5pt", below for headers, above for footers
-# align       = "center"         # Align without "justify"; default: header "center", footer "left"
-# size        = "11pt"           # Length; default: the `Header` (header) or `Footer` (footer) style's size (§3.2, D70)
-# color       = "accent"         # Color; default: the `Header` or `Footer` style's colour (§3.2, D70)
-# weight      = "semibold"       # Weight; default normal
-# italic      = false            # default false
-# [design.page.header.first]     # the same keys: page 1 only; absent → page 1 uses the table above
-# [design.page.header.rest]      # the same keys: pages 2…; absent → they use the table above
-# [design.page.footer]           # same shape as header, with .first / .rest; built in: lines = ["{page}"], align = "center",
-#                                # on every page, in the `Footer` style's 0.75em and muted (D70); a non-empty table replaces
-#                                # the built-in footer whole but adds key by key to one a theme or the project file sets; an
-#                                # empty table removes the footer
+#                                # a path, or { src, fit = "cover" | "contain" | "stretch",
+#                                # align = one or two of top, bottom, left, right, center }
+# pages = "first"                # "first": page 1 alone | "all": every page
+#
+# [design.page.header]           # the top of each page; an empty table removes the header
+# image       = "assets/logo.png"            # a path, or { src, width, align, gap }; gap is the
+#                                            # space between the image and the lines
+# lines       = ["Example Institute"]        # each a string, or { text, weight, italic, size,
+#                                            # color }; {page}, {pages}, {title}, {subtitle},
+#                                            # {author}, {date} and {meta.KEY} are filled in
+# right_lines = []               # lines set flush right beside `lines`
+# rule        = false            # true: a rule under a header, over a footer; or
+#                                # { position = "above" | "below", color, width }
+# align       = "center"         # "left", "center" or "right"
+# size        = "11pt"           # the lines' size
+# color       = "accent"         # the lines' colour
+# weight      = "semibold"       # the lines' weight
+# italic      = false            # italic lines
+# [design.page.header.first]     # page 1's own header, with the same keys; an empty table
+#                                # leaves page 1 without one
+# [design.page.header.rest]      # the header of pages 2 on, likewise
+# [design.page.footer]           # the foot of each page, with the same keys, .first and .rest;
+#                                # it replaces the built-in page number, and an empty table
+#                                # removes the footer
+# lines = ["Page {page} of {pages}"]
+# align = "right"
 # [design.page.footer.first]
 # [design.page.footer.rest]
-# 
-# [design.styles.Recipient]      # one table per named style; the key is the style name (§8.1)
-# font           = "body"        # FontRef; default unset (inherits)
-# size           = "11pt"        # Length; default unset
-# line_height    = 1.2           # LineHeight; default unset
-# color          = "text"        # Color; default unset
-# weight         = "normal"      # Weight; default unset
-# italic         = false         # default unset
-# align          = "left"        # Align; default unset
-# space_before   = "0mm"         # Length; default unset
-# space_after    = "6mm"         # Length; default unset
-# keep_together  = true          # bool; default unset (false)
-# keep_with_next = false         # bool; default unset (false)
+#
+# [design.styles.Recipient]      # one table per style: a div names it (::: Recipient), and
+#                                # writer's own names, such as "Heading 1", "Caption" or
+#                                # "Footnote Text", restyle its own parts
+# font           = "body"        # "body", "heading", "mono" or a family
+# size           = "11pt"        # a length; em are the body text's
+# line_height    = 1.2           # a multiple of the size, or an exact length
+# color          = "text"        # a colour
+# weight         = "normal"      # "normal", "medium", "semibold", "bold", or 100 to 900
+# italic         = false
+# align          = "left"        # "left", "center", "right" or "justify"
+# space_before   = "0mm"         # the space above
+# space_after    = "6mm"         # the space below
+# keep_together  = true          # never split across pages
+# keep_with_next = false         # on the same page as what follows
+# case           = "upper"       # "upper" or "smallcaps"
+# letter_spacing = "0.08em"      # space added between letters; may be negative
+# indent         = { left = "3.5em", right = "3.5em" }
+#                                # one length for both sides, or { left, right, first_line,
+#                                # hanging }: first_line indents a paragraph's first line,
+#                                # hanging its later lines
+# border         = { side = "bottom", width = "0.75pt", color = "border", gap = "4pt" }
+#                                # side: top, bottom, left, right or all; gap: between the
+#                                # border and the text
+# fill           = "code_bg"     # a colour behind the paragraphs
+# padding        = { top = "4pt", bottom = "4pt" }
+#                                # the space inside the border and fill: one length or sides
 # frame          = { width = "16mm", align = "right", gap = "6mm", anchor = "title", offset = "-8mm" }
-#                                # Word only (§8.6), div styles only; default unset. width, gap: Length, default unset;
-#                                # align: left | center | right, default left; anchor: "div" (default) | "title" = written right
-#                                # after the title; offset: signed Length, default 0 = the frame's top where the div is in the
-#                                # text (with "title", just below the title); negative moves it up
+#                                # Word only, for a div: a frame that wide beside the text;
+#                                # anchor "div" or "title" (just below the title); offset
+#                                # moves it down, or up when negative
+#
+# [design.title_block]           # the parts of the title block no style reaches
+# name_weight       = "bold"     # each author's name
+# affiliation_size  = "0.9em"    # the authors' affiliation and email lines
+# affiliation_color = "muted"
+# rule_width        = "0.75pt"   # the rule that closes the block; "0pt" draws none
+# rule_color        = "border"
+# rule_gap          = "2em"      # from the block's last line to the rule
+# space_after       = "2.5em"    # from the rule to what follows
+#
+# [design.caption]
+# label_weight = "bold"          # the label, such as "Figure 1:"
+#
+# [design.image]
+# dpi = 96.0                     # pixels per inch of an image without a width, a height or
+#                                # a density of its own
+#
+# [design.links]
+# underline = true               # underlined links and cross-references
+# print_url = false              # printed HTML adds a link's address after its text
+#
+# [design.lists]
+# tight_spacing = "0.25em"       # between the items of a list without blank lines
+# indent        = "2.75em"       # from the text around a list to its items' text
+# marker_gap    = "0.75em"       # from a bullet or number to the item's text
+# bullets       = ["•", "◦", "‣"] # the bullets by depth, repeating
+#
+# [design.code]                  # code blocks and notebook cells
+# background  = "code_bg"        # the colour behind code, inline code too
+# padding     = "1em"            # the space around the code, in em of its size; or sides
+# radius      = "0.25em"         # rounded corners, in HTML and the PDF
+# line_height = 1.5              # when the "Source Code" style sets none
+# theme       = "InspiredGitHub" # the syntax colours: "InspiredGitHub", "none", or another
+#                                # theme's name for HTML and Word
+#
+# [design.callout]               # the box of a callout; its colours are colors.callout
+# border_width = "0.25em"        # the bar on the left; "0pt" draws none
+# fill         = 0.0             # 0 to 1: a tint of the bar's colour behind the text
+# padding      = { top = "0.85em", right = "1.15em", bottom = "0.85em", left = "1.15em" }
+#                                # between the bar and the text, and above and below it
+# radius       = "0pt"           # rounded corners, in HTML and the PDF
+#
+# [design.table]
+# rules         = { outer = "1.5pt", header = "0.75pt" }
+#                                # the rules above and below a table, and under its head
+# rule_color    = "text"
+# inset_x       = "0.65em"       # a cell's text from its column's edges
+# header_weight = "bold"         # the head rows' weight
+# header_fill   = "#eeeeee"      # a colour behind the head rows
+# width         = "full"         # "full": the text's width | "content": as wide as needed
+# space_before  = "1.5em"        # above a table without a caption
+# space_after   = "1.5em"        # below it
+#
+# [design.footnotes]
+# separator = { length = "33%", width = "0.5pt", color = "border" }
+#                                # the rule above the notes, its length a share of the
+#                                # text's width; "0pt" draws none
+# gap       = "0.5em"            # between notes, and from the rule to the first
+# clearance = "1em"              # from the body's last line to the rule
+# raise     = "0.25em"           # how far a note's mark rises

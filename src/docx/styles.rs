@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 use std::sync::LazyLock;
 
-use crate::design::Design;
+use crate::design::{Design, defaults};
 use crate::error::{Diagnostics, Error, Result};
 
 use super::lines::{FaceQuery, WordLines};
@@ -334,13 +334,14 @@ pub struct StyleTable {
 }
 
 impl StyleTable {
-    /// Starts with `docDefaults` and one default style of each kind.
+    /// Starts with `docDefaults` and one default style of each kind, from
+    /// layer 0 (D72, C131).
     pub fn builtin() -> Self {
-        Self::generated(&Design::default())
+        Self::generated(defaults::builtin())
     }
 
     /// Starts with design defaults, appending vocabulary styles as needed.
-    /// An undeclared design preserves the original lazy asset selection.
+    /// The design is declared: layer 0, or a design merged over it.
     ///
     /// Line height multiples assume [`DEFAULT_SINGLE_LINE`] for every font;
     /// [`Self::generated_with_lines`] takes the fonts' own.
@@ -386,7 +387,7 @@ impl StyleTable {
     /// formatting. Definitions needed by its `basedOn`, `next` and `link`
     /// references are appended when the target is one of writer's known ids.
     pub fn from_reference(styles_xml: &str) -> Result<Self> {
-        Self::from_reference_with_design(styles_xml, &Design::default())
+        Self::from_reference_with_design(styles_xml, defaults::builtin())
     }
 
     /// Keeps reference formatting and applies tokens only to missing styles.
@@ -1090,10 +1091,7 @@ impl StyleTable {
             "w:basedOn",
             format!("<w:basedOn w:val=\"{}\"/>", escape(&base)),
         );
-        if self.design.declared
-            && kind == StyleKind::Paragraph
-            && name.eq_ignore_ascii_case(HEADER)
-        {
+        if kind == StyleKind::Paragraph && name.eq_ignore_ascii_case(HEADER) {
             // Header lines sit one line apart, as the footer's do, rather
             // than taking Body Text's paragraph spacing.
             props.set(
@@ -1453,6 +1451,19 @@ mod tests {
         format!("<w:styles xmlns:w=\"{NS_W}\">{children}</w:styles>")
     }
 
+    /// Layer 0 without its styles: a table's mechanics, apart from the
+    /// definitions layer 0's styles add.
+    fn unstyled() -> Design {
+        let mut design = defaults::builtin().clone();
+        design.styles.clear();
+        design
+    }
+
+    /// The reference read with [`unstyled`].
+    fn unstyled_reference(styles_xml: &str) -> StyleTable {
+        StyleTable::from_reference_with_design(styles_xml, &unstyled()).unwrap()
+    }
+
     fn definitions(source: &str) -> Vec<Definition> {
         let root = style_root(source).unwrap();
         root.children
@@ -1514,7 +1525,7 @@ mod tests {
     }
 
     #[test]
-    fn builtin_has_no_theme_attributes() {
+    fn builtin_has_no_theme_attributes_or_look() {
         let source = crate::vendor::get_str("docx/styles.xml").unwrap();
         let tree = parse_xml(&source).unwrap();
         let mut pending = vec![&tree];
@@ -1526,23 +1537,62 @@ mod tests {
                 "theme attribute in {}",
                 node.name
             );
-            if node.name == "w:rFonts" {
-                for key in ["w:ascii", "w:hAnsi", "w:cs"] {
-                    assert!(node.attr(key).is_some());
-                }
-            }
             pending.extend(&node.children);
         }
         let defaults = child(&tree, "w:docDefaults").unwrap();
         let props =
             child(child(defaults, "w:rPrDefault").unwrap(), "w:rPr").unwrap();
         assert_eq!(child(props, "w:lang").unwrap().attr("w:val"), Some("en"));
-        assert_eq!(
-            child(props, "w:rFonts").unwrap().attr("w:ascii"),
-            Some("Calibri")
-        );
-        assert_eq!(child(props, "w:sz").unwrap().attr("w:val"), Some("22"));
-        assert_eq!(child(props, "w:szCs").unwrap().attr("w:val"), Some("22"));
+        // The asset holds no look: Word draws every style from layer 0 (D72,
+        // C131). No face, and no size but a rule's one-point carrier mark.
+        assert!(!source.contains("<w:rFonts"));
+        assert_eq!(source.matches("<w:sz ").count(), 1);
+        assert!(source.contains("<w:sz w:val=\"2\"/>"));
+        // No weight and no indent; Figure's and Equation's centring, which
+        // no layer-0 key sets; and spaces only in `pPrDefault`, Definition
+        // Term's zero before, Equation's single line and the rule's line.
+        assert!(!source.contains("<w:b/>"));
+        assert!(!source.contains("<w:ind "));
+        assert_eq!(source.matches("<w:jc ").count(), 2);
+        assert_eq!(source.matches("<w:spacing ").count(), 4);
+        // Nor a value layer 0's style of the same name sets (D70: no value
+        // written twice; D72, C131): the design writes each, so a user's
+        // `keep_with_next = false` or `weight = "normal"` holds in Word too.
+        let styles = &defaults::builtin().styles;
+        let mut compared = 0;
+        for node in tree.children.iter().filter(|n| n.name == "w:style") {
+            let name = child(node, "w:name").and_then(|n| n.attr("w:val"));
+            let Some((_, style)) = styles.iter().find(|(key, _)| {
+                name.is_some_and(|name| key.eq_ignore_ascii_case(name))
+            }) else {
+                continue;
+            };
+            compared += 1;
+            let ppr = child(node, "w:pPr");
+            let rpr = child(node, "w:rPr");
+            let has = |props: Option<&XmlNode>, tag: &str| {
+                props.and_then(|props| child(props, tag)).is_some()
+            };
+            let spacing = ppr.and_then(|ppr| child(ppr, "w:spacing"));
+            let spaces = |key: &str| spacing.and_then(|s| s.attr(key));
+            let twice = [
+                (style.keep_with_next, has(ppr, "w:keepNext")),
+                (style.keep_with_next, has(ppr, "w:keepLines")),
+                (style.keep_together, has(ppr, "w:keepLines")),
+                (style.weight.is_some(), has(rpr, "w:b")),
+                (style.italic.is_some(), has(rpr, "w:i")),
+                (style.color.is_some(), has(rpr, "w:color")),
+                (style.align.is_some(), has(ppr, "w:jc")),
+                (style.indent.is_some(), has(ppr, "w:ind")),
+                (style.space_before.is_some(), spaces("w:before").is_some()),
+                (style.space_after.is_some(), spaces("w:after").is_some()),
+                (style.line_height.is_some(), spaces("w:line").is_some()),
+            ];
+            for (index, (set, written)) in twice.into_iter().enumerate() {
+                assert!(!(set && written), "{name:?}: value {index} twice");
+            }
+        }
+        assert!(compared > 20, "{compared} styles compared");
     }
 
     #[test]
@@ -1605,7 +1655,7 @@ mod tests {
                 assert!(child(&root.children[0], "w:rPr").is_none(), "{id}");
             }
         }
-        let mut design = crate::design::Design::default();
+        let mut design = unstyled();
         for name in ["Title", "Subtitle", "Heading 1", "Heading 6"] {
             design.styles.insert(
                 name.into(),
@@ -1634,7 +1684,7 @@ mod tests {
 
     #[test]
     fn ensure_appends_the_closure() {
-        let mut table = StyleTable::builtin();
+        let mut table = StyleTable::generated(&unstyled());
         assert_eq!(definitions(&table.to_xml()).len(), 3);
         assert!(
             table.id_for("First Paragraph", StyleKind::Paragraph).is_none()
@@ -1789,7 +1839,7 @@ mod tests {
             "<w:color w:val=\"FF0000\"/></w:rPr></w:style>",
         );
         let reference = reference_xml(style);
-        let mut table = StyleTable::from_reference(&reference).unwrap();
+        let mut table = unstyled_reference(&reference);
         assert_eq!(
             table.ensure("Heading 1", StyleKind::Paragraph),
             "LocalHeading"
@@ -1805,7 +1855,7 @@ mod tests {
             "<w:name w:val=\"Table\"/><w:basedOn w:val=\"TableNormal\"/>",
             "</w:style>",
         ));
-        let table = StyleTable::from_reference(&reference).unwrap();
+        let table = unstyled_reference(&reference);
         assert_eq!(
             table.id_for("Normal Table", StyleKind::Table),
             Some("TableNormal")
@@ -1877,7 +1927,7 @@ mod tests {
             "</w:rPr></w:rPrDefault></w:docDefaults>",
         );
         let reference = reference_xml(&format!("{defaults}{unrelated}"));
-        let mut table = StyleTable::from_reference(&reference).unwrap();
+        let mut table = unstyled_reference(&reference);
         table.set_lang("de-CH");
         assert_eq!(
             table.to_xml(),
@@ -1898,8 +1948,7 @@ mod tests {
                 "</w:rPr></w:rPrDefault></w:docDefaults>",
             ),
         ] {
-            let mut table =
-                StyleTable::from_reference(&reference_xml(parents)).unwrap();
+            let mut table = unstyled_reference(&reference_xml(parents));
             table.set_lang("pt-BR");
             let xml = table.to_xml();
             let tree = parse_xml(&xml).unwrap();
@@ -2091,31 +2140,6 @@ mod design_tests {
     }
 
     #[test]
-    fn undeclared_design_preserves_the_original_lazy_asset_selection() {
-        let tree = style_root(&BUILTIN.source).unwrap();
-        let mut expected = format!(
-            "{XML_HEAD}{}",
-            &BUILTIN.source[tree.range.start..tree.open_end]
-        );
-        for node in &tree.children {
-            if node.name == "w:docDefaults"
-                || (node.name == "w:style"
-                    && matches!(
-                        node.attr("w:default"),
-                        Some("1" | "true" | "on")
-                    ))
-            {
-                expected.push_str(&BUILTIN.source[node.range.clone()]);
-            }
-        }
-        expected.push_str("</w:styles>");
-        assert_eq!(
-            StyleTable::generated(&Design::default()).to_xml(),
-            expected
-        );
-    }
-
-    #[test]
     fn vocabulary_names_restyle_writer_definitions_in_place() {
         use crate::design::{Color, Style};
         let mut design = Design { declared: true, ..Design::default() };
@@ -2194,9 +2218,10 @@ mod design_tests {
             let id = table.id_for(name, StyleKind::Paragraph).unwrap();
             table.block_spacing(id)
         };
-        // Body Text's built-in 6 pt before and after.
+        // Body Text's spacing: none without `text.paragraph_spacing`, as
+        // the asset holds no look (D72).
         let table = StyleTable::generated(&design);
-        assert_eq!(spacing(&table, "Closing"), Some((120, 120)));
+        assert_eq!(spacing(&table, "Closing"), Some((0, 0)));
         // Writer selects these per block, and Plain sets no space key.
         for name in ["Header", "Heading 1", "footer", "Plain"] {
             assert_eq!(spacing(&table, name), None, "{name}");

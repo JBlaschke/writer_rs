@@ -95,7 +95,7 @@ fonts = "embed"            # writer's own families (Libertinus Serif): "embed" (
 
 [pdf]
 template = ""              # a .typ file exporting `writer-doc` (typst-dialect.md §4); "" → built-in
-paper = "a4"               # any typst paper name ("us-letter", …)
+paper = ""                 # any Typst paper name ("a4", "us-letter", …); "" → [design.page] paper (a4)
 engine = "typst"           # use the embedded Typst compiler
 allow_packages = false     # let the compiler download @preview packages (network)
 system_fonts = true        # scan the system's fonts after the embedded ones (false for byte-identical PDFs)
@@ -234,7 +234,7 @@ LaTeX export requires `.bib` resources even when YAML resolves in other formats.
 | Key | Default | Purpose |
 |---|---|---|
 | `template` | `""` | Generated-PDF template; empty uses the built-in one |
-| `paper` | `"a4"` | Typst paper name |
+| `paper` | `""` | Typst paper name; empty keeps the design's `page.paper` (A4 by default) |
 | `engine` | `"typst"` | Embedded Typst PDF compiler |
 | `allow_packages` | `false` | Permit external package downloads |
 | `system_fonts` | `true` | Discover system fonts after embedded/configured fonts |
@@ -656,10 +656,13 @@ underline.
 
 Every output takes the Typst paper names and gives the page the size the PDF
 has. HTML writes the common names as CSS page sizes and the other Typst names
-as dimensions; it passes a name Typst does not know to CSS as it is, and Word
-uses A4 for such a name. A footer you declare replaces the built-in page
-number whole: it keeps none of its lines or alignment, so include `{page}` in
-your footer when you want the number. Its text still takes the `Footer`
+as dimensions. A name Typst does not know, or one in capitals such as `"A4"`,
+is an error in `writer check` and in every build, whatever the output, and
+the message names the file or front matter that set it.
+
+A footer you declare replaces the built-in page number whole: it keeps none
+of its lines or alignment, so include `{page}` in your footer when you want
+the number. Its text still takes the `Footer`
 style's size and colour unless the footer sets its own. A theme
 that extends another theme still adds to that theme's footer key by key. An
 empty `[design.page.footer]` removes the page number from every output, and
@@ -843,7 +846,7 @@ names to the elements listed below.
 | The space around every figure, table and code listing block | `Figure` (`space_before`, `space_after`) |
 | Every caption; a code listing's caption | `Caption` |
 | Captions of tables and of images (and of a group of sub-figures) | `Table Caption` and `Image Caption`, laid over `Caption` |
-| A notebook panel's subcaption, below its image (never a div of that name) | `Subcaption` |
+| A notebook panel's subcaption, below its image | `Subcaption` |
 | Table cells | `Compact` |
 | Block quotes; a quote in a quote indents once more | `Block Text` |
 | The terms and descriptions of a definition list | `Definition Term`, `Definition` |
@@ -860,6 +863,15 @@ names to the elements listed below.
 | The text of footnotes (its `border`, `fill` and `padding` restyle Word only) | `Footnote Text` |
 | Footnote marks in the text and a note's own number | `Footnote Reference` |
 | Bibliography entries | `Bibliography` |
+
+Ten of these names belong to writer's own elements and never to a div:
+`Source Code`, `Verbatim Char`, `Cell Prompt`, `Equation`, `Callout`,
+`Callout Title`, `Footnote Text`, `Footnote Reference`, `Bibliography` and
+`Subcaption`. Declare them to restyle code, prompts, callouts, equations,
+footnotes, the bibliography and subcaptions everywhere. A div that names one,
+by a class or by `custom-style`, such as `::: Equation`, stays a plain div in
+every output, and `writer check` warns about it (`design-style-reserved`);
+give such a div a name of its own instead.
 
 `space_before` and `space_after` are spaces between line boxes ([body
 text](#body-text)), in all three outputs: a heading with `space_before =

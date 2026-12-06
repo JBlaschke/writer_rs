@@ -1156,9 +1156,6 @@ const HTML: &[Row] = &[
     ("assets/themes/default/styles/theme.css", "#e5a098", 1),
     ("assets/themes/default/styles/theme.css", "#ff8a80", 1),
     ("assets/themes/default/styles/theme.css", "#3f2828", 1),
-    // Spec constant (C23): the error output's 7% tint, the PDF's and Word's.
-    ("assets/themes/default/styles/theme.css", "7%", 1),
-    ("assets/themes/default/styles/print.css", "7%", 1),
     // Exception 10: the screen's page padding and the narrow screen's
     // breakpoint and padding (print.css sets the padding to 0).
     ("assets/themes/default/styles/theme.css", "3rem", 2),
@@ -1215,32 +1212,14 @@ const HTML: &[Row] = &[
     ("src/html/design.rs", "12.0", 1),
     // Spec constant (D11, §5.3): a printed link's URL at 85%.
     ("src/html/design.rs", "85%", 1),
-    // Spec constant (§2.2): a border's unset width, the PDF's and Word's.
-    ("src/html/design.rs", "0.75", 1),
     // Unit conversion: a px is 0.75 pt.
     ("src/html/design.rs", "0.75", 2),
-    // Spec constant (C12): the line-number column's 1.5-digit gap.
-    ("src/html/design.rs", "1.5ch", 1),
-    // Spec constant (C23): the error output's rule and tint.
-    ("src/html/design.rs", "1.5pt", 1),
-    ("src/html/design.rs", "7%", 1),
-    // Spec constant (C15): inline code's padding and corner radius.
-    ("src/html/design.rs", "0.1em", 1),
-    ("src/html/design.rs", "0.3em", 1),
-    ("src/html/design.rs", "0.2em", 1),
     // Structure (C87): the scripts' base size and the nudge that rounds a
     // tie up.
     ("src/html/design.rs", "1em", 1),
     ("src/html/design.rs", "0.001pt", 1),
-    // Fallback: the scripts' half-point step without text.size (D36).
-    ("src/html/design.rs", "0.5pt", 1),
-    // Spec constant: the furniture's column gutter (lib.typ's), and a track.
-    ("src/html/design.rs", "1em", 1),
+    // Structure: the furniture's middle track.
     ("src/html/design.rs", "1fr", 1),
-    // R12 constant: the exact-pitch split.
-    ("src/html/design.rs", "0.8", 1),
-    // Spec constant (C62): the furniture rule's 0.3em gap.
-    ("src/html/design.rs", "0.3", 1),
     // Structure: epsilons.
     ("src/html/design.rs", "0.0005", 1),
     ("src/html/emit.rs", "0.999", 1),
@@ -1252,19 +1231,14 @@ const HTML: &[Row] = &[
 ];
 
 const PDF: &[Row] = &[
-    // R12 constants: the exact-pitch split (0.8 h above the baseline, 0.2 h
-    // below), and Typst's spacing model and cell inset for an unset key:
+    // R12 constants: Typst's spacing model and cell inset for an unset key:
     // its pitch, leading, paragraph spacing, note gap and size, and 5pt.
-    ("assets/typst/writer-doc/design.typ", "0.8pt", 1),
-    ("assets/typst/writer-doc/design.typ", "-0.2pt", 1),
     ("assets/typst/writer-doc/design.typ", "0.65", 1),
     ("assets/typst/writer-doc/design.typ", "0.65em", 1),
     ("assets/typst/writer-doc/design.typ", "1.2em", 1),
     ("assets/typst/writer-doc/design.typ", "0.5em", 1),
     ("assets/typst/writer-doc/design.typ", "0.85", 1),
     ("assets/typst/writer-doc/design.typ", "5pt", 2),
-    ("assets/typst/writer-doc/lib.typ", "0.8", 1),
-    ("assets/typst/writer-doc/lib.typ", "0.2", 1),
     // Fallback: Typst's own looks for a design without layer 0: a table's
     // inset, the note separator's stroke and length, and the contents'
     // indent per level.
@@ -1272,38 +1246,24 @@ const PDF: &[Row] = &[
     ("assets/typst/writer-doc/design.typ", "0.05em", 1),
     ("assets/typst/writer-doc/design.typ", "30%", 1),
     ("assets/typst/writer-doc/design.typ", "1.2em", 1),
-    // Unit conversion (D36): the raise's half-point grid, Word's.
-    ("assets/typst/writer-doc/design.typ", "0.5pt", 2),
-    // Spec constant (§2.2): a border's unset width, HTML's and Word's.
-    ("assets/typst/writer-doc/design.typ", "0.75pt", 1),
     // Structure: a furniture line's size without one (the size around it).
     ("assets/typst/writer-doc/lib.typ", "1em", 1),
-    // Spec constant: the furniture's column gutter (HTML's), and a track.
-    ("assets/typst/writer-doc/lib.typ", "1em", 1),
+    // Structure: the furniture's middle track.
     ("assets/typst/writer-doc/lib.typ", "1fr", 1),
-    // Spec constant (C62): the furniture rule's 0.3em gap.
-    ("assets/typst/writer-doc/lib.typ", "0.3em", 2),
     // Fallback: Typst's paragraph spacing for the furniture's gap, and its
     // auto margin for a side a template's `margin` leaves out.
     ("assets/typst/writer-doc/lib.typ", "1.2em", 2),
     ("assets/typst/writer-doc/lib.typ", "2.5cm", 1),
     // Structure: the centre's alignment factor.
     ("assets/typst/writer-doc/lib.typ", "0.5", 1),
-    // Spec constant (C23): the error output's rule and tint.
-    ("assets/typst/writer-doc/lib.typ", "1.5pt", 1),
-    ("assets/typst/writer-doc/lib.typ", "7%", 1),
-    ("assets/typst/writer-doc/lib.typ", "93%", 1),
+    // Unit conversion: the error output's tint (CONSTANTS', in per cent)
+    // as a ratio.
+    ("assets/typst/writer-doc/lib.typ", "1%", 2),
     // §0.4's colours that stay: white under a tint without colors.background.
     ("assets/typst/writer-doc/lib.typ", "white", 1),
     ("assets/typst/writer-doc/callout.typ", "white", 1),
-    // Spec constant (C15): inline code's corner radius and padding.
-    ("assets/typst/writer-doc/lib.typ", "0.2", 1),
-    ("assets/typst/writer-doc/lib.typ", "0.3", 1),
-    ("assets/typst/writer-doc/lib.typ", "0.1", 2),
     // Fallback: a listing's strut outside writer-doc's line box.
     ("assets/typst/writer-doc/lib.typ", "0.9em", 1),
-    // Spec constant (C12): the line-number column's 1.5-digit gap.
-    ("assets/typst/writer-doc/lib.typ", "1.5", 2),
     // §0.4's colours that stay: the ejected template's example heading.
     ("assets/typst/writer-doc/template.typ", "rgb(\"#1a3a8a\")", 1),
     // Structure: `writer new`'s sample content (a figure's width and a
@@ -1326,25 +1286,6 @@ const WORD: &[Row] = &[
     ("assets/docx/settings.xml", "m:wrapIndent m:val=1440", 1),
     // Exception 29: Word's default tab stop.
     ("assets/docx/settings.xml", "w:defaultTabStop w:val=720", 1),
-    // Fallback: the reference look for a design without layer 0, which
-    // repaints each of these (open point 26).
-    ("assets/docx/styles.xml", "w:spacing w:line=264", 1),
-    ("assets/docx/styles.xml", "w:sz w:val=22", 1),
-    ("assets/docx/styles.xml", "w:szCs w:val=22", 1),
-    ("assets/docx/styles.xml", "w:spacing w:before=120", 2),
-    ("assets/docx/styles.xml", "w:spacing w:after=120", 1),
-    ("assets/docx/styles.xml", "w:spacing w:before=36", 1),
-    ("assets/docx/styles.xml", "w:spacing w:after=36", 1),
-    ("assets/docx/styles.xml", "w:spacing w:after=55", 1),
-    ("assets/docx/styles.xml", "w:left w:space=8", 1),
-    ("assets/docx/styles.xml", "w:left w:sz=18", 1),
-    ("assets/docx/styles.xml", "w:sz w:val=18", 3),
-    ("assets/docx/styles.xml", "w:szCs w:val=18", 1),
-    ("assets/docx/styles.xml", "w:ind w:left=360", 1),
-    ("assets/docx/styles.xml", "w:sz w:val=20", 2),
-    ("assets/docx/styles.xml", "w:szCs w:val=20", 1),
-    ("assets/docx/styles.xml", "w:spacing w:after=100", 1),
-    ("assets/docx/styles.xml", "w:top w:sz=6", 1),
     // Structure: Normal Table's own cell margins (T114).
     ("assets/docx/styles.xml", "w:left w:w=108", 1),
     ("assets/docx/styles.xml", "w:right w:w=108", 1),
@@ -1384,52 +1325,22 @@ const WORD: &[Row] = &[
     ("src/docx/code.rs", "2", 1),
     ("src/docx/code.rs", "1233.0", 1),
     ("src/docx/code.rs", "2048.0", 1),
-    // Spec constant (C23): the error output's tint and rule.
-    ("src/docx/code.rs", "0.07", 1),
-    ("src/docx/code.rs", "1.5", 1),
-    // Spec constant (C12): the line-number column's 1.5-digit gap.
-    ("src/docx/code.rs", "1.5", 1),
     // Structure: a sample table's halves in the custom-style showcase.
     ("src/docx/custom_style.rs", "0.5", 2),
-    // Unit conversion: the reference styles' sizes are at 11 pt, and
-    // Normal's half points in points.
-    ("src/docx/design.rs", "11.0", 1),
-    ("src/docx/furniture.rs", "11.0", 1),
     // Structure: kerning from 1 pt, Word's "all sizes" (T118).
     ("src/docx/design.rs", "w:kern w:val=2", 1),
-    // Spec constant (§2.2): a border's unset width, HTML's and the PDF's.
-    ("src/docx/design.rs", "0.75", 1),
     // Exception 35: Typst's 0.05em after a note's number.
     ("src/docx/footnotes.rs", "0.05", 1),
     // Structure: white paper draws no picture (C61).
     ("src/docx/furniture.rs", "Color([255; 3])", 1),
-    // Spec constant (C62): the furniture rule's 0.3em gap.
-    ("src/docx/furniture.rs", "0.3", 1),
     // Structure: the centre's alignment factor.
     ("src/docx/furniture.rs", "0.5", 2),
     // Fallback: the extent of an image that fails to render.
     ("src/docx/images.rs", "6.0", 1),
     ("src/docx/images.rs", "4.0", 1),
-    // Fallback: Word's own 11 pt Normal, and Typst's 11 pt rendition
-    // without a design (C116).
-    ("src/docx/images.rs", "22.0", 1),
-    ("src/docx/images.rs", "11.0", 1),
-    // Unit conversion: Normal's half points over 11 pt's 22, and back to
-    // points.
-    ("src/docx/images.rs", "22.0", 1),
-    ("src/docx/images.rs", "11.0", 1),
     // R12 constant: the Calibri fallback, DEFAULT_SINGLE_LINE.
     ("src/docx/lines.rs", "2500.0", 1),
     ("src/docx/lines.rs", "2048.0", 1),
-    // Fallback: the built-in section of a design without layer 0 (T116;
-    // open point 26).
-    ("src/docx/reference.rs", "w:pgMar w:top=1440", 1),
-    ("src/docx/reference.rs", "w:pgMar w:right=1440", 1),
-    ("src/docx/reference.rs", "w:pgMar w:bottom=1440", 1),
-    ("src/docx/reference.rs", "w:pgMar w:left=1440", 1),
-    ("src/docx/reference.rs", "w:pgMar w:header=720", 1),
-    ("src/docx/reference.rs", "w:pgMar w:footer=720", 1),
-    ("src/docx/reference.rs", "w:cols w:space=720", 1),
     // Fallback: Word's 1-inch margins, for a reference document's section
     // without them.
     ("src/docx/reference.rs", "1440", 4),
@@ -1535,8 +1446,17 @@ const SHARED: &[Row] = &[
     ("src/design/resolve.rs", "Color([0; 3])", 1),
     // Spec constant (§9.1, T116): `rule = true` is 0.5 pt.
     ("src/design/resolve.rs", "0.5", 1),
-    // Unit conversion (D19): the half-point grid.
-    ("src/design/resolve.rs", "0.5", 1),
+    // Spec constant (D72, C134): CONSTANTS, the values the spec fixes for
+    // every format: a border's unset width, the error output's rule, the
+    // furniture rule's gap and inline code's padding, its radius, the
+    // line-number gap, the half-point size grid and the exact-pitch split.
+    ("src/design/mod.rs", "0.75", 1),
+    ("src/design/mod.rs", "1.5", 2),
+    ("src/design/mod.rs", "0.3", 2),
+    ("src/design/mod.rs", "0.1", 1),
+    ("src/design/mod.rs", "0.2", 1),
+    ("src/design/mod.rs", "0.5", 1),
+    ("src/design/mod.rs", "0.8", 1),
     // Unit conversion: an SVG's CSS px is 0.75 pt.
     ("src/assets/natural_size.rs", "0.75", 2),
     // Structure: the most dots per inch a raster's own density may give.

@@ -156,8 +156,8 @@ tag ends at the first `}` outside a string literal and outside an open `(`, `[` 
 | `labels` | map `{figure, table, listing, contents, abstract, references}` | caption and heading names, text-escaped: `resolve::term(&lang, Term::Figure\|Table\|Listing)`; `contents`, `abstract` and `references` take the string `meta.vars` `toc-title`, `abstract-title` and `reference-section-title` (as the other formats do), else `Term::Contents\|Abstract\|Bibliography` (`lang` = `LangTag::effective(meta, config)`, English when `None`) |
 | `design` | map | the resolved design in TeX's terms (T120, below) |
 
-`design` reads `design::effective(design, config)`: the build's design when `design.declared`, else layer 0's
-applied groups (`merge(&[defaults::layer(APPLIED)])`) passed through `pipeline::follow_pdf_paper`, which is what
+`design` reads `design::defaults::effective(design, config)`: the build's design when `design.declared`, else layer 0's
+applied groups (`merge(&[defaults::layer(APPLIED)])`) passed through `follow_pdf_paper` (both in `design::defaults` since D72), which is what
 Typst, HTML and DOCX get without `[design]` (design.md §0.4). A key a declared design leaves unset takes layer 0's
 value. The design's `pt` is 1/72 in, which TeX calls `bp` (TeX's `pt` is 1/72.27 in): sizes and spaces are written
 in `bp`, paper and margins in `mm`, so TeX's page has Typst's measures. Numbers have at most three decimals, no
@@ -169,7 +169,7 @@ exponent and no trailing zeros. Keys, with layer 0's values:
 | `size`, `baselineskip` | bare numbers in bp: `text.size`; `text.line_height` × size, or the exact pitch (`11`, `17.6`) |
 | `parskip` | `text.paragraph_spacing` in bp, with the unit (`12.65bp`) |
 | `justify` | bool, `text.justify` (`false`) |
-| `paper` | `{width, height}` of `page.paper` read as typst's `Paper`, A4 when the name is unknown (`210mm`, `297mm`) |
+| `paper` | `{width, height}` of `page.paper` read as typst's `Paper` (`210mm`, `297mm`); an unknown name fails `writer check` and the build with `design-paper-unknown` (D72, C132), where LaTeX drew A4 |
 | `margin` | `{top, right, bottom, left}` of `page.margin` (`25mm` each) |
 | `geometry` | geometry's options: `paperwidth=<w>,paperheight=<h>,top=<t>,right=<r>,bottom=<b>,left=<l>` |
 | `fonts` | `{body, heading, mono}` families, text-escaped (`Libertinus Serif`, `Libertinus Serif`, `DejaVu Sans Mono`); §9.1 does not use `heading` |

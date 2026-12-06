@@ -89,15 +89,13 @@ fn colour_tokens_are_redefined_for_dark() {
     for name in &REQUIRED_TOKENS[6..] {
         hex_rgb(&dark[*name]);
     }
-    // The light error background is mixed from the design's colours.
+    // The light error background is unset, so the design's error rule
+    // mixes it from the design's colours (D72, C134).
     let (mixed, plain) = REQUIRED_TOKENS[6..].split_last().unwrap();
     for name in plain {
         hex_rgb(&light[*name]);
     }
-    assert_eq!(
-        light[*mixed],
-        "color-mix(in srgb, var(--w-error) 7%, var(--w-bg))"
-    );
+    assert_eq!(light[*mixed], "initial");
 }
 
 #[test]

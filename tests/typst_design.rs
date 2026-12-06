@@ -38,14 +38,17 @@ fn inputs_are_absent_without_design_and_virtualize_furniture_images() {
     );
     let value: serde_json::Value =
         serde_json::from_str(&inputs["writer-design"]).unwrap();
-    // The input is the design with the line metrics of its fonts on top
-    // (design.md §3.3). No font file here holds the fixture's family;
-    // writer's table does (T106). The mono font is the built-in one (T108).
+    // The input is the design with the line metrics of its fonts and the
+    // spec's constants on top (design.md §3.3). No font file here holds the
+    // fixture's family; writer's table does (T106). The mono font is the
+    // built-in one (T108).
     let mut expected = prepared.design.to_json(PathMode::Virtual(&assets));
     expected["lines"] = serde_json::json!({
         "dejavu sans mono": { "single": 1.1640625, "ascent": 0.92822265625 },
         "source sans 3": { "single": 1.424, "ascent": 1.024 }
     });
+    expected["constants"] =
+        serde_json::to_value(writer::design::CONSTANTS).unwrap();
     assert_eq!(value, expected);
     assert!(
         value["page"]["header"]["first"]["image"]["path"]
@@ -494,7 +497,7 @@ fn design_input_carries_the_line_metrics_of_the_designs_fonts() {
     );
     assert_eq!(
         input.as_object().unwrap().keys().collect::<Vec<_>>(),
-        ["fonts", "text", "colors", "page", "styles", "lines"]
+        ["fonts", "text", "colors", "page", "styles", "lines", "constants"]
     );
     assert!(input["lines"].get("no such family").is_none());
 

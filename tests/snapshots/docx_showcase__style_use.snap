@@ -33,9 +33,6 @@ expression: uses
   "BuiltInTok": [
     "word/document.xml"
   ],
-  "Callout": [
-    "word/document.xml"
-  ],
   "Callout Caution": [
     "word/document.xml"
   ],

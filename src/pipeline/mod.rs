@@ -257,7 +257,7 @@ pub fn parse_only(
     prepared.diagnostics.extend(findings);
     if matches!(opts.mode, Mode::Build)
         && let Some(problem) = crate::check::design::problems(
-            &prepared.design,
+            &prepared,
             &prepared.config.targets_for(kind),
         )
         .first()
@@ -521,27 +521,21 @@ pub fn resolve_design(
 ) -> Result<(crate::design::Design, Diagnostics)> {
     let (design, diagnostics) =
         with_design_layers(prepared, opts, crate::design::merge)?;
-    let mut design = follow_pdf_paper(design, &prepared.config);
+    let mut design =
+        crate::design::defaults::follow_pdf_paper(design, &prepared.config);
     design.fill_document_keys(&prepared.document.meta);
     Ok((design, diagnostics))
 }
 
-/// Layer 0's paper gives way to `[pdf] paper`: `page.paper` that no source
-/// above layer 0 sets is the configured paper (design.md §2.2).
-pub fn follow_pdf_paper(
-    mut design: crate::design::Design, config: &Config,
-) -> crate::design::Design {
-    if design.is_builtin(&["page", "paper"]) {
-        design.page.paper = Some(config.pdf.paper.clone());
-    }
-    design
-}
-
-/// The source `[pdf] paper` comes from, when one sets it: the front matter
-/// or the project file. A `page.paper` that follows it
-/// ([`follow_pdf_paper`]) takes that origin in `writer dump --design
-/// --defaults` (D70).
+/// The source `[pdf] paper` comes from, when one sets it to a name: the
+/// front matter or the project file. A `page.paper` that follows it
+/// ([`follow_pdf_paper`](crate::design::defaults::follow_pdf_paper)) takes
+/// that origin in `writer dump --design --defaults` (D70); an empty paper
+/// gives none, since layer 0's then holds (D72).
 pub fn pdf_paper_origin(prepared: &Prepared) -> Option<crate::design::Origin> {
+    if prepared.config.pdf.paper.is_empty() {
+        return None;
+    }
     if meta_sets(prepared, "paper", "pdf", "paper") {
         return Some(crate::design::Origin::FrontMatter);
     }

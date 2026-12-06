@@ -9,7 +9,7 @@
   46.71   29.36   29.50   29.35   29.25  W+17.35            PC1 EFH → Table 1: TC4 EFH (TableCaption)
   29.85   29.83   29.66   29.80   30.00  ok                 Table 1: TC4 EFH → TJ1 EFH TJ2 EFH (Compact)
   29.36   29.35   29.34   29.34   29.25  ok                 TJ1 EFH TJ2 EFH → TK1 EFH TK2 EFH (Compact)
-  37.26   37.25   41.10   41.10   41.25  H+3.85             TK1 EFH TK2 EFH → PD1 EFH (FirstParagraph)
+  37.26   37.25   37.24   37.24   37.50  ok                 TK1 EFH TK2 EFH → PD1 EFH (FirstParagraph)
   47.61   47.60   47.60   47.60   47.25  ok                 PD1 EFH → Term DK1 (DefinitionTerm)
   20.36   20.35   20.34   20.34   20.25  ok                 Term DK1 → DL1 EFH (Definition)
       -  235.02  235.12       -  234.75  ok                 x: DL1 EFH (middle)
@@ -20,4 +20,4 @@
   29.36   29.35   29.34   29.34   29.25  ok                 TL1 EFH TL2 EFH → TM1 EFH TM2 EFH (Compact)
   43.86   43.85   43.84   43.84   43.50  ok                 TM1 EFH TM2 EFH → PF1 EFH (FirstParagraph)
  800.44  800.46       -       -  800.25  ok                 p2 at: 2
-xfmt result: b5: 20 gaps checked, 3 outside tolerance; print: 19 baselines, 0 off the 0.75 pt grid, mean gap after c +0.25 pt against the PDF over 15 gaps outside
+xfmt result: b5: 20 gaps checked, 1 outside tolerance; print: 19 baselines, 0 off the 0.75 pt grid, mean gap after c +0.00 pt against the PDF over 15 gaps ok

@@ -30,7 +30,9 @@ differ](#where-the-outputs-differ) lists them.
   of the text around them.
 - Every font size is rounded to the nearest half point in every output, as
   Word stores sizes: 0.85em of 11 pt is 9.5 pt.
-- `page.paper` follows `[pdf] paper` until a design sets it, in every output.
+- `page.paper` is A4. A `[pdf] paper` you set replaces it until a design
+  sets `page.paper`, in every output; `[pdf] paper` itself is empty by
+  default.
 - Setting `fonts.body` also sets the headings' font, until you set
   `fonts.heading`.
 - Setting any `page.footer` key, in a theme, `writer.toml` or front matter,
@@ -391,6 +393,12 @@ outputs have a feature.
   none of the div's own space, so Word's gap there can be larger or smaller.
   The PDF and HTML start the quote or the div with the container's own space
   ([Word output](outputs.md#word)). <!-- exceptions: 52 -->
+- A quote, a callout, or a div whose style sets a space, ends with its own
+  space below in every output, whatever its last block. HTML differs in one
+  case: a quote inside a list item that is not the last of a list in another
+  quote (and the same for callouts, or for divs of one style) lets a last
+  table's, list's or caption's space below through, so the gap under it is
+  larger than in the PDF and Word. <!-- exceptions: 57 -->
 - In Word, a div styled `Header` or `Footer` in the body has no space between
   or around its paragraphs; HTML and the PDF space them as body paragraphs. <!-- exceptions: 40 -->
 

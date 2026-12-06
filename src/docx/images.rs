@@ -2,6 +2,7 @@
 //! Owner: T41.
 
 use crate::assets::natural_size::{design_dpi, natural_size};
+use crate::design::defaults;
 use crate::error::Error;
 use crate::ir::{Attrs, Inlines, plain_text};
 
@@ -232,17 +233,15 @@ impl Emitter<'_> {
 
     /// Shared picture seam for T42; `baseline` lowers an inline equation.
     /// The rendition is set at the design's text size (`render.rs` reads
-    /// `writer-design`, an input of a declared design only), else at
-    /// Typst's own 11 pt; the picture scales from that size to Normal's.
+    /// `writer-design`), layer 0's where a design built by hand sets none;
+    /// the picture scales from that size to Normal's.
     #[allow(dead_code)]
     pub(crate) fn picture_run(
         &mut self, key: &str, picture: &Picture, alt: &str, baseline: bool,
     ) {
-        let rendered = Some(self.design)
-            .filter(|design| design.declared)
-            .and_then(|design| design.text.size)
-            .map_or(11.0, |size| size.0);
-        let normal = 11.0 * normal_scale(&self.styles.to_xml());
+        let rendered =
+            self.design.text.size.unwrap_or_else(defaults::text_size).0;
+        let normal = normal_size(&self.styles.to_xml());
         let scale = normal / rendered;
         let size =
             Size::points(picture.width_pt * scale, picture.height_pt * scale);
@@ -353,9 +352,11 @@ fn dimension(value: &str, available: f64, em: f64) -> Option<f64> {
     value.is_finite().then_some(value)
 }
 
-pub(crate) fn normal_scale(source: &str) -> f64 {
+/// Normal's size in points: its run size, else the document defaults',
+/// else layer 0's `text.size`.
+pub(crate) fn normal_size(source: &str) -> f64 {
     let Ok(tree) = parse_xml(source) else {
-        return 1.0;
+        return defaults::text_size().0;
     };
     let normal = tree.children.iter().find(|node| {
         node.name == "w:style"
@@ -373,7 +374,9 @@ pub(crate) fn normal_scale(source: &str) -> f64 {
         .and_then(|node| child(node, "w:rPrDefault"))
         .and_then(|node| child(node, "w:rPr"))
         .and_then(run_size);
-    normal.or(default).unwrap_or(22.0) / 22.0
+    normal
+        .or(default)
+        .map_or_else(|| defaults::text_size().0, |half| half / 2.0)
 }
 
 fn child<'a>(node: &'a XmlNode, name: &str) -> Option<&'a XmlNode> {
@@ -467,11 +470,11 @@ mod tests {
             "<w:styles xmlns:w=\"{}\">{defaults}{normal}</w:styles>",
             xml::NS_W
         );
-        assert_eq!(normal_scale(&source), 2.0);
-        assert_eq!(normal_scale(&source.replace(normal, "")), 1.5);
+        assert_eq!(normal_size(&source), 22.0);
+        assert_eq!(normal_size(&source.replace(normal, "")), 16.5);
         assert_eq!(
-            normal_scale(&source.replace(defaults, "").replace(normal, "")),
-            1.0
+            normal_size(&source.replace(defaults, "").replace(normal, "")),
+            11.0
         );
     }
 
@@ -502,7 +505,7 @@ mod tests {
         let config = Config::default();
         let assets = AssetRegistry::new();
         let opts = DocxOptions {
-            design: &Default::default(),
+            design: defaults::builtin(),
             config: &config,
             reference: None,
             source_date_epoch: None,
@@ -532,15 +535,6 @@ mod tests {
         );
         assert!(emitter.body.contains("<w:position w:val=\"-2\"/>"));
         assert!(emitter.body.contains("descr=\"x + y\""));
-        if let Some((path, _)) = emitter.package.footer() {
-            let path = path.to_owned();
-            let style = emitter.styles.ensure("footer", StyleKind::Paragraph);
-            emitter.package.insert(
-                path,
-                crate::docx::reference::footer_xml(&style).into_bytes(),
-                xml::CT_FOOTER,
-            );
-        }
         crate::docx::finish_parts(&mut emitter, None, false, Some(false))
             .unwrap();
         let bytes =

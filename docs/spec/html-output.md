@@ -852,7 +852,8 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 > **Contract change (T111, 2026-11-26; R13 §3.4 M8, §4.2, D11, D20, D21, D23).** The design's palette is the whole light palette:
 > `--w-border`, `--w-code-bg`, `--w-code-highlight`, `--w-error` and `--w-callout-*` are its tokens (design.md
 > §5.2), so `theme.css` keeps no light colour literal (`--w-error-bg` is `color-mix(in srgb, var(--w-error) 7%,
-> var(--w-bg))`, the dark scheme keeps its own values) and `print.css` keeps no palette. Links, references and
+> var(--w-bg))`, the dark scheme keeps its own values; since D72, C134, the light and print value is `initial`, so the
+> error rule's own mix of the same tint, `CONSTANTS.error_tint`, applies) and `print.css` keeps no palette. Links, references and
 > unresolved marks are the design's built-in rules (design.md §5.3 item 2a): `a` in `--w-link` with a solid,
 > continuous underline whose thickness and offset are the body font's post metrics in em (`from-font` for a font
 > without them), `.unresolved, .unresolved-reference` in `--w-error` with the same underline, `.toc a` in
@@ -1006,16 +1007,56 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 > - **A notebook panel's subcaption** (C118): `figure_rules` writes `:where(span).subcaption` from layer 0's
 >   `Subcaption` style (`0.85em`, `font-size:0.8636rem`, 9.5 pt at 11 pt; it was `notebook.css`'s `.85em`, 9.35 pt);
 >   a theme's own `.subcaption` rule wins over layer 0's, and a declared `Subcaption` over the theme's, as for the
->   other styles. The rule names the span only: a div never selects `Subcaption` (`design::RUN_STYLES`), so a
->   `::: Subcaption` or `::: subcaption` div has no `data-style` and is the body's size, as in the PDF and Word.
+>   other styles. The rule names the span only: a div never selects `Subcaption` (`design::RUN_STYLES`;
+>   `design::ELEMENT_STYLES` since D72, C133), so a `::: Subcaption` or `::: subcaption` div has no `data-style` and is
+>   the body's size, as in the PDF and Word.
 > - **The furniture's size and colour** (C120): a header's or footer's lines take the `Header` or `Footer` style's size
 >   and colour where the slot sets none, in margin boxes and in `fixed` mode alike; the fixed footer's own `0.75em`
 >   is gone.
 > - **`theme.css`** drops `.title { font-size: 2em }` on a narrow screen (the `Title` style's size holds) and the whole
 >   `.math-source` rule (C121): its `<code>` takes `Verbatim Char`'s font and size.
 > - **The paper** (C123): the page height and text width the emitter computes come from Typst's paper of the design's
->   name (`design::paper`), A4 for a name Typst does not know, as before.
+>   name (`design::paper`), A4 for a name Typst does not know, as before. Since D72, C132, such a name fails
+>   `writer check` and every build (`design-paper-unknown`), so the fallback is never reached.
 > - `writer init`'s `custom.css` sets no `--w-measure`: a new project's line length is `text.measure`.
+
+> **Contract change (D71, 2026-12-06; design.md §0.3, §0.4's D71 and D72 paragraph, §8.3, §8.8, C127, C128, C136, C139).** A
+> container's space after replaces its last block's at any depth, as in the PDF:
+> - **The closing chain** (C127): `blockquote`'s, `.callout`'s and a spaced design div's `>:last-child{margin-bottom:0}`
+>   became `X>:last-child,X :last-child:where(:not(X :not(:last-child):not(X) *,.equation>*)){margin-bottom:0}`, so a
+>   last child's last child, and so on down, gives way too: a table's margin inside its figure, a definition list's or
+>   a loose list's last paragraph's, a caption under an image no longer collapse out past the container's bottom, nor
+>   add to a callout's padding. The chain stops below a non-last block, and a display equation's own block keeps its
+>   margin. `:where` keeps the rule's specificity that of `X>:last-child`. A container nested in one with the same
+>   selector below a non-last block keeps only its own `>:last-child` (design.md exception 57).
+> - **A space before alone** (C128): a style that sets `space_before` and no `space_after` writes the body's paragraph
+>   spacing as its `margin-bottom`, and the chain with it, as the PDF keeps `P` below it. The merged style decides, so
+>   a part that sets only `space_before` over another layer's `space_after` writes neither. At layer 0 `Image Caption`,
+>   `Definition` and `Abstract Title` gain `margin-bottom:0.9277rem` and the chain, which reach only a div that selects
+>   one of them: `figcaption`, `dd` and `.abstract-title` keep their own rules (design.md §8.8).
+> - **A loose item's and a definition's bottom** (C136): `text.paragraph_spacing` also writes `li:has(>p)+li` and
+>   `dd:where(:not(:last-child))` with P (`margin-top` and `margin-bottom`), so a loose item and a definition, the
+>   list's last aside, stand P above the next whatever they end with, the larger where a div or quote that ends them
+>   leaves more, as the PDF's item spacing does. A `Definition` space after, written later at the same specificity,
+>   replaces P; inside a note the note's own `li:has(>p)+li`, more specific, holds.
+> - **An empty div** (C139): a div that holds no block writes `data-style` only when its style draws (a border across
+>   its top or bottom, or a fill that top or bottom padding makes high; `design::empty_div_draws`), so an empty div
+>   whose style draws nothing takes none of its spaces, as Word and the PDF. Its `id` and classes stay.
+
+> **Contract change (D72, 2026-12-06; design.md §8.1, §8.2, C133).** `ELEMENT_STYLES` moves to `src/design`, where
+> `design::style_for` skips it for every format; `styles_css` still writes no `[data-style]` rule for its names. A div
+> that names one by a class or `custom-style` now also writes no `data-style` attribute for it (it matched no rule
+> before), and `writer check` warns (`design-style-reserved`). A div class that equals one of writer's markup classes
+> (`equation`, `cell-prompt`, `callout`, `callout-title`, `title`, `footnotes`) still matches writer's own rules for
+> that class (design.md open point 31).
+
+> **Contract change (D72, 2026-12-06; design.md §3.3, C134).** The design's CSS reads the spec's constants from
+> `design::CONSTANTS`, as the PDF and Word do: a border's unset width, the error output's rule and tint, inline code's
+> padding and radius, the line-number column's digits and gap, the scripts' half-point step, the furniture's gutter
+> (`furniture_grid()`, which replaces `FURNITURE_GRID`) and rule gap, and the exact pitch's split. The CSS is the
+> same bytes. The default theme no longer restates the error tint: `--w-error-bg` is `initial` in light and in print,
+> so the error rule's own `color-mix` of `CONSTANTS.error_tint` applies there, and the dark scheme keeps `#3f2828`; the
+> computed background is unchanged in a light, a dark and a printed page.
 
 ## 8. Diagnostics
 | code | level | raised by | when |

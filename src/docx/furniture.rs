@@ -9,13 +9,13 @@ use flate2::write::ZlibEncoder;
 
 use crate::assets::natural_size::{design_dpi, natural_size};
 use crate::design::{
-    Align, Background, BackgroundPages, Color, Design, Fit, FontRef, Furniture,
-    Line, Pt, Rule, RulePosition, Segment, Slot, VerticalAlign,
+    Align, Background, BackgroundPages, CONSTANTS, Color, Design, Fit, FontRef,
+    Furniture, Line, Pt, Rule, RulePosition, Segment, Slot, VerticalAlign,
     normalise_style_key, segments,
 };
 use crate::error::{Error, Result};
 
-use super::images::{InlineDrawing, normal_scale, picture_graphic};
+use super::images::{InlineDrawing, normal_size, picture_graphic};
 use super::lines::WordLines;
 use super::package::Relationship;
 use super::reference::Reference;
@@ -55,8 +55,7 @@ pub(crate) fn generate(
 ) -> Result<()> {
     let design = emitter.design;
     let colour = page_colour(design);
-    if !design.declared
-        || reference.is_some_and(|reference| reference.sect_pr.is_some())
+    if reference.is_some_and(|reference| reference.sect_pr.is_some())
         || (design.page.header.is_none()
             && design.page.footer.is_none()
             && design.page.background.is_none()
@@ -66,7 +65,7 @@ pub(crate) fn generate(
     }
     let first_page = super::design::first_page(design);
     let styles_xml = emitter.styles.to_xml();
-    let body_size = Pt(11.0 * normal_scale(&styles_xml));
+    let body_size = Pt(normal_size(&styles_xml));
     let mut context = PartContext {
         design,
         styles: &mut emitter.styles,
@@ -75,7 +74,7 @@ pub(crate) fn generate(
         text_width: emitter.layout.text_width_twips,
         body_size,
         default_after: default_after(&styles_xml),
-        page_size: super::design::page_size(design, &emitter.config.pdf.paper),
+        page_size: super::design::page_size(design),
         rtl: emitter.lang.is_rtl(),
     };
     let background = design.page.background.as_ref();
@@ -123,18 +122,6 @@ pub(crate) fn generate(
             }
         }
     }
-    // titlePg affects both slots. Alias the built-in footer on page one when
-    // only the header differs, so it does not disappear on the first page.
-    // Since layer 0 declares the footer slot (T116), only a design without
-    // one, built by hand rather than resolved, reaches this.
-    if design.page.footer.is_none()
-        && let Some((_, id)) = emitter.package.footer()
-    {
-        if first_page {
-            footers.push(("first", id.into()));
-        }
-        footers.push(("default", id.into()));
-    }
     // The reference settings still apply without a reference section. Give
     // even pages the rest furniture when Word enables separate even headers.
     if even_and_odd_headers(reference) {
@@ -148,11 +135,9 @@ pub(crate) fn generate(
             }
         }
     }
-    let paper = &emitter.config.pdf.paper;
-    emitter.layout.sect_pr =
-        super::design::section(design, paper, &headers, &footers);
+    emitter.layout.sect_pr = super::design::section(design, &headers, &footers);
     emitter.layout.columns = super::ColumnSections::new(
-        design, paper, &headers, &footers, emitter.layout.text_width_twips,
+        design, &headers, &footers, emitter.layout.text_width_twips,
     );
     Ok(())
 }
@@ -498,9 +483,9 @@ fn rule_paragraph(rule: Rule, style: &str, size: Pt) -> String {
         RulePosition::Above => "top",
         RulePosition::Below => "bottom",
     };
-    let space = (0.3 * size.0 - 1.0 - rule.width.0 / 2.0)
-        .round()
-        .clamp(0.0, 31.0) as u32;
+    let gap = CONSTANTS.furniture_rule_gap * size.0;
+    let space =
+        (gap - 1.0 - rule.width.0 / 2.0).round().clamp(0.0, 31.0) as u32;
     let border = format!(
         "<w:pBdr><w:{side} w:val=\"single\" w:sz=\"{}\" w:space=\"{space}\" w:color=\"{}\"/></w:pBdr>",
         super::design::eighths(rule.width),

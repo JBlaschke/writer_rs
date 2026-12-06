@@ -561,6 +561,23 @@ fn a_kept_block_ending_with_a_heading_keeps_with_the_next() {
     assert_eq!(page(together), (2, 2), "it goes with the next paragraph");
 }
 
+/// C140: a heading keeps with the next because its style does, so a
+/// heading style with `keep_with_next = false` may end a page, as it may
+/// in HTML and Word.
+#[test]
+fn a_heading_style_that_does_not_keep_lets_its_heading_end_a_page() {
+    let filler: String =
+        (1..=FILLER).map(|line| format!("F{line:02} EFH\n\n")).collect();
+    let body = format!("{filler}KA1 EFH\n\n## KH1 EFH\n\nKB1 EFH\n\nKB2 EFH\n");
+    let page = |extra: &str| {
+        let runs = layout("document.md", &body, extra).runs;
+        (find(&runs, "KH1").page, find(&runs, "KB1").page)
+    };
+    let loose = "[design.styles.\"Heading 2\"]\nkeep_with_next = false\n";
+    assert_eq!(page(loose), (1, 2), "it ends the page");
+    assert_eq!(page(""), (2, 2), "it goes with the next paragraph");
+}
+
 /// Each author's affiliation, email and id stand on lines of their own
 /// (D57), and a contact key without text draws no line (C89).
 #[test]

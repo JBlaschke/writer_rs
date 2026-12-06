@@ -198,7 +198,7 @@ mod tests {
     fn design() -> serde_json::Value {
         let undeclared = crate::design::Design::default();
         let config = crate::config::Config::default();
-        crate::latex::design::context(&crate::latex::design::effective(
+        crate::latex::design::context(&crate::design::defaults::effective(
             &undeclared, &config,
         ))
     }

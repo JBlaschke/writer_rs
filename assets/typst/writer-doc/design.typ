@@ -22,6 +22,13 @@
     json(bytes(sys.inputs.at("writer-design")))
 } else { writer-builtin }
 
+// The values the spec fixes for every format, with no design key (design.md
+// §3.3; D72, C134): writer's own, which a template's design dictionary does
+// not change.
+#let writer-constants = writer-design.at(
+    "constants", default: writer-defaults.constants
+)
+
 // `top`'s keys laid over `base`'s, table by table.
 #let design-merge(base, top) = {
     let merged = base
@@ -128,8 +135,10 @@
 // the cap height plus `0.65em`. Needs context.
 #let line-edges(design, pitch, face) = {
     if pitch != none and "exact" in pitch {
+        let above = writer-constants.exact_ascent
         return (
-            top-edge: pitch.exact * 0.8pt, bottom-edge: pitch.exact * -0.2pt
+            top-edge: pitch.exact * above * 1pt,
+            bottom-edge: pitch.exact * (above - 1) * 1pt,
         )
     }
     let multiple = if pitch == none {
@@ -275,7 +284,8 @@
         if "pt" in value { value.pt * 1pt } else { value.em * text.size }
     } else if type(value) == length { value.to-absolute() }
     else { value * 1pt }
-    calc.round(amount / 0.5pt) * 0.5pt
+    let step = writer-constants.size_step * 1pt
+    calc.round(amount / step) * step
 }
 
 // A note mark's or a note number's raise above the baseline of the text it
@@ -464,7 +474,7 @@
     if border != none {
         let colour = border.at("color", default: none)
         width = length(border, "width")
-        if width == none { width = 0.75pt }
+        if width == none { width = writer-constants.border_width * 1pt }
         line = width + if colour == none { text.fill } else { rgb(colour) }
         gap = length(border, "gap")
         let side = border.at("side", default: "all")
@@ -595,9 +605,17 @@
         let _ = block.remove("outset", default: none)
         (..rules, block: block)
     }
+    // Typst's headings are sticky of their own: a level's style decides,
+    // both ways, as HTML's `break-after` and Word's `keepNext` follow it
+    // (D44). An unlisted level keeps its level's unless it keeps too.
+    let kept(target, spec) = {
+        let rules = entry(target, spec)
+        let sticky = style-value(spec, "keep_with_next") == true
+        (..rules, block: (..rules.block, sticky: sticky))
+    }
     let levels = range(1, 7)
     (
-        ..levels.map(level => entry(
+        ..levels.map(level => kept(
             heading.where(level: level), style("Heading " + str(level))
         )),
         ..levels.map(level => entry(

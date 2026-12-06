@@ -253,10 +253,11 @@
     if spec != none {
         // Keep the rule clear of text even when its last baseline is the
         // paragraph's bottom edge.
+        let gap = writer-constants.furniture_rule_gap * 1em
         block(
             width: 100%,
-            above: if spec.position == "below" { 0.3em } else { 0pt },
-            below: if spec.position == "above" { 0.3em } else { 0pt },
+            above: if spec.position == "below" { gap } else { 0pt },
+            below: if spec.position == "above" { gap } else { 0pt },
             line(length: 100%, stroke: spec.width * 1pt + rgb(spec.color)),
         )
     }
@@ -317,7 +318,8 @@
             }
             set text(dir: ltr)
             grid(
-                columns: (1fr, auto), column-gutter: 1em,
+                columns: (1fr, auto),
+                column-gutter: writer-constants.furniture_gutter * 1em,
                 align: (left + top, right + top),
                 column(spec.lines), column(spec.right_lines),
             )
@@ -974,7 +976,8 @@
     // own terms keep their tags in the PDF. The term is a sticky block that
     // stays with its description (C72): the item is indented by the
     // description's indent and the term's block moved back by it, as an
-    // unindent before a block would start a line of its own.
+    // unindent before a block would start a line of its own. It stays only
+    // while the style keeps it with the next (D44), as in HTML and Word.
     let term = design-style(design, "Definition Term")
     let entry = design-style(design, "Definition")
     let length(spec, key, default) = {
@@ -1033,7 +1036,8 @@
         set text(..entry-text)
         show strong: shown => if shown.body in terms {
             block(
-                width: 100%, sticky: true, above: 0pt, below: 0pt,
+                width: 100%, above: 0pt, below: 0pt,
+                sticky: style-value(term, "keep_with_next") == true,
                 pad(..back, text(..reset, ..term-text, shown.body)),
             )
         } else { shown }
@@ -1078,9 +1082,12 @@
     let ink = design-colour("colors.error")
     if not error or ink == none { return frame }
     let page = design-colour("colors.background")
-    let rule = 1.5pt
+    let rule = writer-constants.error_rule * 1pt
+    let tint = writer-constants.error_tint
     frame.fill = color.mix(
-        (ink, 7%), (if page == none { white } else { page }, 93%), space: rgb
+        (ink, tint * 1%),
+        (if page == none { white } else { page }, (100 - tint) * 1%),
+        space: rgb
     )
     frame.insert("stroke", (left: rule + ink))
     frame.insert("outset", (left: -rule / 2))
@@ -1179,12 +1186,18 @@
         let (above, below) = if (
             type(top) == length and type(bottom) == length
         ) { (resolve(top), -resolve(bottom)) }
-            else { (0.8 * size, 0.2 * size) }
+            else {
+                let share = writer-constants.exact_ascent
+                (share * size, (1 - share) * size)
+            }
+        let pad = writer-constants.inline_code_padding_y
         box(
-            fill: rgb(background), radius: 0.2 * size, inset: (x: 0.3 * size),
+            fill: rgb(background),
+            radius: writer-constants.inline_code_radius * size,
+            inset: (x: writer-constants.inline_code_padding_x * size),
             outset: (
-                top: (mono.ascent + 0.1) * size - above,
-                bottom: (mono.single - mono.ascent + 0.1) * size - below,
+                top: (mono.ascent + pad) * size - above,
+                bottom: (mono.single - mono.ascent + pad) * size - below,
             ),
             it
         )
@@ -1787,7 +1800,9 @@
     let reach(side) = if frame == none { 0pt } else { frame.inset.at(side) }
     let ch = measure([0]).width
     let last = str(start + line.count - 1)
-    let indent = if numbered { (calc.max(3, last.len()) + 1.5) * ch }
+    let fewest = writer-constants.line_number_digits
+    let gap = writer-constants.line_number_gap
+    let indent = if numbered { (calc.max(fewest, last.len()) + gap) * ch }
         else { 0pt }
     box(
         width: 100%, inset: (left: indent),
@@ -1796,7 +1811,7 @@
         {
             if numbered {
                 place(top + left, dx: -indent, box(
-                    width: indent, inset: (right: 1.5 * ch),
+                    width: indent, inset: (right: gap * ch),
                     align(right, pdf.artifact(
                         text(fill: design-colour("colors.muted"), display)
                     ))

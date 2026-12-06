@@ -592,6 +592,7 @@ expression: snapshot
         <w:qFormat/>
         <w:pPr>
             <w:keepNext/>
+            <w:keepLines/>
             <w:spacing w:before="820" w:after="267" w:line="263" w:lineRule="auto"/>
             <w:outlineLvl w:val="9"/>
         </w:pPr>

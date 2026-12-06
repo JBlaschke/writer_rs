@@ -369,10 +369,15 @@ impl<'a> Emitter<'a> {
             &string(effective_lang(self.document, self.opts.config)),
         );
         self.argument("numbering", &numbering(self.opts.config));
-        let paper = if self.opts.design.page.paper.is_some() {
-            "auto".into()
+        // The package draws the design's paper; a `[pdf] paper` that no
+        // design paper overrides names its own (D72, C132).
+        let config_paper = &self.opts.config.pdf.paper;
+        let paper = if self.opts.design.page.paper.is_none()
+            && !config_paper.is_empty()
+        {
+            string(config_paper)
         } else {
-            string(&self.opts.config.pdf.paper)
+            "auto".into()
         };
         self.argument("paper", &paper);
         let paths = self.paths;
@@ -435,12 +440,22 @@ impl<'a> Emitter<'a> {
             }
             Block::Div { attrs, blocks, .. } => {
                 attrs.id.is_some()
-                    || !attrs.classes.is_empty()
-                    || attrs.pairs.contains_key("custom-style")
+                    || self.styled_div(attrs, blocks)
                     || blocks.iter().any(|b| self.renders(b))
             }
             _ => true,
         }
+    }
+
+    /// Whether a div with a class or a `custom-style` is written as a
+    /// `writer-div`: not when it holds no block and its style draws
+    /// nothing, as HTML and Word show nothing for it (C139).
+    fn styled_div(&self, attrs: &Attrs, blocks: &[Block]) -> bool {
+        let named = !attrs.classes.is_empty()
+            || attrs.pairs.contains_key("custom-style");
+        let empty = blocks.is_empty()
+            && !crate::design::empty_div_draws(self.opts.design, attrs);
+        named && !empty
     }
 
     fn block(&mut self, block: &Block, indent: usize) -> Result<()> {
@@ -547,23 +562,13 @@ impl<'a> Emitter<'a> {
                 if let Some(id) = &attrs.id {
                     self.write(&format!("#metadata(none) <{id}>\n"));
                 }
-                if !attrs.classes.is_empty()
-                    || attrs.pairs.contains_key("custom-style")
-                {
+                if self.styled_div(attrs, blocks) {
                     if attrs.id.is_some() {
                         self.indent(indent);
                     }
                     let style =
                         crate::design::style_for(self.opts.design, attrs)
-                            .or_else(|| {
-                                attrs
-                                    .pairs
-                                    .get("custom-style")
-                                    .map(String::as_str)
-                                    .filter(|name| {
-                                        !crate::design::is_run_style(name)
-                                    })
-                            })
+                            .or_else(|| crate::design::custom_style(attrs))
                             .map_or_else(|| "none".into(), string);
                     let classes = array(
                         &attrs
