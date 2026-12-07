@@ -284,7 +284,7 @@ pub fn anchor(label: &str) -> String;                                   // §1.4
 pub fn supplement(kind: LabelKind, lang: &LangTag) -> String;           // §4.5
 pub fn term(lang: &LangTag, term: Term) -> String;                      // §4.5
 pub fn caption_separator(lang: &LangTag) -> &'static str;               // §4.5
-pub const BIBLIOGRAPHY_ANCHOR: &str = "refs";
+pub static BIBLIOGRAPHY_ANCHOR: &str = "refs";
 pub struct LangTag { pub lang: String /* "de" */, pub region: Option<String> /* "AT" */ }
 impl LangTag {
     pub fn parse(tag: &str) -> Option<LangTag>;
