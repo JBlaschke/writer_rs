@@ -14,8 +14,9 @@ built-in value in every output. The sample LaTeX template takes the design's
 text size, line height, paragraph spacing, fonts, paper, margins and colors,
 and keeps its own look for the rest.
 
-Typography and geometry use lengths with `pt`, `mm`, `cm` or `in`. Colors are
-hex values or names from the design's color table:
+Typography and geometry use lengths with `pt`, `mm`, `cm`, `in` or `em`,
+where one em is the text size, or a named style's own size inside that style.
+Colors are hex values or names from the design's color table:
 
 ```toml
 [design.fonts]
