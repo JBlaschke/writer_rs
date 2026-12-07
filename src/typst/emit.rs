@@ -224,6 +224,11 @@ struct Emitter<'a> {
     /// its kind, so an emphasis or strong nested in one of the same kind
     /// takes the call form (C92). A content block starts afresh.
     marks: Vec<char>,
+    /// The indent and kind (ordered or not) of the markup list written
+    /// last, while only blocks that write no Typst block (a label, a div
+    /// that holds nothing) follow it: Typst joins a markup list of the
+    /// same kind there into it, so the next one takes the call form (C144).
+    joinable: Option<(usize, bool)>,
 }
 
 impl<'a> Emitter<'a> {
@@ -247,6 +252,7 @@ impl<'a> Emitter<'a> {
             assets: BTreeMap::new(),
             links: 0,
             marks: Vec::new(),
+            joinable: None,
         }
     }
 
@@ -440,22 +446,11 @@ impl<'a> Emitter<'a> {
             }
             Block::Div { attrs, blocks, .. } => {
                 attrs.id.is_some()
-                    || self.styled_div(attrs, blocks)
+                    || named(attrs)
                     || blocks.iter().any(|b| self.renders(b))
             }
             _ => true,
         }
-    }
-
-    /// Whether a div with a class or a `custom-style` is written as a
-    /// `writer-div`: not when it holds no block and its style draws
-    /// nothing, as HTML and Word show nothing for it (C139).
-    fn styled_div(&self, attrs: &Attrs, blocks: &[Block]) -> bool {
-        let named = !attrs.classes.is_empty()
-            || attrs.pairs.contains_key("custom-style");
-        let empty = blocks.is_empty()
-            && !crate::design::empty_div_draws(self.opts.design, attrs);
-        named && !empty
     }
 
     fn block(&mut self, block: &Block, indent: usize) -> Result<()> {
@@ -468,15 +463,30 @@ impl<'a> Emitter<'a> {
                 .clone()
                 .unwrap_or_else(|| self.document.source.path.clone());
         }
+        // A div without a name writes its label and its blocks, which keep
+        // the state themselves, and one that holds nothing and draws
+        // nothing writes no Typst block: a markup list before either stays
+        // joinable (C144).
+        let transparent = match block {
+            Block::Div { attrs, blocks, .. } => {
+                let design = self.opts.design;
+                !named(attrs)
+                    || crate::design::holds_nothing(design, blocks, "typst")
+                        && !crate::design::empty_div_draws(design, attrs)
+            }
+            _ => false,
+        };
         if let Block::Div { attrs, blocks, .. } = block
             && attrs.id.is_none()
-            && attrs.classes.is_empty()
-            && !attrs.pairs.contains_key("custom-style")
+            && !named(attrs)
         {
             self.nested(blocks, indent)?;
         } else {
             self.indent(indent);
             self.block_body(block, indent)?;
+        }
+        if !transparent && !matches!(block, Block::List { .. }) {
+            self.joinable = None;
         }
         if !self.output.text.ends_with('\n') {
             if !matches!(block, Block::Raw { .. }) {
@@ -562,14 +572,21 @@ impl<'a> Emitter<'a> {
                 if let Some(id) = &attrs.id {
                     self.write(&format!("#metadata(none) <{id}>\n"));
                 }
-                if self.styled_div(attrs, blocks) {
+                if named(attrs) {
                     if attrs.id.is_some() {
                         self.indent(indent);
                     }
-                    let style =
-                        crate::design::style_for(self.opts.design, attrs)
-                            .or_else(|| crate::design::custom_style(attrs))
-                            .map_or_else(|| "none".into(), string);
+                    // A div that holds nothing and whose style draws nothing
+                    // keeps its classes, not its style: no space in the PDF,
+                    // as in HTML and Word (C139, C141, C143).
+                    let design = self.opts.design;
+                    let shown =
+                        !crate::design::holds_nothing(design, blocks, "typst")
+                            || crate::design::empty_div_draws(design, attrs);
+                    let style = crate::design::style_for(design, attrs)
+                        .or_else(|| crate::design::custom_style(attrs))
+                        .filter(|_| shown)
+                        .map_or_else(|| "none".into(), string);
                     let classes = array(
                         &attrs
                             .classes
@@ -668,6 +685,9 @@ impl<'a> Emitter<'a> {
     }
 
     fn first_blocks(&mut self, blocks: &[Block], indent: usize) -> Result<()> {
+        // An item's or a definition's body starts afresh: no list of an
+        // earlier one joins its lists (C144).
+        self.joinable = None;
         if let Some((first, rest)) = blocks.split_first() {
             if let Block::Paragraph { inlines, .. } = first {
                 let old = self.enter(first);
@@ -708,21 +728,30 @@ impl<'a> Emitter<'a> {
         // A loose one (two paragraphs, or a block after a blank line) says
         // so in a call, which the frontend reads back (typst-dialect.md
         // §5.4).
-        if let [item] = items
-            && !tight
-        {
+        // Typst joins a markup list into the one of its kind before it when
+        // only blank lines, labels or empty content stand between them,
+        // loose if a blank line parts two items and numbered on: such a
+        // list takes the call form too, every item in brackets (C144).
+        let ordered = matches!(kind, ListKind::Ordered { .. });
+        let joins = self.joinable == Some((indent, ordered));
+        if joins || matches!(items, [_]) && !tight {
             match kind {
-                ListKind::Bullet => self.write("#list(tight: false)["),
+                ListKind::Bullet => {
+                    self.write(&format!("#list(tight: {tight})"))
+                }
                 ListKind::Ordered { start: 1 } => {
-                    self.write("#enum(tight: false)[")
+                    self.write(&format!("#enum(tight: {tight})"))
                 }
-                ListKind::Ordered { start } => {
-                    self.write(&format!("#enum(tight: false, start: {start})["))
-                }
+                ListKind::Ordered { start } => self
+                    .write(&format!("#enum(tight: {tight}, start: {start})")),
             }
-            self.item(item, indent + 2)?;
-            self.indent(indent);
-            self.write("]");
+            for item in items {
+                self.write("[");
+                self.item(item, indent + 2)?;
+                self.indent(indent);
+                self.write("]");
+            }
+            self.joinable = None;
             return Ok(());
         }
         for (index, item) in items.iter().enumerate() {
@@ -741,6 +770,7 @@ impl<'a> Emitter<'a> {
             }
             self.item(item, indent + 2)?;
         }
+        self.joinable = Some((indent, ordered));
         Ok(())
     }
 
@@ -1865,6 +1895,13 @@ const UNRESOLVED: [&str; 2] = ["unresolved-reference", "unresolved"];
 
 fn class(attrs: &Attrs, name: &str) -> bool {
     attrs.classes.iter().any(|class| class == name)
+}
+
+/// Whether a div names something (a class or a `custom-style`), so that it
+/// is written as a `writer-div`, which keeps the names for the frontend to
+/// read back (§6.4, C143).
+fn named(attrs: &Attrs) -> bool {
+    !attrs.classes.is_empty() || attrs.pairs.contains_key("custom-style")
 }
 
 fn alignment(align: Align) -> &'static str {

@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use regex::Regex;
 use theme_css::*;
-use writer::html::emit::MARKUP_CLASSES;
+use writer::html::emit::{CLASS_PREFIXES, FRONTEND_CLASSES, MARKUP_CLASSES};
 
 const REQUIRED_TOKENS: &[&str] = &[
     "--w-font-body", "--w-font-heading", "--w-font-mono", "--w-font-size",
@@ -220,11 +220,18 @@ fn the_rule_parser_sees_every_rule() {
 #[test]
 fn readme_lists_every_markup_class() {
     let readme = read("README.md");
-    for class in MARKUP_CLASSES {
+    for class in MARKUP_CLASSES.iter().chain(FRONTEND_CLASSES) {
         let pattern = format!(r"(?m)^- `\.{}` — .+$", regex::escape(class));
         assert!(
             Regex::new(&pattern).unwrap().is_match(&readme),
             "no README line for .{class}"
+        );
+    }
+    for prefix in CLASS_PREFIXES {
+        let pattern = format!(r"(?m)^- `\.{}\*` — .+$", regex::escape(prefix));
+        assert!(
+            Regex::new(&pattern).unwrap().is_match(&readme),
+            "no README line for .{prefix}*"
         );
     }
 }

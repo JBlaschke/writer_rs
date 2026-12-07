@@ -30,6 +30,12 @@ pub(super) fn run(prepared: &Prepared, opts: &BuildOptions) -> Vec<Diagnostic> {
             .into_iter()
             .map(|finding| locate(finding, &root)),
     );
+    // Whatever the targets: `serve` always renders HTML (C154).
+    diagnostics.extend(
+        super::design::reserved_classes(&prepared.design, &prepared.document)
+            .into_iter()
+            .map(|finding| locate(finding, &root)),
+    );
     // LaTeX applies every class of a div (design.md §0.4 exception 42): a
     // div that names two styles is worth a warning only for the formats
     // that take the first.

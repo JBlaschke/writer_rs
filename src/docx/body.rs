@@ -9,8 +9,8 @@ use crate::docx::design::{
 };
 use crate::html::highlight::{SyntaxChoice, resolve_syntax};
 use crate::ir::{
-    Attrs, Block, Cell, DefinitionItem, Document, Inline, ListItem, ListKind,
-    OutputKind,
+    Attrs, Block, Cell, DefinitionItem, Document, FigureKind, Inline, ListItem,
+    ListKind, OutputKind,
 };
 use crate::markdown::code::CodeAttrs;
 use crate::resolve::{Term, term};
@@ -53,9 +53,11 @@ pub(crate) struct BodyState {
     /// next paragraph's space before gives up when it is the larger space
     /// (C8; `rule_line_space`).
     rule_before: Option<String>,
-    /// The space before (twips) of the block quote or the spaced design div
-    /// whose first block, a heading, a rule or code, comes next: that
-    /// paragraph takes it in place of its own (C9, C74; `styled_blocks`).
+    /// The space before (twips) of the outermost block quote or spaced
+    /// design div whose first block at any depth comes next, where that
+    /// block writes a paragraph of a style of its own or a callout
+    /// ([`top_block`]): it takes the space in place of its own (C9, C74,
+    /// C147; `styled_blocks`).
     quote_top: Option<u32>,
     /// Where the last paragraph's properties start in its buffer (just
     /// after `<w:p>`) and what they are, so a sub-figure group can lay its
@@ -136,6 +138,9 @@ struct DivBlock {
     inner: (u32, u32),
     /// [`BodyState::paragraphs`] when the div began.
     start: usize,
+    /// A table has been written in it, which [`BodyState::paragraphs`]
+    /// does not count (`separate_table`).
+    tabled: bool,
     /// The paragraphs written with the div's style so far.
     paragraphs: Vec<DivParagraph>,
 }
@@ -591,6 +596,7 @@ impl Emitter<'_> {
                 style: style.clone(),
                 inner,
                 start: self.content.body.paragraphs,
+                tabled: false,
                 paragraphs: Vec::new(),
             });
         }
@@ -616,14 +622,19 @@ impl Emitter<'_> {
         // `blockquote > :first-child` and `:last-child` and Typst's block
         // do. A heading, a rule or code there keeps its style and takes the
         // container's space as direct formatting; the div's own paragraphs
-        // take it from `space_div`. C39: those spaces hold at its edges, a
-        // table's there too.
+        // take it from `space_div`. C147: so does whatever else opens it at
+        // any depth with a paragraph of its own style or a callout (a
+        // caption, a term, an image, display math), and the outermost
+        // container's space wins, as Typst drops an inner block's above at
+        // an outer top. C39: those spaces hold at its edges, a table's
+        // there too.
         let quote =
             !custom && matches!(name, "Block Text" | "Footnote Block Text");
         let edge =
             (quote || inner.is_some()).then(|| self.styles.spacing_of(&style));
         if let Some((before, _)) = edge
-            && blocks.first().is_some_and(edge_block)
+            && first_leaf(self.design, blocks).is_some_and(top_block)
+            && self.content.body.quote_top.is_none()
         {
             self.content.body.quote_top = Some(before);
         }
@@ -643,7 +654,7 @@ impl Emitter<'_> {
         }
         if let Some((_, after)) = edge {
             self.content.body.edges.pop();
-            self.container_bottom(since, after, last_leaf(blocks));
+            self.container_bottom(since, after, last_leaf(self.design, blocks));
         }
         if inner.is_some()
             && let Some(block) = self.content.body.divs.pop()
@@ -900,14 +911,16 @@ impl Emitter<'_> {
     /// less the exact line of a rule written last, at any depth, which
     /// Word adds under the stroke (C8, C9).
     fn quote_bottom(&mut self, since: usize, after: u32) {
-        let line = self
-            .content
-            .body
-            .rule_before
-            .as_deref()
-            .and_then(|rule| self.styles.exact_line_of(rule))
-            .unwrap_or(0);
+        let line = self.rule_line();
         self.set_last_after(since, |_| after.saturating_sub(line));
+    }
+
+    /// The exact line (twips) of the rule written last, which Word adds
+    /// under the rule's stroke and its space after (C8); 0 when the last
+    /// paragraph is no rule.
+    fn rule_line(&self) -> u32 {
+        let rule = self.content.body.rule_before.as_deref();
+        rule.and_then(|rule| self.styles.exact_line_of(rule)).unwrap_or(0)
     }
 
     /// Whether the innermost list inside the innermost style container (a
@@ -1153,7 +1166,25 @@ impl Emitter<'_> {
         for (index, item) in items.iter().enumerate() {
             let style =
                 self.styles.ensure("Definition Term", StyleKind::Paragraph);
+            let term = self.buffer().len();
             self.inline_paragraph(&item.term, style, false);
+            // C158: Word has no block for a description, so `Definition`'s
+            // space before reaches only a paragraph of that style. Where
+            // something else opens it (a quote, a div, a callout, a list,
+            // code, a figure), the term holds that space as its space
+            // after, at least, and Word stands the larger of it and the
+            // opening block's own, as the PDF's separator and HTML's `dd`
+            // margin collapse with the description's top.
+            let first = item.definitions.first().and_then(|blocks| {
+                blocks.iter().find(|b| !writes_no_block(self.design, b))
+            });
+            if first.is_some_and(|b| !matches!(b, Block::Paragraph { .. })) {
+                let id = self.styles.ensure("Definition", StyleKind::Paragraph);
+                let under = self.styles.spacing_of(&id).0;
+                if self.previous_after() < under {
+                    self.set_last_after(term, |_| under);
+                }
+            }
             let start = self.buffer().len();
             for blocks in &item.definitions {
                 self.styled_blocks(blocks, "Definition", false);
@@ -1169,21 +1200,36 @@ impl Emitter<'_> {
     /// `since`, which another follows `space` twips below at least (R13
     /// §3.4 M4): a last paragraph whose own space after is less, the last
     /// of a div or a quote whose space after is (C129), takes `space`, as
-    /// the PDF's item spacing and HTML's `li:has(>p)+li` and non-last `dd`
-    /// give the larger (C136). A note's and a cell's lists keep their
-    /// container's spaces; after a table the next paragraph holds its
-    /// space (C38), and after a callout its padding and space (C21).
+    /// the PDF's item and terms spacing and HTML's loose `li+li` and
+    /// `dd:has(+dt)` give the larger (C136, C148–C150). Whatever block ends
+    /// the item (C151): after a callout the next paragraph stands its
+    /// padding and the larger space below it (C21, C39), after a table the
+    /// next paragraph holds the space (C38), and a rule's space after is
+    /// the space less its line (C8). A note's and a cell's lists keep their
+    /// container's spaces.
     fn item_bottom(&mut self, since: usize, space: u32) {
         let contained = self.containers.iter().any(|container| {
             matches!(container, Container::Footnote | Container::TableCell)
         });
-        if contained
-            || self.content.body.callout_below.is_some()
-            || last_element_is_table(self.written_since(since))
-        {
+        if contained {
             return;
         }
-        if self.last_own_after() < space {
+        if let Some((padding, after)) = self.content.body.callout_below {
+            if after < space {
+                self.content.body.callout_below = Some((padding, space));
+                if !self.content.body.callout_table {
+                    self.set_last_after(since, |_| padding + space);
+                }
+            }
+        } else if last_element_is_table(self.written_since(since)) {
+            let body = &mut self.content.body;
+            body.table_after = body.table_after.max(Some(space));
+        } else if self.content.body.rule_before.is_some() {
+            let space = space.saturating_sub(self.rule_line());
+            if self.last_own_after() < space {
+                self.set_last_after(since, |_| space);
+            }
+        } else if self.last_own_after() < space {
             self.set_last_after(since, |_| space);
         }
     }
@@ -1192,8 +1238,9 @@ impl Emitter<'_> {
     pub(crate) fn start_paragraph(&mut self, mut props: ParaProps) {
         props.page_break_before |=
             std::mem::take(&mut self.content.body.pending_page_break);
-        // A heading or a rule that starts a block quote has the quote's
-        // space before in place of its own (C9; `styled_blocks`).
+        // The paragraph that opens a quote or a spaced design div at any
+        // depth ([`top_block`]) has the outermost container's space before
+        // in place of its own (C9, C74, C147; `styled_blocks`).
         let top = self.content.body.quote_top.take();
         // Whether the paragraph comes with direct spacing of its own, before
         // this function gives it a space before.
@@ -1214,8 +1261,10 @@ impl Emitter<'_> {
                 Some(respaced(props.spacing.as_deref(), "w:before", before));
         }
         // A sub-figure group's first paragraph holds the group's space
-        // before, at least: Word has no block around the group.
-        if let Some(space) = self.content.body.figure_before.take() {
+        // before, at least: Word has no block around the group. At a
+        // container's top it holds the container's alone (C147).
+        let figure_before = self.content.body.figure_before.take();
+        if let Some(space) = figure_before.filter(|_| top.is_none()) {
             let own = spacing_value(props.spacing.as_deref(), "w:before")
                 .unwrap_or_else(|| {
                     props
@@ -1686,7 +1735,12 @@ impl Emitter<'_> {
     fn div(&mut self, blocks: &[Block], attrs: &Attrs) {
         let bookmark =
             attrs.id.as_deref().and_then(|id| self.start_bookmark(id));
-        if let Some(name) = crate::design::style_for(self.design, attrs) {
+        // A div that writes nothing is no block (C141, C145): it takes no
+        // style and leaves an outer container's top to the block after it.
+        if crate::design::holds_nothing(self.design, blocks, "openxml") {
+            self.blocks(blocks);
+        } else if let Some(name) = crate::design::style_for(self.design, attrs)
+        {
             if !self.note_div(blocks, name) {
                 self.styled_blocks(blocks, name, true);
             }
@@ -1724,6 +1778,9 @@ impl Emitter<'_> {
             )
         };
         let spaces = callout_spaces(self.design);
+        // C147: at the top of a quote or a spaced design div the
+        // container's space before replaces the callout's own.
+        let space = self.content.body.quote_top.take().unwrap_or(spaces.before);
         // C21: the padding is direct spacing. Above the title, the padding
         // and the larger of the callout's space before and the previous
         // paragraph's after, which this before then holds; a rule's line
@@ -1732,13 +1789,7 @@ impl Emitter<'_> {
         let tabled = std::mem::take(&mut self.content.body.callout_table);
         // A rule's space after is short of its line (C8), which the rule's
         // space below in the other formats includes.
-        let line = self
-            .content
-            .body
-            .rule_before
-            .as_deref()
-            .and_then(|rule| self.styles.exact_line_of(rule))
-            .unwrap_or(0);
+        let line = self.rule_line();
         // After a table, the table's space below, and after a callout that
         // ends with one, that callout's padding and space after (C38, C39);
         // else the previous paragraph's own, a design div's inner one for a
@@ -1749,17 +1800,17 @@ impl Emitter<'_> {
                 (None, Some((padding, after))) if tabled => (padding, after),
                 _ => (0, self.last_own_after() + line),
             };
-        let before = spaces.top + padding + spaces.before.max(previous);
+        let before = spaces.top + padding + space.max(previous);
         // Word draws the bar through the part of the title's space before
         // that exceeds the previous paragraph's space after (T113's Word
         // record), so that paragraph holds the space between them, at
         // least, and the bar starts at the top padding, as the box does in
         // HTML and the PDF. After a rule `rule_line_space` shares them out.
         if self.content.body.rule_before.is_none()
-            && previous < spaces.before
+            && previous < space
             && let Some(at) = self.last_in_flow()
         {
-            self.set_last_after(at, |_| spaces.before);
+            self.set_last_after(at, |_| space);
         }
         let since = self.buffer().len();
         // C70: the Callout style's keeps are the whole callout's.
@@ -2281,6 +2332,15 @@ impl Emitter<'_> {
     /// keeps its own; so does a tight list's item (C4) and the marker
     /// paragraph of a list item that the table starts (C40).
     pub(crate) fn separate_table(&mut self, before: Option<u32>) {
+        self.space_above_table(before);
+        // Every open div's content has begun (`div_inner`, C152).
+        for block in &mut self.content.body.divs {
+            block.tabled = true;
+        }
+    }
+
+    /// The space above a table about to be written ([`Self::separate_table`]).
+    fn space_above_table(&mut self, before: Option<u32>) {
         if self.ensure_list_marker() {
             return;
         }
@@ -2387,11 +2447,16 @@ impl Emitter<'_> {
 
     /// The space before and after (twips) that a paragraph of style `style`
     /// keeps inside the innermost open design div, when it is that div's
-    /// style ([`Self::space_div`]).
+    /// style ([`Self::space_div`]), once the div's content has begun with a
+    /// paragraph or a table (C152): the paragraph that opens it keeps the
+    /// style's space before, as `space_div` leaves it, and one written
+    /// before it is outside it.
     fn div_inner(&self, style: Option<&str>) -> Option<(u32, u32)> {
         let block = self.content.body.divs.last()?;
         let innermost = self.innermost_style();
-        (style == Some(block.style.as_str())
+        let begun = block.tabled || self.content.body.paragraphs > block.start;
+        (begun
+            && style == Some(block.style.as_str())
             && innermost.as_deref() == Some(block.style.as_str()))
         .then_some(block.inner)
     }
@@ -2413,10 +2478,24 @@ impl Emitter<'_> {
     }
 
     /// The space after (twips) of the paragraph written last, as
-    /// [`Self::own_spacing`] gives it; 0 before the first.
+    /// [`Self::space_div`] will leave it: the innermost open div's inner
+    /// one when that div recorded it ([`Self::own_spacing`]), else its
+    /// direct one or its style's ([`Self::previous_after`]), as for the
+    /// last paragraph of a nested div of the same style, since closed,
+    /// which `space_div` leaves alone (C152); 0 before the first.
     fn last_own_after(&self) -> u32 {
-        let last = self.content.body.last_paragraph.as_ref();
-        last.map_or(0, |(_, props)| self.own_spacing(props).1)
+        let Some((at, props)) = self.content.body.last_paragraph.as_ref()
+        else {
+            return 0;
+        };
+        let recorded = self.content.body.divs.last().is_some_and(|block| {
+            block.paragraphs.iter().any(|paragraph| paragraph.at == *at)
+        });
+        if recorded {
+            self.own_spacing(props).1
+        } else {
+            self.previous_after()
+        }
     }
 
     /// A callout that ends the body or a footnote keeps its bottom padding
@@ -2461,13 +2540,62 @@ fn edge_block(block: &Block) -> bool {
     )
 }
 
-/// The last of `blocks`, or where that is a quote or a div that holds
-/// blocks, its last at any depth: the block that ends them all.
-fn last_leaf(blocks: &[Block]) -> Option<&Block> {
-    let mut last = blocks.last()?;
+/// Whether a block at the top of a quote or a spaced design div takes the
+/// container's space before in place of its own (C147): an edge block
+/// ([`edge_block`]), a figure whose first paragraph is its caption, its
+/// image or its code, a callout, a definition list's first term or display
+/// math. A table that opens a figure takes it as a table does (C39), and
+/// a numbered equation's frame is a table.
+fn top_block(block: &Block) -> bool {
+    match block {
+        Block::Figure { .. } => !opens_with_table(block),
+        Block::Callout { .. } | Block::DefinitionList { .. } => true,
+        Block::Math { number, .. } => number.is_none(),
+        _ => edge_block(block),
+    }
+}
+
+/// Whether `block` starts with a table: a table, an uncaptioned table
+/// figure, or a sub-figure group whose first block does.
+fn opens_with_table(block: &Block) -> bool {
+    match block {
+        Block::Table { .. } => true,
+        Block::Figure { kind, caption, number, body, .. } => match kind {
+            FigureKind::Table => caption.is_none() && number.is_none(),
+            FigureKind::Other => body.first().is_some_and(opens_with_table),
+            FigureKind::Image | FigureKind::Listing => false,
+        },
+        _ => false,
+    }
+}
+
+/// Whether Word writes nothing for `block`: a raw block of another format,
+/// or a div that holds nothing (C141).
+fn writes_no_block(design: &Design, block: &Block) -> bool {
+    crate::design::holds_nothing(design, std::slice::from_ref(block), "openxml")
+}
+
+/// The first of `blocks` that Word writes, or where that is a quote or a
+/// div, its first at any depth: the block that opens them all (C147).
+fn first_leaf<'a>(design: &Design, blocks: &'a [Block]) -> Option<&'a Block> {
+    let mut first = blocks.iter().find(|b| !writes_no_block(design, b))?;
+    while let Block::BlockQuote { blocks, .. } | Block::Div { blocks, .. } =
+        first
+        && let Some(inner) = blocks.iter().find(|b| !writes_no_block(design, b))
+    {
+        first = inner;
+    }
+    Some(first)
+}
+
+/// The last of `blocks` that Word writes, or where that is a quote or a
+/// div, its last at any depth: the block that ends them all.
+fn last_leaf<'a>(design: &Design, blocks: &'a [Block]) -> Option<&'a Block> {
+    let mut last = blocks.iter().rev().find(|b| !writes_no_block(design, b))?;
     while let Block::BlockQuote { blocks, .. } | Block::Div { blocks, .. } =
         last
-        && let Some(inner) = blocks.last()
+        && let Some(inner) =
+            blocks.iter().rev().find(|b| !writes_no_block(design, b))
     {
         last = inner;
     }
@@ -2695,6 +2823,88 @@ fn ansi_run_props(style: &anstyle::Style, swap: &[String; 2]) -> RunProps {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ir::MathDialect;
+
+    fn math(number: Option<&str>) -> Block {
+        Block::Math {
+            source: "x".into(),
+            dialect: MathDialect::Latex,
+            attrs: Attrs::default(),
+            number: number.map(str::to_owned),
+            span: None,
+        }
+    }
+
+    fn figure(kind: FigureKind, caption: bool, body: Vec<Block>) -> Block {
+        Block::Figure {
+            kind,
+            caption: caption.then(|| vec![Inline::text("C")]),
+            body,
+            attrs: Attrs::default(),
+            number: None,
+            span: None,
+        }
+    }
+
+    fn table() -> Block {
+        Block::Table {
+            columns: Vec::new(),
+            head: Vec::new(),
+            body: Vec::new(),
+            foot: Vec::new(),
+            attrs: Attrs::default(),
+            span: None,
+        }
+    }
+
+    #[test]
+    fn a_top_block_writes_a_paragraph_of_its_own_style_or_a_callout() {
+        // C147: display math is a paragraph of `Equation`, a numbered
+        // equation a frame, which is a table.
+        assert!(top_block(&math(None)));
+        assert!(!top_block(&math(Some("1"))));
+        let image = figure(FigureKind::Image, false, Vec::new());
+        assert!(top_block(&image));
+        assert!(top_block(&figure(FigureKind::Table, true, vec![table()])));
+        assert!(!top_block(&figure(FigureKind::Table, false, vec![table()])));
+        let tables = figure(FigureKind::Table, false, vec![table()]);
+        assert!(!top_block(&figure(FigureKind::Other, false, vec![tables])));
+        assert!(top_block(&figure(FigureKind::Other, false, vec![image])));
+        assert!(top_block(&Block::DefinitionList {
+            items: Vec::new(),
+            span: None
+        }));
+        assert!(!top_block(&Block::paragraph(vec![Inline::text("P")])));
+    }
+
+    #[test]
+    fn the_first_and_last_leaves_skip_what_word_does_not_write() {
+        // C141: a raw block of another format and an empty div are no
+        // block in Word.
+        let design = Design::default();
+        let raw = Block::Raw {
+            format: "latex".into(),
+            text: "\\relax".into(),
+            span: None,
+        };
+        let empty = Block::Div {
+            attrs: Attrs::default(),
+            blocks: vec![raw.clone()],
+            span: None,
+        };
+        let rule = Block::ThematicBreak { span: None };
+        let blocks = vec![
+            empty.clone(),
+            Block::BlockQuote {
+                blocks: vec![raw.clone(), math(None), rule.clone(), raw],
+                span: None,
+            },
+            empty,
+        ];
+        assert_eq!(first_leaf(&design, &blocks), Some(&math(None)));
+        assert_eq!(last_leaf(&design, &blocks), Some(&rule));
+        assert_eq!(first_leaf(&design, &blocks[..1]), None);
+    }
 
     #[test]
     fn ansi_properties_use_rpr_order_and_rendered_colours() {

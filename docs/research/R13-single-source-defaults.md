@@ -1700,6 +1700,13 @@ order: design.md's open points 19–25.
   spec constants are one value in `src/design`, which the package reads
   from its input (C134); and the commented `[design]` reference block
   names every key (C135). Open points 30 and 31 hold what is left.
+- D73, a container's first block: open point 30 is settled; a
+  container's space before replaces its first block's at any depth, a
+  style that sets only `space_after` included, in HTML (C146) and Word
+  (C147), and exception 52 is retired (design.md §0.4's "D73 and D74").
+- D74, a div class that is writer's HTML markup: open point 31 is
+  settled; `writer check` warns `design-class-reserved`, from one
+  vocabulary in `src/html/emit.rs` (C153–C155).
 
 **Taken 2026-12-03 as recommended** (the coordinator, T118; the owner was
 told and may veto any of them):

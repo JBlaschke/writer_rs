@@ -74,8 +74,9 @@ fn note_lines(css: &str) -> Vec<&str> {
 
 /// The in-note blocks that stand the gap apart (D33).
 const BLOCKS: &str = ":is(p,ul,ol,dl,blockquote)";
-/// An in-note loose list's item, whose paragraphs are the note's (D33).
-const LOOSE: &str = ".footnotes>ol>li li:has(>p)";
+/// An item of an in-note loose list, one of whose items has a paragraph,
+/// whose paragraphs are the note's (D33, C150).
+const LOOSE: &str = ".footnotes>ol>li :is(ul,ol):has(>li>p)>li";
 /// The blocks of an in-note quote, paragraphs of the note too (D33, C52).
 const QUOTED: &str = ".footnotes>ol>li blockquote>:is(p,ul,ol,dl,blockquote)";
 /// A div in a note, a design div's included, whose blocks are the note's
@@ -334,8 +335,9 @@ fn a_mark_rises_by_the_raise_at_its_text_s_size() {
             json!({"styles": {"Heading 1 Unlisted": {"size": "11pt"}}}),
             vec![rule(
                 &[
-                    "h1.unlisted .footnote-ref", "h1.notoc .footnote-ref",
-                    ".abstract h1 .footnote-ref",
+                    "h1.unlisted .footnote-ref",
+                    "h1.notoc .footnote-ref",
+                    "section.abstract h1 .footnote-ref",
                 ],
                 "vertical-align:0.2727rem",
             )],

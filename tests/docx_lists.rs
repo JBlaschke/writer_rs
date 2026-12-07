@@ -679,3 +679,84 @@ fn a_rule_that_ends_a_quote_at_any_depth_gives_up_its_line() {
         assert!(!props.contains("<w:spacing"), "{text}: {props}");
     }
 }
+
+#[test]
+fn a_rule_that_ends_a_div_as_spaced_as_itself_gives_up_its_line() {
+    // C137: a div whose space after equals the rule's own (2em, 420
+    // twips) still takes its line off a rule that ends its last item;
+    // only `rule_before` tells, since the spaces are equal.
+    let parts = build(
+        "[design.styles.box]\nspace_before = '21pt'\nspace_after = '21pt'\n",
+        "::: box\nFirst\n\n- ItemA\n\n- ItemB\n\n  ***\n:::\n\nAfterList\n",
+    );
+    let rule = style(&parts.styles, "HorizontalRule");
+    assert!(rule.contains("w:after=\"420\""), "{rule}");
+    let rules = rules(&parts.document);
+    assert_eq!(rules.len(), 1);
+    assert!(rules[0].contains("<w:spacing w:after=\"400\"/>"), "{}", rules[0]);
+    let props = props(&parts.document, "AfterList");
+    assert!(!props.contains("<w:spacing"), "{props}");
+}
+
+/// The value (twips) of `key` in the `w:spacing` of `xml`, if any.
+fn spacing(xml: &str, key: &str) -> Option<u32> {
+    let (_, rest) = xml.split_once(&format!(" {key}=\""))?;
+    rest[..rest.find('"')?].parse().ok()
+}
+
+#[test]
+fn a_definition_that_ends_in_a_callout_a_table_or_a_rule_keeps_p_under_it() {
+    // C151: P (30 pt, 600 twips) is over the callout's space after (1.5em,
+    // 330), a table's and the rule's (2em, 420), so the next term stands P
+    // below whatever ends a definition but the last, as the PDF's and
+    // HTML's spacing between definitions has it.
+    let config = "[design.text]\nparagraph_spacing = '30pt'\n";
+    let parts = build(
+        config,
+        concat!(
+            "TA1\n: DA1\n\n  > [!NOTE]\n  > DA2\n\nTA2\n: DA3\n\n",
+            "Between\n\n",
+            "TB1\n: DB1\n\n  | TH1 |\n  |-----|\n  | TD1 |\n\nTB2\n: DB2\n\n",
+            "Between\n\n",
+            "TC1\n: DC1\n\n  ***\n\nTC2\n: DC2\n",
+        ),
+    );
+    // After the callout, its bottom padding under its last paragraph and
+    // the padding and P above the term (C21).
+    let padding = spacing(props(&parts.document, "DA2"), "w:after").unwrap();
+    assert!(padding > 0 && padding < 330, "{padding}");
+    assert_eq!(
+        spacing(props(&parts.document, "TA2"), "w:before"),
+        Some(padding + 600)
+    );
+    // After the table, the term holds P (C38).
+    assert_eq!(spacing(props(&parts.document, "TB2"), "w:before"), Some(600));
+    // The rule's space after is P less its exact line (20 twips, C8).
+    let rules = rules(&parts.document);
+    assert_eq!(rules.len(), 1);
+    assert!(rules[0].contains("<w:spacing w:after=\"580\"/>"), "{}", rules[0]);
+    let props = props(&parts.document, "TC2");
+    assert!(!props.contains("w:before"), "{props}");
+}
+
+#[test]
+fn a_term_holds_definitions_space_before_over_what_opens_its_description() {
+    // C158: Word has no block for a description, so where a quote, a list
+    // or code opens one, the term holds `Definition`'s space before (0.25em
+    // of 11 pt, 55 twips) as its space after, as the PDF's separator and
+    // HTML's `dd` margin stand it above the opening block; a paragraph
+    // that opens it keeps its own.
+    let parts = build(
+        "",
+        concat!(
+            "TA1\n: > DA1\n\n", "TB1\n: - DB1\n\n",
+            "TC1\n: ```\n  DC1\n  ```\n\n", "TD1\n: DD1\n",
+        ),
+    );
+    for term in ["TA1", "TB1", "TC1"] {
+        let props = props(&parts.document, term);
+        assert_eq!(spacing(props, "w:after"), Some(55), "{term}: {props}");
+    }
+    let props = props(&parts.document, "TD1");
+    assert_eq!(spacing(props, "w:after"), None, "{props}");
+}

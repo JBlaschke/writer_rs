@@ -2277,8 +2277,9 @@ again in Word):
   wrapped heading (ragged), one in a `center` div (centred) and one in
   an `ar` document (at the right, as `left` reads the start under
   `w:bidi`); and a table's caption or a term that opens a quote or a
-  div whose style sets `space_before`, which Word spaces by its own
-  `w:before`, not the container's (exception 52).
+  div whose style sets `space_before`, which Word spaced by its own
+  `w:before` until D73 (exception 52, retired) and since C147 by the
+  container's, as the harness's model reads in b5 and d73/t1.
 
 ## Manual release checklist
 

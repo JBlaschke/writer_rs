@@ -908,8 +908,9 @@ offset 0, `wp:extent` 7560310 × 10692130 EMU (A4), `a:stretch` and
   on screen after c, 46.90 in Word; 36.14 before), a table caption that
   opens a quote, and a term and a captioned table that open a `center`
   div. The PDF and HTML drop the opening caption's space at the quote's
-  top (29.36 and 29.35); Word keeps it (`W+17.35`, design.md exception
-  52; `W+6.60` at layer 0 already). The table that ends the quote was
+  top (29.36 and 29.35); Word kept it until D73 (`W+17.35`, design.md
+  exception 52, retired; `W+6.60` at layer 0) and since C147 drops it
+  too, 29.36. The table that ends the quote was
   `H+3.85` and with it the printed mean (+0.25 pt) until D71: HTML let
   the table's space after out of the quote, as at layer 0. Since C127
   it reads 37.26 / 37.25 / 37.24 (Word / PDF / screen after c) and the
@@ -943,7 +944,87 @@ offset 0, `wp:extent` 7560310 × 10692130 EMU (A4), `a:stretch` and
   52.99 below the quote; a callout between paragraphs in a `forty` and
   in a `ten` div, 43.46 / 43.45 / 43.44 on either side, as in the body;
   and an empty `ten` and `forty` div, which stand nothing between their
-  neighbours (30.26 / 30.25 / 30.25).
+  neighbours (30.26 / 30.25 / 30.25). Pages 8 to 15 hold D73's review
+  (C141–C152), under a fourth style, `bar`, a rule on the left with
+  padding above: non-last definitions that end in a callout, a captioned
+  or an uncaptioned table, an image, a rule or a `forty` div, and a
+  description that opens with one, each the closing block's or the
+  div's space to the next term (43.46 / 43.45 / 43.44 after the
+  callout, 62.36 / 62.35 / 62.34 after the rule, 57.61 / 57.60 / 57.60
+  around the `forty` div; C148); non-last loose items that end in a
+  `ten` div that ends in a callout or a captioned table, and a
+  definition list that ends a non-last loose item; loose lists with a
+  heading-only and a code-only item; a term with two definitions, the
+  first ending in a `ten` div (27.61 / 27.60 / 27.60 to the second,
+  C149); empty divs at a quote's top, last in a `forty` div after a
+  captioned table, holding only a raw LaTeX block and nested at a
+  quote's top; an empty `bar` div, which draws (C142); a callout and a
+  table before and opening a `forty` div; two adjacent `forty` divs and
+  a `ten` nested last in a `forty`; and two lists of each kind around
+  an empty div and a div with only an id, which stay two lists in every
+  format (C144). Four of these rows are outside tolerance: a
+  heading-only loose item before a code-only one, `W-3.14 H-7.35`, and
+  the same in a list whose other items hold paragraphs, `W-3.14 H-3.15`
+  (design.md exception 58: the PDF sets the block after a heading-only
+  item 3.14 pt lower, and HTML cannot tell a loose list in which no
+  item holds a paragraph); the heading after nested empty divs at a
+  quote's top, `H+13.34` (exception 59: the outer div is not `:empty`,
+  so the heading's margin stands); and the empty `bar` div, 30.26 /
+  48.90 / 48.89, `W-18.64` (exception 61: Word writes nothing; the PDF
+  and HTML draw the bar, which C142 brought back, and space it alike
+  since C157; at cda672ac no format drew it, 30.26 / 30.25 / 30.25).
+- `d73/t1.md` (table `t1`, under `d73/t1.toml`, with `img-a.png` beside
+  it): D73's probe of a container's top (design.md §0.3, C146, C147),
+  under styles `ten`, `forty` and `aft` (10 pt after only, so the
+  body's space before, none, at its top). A heading, a captioned table,
+  an image figure, an uncaptioned table, a callout, a display equation,
+  a captioned listing, a definition list, a paragraph, a tight and a
+  loose list and code that open an `aft` div, each with its own space
+  above it: for example 32.05 / 32.04 / 32.03 (Word / PDF / screen
+  after c) above the heading, 29.36 / 29.36 / 29.35 above the caption
+  and 110.31 / 110.30 / 110.28 above the image. A captioned table and a
+  term that open a `ten` and a `forty` div, a callout that opens a
+  quote and a `forty` div, a heading before an `aft` div that opens
+  with one, an `aft` div in an `aft` div, a `ten` and a quote, a
+  heading in a `center` div in an `aft` div and a quote, all take the
+  container's space in every format, Word included (exception 52
+  retired). Pages 8 to 12 hold D73's second review (C158, C160): a
+  nested bullet and numbered list in a quote and a nested list in an
+  `aft` and a `ten` div, 20.36 / 20.35 / 20.34 from an item's text to
+  the nested item; code under a tight item's text in an `aft` and a
+  `ten` div, 28.84 / 28.83 / 28.82; and descriptions that open with an
+  `aft` div that opens with a callout, a captioned table, an image, a
+  heading or a paragraph, with a captioned table in a quote, and with a
+  quote, a list and code, each the term's `Definition` space before or
+  the block's own, the larger (29.71 / 29.70 / 29.68 to the callout, 19.46 / 19.46
+  / 19.45 to the caption, 22.15 / 22.14 / 22.13 to the heading, 20.36 /
+  20.35 / 20.34 to the quote). The last paragraph's note holds a quote
+  that opens with a nested list, 18.76 / 18.75 / 18.73 between its
+  items. Seven rows are outside tolerance, as expected: a paragraph in
+  a `forty` div in a `ten` div, 57.61 / 30.25 / 30.25, `W+27.36`, and
+  in a `ten` div in a `forty` div, 30.26 / 57.60 / 57.60, `W-27.34`:
+  Word's top is the inner div's space, the PDF's and HTML's the outer's
+  (exception 60); a table that starts a list item in a quote, 67.52 /
+  37.25 / 37.24, `W+30.27` (exception 28); a captioned table that opens
+  the first item of a list in an `aft` div, 35.96 / 30.25 / 30.25,
+  `W+5.71`; and the note's quote, which in Word stands no space under
+  the note's paragraph, 16.01 / 21.50, `W-5.49`, so the note area
+  starts lower, `W+5.44` from the body's last line and `W+5.25` at its
+  rule (the last three open point 33). The equation's rows are not
+  compared.
+- `d73/t2.md` (table `t2`, under `d73/t2.toml`): open point 32's
+  probe, under a `Definition` style whose `space_after` is 4 pt. A
+  definition of two paragraphs, a last definition before a paragraph,
+  a term with two definitions and a note that holds a definition list.
+  Word reads `Definition`'s space after between a definition's
+  paragraphs and below the list, where the PDF and HTML keep the
+  body's: four rows `W-8.64` (21.61 / 30.25 / 30.25). In the note Word
+  writes the list in the body's `Definition Term` and `Definition` at
+  the body's size, so its seven note rows are outside tolerance
+  (`W+1.61` three times between term and definition, `W-4.60` above
+  the list, `W+0.71` below it, and with the taller note area the rule
+  `W-1.17` and the body's last line to the first note `W+33.59`); HTML's
+  note list agrees with the PDF (C149).
 
 Each document's table is kept in `tests/xfmt/expected/<name>.txt`. The
 tables were recorded with writer at ead21e88 and Chrome 157.0.8103.79 on
@@ -1014,11 +1095,22 @@ break did not move), and with D71 under Chrome 158.0.8127.108 (c1
 added; j1 recorded again for its two `x:` rows, C130, and b5 for its
 table that ends a quote and its printed mean, C127, above; no other
 table moved), and with D71's and D72's review under the same Chrome
-(c1's pages 5 to 7 added, all within tolerance; no other table moved):
-71 tables, 2205 lines in all. 1973 rows are compared, and 29 are
+(c1's pages 5 to 7 added, all within tolerance; no other table moved),
+and with D73 and D74 under the same Chrome (c1's pages 8 to 15, t1 and
+t2 added; b5 recorded again for its caption that opens a quote, which
+Word now sets at 29.36, as the PDF does, C147; no other table moved):
+73 tables, 2546 lines in all. 2305 rows are compared, and 50 are
 outside tolerance:
-c1's nested quote (`H+3.85`, exception 57) and b5's caption that opens
-a quote (`W+17.35`, exception 52) above,
+c1's nested quote (`H+3.85`, exception 57), its two loose items
+without a paragraph (`W-3.14 H-7.35` and `W-3.14 H-3.15`, exception
+58), its heading after nested empty divs at a quote's top (`H+13.34`,
+exception 59) and its empty `bar` div (`W-18.64`, exception 61), t1's
+nested spaced divs (`W+27.36` and `W-27.34`, exception 60), its table
+that starts a list item (`W+30.27`, exception 28), its captioned table
+that opens a list item in an `aft` div (`W+5.71`) and its note's quote
+that opens with a list (`W-5.49`, `W+5.44` and `W+5.25`; open point 33)
+and t2's four definition rows (`W-8.64`, open point 32) and seven note
+rows (Word's note definition list at the body's size) above,
 l2's nine above, b1's and b2's five above (exception 50), case-s's top
 row in print (`Pr-0.62`, above; exception 50), p10's
 figure caption on screen (`H-3.98`, below), case-x4's header rule on

@@ -11,7 +11,7 @@ use std::fs;
 use typst::layout::{Frame, FrameItem, Point, Transform};
 use typst_layout::PagedDocument;
 use writer::config::{Config, Target};
-use writer::ir::{Block, ListKind, SourceInfo, SourceKind};
+use writer::ir::{Block, ListKind, Parsed, SourceInfo, SourceKind};
 use writer::pipeline::{self, BuildOptions, WorldSlot};
 use writer::typst::compile::compile_document;
 use writer::typst::emit::{AssetPaths, EmitOptions, emit};
@@ -425,6 +425,40 @@ fn a_first_term_takes_its_space_before() {
     }
 }
 
+/// C148: a definition's last block keeps its space below before the next
+/// term, as before the next paragraph and as an item's does before the
+/// next item, where it is more than the terms' spacing: a callout's, a
+/// rule's and a design div's; the list's last description's before what
+/// follows the list.
+#[test]
+fn a_definition_carries_its_last_blocks_space_to_the_next_term() {
+    let (_, document) = build(concat!(
+        "> [!NOTE]\n> CALLA\n\nPARAA\n\n***\n\nPARAB\n\n",
+        "TERMA\n:   DESCA\n\n    > [!NOTE]\n    > CALLB\n\n",
+        "TERMB\n:   DESCB\n\n    ***\n\nTERMC\n:   DESCC\n",
+    ));
+    let runs = page_runs(&document);
+    let callout = gap(&runs, "CALLA", "PARAA");
+    assert!(callout > 20.0, "the callout's space below holds: {callout}");
+    assert_at(gap(&runs, "CALLB", "TERMB"), callout, "callout, term");
+    let rule = gap(&runs, "PARAA", "PARAB");
+    assert_at(gap(&runs, "DESCB", "TERMC"), rule, "rule, term");
+    let (_, document) = build_with(
+        "[design.styles.forty]\nspace_before = '40pt'\nspace_after = '40pt'\n",
+        concat!(
+            "::: forty\nFORTYA\n:::\n\nPARAA\n\n",
+            "TERMA\n:   DESCA\n\n    ::: forty\n    FORTYB\n    :::\n\n",
+            "TERMB\n:   DESCB\n\n    ::: forty\n    FORTYC\n    :::\n\n",
+            "AFTER\n",
+        ),
+    );
+    let runs = page_runs(&document);
+    let forty = gap(&runs, "FORTYA", "PARAA");
+    assert!(forty > 40.0, "the div's space after holds: {forty}");
+    assert_at(gap(&runs, "FORTYB", "TERMB"), forty, "div, term");
+    assert_at(gap(&runs, "FORTYC", "AFTER"), forty, "div, after the list");
+}
+
 #[test]
 fn a_code_written_enum_carries_its_items_spaces() {
     // An enum written in code has items without a number field: carrying a
@@ -523,18 +557,10 @@ fn a_loose_list_in_a_tight_item_keeps_p_below_it() {
     assert_at(gap(&runs, "OUTERD", "OUTERE"), items, "OUTERD, OUTERE");
 }
 
-/// The Typst source writer emits for the Markdown `body`, and the shape
-/// ([`shape`]) of the blocks of the Markdown and of that source read back by
-/// the frontend.
-fn emitted(body: &str) -> (String, String, String) {
+/// The Typst source writer emits for `parsed`, with layer 0's design.
+fn emitted_source(parsed: &Parsed) -> String {
     let config = Config::default();
-    let markdown = SourceInfo {
-        path: "/docs/document.md".into(),
-        base_dir: "/docs".into(),
-        kind: SourceKind::Markdown,
-    };
-    let parsed = writer::markdown::parse(&markdown, body, &config).unwrap();
-    let source = emit(
+    emit(
         &parsed.document,
         &parsed.assets,
         &EmitOptions {
@@ -549,7 +575,21 @@ fn emitted(body: &str) -> (String, String, String) {
         },
     )
     .unwrap()
-    .text;
+    .text
+}
+
+/// The Typst source writer emits for the Markdown `body`, and the shape
+/// ([`shape`]) of the blocks of the Markdown and of that source read back by
+/// the frontend.
+fn emitted(body: &str) -> (String, String, String) {
+    let config = Config::default();
+    let markdown = SourceInfo {
+        path: "/docs/document.md".into(),
+        base_dir: "/docs".into(),
+        kind: SourceKind::Markdown,
+    };
+    let parsed = writer::markdown::parse(&markdown, body, &config).unwrap();
+    let source = emitted_source(&parsed);
     let typst = SourceInfo {
         path: "/docs/document.typ".into(),
         base_dir: "/docs".into(),
@@ -764,4 +804,56 @@ fn an_items_text_that_starts_like_markup_stays_text() {
         assert_eq!(left, read, "{body:?}");
         assert_eq!(right, read, "{body:?}");
     }
+}
+
+/// C144: Typst joins a markup list into the one of its kind before it when
+/// only blank lines, labels or empty content stand between them (numbered
+/// on, and loose if a blank line parts two items), where HTML and Word
+/// show two lists. Such a list takes the call form.
+#[test]
+fn a_list_never_joins_the_markup_list_before_it() {
+    // Two lists in a row, the second loose.
+    let (source, left, right) = emitted("- JA1\n- JA2\n* JA3\n\n* JA4\n");
+    let expected = "- JA1\n- JA2\n\n#list(tight: false)[JA3\n][JA4\n]\n";
+    assert!(source.ends_with(expected), "{source}");
+    assert_eq!(left, "bullet(tight)[{JA1}{JA2}] | bullet(loose)[{JA3}{JA4}]");
+    assert_eq!(right, left);
+    // Around an empty named div, which writes no block (C143).
+    let (source, _, right) =
+        emitted("- JB1\n- JB2\n\n::: ten\n:::\n\n- JB3\n- JB4\n");
+    let expected = concat!(
+        "- JB1\n- JB2\n\n#writer-div(style: none, classes: (\"ten\",))[\n]\n\n",
+        "#list(tight: true)[JB3\n][JB4\n]\n",
+    );
+    assert!(source.ends_with(expected), "{source}");
+    assert!(right.starts_with("bullet(tight)[{JB1}{JB2}] | "), "{right}");
+    assert!(right.ends_with(" | bullet(tight)[{JB3}{JB4}]"), "{right}");
+    // A paragraph between them parts them in Typst too: both stay markup.
+    let (source, left, right) =
+        emitted("- JC1\n- JC2\n\nJC3\n\n- JC4\n- JC5\n");
+    assert!(source.ends_with("- JC1\n- JC2\n\nJC3\n\n- JC4\n- JC5\n"));
+    assert_eq!(right, left);
+    // A list of the other kind does not join either.
+    let (source, _, _) = emitted("- JD1\n- JD2\n\n1. JD3\n2. JD4\n");
+    assert!(source.ends_with("- JD1\n- JD2\n\n+ JD3\n+ JD4\n"), "{source}");
+    // An id-only div (a label) between two ordered lists: the second keeps
+    // its start.
+    let config = Config::default();
+    let markdown = SourceInfo {
+        path: "/docs/document.md".into(),
+        base_dir: "/docs".into(),
+        kind: SourceKind::Markdown,
+    };
+    let body = "1. JE1\n2. JE2\n\nJE3\n\n3. JE4\n4. JE5\n";
+    let mut parsed = writer::markdown::parse(&markdown, body, &config).unwrap();
+    let attrs =
+        writer::ir::Attrs { id: Some("gap".into()), ..Default::default() };
+    parsed.document.blocks[1] =
+        Block::Div { attrs, blocks: Vec::new(), span: None };
+    let source = emitted_source(&parsed);
+    let expected = concat!(
+        "+ JE1\n+ JE2\n\n#metadata(none) <gap>\n\n",
+        "#enum(tight: true, start: 3)[JE4\n][JE5\n]\n",
+    );
+    assert!(source.ends_with(expected), "{source}");
 }

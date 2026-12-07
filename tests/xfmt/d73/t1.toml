@@ -1,0 +1,44 @@
+# D73's probe t1 (tests/xfmt/d73): the top of a container (design.md
+# §0.3, C146, C147). A style that sets only its space after, `aft`, has
+# the body's space before, none, at its top, under which the paragraph
+# above keeps its own space after, and whatever opens it gives way at any
+# depth, as in a quote or a div spaced on both sides (`ten`, `forty`). A
+# caption, a term, an image, a callout or display math that opens a quote
+# or a spaced div takes the container's space in Word too (exception 52
+# retired). D73's second review (C158, C160): a nested list or code under
+# a tight item's text keeps its space, and a description's top stands
+# `Definition`'s space before in Word too. Only what the harness needs,
+# and the three styles.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[math]
+html = "mathml"
+
+[design.styles.ten]
+space_before = "10pt"
+space_after = "10pt"
+
+[design.styles.forty]
+space_before = "40pt"
+space_after = "40pt"
+
+[design.styles.aft]
+space_after = "10pt"

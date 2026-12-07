@@ -1,8 +1,11 @@
 //! Findings for design resources shared by output targets.
 
 use crate::config::Target;
-use crate::design::{CONSTANTS, Design, Furniture, LineHeight};
+use crate::design::{
+    CONSTANTS, Design, Furniture, LineHeight, normalise_style_key,
+};
 use crate::error::Diagnostic;
+use crate::html::emit::is_markup_class;
 
 /// Reports missing fonts and furniture images, and an unknown paper name,
 /// before backend rendering. A build fails on the first.
@@ -312,7 +315,9 @@ pub fn unused_styles(
 /// applies and the others do nothing in HTML, the PDF and Word (D49);
 /// nesting one div in another combines them. LaTeX applies every class
 /// (design.md §0.4 exception 42), so `check` reports these only when a
-/// target other than LaTeX is selected.
+/// target other than LaTeX is selected. A markup class that does not name
+/// the div's own layer-0 style is not counted: HTML styles the div as that
+/// markup, which [`reserved_classes`] reports (C154, C159).
 pub fn combined_styles(
     design: &Design, document: &crate::ir::Document,
 ) -> Vec<Diagnostic> {
@@ -321,9 +326,21 @@ pub fn combined_styles(
         let crate::ir::Block::Div { attrs, span, .. } = block else {
             return;
         };
+        let own = crate::design::style_for(design, attrs);
+        let custom = attrs.pairs.get("custom-style").map(|name| (name, false));
+        let classes = attrs.classes.iter().map(|class| (class, true));
         let mut names: Vec<&str> = Vec::new();
-        for name in crate::design::styles_named(design, attrs) {
-            if !names.contains(&name) {
+        for (source, class) in custom.into_iter().chain(classes) {
+            if crate::design::is_element_style(source) {
+                continue;
+            }
+            let Some(name) = crate::design::named_style(design, source) else {
+                continue;
+            };
+            let markup = class
+                && is_markup_class(source)
+                && !selects_builtin(own, source);
+            if !markup && !names.contains(&name) {
                 names.push(name);
             }
         }
@@ -356,19 +373,22 @@ pub fn combined_styles(
 
 /// Reports divs that name one of writer's element styles
 /// ([`crate::design::ELEMENT_STYLES`]) by `custom-style` or a class, which
-/// no format gives a div (D72, C133). It is a warning of `check` alone and
-/// never fails a build.
+/// no format gives a div (D72, C133). A class of writer's HTML markup is
+/// left to [`reserved_classes`], so that a div gets one warning (C154). It
+/// is a warning of `check` alone and never fails a build.
 pub fn reserved_styles(document: &crate::ir::Document) -> Vec<Diagnostic> {
     let mut findings = Vec::new();
     crate::ir::walk_blocks(document, &mut |block| {
         let crate::ir::Block::Div { attrs, span, .. } = block else {
             return;
         };
+        let classes =
+            attrs.classes.iter().filter(|class| !is_markup_class(class));
         let Some(style) = attrs
             .pairs
             .get("custom-style")
             .into_iter()
-            .chain(attrs.classes.iter())
+            .chain(classes)
             .find_map(|name| crate::design::element_style(name))
         else {
             return;
@@ -386,6 +406,55 @@ pub fn reserved_styles(document: &crate::ir::Document) -> Vec<Diagnostic> {
         findings.push(finding);
     });
     findings
+}
+
+/// Reports divs with a class writer's HTML gives markup of its own
+/// ([`is_markup_class`]; D74, C154), which HTML's theme and design CSS
+/// may style the div as, where the PDF and Word do not. A class that
+/// names the div's own layer-0 style is a style selection, not markup
+/// (C155, C159): `::: title` takes the Title style everywhere. One warning
+/// per div, for its first such class; a warning of `check` alone, which
+/// never fails a build.
+pub fn reserved_classes(
+    design: &Design, document: &crate::ir::Document,
+) -> Vec<Diagnostic> {
+    let mut findings = Vec::new();
+    crate::ir::walk_blocks(document, &mut |block| {
+        let crate::ir::Block::Div { attrs, span, .. } = block else {
+            return;
+        };
+        let own = crate::design::style_for(design, attrs);
+        let Some(class) = attrs.classes.iter().find(|class| {
+            is_markup_class(class) && !selects_builtin(own, class)
+        }) else {
+            return;
+        };
+        let mut finding = Diagnostic::warning(
+            "design-class-reserved",
+            format!(
+                "'{class}' is a class writer's HTML gives its own markup: \
+                 HTML may style this div as that markup, the PDF and Word \
+                 do not; rename the class"
+            ),
+        );
+        if let Some(span) = span {
+            finding = finding.with_span(span.clone());
+        }
+        findings.push(finding);
+    });
+    findings
+}
+
+/// Whether the markup class `class` names the div's own style `own` and
+/// that style is one of layer 0's (C155, C159): the theme's and the
+/// design's rules for such a class are the style's own or scoped to an
+/// element. A user's style of a markup class's name still matches HTML's
+/// markup rules.
+fn selects_builtin(own: Option<&str>, class: &str) -> bool {
+    let key = normalise_style_key(class);
+    own.is_some_and(|own| normalise_style_key(own) == key)
+        && crate::design::named_style(crate::design::defaults::builtin(), class)
+            .is_some()
 }
 
 /// What writer gives the element style `style` to, in
@@ -582,6 +651,55 @@ pub fn list_item_spaces(design: &Design) -> Vec<Diagnostic> {
 
 #[cfg(test)]
 mod tests {
+    use crate::design::{APPLIED, Design};
+    use crate::ir::{Document, SourceInfo, SourceKind};
+
+    /// Layer 0's design and the document Markdown `text` parses to.
+    fn parsed(text: &str) -> (Design, Document) {
+        let source = SourceInfo {
+            path: "/doc.md".into(),
+            kind: SourceKind::Markdown,
+            base_dir: "/".into(),
+        };
+        let config = crate::config::Config::default();
+        let parsed = crate::markdown::parse(&source, text, &config).unwrap();
+        (Design::default().view(APPLIED).unwrap(), parsed.document)
+    }
+
+    /// The quoted name each finding's message starts with.
+    fn named(findings: &[crate::error::Diagnostic]) -> Vec<&str> {
+        findings
+            .iter()
+            .map(|finding| finding.message.split('\'').nth(1).unwrap())
+            .collect()
+    }
+
+    #[test]
+    fn a_markup_class_warns_unless_it_names_the_divs_own_style() {
+        // C154, C155: a prefix family's class too; one warning per div.
+        let (design, document) = parsed(concat!(
+            "::: {.center .hl-kw .katex}\nA\n:::\n\n",
+            "::: title\nB\n:::\n\n",
+            "::: Title {.output-json}\nC\n:::\n\n",
+            "::: callout-title\nD\n:::\n",
+        ));
+        let classes = super::reserved_classes(&design, &document);
+        assert_eq!(named(&classes), ["hl-kw", "output-json", "callout-title"]);
+        // The element style a markup class spells is left to that warning.
+        assert!(super::reserved_styles(&document).is_empty());
+        // `small` alone applies to `::: small {.title}` in every format.
+        let (design, document) = parsed("::: small {.title}\nE\n:::\n");
+        assert!(super::combined_styles(&design, &document).is_empty());
+        let (design, document) = parsed("::: small {.Title}\nF\n:::\n");
+        assert_eq!(super::combined_styles(&design, &document).len(), 1);
+        // A user's style named after a markup class is no layer-0 style:
+        // HTML's `.number` rule still reaches the div (C159).
+        let (mut design, document) = parsed("::: number\nG\n:::\n");
+        design.styles.insert("number".into(), Default::default());
+        let classes = super::reserved_classes(&design, &document);
+        assert_eq!(named(&classes), ["number"]);
+    }
+
     /// Every element style's warning says what writer gives it to.
     #[test]
     fn every_element_style_names_its_element() {

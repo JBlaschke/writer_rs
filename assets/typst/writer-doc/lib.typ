@@ -673,15 +673,16 @@
         )
     })
 
-    // The space below the block an item's body ends with, where it is more
-    // than the flow's own: a figure's (`Figure`'s space after), a rule's, a
-    // design div's or a callout's (its style's, after its `below-mark`), a
-    // quote's (`Block Text`'s, P when unset), a table's (`[design.table]
-    // space_after`, after its mark), a code block's or a notebook cell's (P,
-    // C22: a cell's mark is `auto`), a display equation's (`Equation`'s),
-    // and that of the block a nested list's last item ends with, at least P
-    // when that list is loose (a list keeps its paragraphs' space below,
-    // M4); otherwise none.
+    // The space below the block an item's body or a description ends with,
+    // where it is more than the flow's own: a figure's (`Figure`'s space
+    // after), a rule's, a design div's or a callout's (its style's, after
+    // its `below-mark`), a quote's (`Block Text`'s, P when unset), a
+    // table's (`[design.table] space_after`, after its mark), a code
+    // block's or a notebook cell's (P, C22: a cell's mark is `auto`), a
+    // display equation's (`Equation`'s), that of the block a nested list's
+    // last item ends with, at least P when that list is loose (a list keeps
+    // its paragraphs' space below, M4), and that of the block a definition
+    // list's last description ends with, at least P (C148); otherwise none.
     let style-space(spec, key) = {
         let value = style-value(spec, key)
         if value == none { none } else { value * 1pt }
@@ -772,6 +773,11 @@
             // realization groups them into a list later.
             let space = below(last.body)
             if loose { loose-below(space) } else { space }
+        } else if func == terms and last.children.len() > 0 {
+            loose-below(below(last.children.last().description))
+        } else if func == terms.item {
+            // writer's markup gives bare items here too.
+            loose-below(below(last.description))
         }
     }
     // The space above the block an item's body starts with, where the
@@ -972,7 +978,8 @@
     // Definitions: the term in `Definition Term`'s keys on a line of its
     // own, its description `Definition`'s indent from the term and the larger
     // of the two styles' spaces under it, the next term the larger of
-    // `Definition`'s space after (P when unset) and the term's before. Typst's
+    // `Definition`'s space after (P when unset), the term's before and the
+    // space below the description's last block (C148). Typst's
     // own terms keep their tags in the PDF. The term is a sticky block that
     // stays with its description (C72): the item is indented by the
     // description's indent and the term's block moved back by it, as an
@@ -991,14 +998,14 @@
     let under-term = calc.max(
         length(entry, "space_before", 0pt), length(term, "space_after", 0pt)
     )
+    let term-gap = calc.max(
+        length(entry, "space_after", gap), length(term, "space_before", 0pt)
+    )
     set terms(
         indent: hanging,
         hanging-indent: 0pt,
         separator: [#parbreak()#v(under-term, weak: true)],
-        spacing: calc.max(
-            length(entry, "space_after", gap),
-            length(term, "space_before", 0pt),
-        ),
+        spacing: term-gap,
     )
     let term-text = style-rules(design, term, pitch).text
     let entry-text = style-rules(design, entry, pitch).text
@@ -1007,17 +1014,63 @@
     // margin, which collapses through the `dl`'s, have it. The list is
     // wrapped in a block of that space: a space set on the list itself would
     // reach the blocks in its descriptions too.
+    // The last description's last block keeps its space below the list,
+    // at least P (C148), as a list's last item's does.
     let term-above = style-value(term, "space_before")
     let above-terms(it) = {
-        if term-above == none { return it }
+        let last = if it.children.len() > 0 {
+            below(it.children.last().description)
+        }
+        if term-above == none and last == none { return it }
         let own = block.above
-        let above = term-above * 1pt
-        let above = if type(own) == length {
+        let above = if term-above != none { term-above * 1pt }
+        let above = if above != none and type(own) == length {
             calc.max(own.to-absolute(), above)
         } else { above }
-        block(above: above, it)
+        block(
+            ..if above != none { (above: above) },
+            ..if last != none { (below: calc.max(gap, last)) },
+            it
+        )
+    }
+    // C148, `carried`'s counterpart for definitions: `it` with the space
+    // below each description's last block carried out to the next term
+    // (the terms spacing stands the rest of it) and the space above each
+    // description's first block kept under its term, where it is more than
+    // the term's own space below (the separator's weak space and this one
+    // collapse to the larger), as Word and HTML stand them; `none` when no
+    // item needs it. The rebuilt list is labelled, so that this rule takes
+    // it as it is. Defined here, where `terms` is still the element.
+    let carried-terms(it) = {
+        let count = it.children.len()
+        let spaces = it.children.enumerate().map(((index, item)) => {
+            if index < count - 1 { below(item.description) }
+        })
+        let tops = it.children.map(item => {
+            let top = above(item.description)
+            if top != none and top > under-term { top }
+        })
+        if spaces.all(space => space == none) and tops.all(top => top == none) {
+            return none
+        }
+        let fields = it.fields()
+        let _ = fields.remove("children")
+        let items = it.children.zip(spaces, tops).map(((item, space, top)) => {
+            if space == none and top == none { return item }
+            let description = item.description
+            if top != none { description = [#v(top, weak: true)#description] }
+            if space != none {
+                description = [#description#v(calc.max(0pt, space - term-gap))]
+            }
+            terms.item(item.term, description)
+        })
+        [#terms(..fields, ..items)<writer-carried>]
     }
     show terms: it => context {
+        if not rebuilt(it) {
+            let shown = carried-terms(it)
+            if shown != none { return shown }
+        }
         // A key the description sets and the term does not is the
         // surrounding text's on the term, as Word bases both on the body.
         let around = (

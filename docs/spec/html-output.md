@@ -394,21 +394,28 @@ pub struct EmitOptions<'a> { pub config: &'a Config /* effective */, pub positio
 pub struct Emitted { pub title_block: String, pub body: String, pub footnotes: String, pub toc: String, pub main: String, pub math: MathUsage }
 pub fn emit(document: &Document, opts: &mut EmitOptions<'_>) -> Emitted;
 pub fn escape(text: &str) -> String;
-/// Every class the emitter writes on its own (not the user's); §7 requires the default theme to style each.
-pub const MARKUP_CLASSES: &[&str] = &["title-block", "title", "subtitle", "authors", "author", "author-name", "author-affiliation",
-  "author-email", "author-id", "date", "abstract", "abstract-title", "number", "task-list", "task-list-item", "hl-code", "numbered",
-  "line", "highlight", "figure", "kind-image", "kind-table", "kind-listing", "kind-other", "caption-label", "align-left", "align-center",
-  "align-right", "equation", "equation-number", "math", "inline", "display", "math-source", "math-error", "callout", "callout-note", "callout-tip",
-  "callout-important", "callout-warning", "callout-caution", "callout-title", "page-break", "toc", "toc-title", "references",
-  "csl-bib-body", "hanging-indent", "references-title", "csl-entry", "csl-left-margin", "csl-right-inline", "citation", "unresolved",
-  "ref", "footnotes", "footnote-ref", "footnote-back", "smallcaps", "cell", "cell-input", "cell-prompt", "cell-outputs", "output",
-  "output-stream", "stdout", "stderr", "output-error", "output-display", "output-result"];
+/// Every class the emitter writes on its own (not the user's); §7 requires the default theme to style each. The
+/// three lists' names are in src/html/emit.rs, which this box does not copy (D74, C153).
+pub const MARKUP_CLASSES: &[&str] = &[/* 70 names: "title-block", "title", …, "output-result" */];
+/// The classes the frontends, resolve and the notebook reader give the IR, which HTML writes as they are (§7).
+pub const FRONTEND_CLASSES: &[&str] = &[/* "overline", …, "output-json" */];
+/// The prefixes of the class families: syntax tokens, code languages, ANSI runs, KaTeX's markup and the furniture's.
+pub const CLASS_PREFIXES: &[&str] = &[/* "hl-", …, "w-" */];
+/// A class of either list or with one of the prefixes; exact and case-sensitive, as class selectors are.
+pub fn is_markup_class(class: &str) -> bool;
 ```
 
 > **Contract change (coordinator, 2026-10-26):** class-coverage tests distinguish
 > emitter-owned classes from classes supplied by fixture `Attrs.classes` (for
 > example `mark` and `columns`). The latter need not appear in `MARKUP_CLASSES`;
 > the constant remains the exact 70-name vocabulary above.
+
+> **Contract change (D74, 2026-12-06; design.md open point 31, C153, C154).** writer's HTML vocabulary is one set in
+> src/html/emit.rs: `MARKUP_CLASSES`, `FRONTEND_CLASSES` and `CLASS_PREFIXES`, read through `is_markup_class`. The
+> theme's guards (`tests/default_theme.rs`, `tests/theme_tokens.rs`, `tests/html_emit.rs`) and `writer check`'s
+> `design-class-reserved` read it: a Markdown div whose class is in it, other than a class that names the div's own
+> layer-0 style (`title`, `abstract`, C155; a user's style of a markup class's name is not one, C159), is styled as
+> that markup in HTML alone, and `writer check` warns.
 
 ## 2. Escaping and determinism — T13, T15
 
@@ -740,8 +747,8 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 |---|---|
 | default theme entries (T19 limit) | ≤ 24 KiB |
 | code themes, only with `features.code` | InspiredGitHub 15,772 B + OneHalfDark 3,334 B (measured; other two-face themes 1.2–22.9 KB, ≈ 16 KB is the planning figure) |
-| document without math | ≈ 45–60 KB; T16 asserts `minimal.md` ≤ 60 KB |
-| KaTeX inlined (only `math.katex`) | +644,746 B (js 273,081 + css 24,793 + 20 woff2 as data URIs 346,872; vendored-assets.md §6); T16 asserts `math.md` ≤ 700,000 B (KaTeX + theme entries ≤ 24 KiB + head, scripts and markup ≤ 30 KB; the fixture has no code, so no code CSS) |
+| document without math | ≈ 45–60 KB; T16 asserts `minimal.md` ≤ 60 KB (58.5 KB since D73's edge rules past empty divs and first block's chain, C145, C146 and C160) |
+| KaTeX inlined (only `math.katex`) | +644,746 B (js 273,081 + css 24,793 + 20 woff2 as data URIs 346,872; vendored-assets.md §6); T16 asserts `math.md` ≤ 708,000 B (KaTeX + theme entries ≤ 24 KiB + head, scripts, the design's CSS and markup ≤ 42 KB; the fixture has no code, so no code CSS; 700,000 B until D73, whose edge rules, C145, C146 and C160, took it to 705,477 B) |
 | MathML (math-core or typst) with `mathml_font = "embed"` | +1,014,127 B (New Computer Modern Math, 760,576 B × 4/3, T113; Latin Modern Math's was +≈ 518 KB); `system`: +≈ 2 KB |
 | DejaVu Sans Mono with `features.code` and `[html] fonts = "embed"` (T113, R13 D27) | +≈ 543 KB (two WOFF faces, 406,900 B, as data URIs); `"system"`: 0 |
 | Libertinus Serif with `[html] fonts = "embed"` (T108) | +1,254,968 B (four WOFF faces, 941,224 B, as data URIs); T16 counts them apart and asserts ≤ 1,300,000 B; `"system"`: 0 |
@@ -752,7 +759,8 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 - `theme.toml`: `name = "default"`; `[styles] entries = […]` (T19's CSS files; T15 starts with `[]`),
   `code_theme_dark = "OneHalfDark"` (no `code_theme` since T113: the design's `[design.code] theme` gives the light
   theme, §5); `[scripts] entries = []` (§3.2).
-- **Classes:** every class of `html::emit::MARKUP_CLASSES`, the directive classes `columns`, `column`
+- **Classes:** every class of `html::emit::MARKUP_CLASSES` and `html::emit::FRONTEND_CLASSES` (D74, C153; the
+  frontend and notebook classes below), the directive classes `columns`, `column`
   (markdown-dialect.md §5.5; `center`, `small` and `large` are the design's since T117, below), the typst-frontend
   classes of typst-dialect.md §2.4 (`span.overline { text-decoration: overline }`, `span.highlight { background:
   var(--w-code-highlight) }`, distinct from `.line.highlight`; `div.left`/`div.center`/`div.right` are the design's
@@ -998,7 +1006,8 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 >   first child loses its top margin, `>:first-child>:is(figcaption,dt):first-child{margin-top:0}` drops the margin of
 >   a caption above the first figure's body and of the first term of an opening definition list too, which would
 >   otherwise collapse out past the container's top; the PDF drops it there. A callout always opens with its title, so
->   it needs none. Word keeps that space (design.md exception 52).
+>   it needs none. Word kept that space until D73 (design.md exception 52, retired) and gives it the container's
+>   too since C147.
 > - **Page breaks** (D66, D67): writer removes a `:::pagebreak` that ends the document or stands inside a container
 >   before HTML is written (§1's `PageBreak` row); the emitter is unchanged.
 
@@ -1043,12 +1052,46 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 >   its top or bottom, or a fill that top or bottom padding makes high; `design::empty_div_draws`), so an empty div
 >   whose style draws nothing takes none of its spaces, as Word and the PDF. Its `id` and classes stay.
 
+> **Contract change (D73 and D74, 2026-12-06; design.md §0.3, §0.4's D73 and D74 paragraph, §8.3, §8.8, C141, C142,
+> C145, C146, C149, C150, C153–C155, C157, C159, C160).** A container's space before replaces its first block's at
+> any depth, as its space after does its last block's:
+> - **The opening chain** (D73, C146, C160): a design div whose style sets `space_before`, or only `space_after` (its
+>   top is then the body's space before, none), and a quote write the one chain
+>   `X>FIRST,X FIRST:where(:not(X :not(FIRST):not(X) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}`, C127's chain at
+>   the top, and a callout writes `X>FIRST{margin-top:0}` alone; the two `>FIRST>:is(figcaption,dt):first-child` rules
+>   stay, more specific, for a caption and a term inside a quote. The chain stops at a nested list or code block in a
+>   list item, which keeps its S under a tight item's text, a bare text node (C160). The paragraph above an after-only
+>   div keeps its own space after, as the PDF's `above: none` does.
+> - **Edges past empty divs** (C141, C145): `FIRST` is `:nth-child(1 of :where(:not(div:empty:not([data-style]))))` and
+>   `LAST` the same with `:nth-last-child`, each `:first-child`'s or `:last-child`'s specificity, in the edge rules of
+>   a design div, a quote and a callout (the cell, output, `thead` and note rules keep theirs). A div that holds
+>   nothing (`design::holds_nothing`: no block, or only raw blocks for another format and such divs) and whose style
+>   draws nothing writes no `data-style` and nothing inside, `<div class="ten"></div>`, so `:empty` holds and it is no
+>   container's edge. A div that holds only such divs is not `:empty` (design.md exception 59).
+> - **A drawn empty div** (C142, C157): a left or right border over top or bottom padding draws a bar as high as the
+>   padding, so such a style keeps its `data-style` on an empty div, as a fill with padding does. Such a div has no
+>   child to carry P below it, so `:where(div:empty[data-style]){margin-bottom:P}`, without specificity, stands P below
+>   its box, as the PDF's `writer-styled` stands its `below`; a style's own space after and the edge rules win.
+> - **Definitions** (C149, correcting C136): `dd:where(:has(+dt)){margin-bottom:P}` replaces
+>   `dd:where(:not(:last-child))`, so between two definitions of one term the blocks' own spaces hold, as in the PDF's
+>   one description; `dd:where(:not(:has(+dd)))>p` and its tight list (`:is(ul,ol):where(:not(:has(>li>p)))`), each
+>   `LAST`, give way, so a `Definition` space after below P holds before the next term and below the list, as the PDF's
+>   terms spacing stands it. A note's definition list agrees with the PDF.
+> - **Loose items** (C150, correcting C136): a loose list is one whose items hold a paragraph, `:is(ul,ol):has(>li>p)`:
+>   `>li+li{margin-top:P}`, `>li>:is(ul,ol){margin-bottom:P}`, `>li>table` (C4's table space) and the note's
+>   `.footnotes>ol>li :is(ul,ol):has(>li>p)>li` replace their `li:has(>p)` forms, so a loose list's item without a
+>   paragraph (a heading, code, a table) stands P from its neighbours too. A loose list in which no item holds a
+>   paragraph cannot be told from a tight one (design.md exception 58).
+> - **The abstract's headings** (C155): `section.abstract hN` replaces `.abstract hN`, so a `::: abstract` div's
+>   headings keep their own styles.
+> - **Markup classes** (D74, C153, C154): §1.15's box; `writer check` warns `design-class-reserved`.
+
 > **Contract change (D72, 2026-12-06; design.md §8.1, §8.2, C133).** `ELEMENT_STYLES` moves to `src/design`, where
 > `design::style_for` skips it for every format; `styles_css` still writes no `[data-style]` rule for its names. A div
 > that names one by a class or `custom-style` now also writes no `data-style` attribute for it (it matched no rule
 > before), and `writer check` warns (`design-style-reserved`). A div class that equals one of writer's markup classes
 > (`equation`, `cell-prompt`, `callout`, `callout-title`, `title`, `footnotes`) still matches writer's own rules for
-> that class (design.md open point 31).
+> that class (design.md open point 31; since D74 `writer check` warns `design-class-reserved` for it, C154).
 
 > **Contract change (D72, 2026-12-06; design.md §3.3, C134).** The design's CSS reads the spec's constants from
 > `design::CONSTANTS`, as the PDF and Word do: a border's unset width, the error output's rule and tint, inline code's

@@ -79,10 +79,14 @@ The model, measured in Word for Mac 16 (`docs/research/R12-spacing-model.md` §2
   upper block's last line box to the lower block's first is the **larger** of the upper block's
   space after and the lower block's space before. It is never their sum.
 - **A div is one block.** A named style's spaces are the outer spaces of its div. The paragraphs
-  inside it keep the body's `(0, P)` between themselves (§8.3–§8.5). At its bottom, as at a
-  quote's, the container's space after (P for a style that sets only `space_before`) replaces
-  its last block's at any depth, whatever that block is (D71, C127–C129). An empty div whose
-  style draws nothing is no block, so its spaces hold nowhere (C139).
+  inside it keep the body's `(0, P)` between themselves (§8.3–§8.5). At its top and bottom, as
+  at a quote's, the container's space before (none for a style that sets only `space_after`) and
+  space after (P for a style that sets only `space_before`) replace its first and last block's
+  at any depth, whatever that block is, the outermost container's where several meet (D71,
+  C127–C129; D73, C146, C147). A div that holds nothing (no block, or only raw blocks for another
+  format and such divs) and whose style draws nothing is no block, so its spaces hold nowhere and
+  it is no container's first or last block; the PDF's source keeps its classes as
+  `writer-div(style: none, ..)` (C139, C141, C143, C145).
 - **Page tops.** The first block of the document keeps its space before. A block that starts a
   later page loses it. Chrome drops it at a natural break; since T119 printed HTML drops it
   after a forced break too (print.css; §0.4's T119 paragraph, exception 50).
@@ -689,7 +693,8 @@ Figure's spaces, T110). Word, the PDF and HTML apply them:
   where the table opens such a div; none for a quote, whose space before is 0), and the first
   row is 104.18 / 104.20 pt from the page top in the Word model and the PDF (`case-s`).
 - **Containers** (C39). A table carries its spaces out of a list item, as quotes and code do,
-  in all three (the PDF's `writer-table` marks; HTML's `li:has(>p)>table` gives a table under
+  in all three (the PDF's `writer-table` marks; HTML's `:is(ul,ol):has(>li>p)>li>table`, C150,
+  gives a table under
   a loose item's text its own space above, where the list rule would make it S). A quote's, a
   callout's and a design div's own spaces hold at their edges, and so do a notebook cell's: a
   table that is a cell's output is 37.25 pt from the text around the cell (the PDF's
@@ -1943,6 +1948,7 @@ no harness table moves but `d71/c1`, which grew.
   the item leaves it under C129; a note's and a cell's lists keep their container's spaces, and
   after a table (C38) or a callout (C21) the next paragraph holds the space as before. Before,
   HTML and Word stood such a div's own space there. Word follows, so no exception was needed.
+  (Corrected by C148–C151.)
 - **C137, Word's rule at any depth.** A rule that ends a quote's or a spaced div's last loose item
   or definition gives its exact line to the space after, as one that ends the container itself
   does (C9): `container_bottom` takes `quote_bottom` whenever the last paragraph written is a
@@ -1952,13 +1958,13 @@ no harness table moves but `d71/c1`, which grew.
   div keep the div's inner spacing (`own_spacing`: a paragraph's direct values over `div_inner`,
   else its style's), so the callout stands from them as in the body. Before, the gaps around it
   read the div style's outer spaces: a div spaced 40 pt stood 40 pt above and below its callout,
-  where the PDF and HTML stand the callout's own spaces.
+  where the PDF and HTML stand the callout's own spaces. (Corrected by C152.)
 - **C139, an empty div that draws nothing.** An empty div whose style has no border across its top
   or bottom and no fill that padding makes high is no block (`design::empty_div_draws`, moved
   from the break lint, D66): HTML writes no `data-style` for it and the PDF no `writer-div`, so
   its spaces hold nowhere, as Word writes only its bookmark. Its id stays (`id`, the
   `#metadata` label). One that draws keeps its style in both. Before, HTML and the PDF stood its
-  spaces where Word stood `P`.
+  spaces where Word stood `P`. (Corrected by C141–C143.)
 - **C140, point 26 finished.** The asset holds no value layer 0's style of the same name sets (D70):
   `Heading 1`–`6` keep only `outlineLvl`, `Definition Term` only its zero space before,
   `Definition` and `Callout Title` nothing of their own; the asset's `keepNext`, `keepLines`,
@@ -2004,6 +2010,141 @@ fail `writer check` and the HTML, PDF, Word and LaTeX builds), `tests/design_for
 C140), `tests/theme_tokens.rs` (the light `--w-error-bg`) and `src/design/json.rs`
 (`reference_block_names_every_built_in_key`). After D72 and the review the harness reads as
 above: 71 tables, 1973 rows compared, 29 outside tolerance.
+
+**D73 and D74 (2026-12-06; C141–C160 the coordinator's, open to the owner's veto).** D73 settles
+open point 30: §0.3's collapse applies to a container's first block at any depth, as D71 applied
+it to its last, for a style that sets only `space_after` too, in HTML (C146) and Word (C147), and
+retires exception 52. D74 settles open point 31: `writer check` warns `design-class-reserved` for
+a div whose class is writer's HTML markup (C153–C155). Loose end (a) is C143, (b) C148 and
+C151; the review's corrections are C141, C142, C144, C145, C149, C150, C152 and C156, and the
+second review's C157 to C160, which correct C142's HTML, C146's chain and C155's selection and
+add a description's top in Word. They correct C136's "as the PDF's item spacing does" (the PDF
+stood a definition's last block's space nowhere, C148), its `dd:where(:not(:last-child))` and
+`li:has(>p)+li` (C149, C150) and its "Word follows" (C151); C138 (C152); C139's "the PDF no
+`writer-div`" (C143) and its draw test, which was D66's too (C142); and C133's §8.1 "stays a
+plain div" (D74). At layer 0 the PDF and Word move
+only where a document has such a block; HTML's CSS gains the opening chains, the after-only
+styles' top rules (at layer 0 `Caption`, `Table Caption`, `Definition Term` and `toc 1`–`6`,
+which reach only a div that selects one) and the new list and definition selectors.
+- **C141, one "holds nothing".** `design::holds_nothing(design, blocks, format)` is the one test
+  of a div that renders no block, for Typst, HTML and Word: no block, a raw block for another
+  format or an empty one, or a div that holds nothing and whose style draws nothing; an id alone
+  is no block.
+- **C142, a bar draws.** `design::empty_div_draws` counts a left or right border over top or
+  bottom padding, a bar as high as the padding in the PDF's box and HTML's, as it counts a fill;
+  the break lint shares it. Such a div had drawn nothing since C139 dropped its style, and draws
+  again in the PDF and HTML, which brings back exception 61's case; C157 spaces HTML's box as the
+  PDF's.
+- **C143, the PDF's source keeps the classes.** A named div is always `#writer-div(..)`, with
+  `style: none` when it holds nothing and draws nothing, so the frontend reads its classes back
+  and the PDF stands none of its spaces (typst-dialect.md §5.4).
+- **C144, two lists stay two.** A markup list after one of the same kind with only labels or
+  blocks that write nothing between them takes the call form, `#list(tight: T)[..][..]` or
+  `#enum(..)`, as Typst would join it into the one before; HTML and Word show two lists.
+- **C145, an empty div is no edge.** HTML writes a div that holds nothing with nothing inside, so
+  that `:empty` holds, and the edge rules of a design div, a quote and a callout select `FIRST` and
+  `LAST`, a container's first and last block past such a div (§8.3); Word's `first_leaf` and
+  `last_leaf` skip it, and its `div` writes no style for it. A div that holds only such divs is
+  not `:empty` in HTML (exception 59).
+- **C146, HTML's opening chain.** A spaced design div and a quote give their first block's space
+  before way at any depth, C127's chain mirrored (`X FIRST:where(..)`), and a style that sets only
+  `space_after` writes the top rules too, its top being the body's space before, none (§8.3); a
+  callout keeps `>FIRST`. (Corrected by C160.)
+- **C147, Word's container top.** At a quote's or a spaced div's top, a figure's caption, image or
+  code, a callout, a definition list's first term and display math take the container's space
+  before in place of their own, as a heading, a rule and code did (C9, C74), the outermost
+  container's where several open together (`first_leaf`, `top_block`); exception 52 is retired.
+  Nested spaced divs over a plain paragraph keep the innermost's in Word (exception 60).
+- **C148, the PDF's definitions carry.** lib.typ's `below` reads a definition list's last
+  description, and `carried-terms` rebuilds a list whose descriptions end in a block with a space
+  below (or start with one above the term's), so the next term stands that space, as a loose
+  list's next item does (M4), and the list's last block keeps it below the list (typst-dialect.md
+  §4.2's D73 box).
+- **C149, HTML's definitions.** `dd:where(:has(+dt))` takes C136's P, so two definitions of one
+  term keep their blocks' own spaces between them, as the PDF's one description does; a term's
+  last definition's last paragraph or tight list gives way, so a `Definition` space after below
+  P holds before the next term and below the list (§8.8). A note's definition list now agrees
+  with the PDF.
+- **C150, loose items by their list.** HTML tells a loose list by an item that holds a paragraph,
+  `:is(ul,ol):has(>li>p)>li+li`, its `>li>:is(ul,ol)` and `>li>table`, and the note's form, so an
+  item that holds only a heading, code or a table stands P from its neighbours (exception 58 for
+  what stays).
+- **C151, Word's item end after any block.** `item_bottom` raises a callout's space below to P
+  (the next paragraph stands the padding and P), a table's `table_after` to P (C38), and a rule's
+  `w:after` to P less its exact line (`rule_line`, which `quote_bottom` and `callout` share), as
+  it raised a paragraph's.
+- **C152, a spaced div's inner spacing starts with it.** Word's `div_inner` applies once a
+  paragraph or a table has begun the div (`tabled`), so a paragraph before the div is outside it,
+  and `last_own_after` reads a paragraph's inner spacing only where the innermost open div
+  recorded it: a callout or a table before a `forty` div, a callout that opens one, two adjacent
+  ones and a `ten` nested last in one stand as in the PDF.
+- **C153, one vocabulary.** `html::emit` holds `MARKUP_CLASSES`, `FRONTEND_CLASSES` and
+  `CLASS_PREFIXES`, read through `is_markup_class`; the theme's guard
+  `every_class_the_theme_selects_is_listed` checks every class the default theme and layer 0's
+  CSS select against it, and the theme's README lists it.
+- **C154, `design-class-reserved`.** `check::design::reserved_classes` warns once per div for its
+  first markup class (§10); `design-style-reserved` leaves such classes to it and
+  `design-style-multiple` leaves out a name that came from one.
+- **C155, a class that names its div's own style.** `::: title`, `::: abstract` and
+  `::: box {.figure}` select their style and give no warning (`::: figure` is the figure
+  directive, no div); the design's `.abstract hN` became `section.abstract hN`, so a
+  `::: abstract` div's headings keep their own styles. (Corrected by C159.)
+- **C156, C140's tests and boxes.** `a_term_style_that_does_not_keep_lets_its_term_end_a_page`
+  joins the heading's test, and typst-dialect.md's D72 and T117 boxes say that headings and terms
+  are sticky from `keep_with_next`.
+- **C157, a drawn empty div stands P below in HTML.** It has no child to carry P below it, where
+  the PDF's `writer-styled` stands P as its `below` for a style that sets no space after, so
+  `:where(div:empty[data-style]){margin-bottom:P}` stands it, C128's mirror, without specificity:
+  a style's own space after and a container's `LAST` rules win. Exception 61 is Word's alone;
+  d71/c1 reads its bar 48.90 / 48.89 in the PDF and on screen (`H−12.65` before).
+- **C158, a description's top in Word.** Word has no block for a description, so `Definition`'s
+  space before reaches only a paragraph of that style; where a quote, a div, a callout, a list,
+  code, a figure or a heading opens it, `definitions` raises the term's space after to it, and
+  Word stands the larger of it and the opening block's own, as the PDF's separator and HTML's `dd`
+  margin collapse with the description's top (d73/t1, pages 10 to 12).
+- **C159, a selection is layer 0's.** Only a layer-0 style of a markup class's name selects
+  without a warning (`check::design::selects_builtin`); a user's style of that name is a
+  selection HTML's markup rules still reach, and its div warns.
+- **C160, one opening chain, stopping in a list item.** The chain's first selector is the direct
+  child's (`X>FIRST`), so a quote's and a style's standalone `X>FIRST` rules are gone (a callout
+  keeps its own); and it stops at `li>:is(ul,ol,pre)`, so a nested list or code block after a
+  tight item's text, a bare text node `:nth-child` does not count, keeps its S as in the PDF and
+  Word (d73/t1, pages 8, 9 and 12). The cost: a tight item that opens with code or a nested list
+  at the top of a bordered or padded div keeps that S, as before C146.
+
+Tests: `src/design/mod.rs` (`holds_nothing_tests_each_formats_blocks`,
+`a_left_bar_draws_only_over_padding`), `src/check/breaks.rs` (a left bar over padding is drawn),
+`tests/design_styles.rs` (a bar over padding takes its style in HTML and the PDF, a div that
+holds nothing is `style: none`), `tests/typst_divs.rs` (an empty div's classes through the round
+trip), `tests/typst_lists.rs`
+(`a_list_never_joins_the_markup_list_before_it`,
+`a_definition_carries_its_last_blocks_space_to_the_next_term`), `tests/typst_typography.rs`
+(`a_term_style_that_does_not_keep_lets_its_term_end_a_page`), `tests/html_design.rs`
+(`a_containers_first_block_gives_way_at_any_depth`, a nested list and code under a tight
+item's text included, `an_empty_div_is_no_edge`, `a_drawn_empty_div_stands_p_below`, the `FIRST`
+and `LAST` forms, the definition and loose-list selectors, `section.abstract`),
+`tests/html_notes.rs`
+and `tests/html_tables.rs` (the loose-list forms), `src/docx/body.rs`
+(`a_top_block_writes_a_paragraph_of_its_own_style_or_a_callout`,
+`the_first_and_last_leaves_skip_what_word_does_not_write`), `tests/docx_div_spacing.rs`
+(`whatever_opens_a_container_takes_its_space_before`, an empty div at a quote's top included,
+`a_spaced_divs_inner_spacing_starts_with_its_first_paragraph`,
+`a_nested_div_of_the_same_style_keeps_p_under_a_loose_item`), `tests/docx_lists.rs`
+(`a_definition_that_ends_in_a_callout_a_table_or_a_rule_keeps_p_under_it`,
+`a_rule_that_ends_a_div_as_spaced_as_itself_gives_up_its_line`,
+`a_term_holds_definitions_space_before_over_what_opens_its_description`),
+`tests/check_targets.rs` (`a_div_with_a_markup_class_warns_in_check_alone`,
+`a_users_style_named_after_a_markup_class_warns`), `src/check/design.rs`
+(`a_markup_class_warns_unless_it_names_the_divs_own_style`), `tests/default_theme.rs`
+(`every_class_the_theme_selects_is_listed`), `tests/theme_tokens.rs` and `tests/html_emit.rs`
+(the vocabulary), and the snapshots `design_styles__named_styles_css` and
+`html_design__letter_theme`. `tests/html_snapshots.rs`' budget for `math.md` rose to 708,000 B
+and `minimal.md`'s stays 60,000 B (html-output.md §6.3): the opening chain and the `FIRST` and
+`LAST` forms are longer. The harness adds c1's pages 8 to 15 and `d73/t1` and `d73/t2`
+(docs/dev/xfmt-harness.md), and b5 reads its caption that opens a quote at 29.36 in Word, as in
+the PDF: 73 tables, 2305 rows compared, 50 outside tolerance (the 29 before less b5's row, plus
+c1's four, exceptions 58, 59 and 61; t1's seven, exceptions 60 and 28 and open point 33; and
+t2's eleven, open point 32 and Word's note definition list); no other table moved.
 
 §0.2's new wording went in at T108's hand-off with the old invariants kept for the domains not
 yet in `APPLIED`; T118 switched on the last domain, and §0.2 dropped them (2026-12-03). T102
@@ -2559,20 +2700,15 @@ names; R13 §5 gives the reasons and the measurements.
     A PDF-only build warns only when the frontend read the whole source (C112): a break before
     headings the IR cannot read is not trailing in that PDF.
 52. **Word: a caption or a term that opens a quote or a spaced div** (follow-up to T118 and
-    T119, C106). The PDF drops a table's or a listing's caption's space before (where the caption
-    stands above the figure's body) and a definition list's first term's space before at the top
-    of a quote, and at the top of a design div whose style sets `space_before`. HTML does too
-    (C106's two rules). The container's own space stands there instead. Word writes the caption's
-    or the term's own `w:before` after the paragraph before. In a div it writes none of the div's
-    `space_before`, because neither paragraph is in the div's style, which `space_div` re-spaces.
-    So Word's gap is the caption's or the term's own space, whether larger or smaller than the
-    container's. At layer 0 that is `W+6.60` for a caption. On b5's quote, whose `Table Caption`
-    has 30 pt before, it is `W+17.35` (Word 46.71, the PDF 29.36, HTML 29.35). Under b5.toml's
-    styles, a div spaced 10 pt gives `W+17.35` for its caption and `W+17.36` for its term (47.61
-    against 30.25); a div spaced 40 pt gives `W−10.00` and `W−9.99`, and `W−20.75` and `W−27.34` at
-    layer 0 (probed with `run.py --doc`; D71's c1 has spaced divs, but none that opens with a
-    caption or a term). Not read in Word: the figure is Word's model
-    (docs/dev/docx-validation.md).
+    T119, C106). Retired by D73 (2026-12-06, C147): Word gives a quote's or a spaced div's space
+    before to whatever opens it at any depth, a caption, a term, an image, a callout or display
+    math included, the outermost container's where several open together, as the PDF and HTML
+    drop the first block's space there (§0.3). Until then Word wrote the caption's or the term's
+    own `w:before`: `W+6.60` for a caption at layer 0, and on b5's quote, whose `Table Caption` has
+    30 pt before, `W+17.35`; b5 now reads 29.36 / 29.36 / 29.35 (Word / PDF / screen after c),
+    and d73/t1 holds the other openings. A description's top holds too, since C158: where a
+    block other than a paragraph opens it, the term's space after rises to `Definition`'s space
+    before (d73/t1, pages 10 to 12). The number stays.
 53. **An empty contents** (pre-existing; recorded in the follow-up to T118 and T119). Retired by D68
     (2026-12-04): a contents that lists nothing is left out of every format with the warning
     `toc-empty`, so a `:::pagebreak` before it is trailing (D66) and `{pages}` agrees; a `.typ`
@@ -2605,6 +2741,40 @@ names; R13 §5 gives the reasons and the measurements.
     outer container's non-last block, so a deeper margin gets out. Measured H+3.85: a quote in a
     non-last list item of a quote, ending in a captioned table (PDF 37.25, Word 37.26, screen
     41.10).
+58. **A loose list item without a paragraph** (D73, C150). A loose list's items stand P apart in
+    every format, and since C150 HTML tells a loose list by an item that holds a paragraph,
+    `:is(ul,ol):has(>li>p)`, so an item that holds only a heading, code or a table stands P from
+    its neighbours too. Two cases stay. (i) A loose list in which no item holds a paragraph gives
+    HTML nothing to tell it by, so its items are spaced as a tight list's. (ii) The PDF sets the
+    block after a heading-only item 3.14 pt lower than Word and HTML, from the bullet's line
+    below the heading's (D73's probe). Measured in d71/c1 (page 11): a heading-only item before a
+    code-only one, Word 35.59, PDF 38.73, screen after c 31.38 (`W−3.14 H−7.35`), and the same in a
+    list whose other items hold paragraphs, 35.59 / 38.73 / 35.58 (`W−3.14 H−3.15`).
+59. **HTML: an empty div that holds only empty divs** (D73, C145). A div that holds nothing and
+    whose style draws nothing is no container's first or last block in any format: HTML writes it
+    with nothing inside, so that `:empty` holds and the edge rules' `FIRST` and `LAST` (§8.3) pass
+    over it. A div that holds only such divs is not `:empty`, so at a container's edge the next
+    block keeps its margin, where the PDF and Word drop it. Measured `H+13.34` in d71/c1 (page 12):
+    a heading after a `ten` div holding an empty `forty` div at a quote's top, Word 32.05, PDF
+    32.04, screen after c 45.38.
+60. **Word: nested spaced divs at a top** (D73, C147). Where a spaced design div opens with another
+    spaced div whose first block is a plain paragraph, Word gives that paragraph the innermost
+    div's space before, which `space_div` writes on the div's own paragraphs; the PDF and HTML
+    stand the outermost's, as Typst drops an inner block's space above at an outer top. Every
+    other block that opens nested containers takes the outermost's in Word too (`quote_top`).
+    Measured in d73/t1 (page 7): a paragraph in a `forty` div in a `ten` div, Word 57.61 against
+    30.25 in the PDF and on screen (`W+27.36`), and in a `ten` div in a `forty` div, 30.26
+    against 57.60 (`W−27.34`).
+61. **Word: an empty div that draws** (pre-existing for a fill or a border across the top or
+    bottom; since C142 for a bar; recorded in D73's review). A div that holds nothing but whose
+    style draws (a border across its top or bottom, a fill, or since C142 a left or right bar,
+    over top or bottom padding; `design::empty_div_draws`) keeps its style in HTML and the PDF,
+    which draw its box and, since C157, space it alike; Word writes no paragraph for it, so it
+    draws nothing and stands no space. Measured in d71/c1 (page 12): an empty `bar` div (a 2 pt
+    left border over 6 pt of padding above) between paragraphs, Word 30.26, PDF 48.90, screen
+    48.89 (`W−18.64`); at cda672ac, C139 having dropped its style, no format drew it (30.26 /
+    30.25 / 30.25), and before C157 HTML read 36.25. Probed, a 1 pt top border reads 30.26 /
+    43.90 / 43.64 (`W−13.64`) and a fill over 6 pt of padding above as the bar.
 
 **Colour literals that stay** (T111, T113; checked by meaning by `tests/palette_literals.rs`,
 and listed with every other literal that stays in `tests/no_presentational_literals.rs`'s
@@ -3433,10 +3603,17 @@ In this order, each part only when its keys are set:
    list-style-type: w-decimal }`, and the task box's place, `.task-list-item>input,
    .task-list-item>p>input { position: absolute; inset-inline-start: auto;
    inset-inline-end: 100%; margin-inline-end: 0 }` and `.task-list-item { list-style-type:
-   none }` (D25), and `text.paragraph_spacing` writes `li:has(>p)>:is(ul,ol) { margin-bottom:
-   <P> }`, a list in a loose item P above the next item or block, and `li:has(>p)+li {
-   margin-top: <P> }` and `dd:where(:not(:last-child)) { margin-bottom: <P> }`, a loose item and
-   a definition but the last P above the next whatever they end with (C136). Each rule is in the
+   none }` (D25), and `text.paragraph_spacing` writes `:is(ul,ol):has(>li>p)>li>:is(ul,ol) {
+   margin-bottom: <P> }`, a list in an item of a loose list (one whose items hold paragraphs,
+   C150) P above the next item or block, `:is(ul,ol):has(>li>p)>li+li { margin-top: <P> }` and
+   `dd:where(:has(+dt)) { margin-bottom: <P> }`, a loose item and a term's last definition but
+   the list's last P above the next whatever they end with (C136, C149, C150), and
+   `dd:where(:not(:has(+dd)))>p:nth-last-child(1 of B),
+   dd:where(:not(:has(+dd)))>:is(ul,ol):where(:not(:has(>li>p))):nth-last-child(1 of B) {
+   margin-bottom: 0 }` (`B` §8.3's block), so a `Definition` space after below P holds before
+   the next term and below the list, as the PDF's terms spacing stands it (C149). Between two
+   definitions of one term the blocks' own spaces hold, as in the PDF's one description. Each
+   rule is in the
    part of its own keys. The theme keeps `.task-list > .task-list-item { list-style: none }`, so
    a plain item of a task list keeps its bullet, and the checkbox's top margin.
 2. `page.paper`/`page.margin` → `@page { size: <css size>; margin: <top> <right> <bottom> <left>; }`
@@ -3710,9 +3887,11 @@ The `Div` row of typst-dialect.md §5.4 becomes:
   blocks … `]`. `style` is the declared name `design::style_for` selects (§8.2), else the raw
   `custom-style` value when the attribute is present (DOCX parity: a reference-document style
   name still travels to Typst for a template's own `show` rules), else `none`; `classes` is a Typst array of the IR classes in order (`()` when none; one class →
-  `("recipient",)`); strings escaped per §5.2. `EmitOptions` gains `design: &Design`. An empty
-  div whose style draws nothing (`design::empty_div_draws`) writes its label alone, no
-  `writer-div` (C139).
+  `("recipient",)`); strings escaped per §5.2. `EmitOptions` gains `design: &Design`. A div
+  that holds nothing (`design::holds_nothing`) and whose style draws nothing
+  (`design::empty_div_draws`) wrote its label alone, no `writer-div`, from C139; since C143 it
+  writes `#writer-div(style: none, classes: (..))[]`, which keeps its classes for the frontend
+  and stands none of the style's spaces.
 Presenter layout divs (`columns`, `column`, `fragment`) are wrapped too; `writer-div` without a
 matching style is the identity (`body`), so their PDF output is unchanged. `writer-div(style: none,
 classes: (), body)` is exported by `@writer/doc` and allow-listed for the typst frontend
@@ -4044,8 +4223,19 @@ format: `Source Code`, `Verbatim Char`, `Cell Prompt`, `Equation`, `Callout`, `C
 compared by normalised key; HTML's list since C13 and C51). A design restyles code, inline code,
 prompts, display equations, callouts and their titles, footnotes and their marks, the
 bibliography's entries and a notebook panel's subcaptions through them; a div that names one, by
-a class or by `custom-style`, stays a plain div, and `writer check` warns
+a class or by `custom-style`, takes no style, and `writer check` warns
 (`design-style-reserved`, §10). `Header`, `Footer` and the other §2.3 names stay open to a div.
+
+**Markup classes (D74, C153–C155).** A div class that is one of writer's HTML markup classes
+(`html::emit::is_markup_class`: `MARKUP_CLASSES`, `FRONTEND_CLASSES` and the `CLASS_PREFIXES`
+families, html-output.md §1.15) still matches HTML's theme and design rules for that markup,
+which the PDF and Word do not read: a `::: equation` div is centred as an equation in HTML alone.
+`writer check` warns (`design-class-reserved`, §10), once per div, for its first such class,
+unless the class names the div's own layer-0 style (`::: title`, `::: abstract`, `::: box
+{.figure}`): that is a style selection, whose rules are the style's own or scoped to an element
+(`section.abstract hN` since C155). A user's style of a markup class's name is no such selection:
+HTML's markup rules still reach its div, and `check` warns (C159). `::: figure` is the figure
+directive, no div. D72 said such a div "stays a plain div"; in HTML it does not.
 
 From package `0.4.0` the PDF applies the names it has an element for to that element (§8.7:
 headings, the contents title and entries, the title block's parts, captions, table cells, the
@@ -4090,17 +4280,30 @@ the paragraph gaps inside (§0.3: a div is one block). After the style's rule co
 when its key is set (T99):
 ```css
 [data-style="Closing"] p{text-align:inherit}            /* align */
-[data-style="Closing"]>:first-child{margin-top:0}       /* space_before */
-[data-style="Closing"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}
-[data-style="Closing"]>:last-child,[data-style="Closing"] :last-child:where(:not([data-style="Closing"] :not(:last-child):not([data-style="Closing"]) *,.equation>*)){margin-bottom:0}
+[data-style="Closing"]>FIRST>:is(figcaption,dt):first-child{margin-top:0}  /* space_before, or space_after alone */
+[data-style="Closing"]>FIRST,[data-style="Closing"] FIRST:where(:not([data-style="Closing"] :not(FIRST):not([data-style="Closing"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Closing"]>LAST,[data-style="Closing"] LAST:where(:not([data-style="Closing"] :not(LAST):not([data-style="Closing"]) *,.equation>*)){margin-bottom:0}
 ```
-The second `space_before` rule (C106) reaches a caption above the first figure's body and the
+where `FIRST` is `:nth-child(1 of :where(:not(div:empty:not([data-style]))))` and `LAST` the same
+with `:nth-last-child` (D73, C145): a container's first and last block past an empty div that
+takes no style, which the emitter writes with nothing inside, with the specificity of
+`:first-child` and `:last-child`. A div that holds only such divs is not `:empty` (exception 59).
+The third rule (D73, C146) is the fourth's mirror at the top: the div's first block, the direct
+child and at any depth, gives way to the div's space before; written once (C160). It is written
+for a style that sets `space_before`, and for one that sets only `space_after`, whose top is the
+body's space before, none, so the paragraph above keeps its own space after, as the PDF's `above:
+none` does. It stops at a nested list or code block in a list item (`li>:is(ul,ol,pre)`, C160):
+HTML writes a tight item's text as a bare text node, which `:nth-child` does not count, so the
+list or code under that text keeps its S; an item that starts with a code block or a nested list,
+at the top of a bordered or padded div, keeps that S too, as before C146.
+The second rule (C106) reaches a caption above the first figure's body and the
 first term of an opening definition list, whose margins would otherwise collapse out through the
-figure's or the list's past the div's top, where the PDF drops them (Word keeps them, exception
-52). The `space_after` rule reaches the div's last block at any depth (C127): a last child, its
-last child and so on down lose their bottom margins, which would otherwise collapse out past the
-div's bottom (a table's, a definition's, a loose list's last paragraph's, a caption under an
-image), where the PDF drops them. The chain stops below a block that is not its parent's last,
+figure's or the list's past the div's top, where the PDF drops them (Word too since D73, C147;
+exception 52 retired); inside a quote its specificity beats a caption's and a term's own rules,
+which the chain's would tie. The `space_after` rule reaches the div's last block at any depth
+(C127): a last child, its last child and so on down lose their bottom margins, which would
+otherwise collapse out past the div's bottom (a table's, a definition's, a loose list's last
+paragraph's, a caption under an image), where the PDF drops them. The chain stops below a block that is not its parent's last,
 and a display equation's own block keeps its margin, which centres it (`.equation>*`); `:where`
 keeps the rule's specificity that of `>:last-child`. Below a non-last block of a container with
 the same selector, a nested quote or div keeps only its own `>:last-child` (exception 57). A
@@ -4251,7 +4454,12 @@ code gives that block its space as direct formatting, as a quote does (C74; docx
 container's space after too: a list's, a definition list's or an image figure's last paragraph
 and a nested container's take it as a direct `w:after` where their own differs, a callout's
 last paragraph its padding plus it, and after a table the next paragraph holds it
-(`container_bottom`, C129).
+(`container_bottom`, C129). Since D73 whatever opens a quote or such a div at any depth with a
+paragraph of its own style or a callout (a figure's caption, image or code, a callout, a
+definition list's first term, display math) takes the container's space before in place of its
+own, the outermost container's where several open together, and a div that writes nothing is no
+first or last block (`first_leaf`, `top_block`, C141, C147; exception 60 for nested spaced divs
+over a plain paragraph).
 
 **A div is one block (decision D1, 2026-11-21; T100).** Word has no container: every paragraph
 of a div carries the div's style, so the style's `w:before` and `w:after` would apply to each of
@@ -4554,7 +4762,7 @@ rule's specificity is therefore the selector's own (`h2` is one element), which 
 | style | selectors | declarations |
 |---|---|---|
 | `Heading N` (N = 1–6) | `hN`; for N = 1: `h1:where(:not(.title))` and `.references-title` (the document title is an `h1` with the `Title` style; the bibliography title is a level-1 heading in Word too) | block |
-| `Heading N Unlisted` | `hN.unlisted`, `hN.notoc`, `.abstract hN` | block |
+| `Heading N Unlisted` | `hN.unlisted`, `hN.notoc`, `section.abstract hN` (`.abstract hN` until C155, which reached a `::: abstract` div's headings) | block |
 | `TOC Heading` | `p.toc-title` | block, of `Heading 1`'s keys with `TOC Heading`'s laid over them (Word's `basedOn`); written when either is declared |
 | `toc N` | `nav.toc>ol>li>a` for N = 1, one more `>ol>li` per level | `display:block`, then block, without `indent`. The `indent`'s left goes on that level's list (`nav.toc>ol` for N = 1) as `padding-left:0` and `margin-left`, less `toc N−1`'s left, so a nested list adds the difference and every entry sits its own indent from the contents' edge, as in Word and the PDF (T109). With `space_before`, a second rule sets `margin-top:0` on that level's list and items (`nav.toc>ol` and `nav.toc>ol>li` for N = 1), so the entry's own space replaces the theme's list margins above it |
 | `Figure` | `figure.figure` | `margin-top` (`space_before`), `margin-bottom` (`space_after`) (T110) |
@@ -4567,7 +4775,7 @@ rule's specificity is therefore the selector's own (`h2` is one element), which 
 | `Compact` | `th`, `td` | text (with `text-align:left` at layer 0, C33; a column's `.align-*` class wins), then `padding-top` (`space_before`) and `padding-bottom` (`space_after`) |
 | `[design.table]` | `table`, `thead:where(:not(:last-child))`, `th, td`, `th, thead td`, `thead th, thead td` | `table_rules` (T114, C31–C39; html-output.md §7): `border-collapse:collapse`, `width` (`full` 100%, `content` auto; a table whose columns all have widths summing under 1 is their sum wide, html-output.md §1.7), `margin-top`/`margin-bottom` from `space_before`/`space_after`, `border-top`/`border-bottom` from `rules.outer` and `thead:where(:not(:last-child))`'s `border-bottom` from `rules.header` (none in a table of head rows only), in `rule_color`; `vertical-align:top` (C32) and `padding-inline` from `inset_x`; `font-weight` from `header_weight` on `th, thead td`, `background-color` from `header_fill` on `thead th, thead td`; the built-in part adds `li:has(>p)>table{margin-top:<space_before>}` (C39) and `.output>table:first-child{margin-top:0}` (C39) |
 | (always) | `td:empty::before`, `th:empty::before` | `content:"\200b"`: an empty cell holds one line, as every cell does in Word |
-| `Block Text` | `blockquote` | block, its box keys as below (D26: the border's `gap` is the padding, so the text is indent + width + gap in); the built-in part adds `blockquote>:first-child{margin-top:0}` and `blockquote>:last-child{margin-bottom:0}` (T112), the latter at any depth since D71 as a design div's (§8.3, C127: `blockquote :last-child:where(:not(blockquote :not(:last-child):not(blockquote) *,.equation>*))`, so a table's, a list's or a caption's space after no longer collapses out past the quote's bottom; exception 57), and `blockquote>:first-child>:is(figcaption,dt):first-child{margin-top:0}`: a caption above the first figure's body or the first term of an opening definition list gives way at the quote's top too, where its margin would collapse out through the figure's or the list's, as the PDF drops it (C106; Word keeps it, exception 52); `--_heading-align` when the style aligns its text left, centre or right (§5.3 item 1, D64) |
+| `Block Text` | `blockquote` | block, its box keys as below (D26: the border's `gap` is the padding, so the text is indent + width + gap in); the built-in part adds `blockquote>FIRST{margin-top:0}` and `blockquote>LAST{margin-bottom:0}` (T112; `:first-child` and `:last-child` until D73, §8.3's `FIRST` and `LAST` since C145), both at any depth as a design div's, the latter since D71 (§8.3, C127: `blockquote LAST:where(:not(blockquote :not(LAST):not(blockquote) *,.equation>*))`, so a table's, a list's or a caption's space after no longer collapses out past the quote's bottom; exception 57), the former since D73 (C146, its mirror), and `blockquote>FIRST>:is(figcaption,dt):first-child{margin-top:0}`: a caption above the first figure's body or the first term of an opening definition list gives way at the quote's top too, where its margin would collapse out through the figure's or the list's, as the PDF drops it (C106; Word too since D73, C147); `--_heading-align` when the style aligns its text left, centre or right (§5.3 item 1, D64) |
 | `Definition Term` | `dt` | block (T112) |
 | `Definition` | `dd` | block (T112) |
 | `Horizontal Rule` | `hr` | the built-in part's `hr{border:0}` first, then block: the style's top border is the line (T112) |
@@ -5010,7 +5218,8 @@ references parts, nothing is generated (§7.3).
 | `design-font-metrics` | warning | `check` with a DOCX or PDF target: a family of the user's design (§7.4's families) whose line metrics neither the bundled table nor a font source holds; one per family. Word's lines then assume Calibri's single line (T106) |
 | `design-font-family` | warning | `check --target pdf`: a declared family (with no files) is not in the World's font book after §6.5 (`FontBook::contains_family` queried with a lower-case family name, matching Typst font selection) |
 | `design-style-unused` | warning | a `[design.styles]` name that no `Div` of the document selects (§8.2) and that writer's own paragraphs and runs do not select (`docx::styles::writer_selects`: a docx-output.md §2.3 paragraph name or `Header`, §8.1; `vocabulary_character`: a §2.3 character name, such as `Verbatim Char` or `Subcaption`, since D70); evaluated on the resolved IR |
-| `design-style-reserved` | warning | D72 (C133): a `Div` whose `custom-style` or a class names an element style (§8.1, `design::ELEMENT_STYLES`, by normalised key), which no format gives a div: `'Callout' is the style writer gives callouts; a div cannot take it`. Once per such div, at its line, for the first such name; `check` alone, never a build's warning or failure; evaluated on the resolved IR, notes included |
+| `design-style-reserved` | warning | D72 (C133): a `Div` whose `custom-style` or a class names an element style (§8.1, `design::ELEMENT_STYLES`, by normalised key), which no format gives a div: `'Callout' is the style writer gives callouts; a div cannot take it`. Once per such div, at its line, for the first such name; `check` alone, never a build's warning or failure; evaluated on the resolved IR, notes included. Since D74 (C154) a class that is one of writer's HTML markup classes is left to `design-class-reserved`, so a div gets one warning: `::: equation` and `{.callout-title}` warn there, `::: Equation`, `::: source-code` and `custom-style="Callout"` here |
+| `design-class-reserved` | warning | D74 (C153, C154): a `Div` with a class that writer's HTML gives its own markup (`html::emit::is_markup_class`, §8.1), which HTML's theme and design CSS may style the div as, where the PDF and Word do not: `'equation' is a class writer's HTML gives its own markup: HTML may style this div as that markup, the PDF and Word do not; rename the class`. A class that names the div's own layer-0 style (`::: title`, `::: box {.figure}`, by normalised key) is a style selection and gives none (C155); a user's style of a markup class's name is not, and its div warns (C159). Once per such div, at its line, for its first such class; `check` alone, whatever the targets, never a build's warning or failure; evaluated on the resolved IR, notes included. `design-style-multiple` leaves out a name that came from such a class |
 | `design-style-multiple` | warning | T117 (C81, D49): a `Div` whose `custom-style` and classes name more than one `[design.styles]` name (§8.2's matching, layer 0's div classes included); only the first applies in HTML, the PDF and Word (LaTeX applies every class, §0.4 exception 42), and nesting one div in another combines them. Once per such div, at its line, and only when a target other than LaTeX is selected; evaluated on the resolved IR, notes included |
 | `design-shadowed` | note | per target: a `[docx] reference_doc` whose `sectPr` or style names override design keys (names the parts: "page setup", "styles: Recipient, Date", "header/footer"; "hyphenation" when its `settings.xml` has a `w:autoHyphenation` and a layer above layer 0 sets `text.hyphenate`, T118, C85); a `[pdf] template` that does not import `@writer/doc` while a design is declared |
 | `design-furniture-key` | warning | T116 (C67): a header or footer line names a document key (`{title}`, `{subtitle}`, `{author}`, `{date}`, `{meta.KEY}`) that the document does not set or leaves empty, so it prints nothing; once per key and variant (`page.footer` where both variants are one, else `page.footer.first` / `.rest`), read from the slots before the pipeline fills the keys (`Design::view(APPLIED)`) |
@@ -5378,6 +5587,12 @@ the allowlist, and point 23's stay under exception 56.
     116.91 and 116.88. Recommended: C128's mirror at the top in HTML (the body's `margin-top` and
     the two first-child rules for a style that sets only `space_after`), with exception 52
     widened to such a div for Word, in a later task; D71 settles the bottom only.
+    Resolved (2026-12-06, D73, C146, C147): HTML writes the first-block rules and the opening
+    chain for a style that sets only `space_after` (§8.3), and no `margin-top`, so the paragraph
+    above keeps its own space after; Word gives the container's top to a figure, a callout, a term
+    or display math that opens it, outermost first; exception 52 is retired. d73/t1 reads a
+    heading first 32.05 / 32.04 / 32.03 (Word / PDF / screen after c), a captioned table first
+    29.36 / 29.36 / 29.35 and an image first 110.31 / 110.30 / 110.28.
 31. **A div class that equals one of writer's markup classes** (pre-existing; found in D72's
     plan). C133 keeps a div from taking an element style, but HTML's own rules select writer's
     markup by class: a user's `::: equation`, `::: cell-prompt`, `::: box {.callout}` (a class
@@ -5386,6 +5601,38 @@ the allowlist, and point 23's stay under exception 56.
     class (the theme's and the design's), which the PDF and Word do not give the div. Not
     decided: `writer check` could warn as for `design-style-reserved`, or HTML could select its
     own markup by element or by a `data-` attribute rather than by class.
+    Resolved (2026-12-06, D74, C153–C155, C159): `writer check` warns `design-class-reserved`
+    (§10) for a div with a class of writer's HTML markup, once per div, unless the class names the
+    div's own layer-0 style (`::: title`, `::: abstract`), which is a style selection; a user's
+    style of a markup class's name is not (C159); one vocabulary in src/html/emit.rs
+    (`MARKUP_CLASSES`, `FRONTEND_CLASSES`, `CLASS_PREFIXES`, `is_markup_class`), which the theme's
+    guards read too; `.abstract hN` became `section.abstract hN` (§8.1).
+32. **A definition's space keys mean something different in each format** (pre-existing; found in
+    D73's probes). Word applies `Definition`'s spaces to each of a definition's paragraphs; the PDF
+    stands its space after only between items, as the terms spacing (with the term's space
+    before), a description being one block whose paragraphs keep P between them, and P at the
+    list's end; HTML gives each `dd` its margins, which since C149 hold before the next term and
+    below the list but not between a definition's paragraphs. With `space_after = "24pt"`: within
+    one definition 41.61 / 30.25 / 30.25 (Word / PDF / screen), the last definition to a paragraph
+    41.61 / 30.25 / 41.59, two definitions of one term 41.61 / 30.25 / 41.59. With 4 pt (d73/t2)
+    Word reads `W−8.64` in each of the three (21.61 / 30.25 / 30.25, four rows); the PDF and HTML
+    stand P there.
+    A note's definition list differs in Word too: Word writes it in the body's `Definition Term`
+    and `Definition` at the body's size, where the PDF and HTML set the note's (t2's note rows,
+    `W+1.61` between term and definition, and with the taller note area the body's last line to
+    the first note `W+33.59`). Recommended: the container model, `Definition`'s spaces being each
+    definition's outer spaces, as `Block Text`'s are a quote's, in every format, and a note's
+    definition list in note styles in Word.
+33. **Word: a list item's first block at a container's top, and a list that opens a note's
+    quote** (pre-existing; found in D73's second review). Word's `top_block` and `first_leaf` do
+    not reach into a list, so a captioned table that opens the first item of a list that opens a
+    spaced div keeps its caption's own space before (exception 52's case, one level down): d73/t1
+    (page 9) reads 35.96 / 30.25 / 30.25 (Word / PDF / screen, `W+5.71`), and a heading that
+    opens such an item, probed with `run.py --doc`, `W+13.36`. A note's quote that opens with a
+    list stands no space below the note's paragraph in Word: t1 (page 12) 16.01 / 21.50
+    (`W−5.49`), so the note area starts lower by as much (`W+5.44`, its rule `W+5.25`); a list
+    directly in a note reads 21.51 in both. Recommended: in a later task, Word's container top
+    reaching a list's first item, and a note's quote standing its first list's space before.
 
 ## Verified API hints (for the task files; each says where it was read)
 - `typst::text::FontInfo::iter(data: &[u8]) -> impl Iterator<Item = FontInfo>` and

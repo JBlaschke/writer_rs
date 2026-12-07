@@ -4,7 +4,11 @@
 # at any depth: a captioned table's, a loose list's or a definition
 # list's last paragraph's, an image figure's and a callout's. `ten` and
 # `forty` set both spaces, `pre` a space before only, whose unset space
-# after is the body's.
+# after is the body's. D73's review (pages 8 and on, C141–C152): what a
+# definition or a loose item ends with before the next term or item, empty
+# divs at a container's edge and between blocks, Word's spaces at a spaced
+# div's edges, and lists around an empty div. `bar` draws a rule on its
+# left with padding above, so an empty `bar` div still draws (C142).
 [document]
 lang = "en-GB"
 toc = false
@@ -38,3 +42,7 @@ space_after = "40pt"
 
 [design.styles.pre]
 space_before = "10pt"
+
+[design.styles.bar]
+border = { side = "left", width = "2pt" }
+padding = { top = "6pt" }

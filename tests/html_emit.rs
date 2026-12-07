@@ -9,7 +9,7 @@ use writer::config::{Config, Toc};
 use writer::error::{Diagnostics, Level};
 use writer::html::emit::{
     EmitOptions, Emitted, KatexOnly, MARKUP_CLASSES, MathHook, MathRequest,
-    MathUsage, emit, escape,
+    MathUsage, emit, escape, is_markup_class,
 };
 use writer::ir::*;
 
@@ -1200,7 +1200,7 @@ fn duplicate_passthrough_keys() {
             blocks: vec![],
             span: None
         }]),
-        "<div id=\"own\" class=\"wide\" aria-label=\"A\" data-x=\"first\" data-id=\"ignored\" lang=\"de\" role=\"group\" style=\"color:red\" title=\"T\">\n</div>\n"
+        "<div id=\"own\" class=\"wide\" aria-label=\"A\" data-x=\"first\" data-id=\"ignored\" lang=\"de\" role=\"group\" style=\"color:red\" title=\"T\"></div>\n"
     );
 }
 
@@ -1331,9 +1331,7 @@ fn markup_classes_cover_sample() {
             let class = rest.split('"').next().unwrap();
             for token in class.split_whitespace() {
                 assert!(
-                    allowed.contains(token)
-                        || token.starts_with("hl-")
-                        || token.starts_with("language-"),
+                    allowed.contains(token) || is_markup_class(token),
                     "unlisted emitter class {token}"
                 );
             }

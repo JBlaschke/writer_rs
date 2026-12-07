@@ -8,8 +8,9 @@ use std::collections::BTreeSet;
 use scraper::{Html, Selector};
 use theme_css::*;
 use writer::assets::registry::AssetRegistry;
+use writer::design::{APPLIED, Design, normalise_style_key};
 use writer::html::compile_theme_css;
-use writer::html::emit::MARKUP_CLASSES;
+use writer::html::emit::{FRONTEND_CLASSES, MARKUP_CLASSES, is_markup_class};
 use writer::html::highlight::{builtin_code_theme, code_theme_css};
 use writer::ir::Features;
 
@@ -58,13 +59,16 @@ const HOOKS: &[&str] = &[
 #[test]
 fn every_required_class_has_a_selector() {
     let rules = rules(&css());
-    for class in MARKUP_CLASSES.iter().copied().chain([
-        "columns", "column", "overline", "unresolved-reference", "output-text",
-        "output-stream-stdout", "output-stream-stderr", "output-json",
-        "subcaption", "ansi-bold", "ansi-dim", "ansi-italic", "ansi-underline",
+    let hooks = ["columns", "column"];
+    let ansi = [
+        "ansi-bold", "ansi-dim", "ansi-italic", "ansi-underline",
         "ansi-strike", "ansi-hidden", "ansi-default-inverse-fg",
         "ansi-default-inverse-bg",
-    ]) {
+    ];
+    let frontend = FRONTEND_CLASSES.iter().copied();
+    for class in
+        MARKUP_CLASSES.iter().copied().chain(frontend).chain(hooks).chain(ansi)
+    {
         if HOOKS.contains(&class) {
             continue;
         }
@@ -77,6 +81,32 @@ fn every_required_class_has_a_selector() {
         }
     }
     assert!(!has_class(&rules, "math-err"));
+}
+
+#[test]
+fn every_class_the_theme_selects_is_listed() {
+    // C153: a class the theme, the notebook and print sheets or the
+    // built-in design's CSS select is writer's own markup
+    // (`is_markup_class`), a layer-0 style's name, which a div class
+    // selects (T117), or a hook a user writes on a div.
+    let design = Design::default().view(APPLIED).unwrap();
+    let styles: BTreeSet<String> =
+        design.styles.keys().map(|name| normalise_style_key(name)).collect();
+    let hooks = ["columns", "column", "no-print", "unlisted", "notoc"];
+    let class = regex::Regex::new(r"\.(-?[A-Za-z_][A-Za-z0-9_-]*)").unwrap();
+    let mut unlisted = BTreeSet::new();
+    for rule in rules(&css()) {
+        for found in class.captures_iter(&rule.selector) {
+            let name = &found[1];
+            if !is_markup_class(name)
+                && !styles.contains(name)
+                && !hooks.contains(&name)
+            {
+                unlisted.insert(name.to_owned());
+            }
+        }
+    }
+    assert!(unlisted.is_empty(), "unlisted classes: {unlisted:?}");
 }
 
 #[test]
@@ -322,7 +352,10 @@ fn callouts_have_an_edge_per_kind() {
     builtin(&rules, ".callout-title", "font-family", "var(--w-font-heading)");
     builtin(&rules, ".callout-title", "font-weight", "700");
     builtin(&rules, ".callout-title", "margin-bottom", "0.4rem");
-    builtin(&rules, ".callout>:last-child", "margin-bottom", "0");
+    // Its last block past empty divs (C145).
+    let last =
+        ":nth-last-child(1 of :where(:not(div:empty:not([data-style]))))";
+    builtin(&rules, &format!(".callout>{last}"), "margin-bottom", "0");
     // No fill at layer 0, and no edge or spaces of the theme's own.
     assert!(decl(&rules, "", ".callout", "border-left").is_none());
     assert!(decl(&rules, "", ".callout", "margin").is_none());

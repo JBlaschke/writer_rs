@@ -444,6 +444,8 @@ opens the document gets one before it too, holding its space before (design.md �
 > - **Edges of a spaced div (C74).** A heading, a rule or code that opens or closes a design div with a space key
 >   takes the div's space as a direct `w:before` or `w:after`, as a quote's do (§4.3; `quote_top`, `quote_bottom`
 >   for every styled div), and the div's first or last own paragraph after or before it takes the space between.
+>   Since D73 so does a figure's caption, image or code, a callout, a term or display math that opens it at any
+>   depth (C147; §4.3's container row).
 > - **Keeps (D44, D47, C70).** A design div style's definition carries no `w:keepNext` or `w:keepLines` (other
 >   vocabulary styles keep theirs). While a block whose style has a keep key is open (a div, a quote or a callout; `keeps`
 >   frames, innermost last), every paragraph that starts gets `w:keepLines` and `w:keepNext` in its `w:pPr`,
@@ -484,7 +486,7 @@ direct flags accumulate.
 |---|---|
 | `Heading` · `Paragraph` · `List`, `DefinitionList` · `CodeBlock` · `Callout`, `Cell` | §4.4 · §4.1 · §4.5 · §4.6 · §4.7 |
 | `Figure` · `Table` · `Toc` · `Bibliography` (T41) · `Math` (T42) | §4.10 · §4.12 · §4.13 · §4.14 · §4.15 |
-| `BlockQuote`, `Div` | children in the §4.1 container (a quote is a div of Block Text, so its style's spaces are its outer spaces, design.md §8.5; T112, C9; a heading or a rule that is a quote's first block gets a direct `w:before` of Block Text's space before, and one that is its last block a direct `w:after` of Block Text's space after, less a rule's exact line, in place of its own style's, as HTML's `blockquote > :first-child` and `:last-child` and the PDF's block drop a child's spaces at the quote's edges; since D71 any other last block of a quote or a spaced design div, at any depth (a list's or a definition list's last paragraph, an image figure's caption, a nested container's last), ends with the container's space after as a direct `w:after` where its own differs, a callout's last paragraph with its bottom padding plus that space, a rule at any depth with that space less its exact line (C137), and after a table the next paragraph holds it (`container_bottom`, C129, design.md §0.3); a quote in a quote has a direct `w:ind` left one Block Text inset further, 610 twips at layer 0, C5); a `Div`/`Callout`/`Cell`/`CodeBlock`/bare `Table` with `attrs.id` gets a block-level bookmark (`w:bookmarkStart` before its first element, `w:bookmarkEnd` after its last; pandoc's `wrapBookmark`) |
+| `BlockQuote`, `Div` | children in the §4.1 container (a quote is a div of Block Text, so its style's spaces are its outer spaces, design.md §8.5; T112, C9; a heading or a rule that is a quote's first block gets a direct `w:before` of Block Text's space before, and one that is its last block a direct `w:after` of Block Text's space after, less a rule's exact line, in place of its own style's, as HTML's `blockquote > :first-child` and `:last-child` and the PDF's block drop a child's spaces at the quote's edges; since D73 whatever else opens a quote or a spaced design div at any depth with a paragraph of its own style or a callout (a figure's caption, image or code, a callout's title, a definition list's first term, display math) takes the container's space before in place of its own, the outermost container's where several open together, and a div that writes nothing (`design::holds_nothing`, a raw block for another format included) is no first or last block (`first_leaf`, `top_block`, C141, C147; design.md exception 52 retired); since D71 any other last block of a quote or a spaced design div, at any depth (a list's or a definition list's last paragraph, an image figure's caption, a nested container's last), ends with the container's space after as a direct `w:after` where its own differs, a callout's last paragraph with its bottom padding plus that space, a rule at any depth with that space less its exact line (C137), and after a table the next paragraph holds it (`container_bottom`, C129, design.md §0.3); a quote in a quote has a direct `w:ind` left one Block Text inset further, 610 twips at layer 0, C5); a `Div`/`Callout`/`Cell`/`CodeBlock`/bare `Table` with `attrs.id` gets a block-level bookmark (`w:bookmarkStart` before its first element, `w:bookmarkEnd` after its last; pandoc's `wrapBookmark`) |
 | `Raw` | `openxml`: verbatim at block level (§4.7); others dropped (`check` reports `raw-skipped`) |
 | `ThematicBreak` | `<w:p><w:pPr><w:pStyle w:val="{Horizontal Rule}"/></w:pPr></w:p>`; when the style has an exact line (`w:lineRule="exact"`) and the next paragraph's space before (direct, else its style's) is larger than the rule style's space after, that paragraph gets a direct `w:before` of its space before less the line, at least the rule's space after: Word adds the line to the larger of the two spaces (design.md §0.4, Rules; T112). The rule's space after is its direct one where it has one (a quote it ends), and the paragraph's space before is, after a design div's first paragraph, the div's inner one (`space_div`); a div paragraph whose only direct spacing is that `w:before` stays one of the div's paragraphs, which `space_div` spaces and which keeps that `w:before`. A table, a raw block or the end of the block sequence after the rule clears it |
 | `PageBreak` | A break with no rendered block after it, or inside a list item, a quote, a callout, a figure, a definition list, a footnote, the abstract or a div the PDF makes a block, never reaches the writer: the pipeline removes it (`page-break-trailing`, `page-break-in-container`; design.md D66, D67). A break whose remaining siblings are only divs written beside the title (§8.6) writes nothing (C99). A break that opens the body, with nothing written before it (no title block, and no block shown, an empty contents included, design.md D68), is the break paragraph below, which makes a blank first page as the PDF and HTML do (design.md C114): `w:pageBreakBefore` on the first paragraph would be ignored. Otherwise, before a non-empty `Paragraph` or a `Heading` (`Raw` blocks of other formats in between write nothing and are skipped, as are divs written beside the title, design.md §8.6): `<w:pageBreakBefore/>` in that paragraph's `w:pPr`, which Word ignores when the paragraph already starts a page; before anything else, or at the end of a block sequence: `<w:p><w:r><w:br w:type="page"/></w:r></w:p>`. Word renders a break paragraph that lands at the top of a page as a blank page, so a break after content that exactly fills its page, such as a TOC, must not be a paragraph |
@@ -546,10 +548,16 @@ Block Text; not across a table cell or a cell output), such a paragraph whose st
 `w:pBdr`, so Word draws the quote's bar beside it at its own indent; a rule keeps its own top
 border and none on the left (design.md §0.4, exception 7).
 `DefinitionList`: per item a Definition Term paragraph, then each definition in the Definition container.
+Where a block other than a paragraph opens the item's first definition (a quote, a div, a callout, a
+list, code, a figure, a heading), the term's `w:after` rises to Definition's space before where its own
+is less, as Word has no paragraph of Definition's style there to stand it: the PDF's separator and
+HTML's `dd` margin collapse with the description's top (`definitions`, design.md C158).
 The last paragraph of a loose list's item or of a definition, the list's last aside, takes at least P, or
 Definition's space after, as a direct `w:after` where its own is less (a div that ends the item, C129),
-as the PDF's item spacing and HTML's `li:has(>p)+li` give the larger; not in a note or a cell, and
-not after a table or a callout, whose next paragraph holds the space (`item_bottom`, design.md C136).
+as the PDF's item spacing and HTML's loose `li+li` give the larger; not in a note or a cell
+(`item_bottom`, design.md C136). Since D73 whatever block ends it (C151): after a callout the next
+paragraph stands the callout's bottom padding and the larger space, after a table the next paragraph
+holds it (C38), and a rule's `w:after` is the space less its exact line (C8).
 
 ### 4.6 Code blocks (T113: `src/docx/body.rs` `code_block`, `code_lines`; `src/docx/code.rs`)
 `code = CodeAttrs::from_attrs(&attrs)` (markdown-dialect.md §4.6); `CodeAttrs` carries no language
@@ -612,15 +620,18 @@ along the padding, as in HTML and the PDF:
   the previous paragraph's space after (plus a rule's exact line after a horizontal rule, C8),
   its `w:after` Callout Title's space after. A previous paragraph whose space after is smaller
   than Callout's space before takes that as its `w:after` (not after a rule, whose line
-  `rule_line_space` shares out, nor across a table: `last_in_flow`).
+  `rule_line_space` shares out, nor across a table: `last_in_flow`). At the top of a quote or
+  a spaced design div the container's space before stands in place of Callout's (C147).
 - Below: the last paragraph's `w:after` is the bottom padding plus Callout's space after until
   the next paragraph starts; that paragraph then takes the larger of this and its own space before
   (the latter plus the bottom padding where larger than Callout's space after) as its `w:before`,
   and the last paragraph keeps the bottom padding alone (`callout_gap`). Word keeps the larger of
   the two, so the gap is unchanged. A neighbour's own spaces are those it has where it stands:
   inside a spaced design div the div's inner spaces, not its style's outer ones (`own_spacing`,
-  design.md C138). A callout that ends the body or a footnote keeps the
-  bottom padding alone (`end_callout_space`, from `finish_block_sequence`). Before a table, a
+  design.md C138), once a paragraph or a table has begun the div (C152): a paragraph before the
+  div is outside it, and the div's first paragraph keeps the style's space before. A callout that
+  ends the body or a footnote keeps the bottom padding alone (`end_callout_space`, from
+  `finish_block_sequence`). Before a table, a
   numbered equation's frame or another callout the last paragraph keeps the whole space, and
   the bar runs through it: two adjacent callouts' bars meet (design.md exception 23).
 

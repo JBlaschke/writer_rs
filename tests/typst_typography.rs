@@ -578,6 +578,26 @@ fn a_heading_style_that_does_not_keep_lets_its_heading_end_a_page() {
     assert_eq!(page(""), (2, 2), "it goes with the next paragraph");
 }
 
+/// C140, C156: a term keeps with its description because `Definition
+/// Term` does, so a term style with `keep_with_next = false` may end a
+/// page, as a heading's may.
+#[test]
+fn a_term_style_that_does_not_keep_lets_its_term_end_a_page() {
+    // A term is shorter than a heading: one line more brings it to the
+    // page's last line.
+    let filler: String =
+        (0..=FILLER).map(|line| format!("F{line:02} EFH\n\n")).collect();
+    let body =
+        format!("{filler}KA1 EFH\n\nKT1 EFH\n:   KB1 EFH\n\n    KB2 EFH\n");
+    let page = |extra: &str| {
+        let runs = layout("document.md", &body, extra).runs;
+        (find(&runs, "KT1").page, find(&runs, "KB1").page)
+    };
+    let loose = "[design.styles.\"Definition Term\"]\nkeep_with_next = false\n";
+    assert_eq!(page(loose), (1, 2), "it ends the page");
+    assert_eq!(page(""), (2, 2), "it goes with its description");
+}
+
 /// Each author's affiliation, email and id stand on lines of their own
 /// (D57), and a contact key without text draws no line (C89).
 #[test]

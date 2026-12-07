@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::assets::registry::AssetRegistry;
-use crate::ir::Attrs;
+use crate::ir::{Attrs, Block};
 
 pub use defaults::{APPLIED, Domains};
 pub use document_keys::{DocumentKey, document_keys, fill};
@@ -1277,39 +1277,70 @@ pub fn styles_named<'a>(
         .into_iter()
         .chain(attrs.classes.iter())
         .filter(|name| !is_element_style(name))
-        .filter_map(|name| {
-            let key = normalise_style_key(name);
-            design
-                .styles
-                .keys()
-                .find(|candidate| normalise_style_key(candidate) == key)
-                .map(String::as_str)
-        })
+        .filter_map(|name| named_style(design, name))
 }
 
-/// Whether a div that holds no block still draws in the PDF and HTML (D66):
-/// its style has a border across its top or bottom, or a fill that top or
-/// bottom padding makes high. A fill alone or a left or right border is
-/// 0 pt high and draws nothing (design.typ's `style-box`). An empty div
-/// that draws nothing is no block in any format, so its spaces hold
-/// nowhere (C139): the PDF and HTML leave its style out, as Word writes
-/// nothing for an empty div at all.
+/// The design style `name` spells, by normalised name, as a div's
+/// custom-style or class selects it.
+pub fn named_style<'a>(design: &'a Design, name: &str) -> Option<&'a str> {
+    let key = normalise_style_key(name);
+    design
+        .styles
+        .keys()
+        .find(|candidate| normalise_style_key(candidate) == key)
+        .map(String::as_str)
+}
+
+/// Whether a div that holds no block still draws in the PDF and HTML (D66,
+/// C142): its style has a border across its top or bottom, or a fill or a
+/// border on any side that top or bottom padding makes high (a left or
+/// right border over such padding is a bar as high as the padding). A fill
+/// or a left or right border without top or bottom padding is 0 pt high
+/// and draws nothing (design.typ's `style-box`). An empty div that draws
+/// nothing is no block in any format, so its spaces hold nowhere (C139):
+/// the PDF and HTML leave its style out, as Word writes nothing for an
+/// empty div at all.
 pub fn empty_div_draws(design: &Design, attrs: &Attrs) -> bool {
     let Some(name) = style_for(design, attrs) else {
         return false;
     };
     let style = &design.styles[name];
     let positive = |length: Option<Pt>| length.is_some_and(|l| l.0 > 0.0);
-    let across = style.border.is_some_and(|border| {
-        matches!(
-            border.side,
-            BorderSide::Top | BorderSide::Bottom | BorderSide::All
-        ) && border.width.is_none_or(|width| width.0 > 0.0)
-    });
+    let drawn = style
+        .border
+        .is_some_and(|border| border.width.is_none_or(|width| width.0 > 0.0));
+    let across = drawn
+        && style.border.is_some_and(|border| {
+            matches!(
+                border.side,
+                BorderSide::Top | BorderSide::Bottom | BorderSide::All
+            )
+        });
     let high = style.padding.is_some_and(|padding| {
         positive(padding.top) || positive(padding.bottom)
     });
-    across || style.fill.is_some() && high
+    across || (style.fill.is_some() || drawn) && high
+}
+
+/// Whether `blocks` render no block in `format`'s output, so a div that
+/// holds them is no block there either (C141): each is a raw block of
+/// another format or an empty one, or a div that holds nothing and whose
+/// style draws nothing ([`empty_div_draws`]). An empty slice holds nothing.
+/// The one test of "renders no block" for the PDF (`"typst"`), HTML
+/// (`"html"`) and Word's first and last leaf (`"openxml"`). An id alone is
+/// not a block: Typst writes it as a `#metadata` label and HTML as an
+/// empty element.
+pub fn holds_nothing(design: &Design, blocks: &[Block], format: &str) -> bool {
+    blocks.iter().all(|block| match block {
+        Block::Raw { format: raw, text, .. } => {
+            raw != format || text.is_empty()
+        }
+        Block::Div { attrs, blocks, .. } => {
+            holds_nothing(design, blocks, format)
+                && !empty_div_draws(design, attrs)
+        }
+        _ => false,
+    })
 }
 
 /// Splits only the documented placeholders; unknown braces stay literal.
@@ -1348,3 +1379,71 @@ fn append_text(result: &mut Vec<Segment>, text: &str) {
 
 /// A commented reference design appended to an ejected theme.
 pub const TEMPLATE_TOML: &str = include_str!("template.toml");
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A design with `bar`, a left border over top padding (C142), and
+    /// `ten`, spaces only.
+    fn design() -> Design {
+        let bar = Style {
+            border: Some(Border {
+                side: BorderSide::Left,
+                width: Some(Pt(2.0)),
+                color: None,
+                gap: None,
+            }),
+            padding: Some(Margin { top: Some(Pt(6.0)), ..Margin::default() }),
+            ..Style::default()
+        };
+        let ten = Style {
+            space_before: Some(Pt(10.0)),
+            space_after: Some(Pt(10.0)),
+            ..Style::default()
+        };
+        let mut design = Design::default();
+        design.styles.insert("bar".into(), bar);
+        design.styles.insert("ten".into(), ten);
+        design
+    }
+
+    fn div(class: &str, blocks: Vec<Block>) -> Block {
+        let attrs = Attrs { classes: vec![class.into()], ..Attrs::default() };
+        Block::Div { attrs, blocks, span: None }
+    }
+
+    fn raw(format: &str, text: &str) -> Block {
+        Block::Raw { format: format.into(), text: text.into(), span: None }
+    }
+
+    /// C141: what renders no block in one format, and what does.
+    #[test]
+    fn holds_nothing_tests_each_formats_blocks() {
+        let design = design();
+        assert!(holds_nothing(&design, &[], "typst"));
+        let latex = [raw("latex", "\\clearpage")];
+        assert!(holds_nothing(&design, &latex, "typst"));
+        assert!(holds_nothing(&design, &latex, "html"));
+        assert!(holds_nothing(&design, &[raw("typst", "")], "typst"));
+        let typst = [raw("typst", "#v(1em)")];
+        assert!(!holds_nothing(&design, &typst, "typst"));
+        assert!(holds_nothing(&design, &typst, "html"));
+        let nested = [div("ten", vec![div("foo", Vec::new())])];
+        assert!(holds_nothing(&design, &nested, "html"));
+        assert!(!holds_nothing(&design, &[div("bar", Vec::new())], "html"));
+        let paragraph = Block::Paragraph { inlines: Vec::new(), span: None };
+        assert!(!holds_nothing(&design, &[paragraph], "html"));
+    }
+
+    /// C142: a left border over top padding is a bar as high as the
+    /// padding; without the padding it is 0 pt high.
+    #[test]
+    fn a_left_bar_draws_only_over_padding() {
+        let mut design = design();
+        let attrs = Attrs { classes: vec!["bar".into()], ..Attrs::default() };
+        assert!(empty_div_draws(&design, &attrs));
+        design.styles.get_mut("bar").unwrap().padding = None;
+        assert!(!empty_div_draws(&design, &attrs));
+    }
+}

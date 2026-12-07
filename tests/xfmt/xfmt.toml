@@ -445,9 +445,10 @@ config = "t119/b3.toml"
 # image figure at the top level and at the end of a list item (C105), a
 # table caption that opens a quote, and a term and a captioned table that
 # open a centred div. HTML drops a quote's opening caption's space as the
-# PDF does (C106); Word keeps it (design.md exception 52). Recorded again
-# with D71: the table that ends the quote no longer lets its space after
-# out in HTML (C127), which was `H+3.85` and put the printed mean outside.
+# PDF does (C106), and since D73 Word does too (C147; exception 52, which
+# was `W+17.35` here, is retired). Recorded again with D71: the table that
+# ends the quote no longer lets its space after out in HTML (C127), which
+# was `H+3.85` and put the printed mean outside.
 [[doc]]
 source = "t119/b4.md"
 config = "t119/b3.toml"
@@ -469,7 +470,46 @@ config = "t119/b5.toml"
 # (C136–C139): non-last loose items and a definition that end in a div
 # spaced 10 pt, a rule that ends a quote's last item or definition, a
 # callout between paragraphs in a div spaced 40 pt and 10 pt, and empty
-# divs.
+# divs. D73's review (pages 8 to 15, C141–C152): non-last definitions
+# that end in a callout, a captioned or an uncaptioned table, an image, a
+# rule or a div spaced 40 pt, one that starts with that div, and a
+# definition list that ends a non-last loose item (C148, C151); non-last
+# loose items that end in a div spaced 10 pt ending in a callout or a
+# captioned table, loose lists with a heading-only and a code-only item
+# (exception 58) and a term with two definitions (C149, C150); empty divs
+# at a quote's top, last in a spaced div, holding only a LaTeX block,
+# nested at a quote's top (exception 59) and one that draws (exception
+# 61); Word's spaces at a spaced div's edges (C152); and lists around an
+# empty div (C144).
 [[doc]]
 source = "d71/c1.md"
 config = "d71/c1.toml"
+
+# D73 (design.md §0.3, C146, C147): the top of a container. (t1) a
+# heading, a captioned table, an image figure, an uncaptioned table, a
+# callout, a display equation, a listing, a definition list, a paragraph,
+# a tight and a loose list and code that open a div spaced below only,
+# whose top is the body's; a captioned table and a term that open a div
+# spaced 10 pt and 40 pt (exception 52's cases, retired); a callout that
+# opens a quote and a div spaced 40 pt; a heading that opens a div spaced
+# below only after a heading; such divs nested in one another, in a div
+# spaced 10 pt, in a quote and around a centred div; and divs spaced 10 pt
+# and 40 pt nested in each other, where Word takes the inner div's space
+# (exception 60). D73's second review (C158, C160): nested lists and code
+# under a tight item's text in a quote and in spaced divs, which keep
+# their space; a table that starts a list item (exception 28) and a
+# captioned table that opens one in a div (open point 33); descriptions
+# that open with a block other than a paragraph, which stand the larger of
+# `Definition`'s space before and the block's own; and a note's quote that
+# opens with a list (open point 33). (t2) open point 32: `Definition`'s space after below P
+# between a definition's paragraphs, before a paragraph and between two
+# definitions of one term (`W-8.64`), and a footnote's definition list,
+# whose last definition gives way in HTML (C149) and whose Word lines are
+# the body's size (open point 32).
+[[doc]]
+source = "d73/t1.md"
+config = "d73/t1.toml"
+
+[[doc]]
+source = "d73/t2.md"
+config = "d73/t2.toml"

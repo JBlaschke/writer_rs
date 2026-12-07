@@ -78,7 +78,10 @@ Example Institute
 HTML writes `data-style="Recipient"`, generated Typst writes
 `writer-div(style: "Recipient", ...)`, and Word selects the corresponding
 paragraph style. A div takes one style, the first name that selects one, and
-`writer check` warns about a div whose names select two. To combine looks,
+`writer check` warns about a div whose names select two, and about a class
+that writer's HTML uses for its own markup, such as `equation` or `callout`
+(`design-class-reserved`; [named paragraph
+styles](configuration.md#named-paragraph-styles)). To combine looks,
 nest the divs: an inner div's paragraphs take the outer div's text keys where
 their own style leaves them unset (in Word, its alignment and size). The
 built-in design already declares `center`, `left`, `right`, `small` and

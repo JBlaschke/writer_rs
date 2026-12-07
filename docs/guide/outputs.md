@@ -165,11 +165,7 @@ and so does a break that opens the document, before any title or shown block:
 Word then starts with a blank page, as the PDF and printed HTML do.
 A break with nothing shown after it, or one inside a list, quote or other
 container, never reaches Word
-([page breaks](authoring.md#page-breaks)). A captioned table or code listing,
-or a definition list, at the very start of a quote, or of a div whose style
-sets a space above, keeps its caption's or first term's space above in Word,
-and in such a div takes none of the div's own space. The PDF and HTML start
-the quote or the div with the container's own space.
+([page breaks](authoring.md#page-breaks)).
 
 ## LaTeX source
 

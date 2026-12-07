@@ -396,6 +396,9 @@ border = { side = "top", width = "1pt" }
 [design.styles.flp]
 fill = "#eeeeee"
 padding = { top = "6pt" }
+[design.styles.bdp]
+border = { side = "left", width = "1pt" }
+padding = { top = "6pt" }
 [design.styles.pd]
 padding = { left = "6pt" }
 [design.styles.pd0]
@@ -653,7 +656,8 @@ size = "14pt"
                 "Para.\n\n::: pagebreak\n:::\n\n:::: box\n::: box\n:::\n::::\n",
             )],
             &[("main.md", "Para.\n\n::: pagebreak\n:::\n\n::: sb\n:::\n")],
-            // A fill alone or a left border is 0 pt high: it draws nothing.
+            // A fill alone or a left border without top or bottom padding
+            // is 0 pt high: it draws nothing.
             &[("main.md", "Para.\n\n::: pagebreak\n:::\n\n::: bd\n:::\n")],
             &[("main.md", "Para.\n\n::: pagebreak\n:::\n\n::: fl\n:::\n")],
             &[("main.md", "Para.\n\n::: pagebreak\n:::\n\n::: pd\n:::\n")],
@@ -680,9 +684,9 @@ size = "14pt"
         let expected = (vec![RAW_ONLY.to_string()], 0);
         assert_eq!(trailing(&[("main.md", raw)]), expected);
         // Something follows the break: a bibliography with citations, an
-        // empty div whose style draws a top border or a fill that padding
-        // makes high, a rule, text after a box, or a contents that lists a
-        // heading.
+        // empty div whose style draws a top border, or a fill or a left
+        // border that padding makes high (C142), a rule, text after a box,
+        // or a contents that lists a heading.
         let cited =
             format!("{bibliography}Para [@knuth84].\n\n::: pagebreak\n:::\n");
         for files in [
@@ -693,6 +697,7 @@ size = "14pt"
             )],
             &[("main.md", "Para.\n\n::: pagebreak\n:::\n\n::: bt\n:::\n")],
             &[("main.md", "Para.\n\n::: pagebreak\n:::\n\n::: flp\n:::\n")],
+            &[("main.md", "Para.\n\n::: pagebreak\n:::\n\n::: bdp\n:::\n")],
             &[("main.md", "Para.\n\n::: pagebreak\n:::\n\n---\n")],
             &[(
                 "main.md",

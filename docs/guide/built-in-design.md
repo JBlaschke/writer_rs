@@ -338,7 +338,7 @@ The design fixes the values every output starts from. The items below are
 where a program still draws something its own way, or where only some
 outputs have a feature.
 
-<!-- retired: 15 45 53 -->
+<!-- retired: 15 45 52 53 -->
 
 ### Fonts and text
 
@@ -387,12 +387,16 @@ outputs have a feature.
   space, border, fill or padding, takes away the space of a heading at its
   start or a rule at its end. Give the style a `space_before` and a
   `space_after`, and every output uses those at the div's edges. <!-- exceptions: 41 -->
-- In Word, a captioned table or code listing, or a definition list, at the
-  very start of a quote, or of a div whose style sets a space above, keeps
-  its caption's or first term's own space above, and in such a div takes
-  none of the div's own space, so Word's gap there can be larger or smaller.
-  The PDF and HTML start the quote or the div with the container's own space
-  ([Word output](outputs.md#word)). <!-- exceptions: 52 -->
+- In Word, where a div whose style sets a space above starts with another
+  such div and then a paragraph, the paragraph takes the inner div's space
+  above; the PDF and HTML take the outer one's. <!-- exceptions: 60 -->
+- In HTML, a div that holds only empty divs still counts as a block: at the
+  start of a quote or a spaced div, the block after it keeps its own space
+  above, where the PDF and Word drop it. <!-- exceptions: 59 -->
+- An empty div whose style draws shows its box in HTML and the PDF, and
+  nothing in Word, where it takes no space either. A border across its top or
+  bottom draws on its own; a fill, or a border on its left or right, draws
+  only over padding above or below. <!-- exceptions: 61 -->
 - A quote, a callout, or a div whose style sets a space, ends with its own
   space below in every output, whatever its last block. HTML differs in one
   case: a quote inside a list item that is not the last of a list in another
@@ -439,6 +443,11 @@ outputs have a feature.
   a quote's bar, a style's border or a header's or footer's rule can stand up
   to about half a point from where HTML and the PDF draw it. The text stays
   in the same place. <!-- exceptions: 18 -->
+- In a loose list, an item that holds only a heading, code or a table
+  stands a paragraph's space from its neighbours. HTML cannot tell a loose
+  list whose items hold no paragraph at all from a tight one, and the PDF
+  sets the block after a heading-only item about 3 pt lower than Word and
+  HTML. <!-- exceptions: 58 -->
 - In a `::: center` div, Word centres a list item's number with its text.
   HTML and the PDF keep the number in the list's indent and centre the text
   alone. <!-- exceptions: 39 -->

@@ -470,15 +470,21 @@ fn rules(css: &mut String, design: &Design, part: Part) {
     }
     push_rule(css, &["p"], &paragraph);
     // A list, a definition list and a block quote are blocks with a
-    // paragraph's spaces (R13 §3.4 M4); `pre`'s are T113's. A list in a
-    // loose list's item (one with paragraphs) keeps P below it, before the
-    // next item or the item's next block, as a loose list's items are P
-    // apart; one in a tight item is S from the next item. A loose list's
-    // next item and a definition's next term stand P below at least, which
-    // collapses with what leaves the item above (a closing div's or
-    // quote's space after, its last block's given way, C127) to the larger,
-    // as the PDF's item spacing does (C136). A `Definition` space after,
-    // written later at the same specificity, replaces P there.
+    // paragraph's spaces (R13 §3.4 M4); `pre`'s are T113's. A list in an
+    // item of a loose list (one whose items hold paragraphs: HTML wraps
+    // every paragraph of a loose list in `<p>` and none of a tight one's)
+    // keeps P below it, before the next item or the item's next block, as
+    // a loose list's items are P apart; one in a tight item is S from the
+    // next item. A loose list's next item and a term's last definition's
+    // next term stand P below at least, which collapses with what leaves
+    // the item above (a closing div's or quote's space after, its last
+    // block's given way, C127) to the larger, as the PDF's item spacing
+    // does (C136, C148, C149, C150). Between two definitions of one term
+    // the blocks' own spaces hold, as in the PDF's one description. A
+    // `Definition` space after, written later at the same specificity,
+    // replaces P there; so that it holds below P too, a term's last
+    // definition's last paragraph or tight list gives way, the blocks
+    // whose space the PDF's terms spacing replaces (C149).
     if let Some(spacing) = design.text.paragraph_spacing
         && Part::of(design, &[&["text", "paragraph_spacing"]]) == part
     {
@@ -488,16 +494,40 @@ fn rules(css: &mut String, design: &Design, part: Part) {
             &["ul", "ol", "dl", "blockquote"],
             &[format!("margin-block:0 {space}")],
         );
+        // An empty div whose style draws (C142) has no child to carry P
+        // below it, where the PDF's `writer-styled` stands P as its `below`
+        // for a style that sets no space after: its box stands P below
+        // itself, C128's mirror (C157). Without specificity, a style's own
+        // space after and a container's edge rules ([`LAST`]) win; only a
+        // drawn empty div carries `data-style` (C139, C141).
         push_rule(
             css,
-            &["li:has(>p)>:is(ul,ol)"],
+            &[":where(div:empty[data-style])"],
             &[format!("margin-bottom:{space}")],
         );
-        push_rule(css, &["li:has(>p)+li"], &[format!("margin-top:{space}")]);
         push_rule(
             css,
-            &["dd:where(:not(:last-child))"],
+            &[":is(ul,ol):has(>li>p)>li>:is(ul,ol)"],
             &[format!("margin-bottom:{space}")],
+        );
+        push_rule(
+            css,
+            &[":is(ul,ol):has(>li>p)>li+li"],
+            &[format!("margin-top:{space}")],
+        );
+        push_rule(
+            css,
+            &["dd:where(:has(+dt))"],
+            &[format!("margin-bottom:{space}")],
+        );
+        let last = "dd:where(:not(:has(+dd)))";
+        push_rule(
+            css,
+            &[
+                &format!("{last}>p{LAST}"),
+                &format!("{last}>:is(ul,ol):where(:not(:has(>li>p))){LAST}"),
+            ],
+            &["margin-bottom:0".into()],
         );
     }
     list_rules(css, design, part);
@@ -1204,12 +1234,21 @@ fn styles_part(design: &Design, part: Part) -> String {
         }
         // A space the style sets is the whole space at that edge of the div:
         // the first or last block inside must not add its own margin to it.
-        if style.space_before.is_some() {
-            let _ = writeln!(css, "{selector}>:first-child{{margin-top:0}}");
+        // A style that sets only its space after has the body's space
+        // before, none, at its top, which replaces its first block's at any
+        // depth as in the PDF (D73, C146; C128's mirror).
+        let top = style.space_before.is_some()
+            || full.space_before.is_none() && style.space_after.is_some();
+        if top {
             // A caption or a term that opens the first block too (C106).
+            let _ =
+                writeln!(css, "{selector}>{FIRST}>{OPENING}{{margin-top:0}}");
+            // The first block, at any depth ([`opening`], whose first
+            // selector is the direct child's, C160).
             let _ = writeln!(
                 css,
-                "{selector}>:first-child>{OPENING}{{margin-top:0}}"
+                "{}{{margin-top:0}}",
+                opening(&selector).join(",")
             );
         }
         // Its space after, set or the body's (C128), is the whole space
@@ -1228,8 +1267,45 @@ fn styles_part(design: &Design, part: Part) -> String {
 /// A caption above a figure's body or a definition list's first term, whose
 /// space before collapses out through the figure's or the list's top: in a
 /// container whose own space holds at its top, it gives way as the
-/// container's first block does (C106), as the PDF drops it there.
+/// container's first block does (C106), as the PDF drops it there. Its
+/// specificity, above [`opening`]'s chain, beats a caption's and a term's
+/// own rules inside a quote.
 const OPENING: &str = ":is(figcaption,dt):first-child";
+
+/// A block of a container: any element but an empty div that takes no
+/// style, which the PDF and Word show nothing for (C139, C145). The HTML
+/// emitter writes such a div with nothing inside, so that `:empty` holds.
+macro_rules! block {
+    () => {
+        ":where(:not(div:empty:not([data-style])))"
+    };
+}
+
+/// A container's first block, past empty divs ([`block!`]); `:where` keeps
+/// the specificity of `:first-child` (C145).
+const FIRST: &str = concat!(":nth-child(1 of ", block!(), ")");
+
+/// A container's last block, past empty divs, as [`FIRST`] (C145).
+const LAST: &str = concat!(":nth-last-child(1 of ", block!(), ")");
+
+/// [`closing`]'s mirror at the top (D73, C146): the selectors of the
+/// blocks at the start of `container`, its first block and at any depth a
+/// first block whose ancestors up to the container are first blocks too,
+/// whose space before gives way to the container's own, as Typst's flow
+/// drops a block's first child's space above at every depth. The chain
+/// stops at a nested list or code block in a list item (C160): HTML
+/// writes a tight item's text as a bare text node, which `:nth-child`
+/// does not count, so the list or code under it keeps its S. The cost: an
+/// item that starts with a code block or a nested list, at the top of a
+/// bordered or padded div, keeps that S as before C146.
+fn opening(container: &str) -> [String; 2] {
+    [
+        format!("{container}>{FIRST}"),
+        format!(
+            "{container} {FIRST}:where(:not({container} :not({FIRST}):not({container}) *,.equation>*,li>:is(ul,ol,pre)))"
+        ),
+    ]
+}
 
 /// C106's mirror (D71; §0.3, C39): the selectors of the blocks at the end
 /// of `container`, a quote, a callout or a spaced design div, whose space
@@ -1245,9 +1321,9 @@ const OPENING: &str = ":is(figcaption,dt):first-child";
 /// 57). `:where` keeps the specificity of `container>:last-child`.
 fn closing(container: &str) -> [String; 2] {
     [
-        format!("{container}>:last-child"),
+        format!("{container}>{LAST}"),
         format!(
-            "{container} :last-child:where(:not({container} :not(:last-child):not({container}) *,.equation>*))"
+            "{container} {LAST}:where(:not({container} :not({LAST}):not({container}) *,.equation>*))"
         ),
     ]
 }
@@ -1344,7 +1420,7 @@ fn vocabulary_part(design: &Design, part: Part) -> String {
         let selectors = [
             format!("h{level}.unlisted"),
             format!("h{level}.notoc"),
-            format!(".abstract h{level}"),
+            format!("section.abstract h{level}"),
         ];
         let selectors: Vec<_> = selectors.iter().map(String::as_str).collect();
         push_rule(&mut css, &selectors, &block_declarations(&style, units));
@@ -1526,19 +1602,18 @@ fn quote_rules(
         push_rule(css, &[selector], &declarations);
         push_rule(css, &[&format!("{selector}>p")], &paragraphs);
         if part == Part::Builtin && selector == "blockquote" {
-            push_rule(
-                css,
-                &["blockquote>:first-child"],
-                &["margin-top:0".into()],
-            );
             // A caption or a term that opens the quote's first block gives
             // way too (C106): its margin would collapse out through the
             // block's, where the PDF drops it at the quote's top.
             push_rule(
                 css,
-                &[&format!("blockquote>:first-child>{OPENING}")],
+                &[&format!("blockquote>{FIRST}>{OPENING}")],
                 &["margin-top:0".into()],
             );
+            // Its first block gives way, the direct child and at any depth
+            // (C146, C160).
+            let [first, deep] = opening("blockquote");
+            push_rule(css, &[&first, &deep], &["margin-top:0".into()]);
             // Its last block gives way at any depth (C127).
             let [last, deep] = closing("blockquote");
             push_rule(css, &[&last, &deep], &["margin-bottom:0".into()]);
@@ -1782,7 +1857,11 @@ fn callout_rules(
         }
     }
     if part == Part::Builtin && governs {
-        push_rule(css, &[".callout>:first-child"], &["margin-top:0".into()]);
+        push_rule(
+            css,
+            &[&format!(".callout>{FIRST}")],
+            &["margin-top:0".into()],
+        );
         // A last block's margin, which would add to the padding inside the
         // box, gives way at any depth, as in a quote (C127).
         let [last, deep] = closing(".callout");
@@ -1951,7 +2030,7 @@ fn table_rules(css: &mut String, design: &Design, part: Part) {
     // A loose item's text is a paragraph: the table under it keeps its own
     // space, larger than P, where a tight item's text has S below it (C4).
     if let Some(before) = before {
-        push_rule(css, &["li:has(>p)>table"], &[before]);
+        push_rule(css, &[":is(ul,ol):has(>li>p)>li>table"], &[before]);
     }
     // An output scrolls on narrow screens, which keeps its first table's
     // space from collapsing through it: the output's edge is the cell's
@@ -2077,11 +2156,12 @@ fn note_rules(
     }
     push_rule(css, &[".footnotes>hr"], &rule);
     let blocks = format!(".footnotes>ol>li>{NOTE_BLOCKS}");
-    // A loose list's item, one with paragraphs, and the blocks after its
-    // first paragraph are paragraphs of the note too, where the body's
-    // stand P apart; a tight list's items stay S apart. So are the blocks
-    // of a quote in a note (C52), as in the PDF and Word.
-    let loose = ".footnotes>ol>li li:has(>p)";
+    // A loose list's items (a list whose items hold paragraphs, C150) and
+    // the blocks after an item's first paragraph are paragraphs of the
+    // note too, where the body's stand P apart; a tight list's items stay
+    // S apart. So are the blocks of a quote in a note (C52), as in the PDF
+    // and Word.
+    let loose = ".footnotes>ol>li :is(ul,ol):has(>li>p)>li";
     let quoted = format!(".footnotes>ol>li blockquote>{NOTE_BLOCKS}");
     // A div's blocks too (C75), and the blocks before and after a div: the
     // gap goes on the block after it, or on the div's first block, so that
@@ -2276,7 +2356,7 @@ fn mark_places() -> Vec<(String, Option<String>, Vec<String>)> {
             vec![
                 format!("h{level}.unlisted"),
                 format!("h{level}.notoc"),
-                format!(".abstract h{level}"),
+                format!("section.abstract h{level}"),
             ],
         ));
     }

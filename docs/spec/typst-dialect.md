@@ -457,11 +457,13 @@ citation-locale `title:` of the bibliography the package places.
 > false)`, so no punctuation hangs past a line's end (C73), and code blocks are set
 > `align(start)` inside an aligned div. Definition lists' terms are sticky blocks that stay with
 > their descriptions (`terms` indent the item by the description's indent, the term is moved back
-> by it; C72). Table and listing figures are breakable (`show figure.where(kind: std.table)` and
-> `kind: raw`, `set block(breakable: true)`), their caption above a sticky block kept with the
-> body (`caption-label`; D45). A callout's top and bottom padding are `v(weak: false)` inside
-> its box, so a callout split across pages has none at the break (D46), and `Callout`'s
-> `keep_together` keeps it whole through `kept-block`.
+> by it; C72), while `Definition Term`'s `keep_with_next` is true, as at layer 0 (since D72, C140:
+> a term style that sets it false lets its term end a page). Table and listing figures are
+> breakable (`show figure.where(kind: std.table)` and `kind: raw`, `set block(breakable:
+> true)`), their caption above a sticky block kept with the body (`caption-label`; D45). A
+> callout's top and bottom padding are `v(weak: false)` inside its box, so a callout split
+> across pages has none at the break (D46), and `Callout`'s `keep_together` keeps it whole
+> through `kept-block`.
 
 > **Contract change (T118, 2026-12-03, package `0.7.0`; R13 D54–D56, D59–D62; design.md §0.4,
 > §6, C86, C89, C91, C92).** `writer-doc`'s arguments are unchanged; the built-in design
@@ -547,6 +549,23 @@ citation-locale `title:` of the bibliography the package places.
 >   rule and tint, the furniture's column gutter and rule gap, inline code's padding and radius,
 >   a listing's line-number column, the raise's half-point grid and the exact pitch's split
 >   (C134). The output does not move.
+> - A heading and a definition term are sticky because their style's `keep_with_next` is true,
+>   as layer 0's is for `Heading 1`–`6` and `Definition Term`: a style that sets it false lets
+>   its heading or term end a page, as in HTML and Word (C140; tests in
+>   tests/typst_typography.rs, `a_heading_style_that_does_not_keep_lets_its_heading_end_a_page`
+>   and, since C156, `a_term_style_that_does_not_keep_lets_its_term_end_a_page`).
+
+> **Contract change (D73, 2026-12-06, package `0.7.0`; design.md §0.4, C143, C148).**
+> `writer-doc`'s arguments are unchanged.
+> - A definition carries its last block's space to the next term, as a list item does (C148):
+>   `below` reads a definition list's last description, `carried-terms` rebuilds a list in which
+>   a description ends in a block with a space below (a callout, a table, an image, a rule, a
+>   spaced div, a loose list) or starts with one with a space above more than the term's, and
+>   labels it `<writer-carried>`; the terms spacing (`term-gap`) stands the rest, and the last
+>   description's block keeps its space below the list, at least P. Before, the next term stood
+>   the terms spacing alone. The harness's other definition lists did not move.
+> - The emitter writes `#writer-div(style: none, classes: (..))[..]` for a named div that holds
+>   nothing and whose style draws nothing (C143, §5.4), which `writer-div` lays out as its body.
 
 ### 4.3 Callouts, numbering, figures
 - `callout(kind: "note", title: auto, body)`: `title: auto` → the dictionary word for the kind
@@ -740,7 +759,7 @@ spaces, final newline.
 | `Heading` | `=`×level + ` ` + inlines + ` <id>`; class `unnumbered` (while heading numbering is on, references.md §2.2) / `notoc` (alias `unlisted`) → `#heading(level: L, numbering: none, outlined: false)[..] <id>`, each argument only for its class |
 | `Paragraph` | inlines; a paragraph whose only inline is an `Image` → `#image(..)` |
 | `BlockQuote` | `#quote(block: true)[` ⏎ blocks (indented 2) ⏎ `]` |
-| `List` | `- ` / `+ ` items (first ordered item `N. ` when start ≠ 1); continuation and nested blocks indented 2; loose lists: blank line between items; a loose list of one item, which markup would read as tight: `#list(tight: false)[..]`, `#enum(tight: false)[..]` or `#enum(tight: false, start: N)[..]` with the item's blocks inside, indented 2 (T112); every item ends its line, an empty one included, so the next item is an item of its own; task items: `Text("☐ ")`/`Text("☒ ")` prepended (`☐` alone for an empty task item) |
+| `List` | `- ` / `+ ` items (first ordered item `N. ` when start ≠ 1); continuation and nested blocks indented 2; loose lists: blank line between items; a loose list of one item, which markup would read as tight: `#list(tight: false)[..]`, `#enum(tight: false)[..]` or `#enum(tight: false, start: N)[..]` with the item's blocks inside, indented 2 (T112); every item ends its line, an empty one included, so the next item is an item of its own; a list after one of the same kind with only labels or blocks that write nothing between them (an empty div, a raw block for another format), which Typst would join into it, takes the call form with every item in brackets, `#list(tight: T)[..][..]` or `#enum(tight: T[, start: N])[..][..]` (C144; an item's or a definition's body starts afresh); task items: `Text("☐ ")`/`Text("☒ ")` prepended (`☐` alone for an empty task item) |
 | `DefinitionList` | `/ term: ` (§5.2 term escaping, §5.5 breaks) + the definitions' blocks (first paragraph inline, the rest indented 2) |
 | `CodeBlock` | raw fence (§5.2); non-default code attributes (markdown-dialect.md §4.6: `plain`, `numbered`, `start`, `highlight`) → `#listing(numbered: true, start: 3, highlight: "1-3,5")[` fence `]` |
 | `Figure` Image / Table / Listing | `#figure(image(..) \| table(..) \| fence, caption: [..]) <id>` (a table figure since T114 `writer-table(..)` followed by `, kind: table`: Typst infers a figure's kind from its body, which `writer-table` lays out in a `context`), or `caption: []` for a numbered figure without a caption (T110, §5.5); class `unnumbered` adds `numbering: none` (references.md §2.3) |
@@ -760,8 +779,12 @@ spaces, final newline.
 > `style` is design.md §8.2's resolved name, else the raw `custom-style` value, else `none`
 > (`EmitOptions` gains `design: &Design`). Presenter
 > layout divs are wrapped too; `writer-div` is the identity without a matching style (design.md
-> §6.4, T84). Since D71's review (design.md C139) an empty div whose style draws nothing writes
-> its label alone, no `writer-div`.
+> §6.4, T84). Since D71's review (design.md C139) an empty div whose style draws nothing wrote
+> its label alone, no `writer-div`; since D73's (C141, C143) a named div always writes
+> `writer-div`, which keeps its classes for the frontend to read back, and one that holds nothing
+> (`design::holds_nothing`: no block, or only raw blocks for another format and such divs) and
+> whose style draws nothing (`design::empty_div_draws`, C142) writes `style: none`, so its spaces
+> hold nowhere, as in HTML and Word.
 
 ### 5.5 Inlines
 `Text` escaped; `Emph`/`Strong` → `_.._`/`*..*`, or `#emph[..]`/`#strong[..]` when a letter or digit

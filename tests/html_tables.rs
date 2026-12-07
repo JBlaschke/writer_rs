@@ -104,7 +104,11 @@ fn layer_zeros_table_rules_precede_the_theme() {
         .filter(|line| line.contains("background"))
         .count();
     assert_eq!(fills, 0, "{builtin}");
-    assert!(has_rule(&builtin, &["li:has(>p)>table"], "margin-top:1.5rem"));
+    assert!(has_rule(
+        &builtin,
+        &[":is(ul,ol):has(>li>p)>li>table"],
+        "margin-top:1.5rem"
+    ));
     assert!(has_rule(&builtin, &[".output>table:first-child"], "margin-top:0"));
     // No rule above a foot (C36), and the digits are the font's own
     // (C34).
@@ -171,7 +175,10 @@ fn each_table_key_moves_its_own_declaration_after_the_theme() {
             json!({"space_before": "12pt"}),
             vec![
                 rule(&["table"], "margin-top:1.0909rem"),
-                rule(&["li:has(>p)>table"], "margin-top:1.0909rem"),
+                rule(
+                    &[":is(ul,ol):has(>li>p)>li>table"],
+                    "margin-top:1.0909rem",
+                ),
             ],
         ),
         (

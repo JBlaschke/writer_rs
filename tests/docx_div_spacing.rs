@@ -573,13 +573,64 @@ fn a_callout_in_a_spaced_div_stands_as_in_the_body() {
         assert_eq!(spacing(props(document, "Note"), "w:before"), Some(517));
         assert_eq!(spacing(props(document, "PV2"), "w:before"), Some(517));
     }
+    // The paragraph after the callout, whose only direct spacing is the
+    // callout's gap, is still the div's: it keeps P (200 twips) below it,
+    // not the div's outer 40 pt.
+    assert_eq!(spacing(props(&div, "PV2"), "w:after"), Some(200));
+}
+
+#[test]
+fn a_spaced_divs_inner_spacing_starts_with_its_first_paragraph() {
+    // C152: until a paragraph or a table has begun a spaced div, the
+    // paragraph that opens it keeps the style's space before (40 pt, 800
+    // twips) and the one above it is outside it.
+    let (document, _) = build(
+        ENDS,
+        concat!(
+            "PA1\n\n> [!NOTE]\n> QA1\n\n:::forty\nPA2\n\nPA3\n:::\n\n",
+            "| TH1 |\n|-----|\n| TD1 |\n\n:::forty\nPB2\n\nPB3\n:::\n\n",
+            ":::forty\nPC2\n\nPC3\n:::\n\n",
+            ":::forty\n> [!NOTE] TE1\n> QE1\n\nPE2\n:::\n\nPE3\n",
+        ),
+    );
+    // After a callout, its bottom padding (187 twips) and the div's space
+    // before (C21).
+    assert_eq!(spacing(props(&document, "QA1"), "w:after"), Some(187));
+    assert_eq!(spacing(props(&document, "PA2"), "w:before"), Some(987));
+    assert_eq!(spacing(props(&document, "PA3"), "w:before"), Some(0));
+    // After a table, the larger of its space below and the div's (C38).
+    assert_eq!(spacing(props(&document, "PB2"), "w:before"), Some(800));
+    assert_eq!(spacing(props(&document, "PB3"), "w:before"), Some(0));
+    // Two adjacent divs: the second's callout reads the first's last
+    // paragraph's own space after, the style's, not the inner P, and
+    // stands its top padding and the div's space below it.
+    assert_eq!(spacing(props(&document, "PC3"), "w:after"), None);
+    assert_eq!(spacing(props(&document, "TE1"), "w:before"), Some(987));
+}
+
+#[test]
+fn a_nested_div_of_the_same_style_keeps_p_under_a_loose_item() {
+    // C152 (F8): the last paragraph of a closed div nested in a div of the
+    // same style keeps its style's space after (6 pt, 120 twips), which
+    // `space_div` leaves alone, so a loose item's end raises it to P (200).
+    for outer in ["six", "forty"] {
+        let (document, styles) = build(
+            ENDS,
+            &format!(
+                "::::: {outer}\n- LB1\n\n  ::: six\n  PB2\n  :::\n\n- LB2\n\
+                 :::::\n\nAfter\n"
+            ),
+        );
+        assert_eq!(space_after(&document, &styles, "PB2"), 200, "{outer}");
+    }
 }
 
 #[test]
 fn a_loose_item_or_definition_ending_in_a_div_keeps_p_under_it() {
     // C136: a non-last loose item or definition stands P (200 twips) from
-    // the next, as HTML's `li:has(>p)+li` and the PDF's gap have it, even
-    // when it ends in a div whose own space after (6 pt, 120) is smaller.
+    // the next, as HTML's loose `li+li` (C150) and the PDF's gap have it,
+    // even when it ends in a div whose own space after (6 pt, 120) is
+    // smaller.
     let (document, styles) = build(
         ENDS,
         concat!(
@@ -591,4 +642,99 @@ fn a_loose_item_or_definition_ending_in_a_div_keeps_p_under_it() {
     for text in ["PP2", "PS3"] {
         assert_eq!(space_after(&document, &styles, text), 200, "{text}");
     }
+}
+
+/// The design of C147's tests: a div spaced on both sides and one spaced
+/// below only.
+const TOPS: &str = concat!(
+    "[design.styles.ten]\nspace_before = '10pt'\nspace_after = '10pt'\n",
+    "[design.styles.aft]\nspace_after = '12pt'\n",
+);
+
+/// The space before (twips) of the paragraph that holds `needle`, as
+/// direct formatting.
+fn before_of(document: &str, needle: &str) -> Option<u32> {
+    let at = document
+        .find(needle)
+        .unwrap_or_else(|| panic!("no {needle:?} in {document}"));
+    let start = document[..at].rfind("<w:p>").unwrap();
+    let props = document[start..at].split_once("</w:pPr>").unwrap().0;
+    spacing(props, "w:before")
+}
+
+#[test]
+fn whatever_opens_a_container_takes_its_space_before() {
+    // C147 (D73): a caption above, a term, an image or a callout that
+    // opens a quote or a spaced div, at any depth, takes the container's
+    // space before in place of its own, as the PDF's block and HTML's
+    // first-child rules have it: Block Text's 0, ten's 10 pt (200 twips),
+    // and the 0 of a div spaced below only, under which the paragraph
+    // above keeps its own space after (P, 200).
+    let kinds = [
+        ("```text {#lst-a caption=\"CA1\"}\nCB1\n```", "CA1"),
+        ("TT1\n: TD1", "TT1"),
+        ("![IM1](pic.png){#fig-a}", "<w:drawing>"),
+        (":::callout note title=\"CT1\"\nCC1\n:::", "CT1"),
+    ];
+    for (container, top) in [("quote", 0), ("ten", 200), ("aft", 0)] {
+        for (block, needle) in kinds {
+            let wrapped = match container {
+                "quote" => {
+                    block.lines().map(|line| format!("> {line}\n")).collect()
+                }
+                div => format!(":::{div}\n{block}\n:::\n"),
+            };
+            let (document, _) =
+                build(TOPS, &format!("Before\n\n{wrapped}\nAfter\n"));
+            // A callout stands its top padding (187) and the larger of the
+            // container's top and the paragraph above's space after (200)
+            // above its title.
+            let padding = if needle == "CT1" { 187 } else { 0 };
+            assert_eq!(
+                before_of(&document, needle),
+                Some(padding + top.max(if needle == "CT1" { 200 } else { 0 })),
+                "{container}: {block}"
+            );
+            // The paragraph above keeps its style's space after (P, 200):
+            // only a callout raises it, to the space above its bar
+            // (exception 23), and here the container's top (0 or 200), not
+            // Callout's own 1.5em (330), stands there, which is no more.
+            assert_eq!(
+                spacing(props(&document, "Before"), "w:after"),
+                None,
+                "{container}: {block}"
+            );
+        }
+    }
+    // Nested containers: the outermost's space before wins, as Typst drops
+    // an inner block's above at an outer top.
+    let (document, _) = build(
+        TOPS,
+        concat!(
+            "Before\n\n> :::ten\n> ```text {#lst-b caption=\"CN1\"}\n",
+            "> CN2\n> ```\n> :::\n\nAfter\n",
+        ),
+    );
+    assert_eq!(before_of(&document, "CN1"), Some(0));
+    // An empty div, nested empty divs included, is no block (C141, C145):
+    // the heading after it opens the quote and takes its 0.
+    for empty in ["> :::ten\n> :::\n", "> ::::ten\n> :::aft\n> :::\n> ::::\n"] {
+        let (document, _) = build(
+            TOPS,
+            &format!("Before\n\n{empty}>\n> ### HE1\n>\n> QE1\n\nAfter\n"),
+        );
+        assert_eq!(before_of(&document, "HE1"), Some(0), "{empty}");
+    }
+    // A callout that opens a forty div stands its top padding and the
+    // div's 40 pt (800 twips) below the paragraph above, which holds the
+    // 40 pt too, so that Word's bar starts at the padding (exception 23).
+    let (document, _) = build(
+        ENDS,
+        concat!(
+            "PF1\n\n::::forty\n:::callout note title=\"CF1\"\nCF2\n:::\n",
+            "::::\n\nAfter\n",
+        ),
+    );
+    assert_eq!(before_of(&document, "CF1"), Some(987));
+    assert_eq!(spacing(props(&document, "PF1"), "w:after"), Some(800));
 }

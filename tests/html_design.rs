@@ -389,7 +389,7 @@ fn vocabulary_styles_write_scoped_rules_in_a_fixed_order() {
             ":where([data-writer-document]) td:empty::before,:where([data-writer-document]) th:empty::before{content:\"\\200b\"}\n",
             ":where([data-writer-document]) h1:where(:not(.title)),:where([data-writer-document]) .references-title{font-size:1.2727rem;color:#0a2f41;font-weight:700;text-align:start;margin-top:1.8182rem;margin-bottom:0.5455rem;break-inside:avoid;break-after:avoid}\n",
             ":where([data-writer-document]) h2{font-size:1.0909rem;line-height:1.2}\n",
-            ":where([data-writer-document]) h1.unlisted,:where([data-writer-document]) h1.notoc,:where([data-writer-document]) .abstract h1{font-size:1.6364rem}\n",
+            ":where([data-writer-document]) h1.unlisted,:where([data-writer-document]) h1.notoc,:where([data-writer-document]) section.abstract h1{font-size:1.6364rem}\n",
             ":where([data-writer-document]) p.toc-title{font-size:1.4545rem;color:#0a2f41;font-weight:400;text-align:start;margin-top:1.8182rem;margin-bottom:0.5455rem;break-inside:avoid;break-after:avoid}\n",
             ":where([data-writer-document]) nav.toc>ol>li>a{display:block;font-weight:700;margin-top:0.5455rem}\n",
             ":where([data-writer-document]) nav.toc>ol,:where([data-writer-document]) nav.toc>ol>li{margin-top:0}\n",
@@ -460,11 +460,29 @@ fn vocabulary_names_match_by_key_and_justified_authors_stay_stacked() {
     );
 }
 
+/// A container's first block, past an empty div whose style draws
+/// nothing, which is no block (C145).
+const FIRST: &str =
+    ":nth-child(1 of :where(:not(div:empty:not([data-style]))))";
+
+/// A container's last block, past an empty div, as [`FIRST`].
+const LAST: &str =
+    ":nth-last-child(1 of :where(:not(div:empty:not([data-style]))))";
+
 /// C127's rule for `container`: its last block gives way at any depth,
 /// except inside a display equation.
 fn closing(container: &str) -> String {
     format!(
-        "{container}>:last-child,{container} :last-child:where(:not({container} :not(:last-child):not({container}) *,.equation>*)){{margin-bottom:0}}"
+        "{container}>{LAST},{container} {LAST}:where(:not({container} :not({LAST}):not({container}) *,.equation>*)){{margin-bottom:0}}"
+    )
+}
+
+/// C146's rule for `container`, [`closing`]'s mirror: its first block
+/// gives way at any depth, except inside a display equation and at a
+/// nested list or code block in a list item (C160).
+fn opening(container: &str) -> String {
+    format!(
+        "{container}>{FIRST},{container} {FIRST}:where(:not({container} :not({FIRST}):not({container}) *,.equation>*,li>:is(ul,ol,pre))){{margin-top:0}}"
     )
 }
 
@@ -475,20 +493,28 @@ fn a_divs_spaces_replace_its_first_and_last_childs_margins() {
     assert!(has(
         "[data-style=\"Closing\"]{margin-top:1.5462rem;margin-bottom:2.0616rem;break-inside:avoid;break-after:avoid}"
     ));
-    assert!(has("[data-style=\"Closing\"]>:first-child{margin-top:0}"));
     // A caption or a term that opens the first block gives way too (C106).
-    assert!(has(
-        "[data-style=\"Closing\"]>:first-child>:is(figcaption,dt):first-child{margin-top:0}"
-    ));
-    // Its last block gives way at any depth (C127).
+    assert!(has(&format!(
+        "[data-style=\"Closing\"]>{FIRST}>:is(figcaption,dt):first-child{{margin-top:0}}"
+    )));
+    // Its first and last blocks give way at any depth (C127, C146).
+    assert!(has(&opening("[data-style=\"Closing\"]")));
     assert!(has(&closing("[data-style=\"Closing\"]")));
     assert!(has(&closing("[data-style=\"Recipient\"]")));
-    assert!(has("[data-style=\"Caption\"]>:first-child{margin-top:0}"));
+    assert!(has(&opening("[data-style=\"Caption\"]")));
     assert!(has("[data-style=\"Note\"]{text-align:center}"));
     assert!(has("[data-style=\"Note\"] p{text-align:inherit}"));
-    assert!(!has("[data-style=\"Recipient\"]>:first-child{margin-top:0}"));
+    // A space after alone gives the top to the paragraph before: the
+    // first block gives way there too, as the PDF's block drops its above
+    // (D73, C146).
+    assert!(has(&opening("[data-style=\"Recipient\"]")));
+    // The chain's first selector is the direct child's, written once
+    // (C160).
+    assert!(!css.contains(&format!(
+        "[data-style=\"Recipient\"]>{FIRST}{{margin-top:0}}"
+    )));
     // Without a paragraph spacing, a space before alone sets no bottom.
-    assert!(!css.contains("[data-style=\"Caption\"]>:last-child"));
+    assert!(!css.contains(&format!("[data-style=\"Caption\"]>{LAST}")));
     assert!(!css.contains("[data-style=\"Note\"]>"));
     assert!(!css.contains("[data-style=\"Subtitle\"]>"));
 }
@@ -510,6 +536,100 @@ fn a_containers_last_block_gives_way_at_any_depth() {
     assert_eq!(specificity(deep), specificity(last));
 }
 
+/// D73, C146: [`opening`]'s chain, the last block's mirror: a container's
+/// first block gives way at any depth, in a style that sets its space
+/// before, in one that sets only its space after, whose top is the body's,
+/// and in a quote.
+#[test]
+fn a_containers_first_block_gives_way_at_any_depth() {
+    let css = styles_css(&design(serde_json::json!({"styles": {
+        "ten": {"space_before": "10pt", "space_after": "10pt"},
+        "aft": {"space_after": "12pt"},
+    }})));
+    for style in ["ten", "aft"] {
+        let rule = opening(&format!("[data-style=\"{style}\"]"));
+        assert!(css.lines().any(|line| line == rule), "{css}");
+        assert!(rule.contains(",.equation>*,li>:is(ul,ol,pre)))"));
+        let [first, deep] = selectors(&rule)[..] else {
+            panic!("{rule}");
+        };
+        assert_eq!(specificity(first), (0, 2, 0));
+        assert_eq!(specificity(deep), specificity(first));
+    }
+    let builtin = defaults_css(&over_layer_0(serde_json::json!({})));
+    let rule = opening("blockquote");
+    let [first, deep] = selectors(&rule)[..] else {
+        panic!("{rule}");
+    };
+    let scope = ":where([data-writer-document])";
+    let line = format!("{scope} {first},{scope} {deep}{{margin-top:0}}");
+    assert!(builtin.lines().any(|found| found == line), "{builtin}");
+    // The chain runs down first blocks and stops at the first that is not.
+    // Where no empty div stands, [`FIRST`] is `:first-child`, which
+    // `scraper` parses, as it does not `:nth-child(of)`.
+    let html = page("> - IA\n>\n>   IB\n> - IC\n>\n> PA\n");
+    let chain = format!("{first},{deep}").replace(FIRST, ":first-child");
+    let chain = scraper::Selector::parse(&chain).unwrap();
+    assert_eq!(matched(&html, &chain), ["ul", "li", "p"]);
+    // It stops at a nested list or code block under a tight item's text,
+    // which HTML writes as a bare text node that `:first-child` does not
+    // count: they keep their S (C160). What it still reaches inside them,
+    // a first item or the code's inline elements, has no margin above.
+    let html = page("> - LA\n>   - LB\n> - LC\n");
+    assert_eq!(matched(&html, &chain), ["ul", "li", "li"]);
+    let html = page("> - LA\n>   ```\n>   C\n>   ```\n> - LC\n");
+    assert_eq!(matched(&html, &chain), ["ul", "li", "code", "span.line"]);
+}
+
+/// C157: an empty div whose style draws (only such a div carries
+/// `data-style`, C139, C141) stands P below its box, as the PDF's
+/// `writer-styled` stands P as its `below` for a style that sets no space
+/// after. The rule has no specificity, so a style's own space after and a
+/// container's edge rules win.
+#[test]
+fn a_drawn_empty_div_stands_p_below() {
+    let builtin = defaults_css(&merge(&[defaults::layer(APPLIED)]).unwrap());
+    let space = builtin
+        .lines()
+        .find_map(|line| line.split_once("blockquote{margin-block:0 "))
+        .and_then(|(_, value)| value.strip_suffix('}'))
+        .unwrap();
+    let rule = format!(
+        ":where([data-writer-document]) :where(div:empty[data-style])\
+         {{margin-bottom:{space}}}"
+    );
+    assert!(builtin.lines().any(|line| line == rule), "{builtin}");
+    let [selector] = selectors(&rule)[..] else {
+        panic!("{rule}");
+    };
+    assert_eq!(specificity(selector), (0, 0, 0));
+    // A style's space after is a rule of one attribute's weight.
+    let css = styles_css(&design(serde_json::json!({
+        "styles": {"bar": {"space_after": "4pt"}}
+    })));
+    assert!(css.contains("[data-style=\"bar\"]{margin-bottom:4pt}"), "{css}");
+}
+
+/// C145: an empty div that takes no style is written with nothing inside,
+/// so that `:empty` holds, and a container's first and last blocks are the
+/// ones past it, as the PDF and Word show nothing for it.
+#[test]
+fn an_empty_div_is_no_edge() {
+    let html =
+        page("> ::: ten\n> :::\n>\n> PA\n>\n> PB\n>\n> ::: ten\n> :::\n");
+    assert_eq!(html.matches("<div class=\"ten\"></div>\n").count(), 2);
+    // Both divs are what [`FIRST`] and [`LAST`] pass over, and nothing
+    // else in the quote is.
+    let skipped = "div:empty:not([data-style])";
+    let empty = format!("blockquote>{skipped}");
+    let empty = scraper::Selector::parse(&empty).unwrap();
+    assert_eq!(matched(&html, &empty), ["div.ten", "div.ten"]);
+    let blocks = scraper::Selector::parse("blockquote>*").unwrap();
+    assert_eq!(matched(&html, &blocks), ["div.ten", "p", "p", "div.ten"]);
+    assert_eq!(FIRST, format!(":nth-child(1 of :where(:not({skipped})))"));
+    assert_eq!(LAST, format!(":nth-last-child(1 of :where(:not({skipped})))"));
+}
+
 #[test]
 fn a_space_before_alone_keeps_the_bodys_space_after() {
     // §0.3 key by key: the unset space after is the body's, as in the PDF,
@@ -520,7 +640,7 @@ fn a_space_before_alone_keeps_the_bodys_space_after() {
     })));
     let has = |expected: &str| css.lines().any(|line| line == expected);
     assert!(has("[data-style=\"pre\"]{margin-top:10pt;margin-bottom:6pt}"));
-    assert!(has("[data-style=\"pre\"]>:first-child{margin-top:0}"));
+    assert!(has(&opening("[data-style=\"pre\"]")));
     assert!(has(&closing("[data-style=\"pre\"]")));
 }
 
@@ -598,8 +718,11 @@ fn layout(design: &Design) -> String {
     writer::html::design::layout_css(design, &mut targets).unwrap()
 }
 
-/// A selector's specificity as (ids, classes, elements); `:where()` adds
-/// none. Enough for the selectors the design and the default theme write.
+/// A selector's specificity as (ids, classes, elements), as Selectors 4
+/// counts it: `:where()` adds none, `:is()`, `:not()` and `:has()` their
+/// most specific argument, and `:nth-child(… of S)` a class and S's most
+/// specific. Enough for the selectors the design and the default theme
+/// write.
 fn specificity(selector: &str) -> (u32, u32, u32) {
     let chars: Vec<char> = selector.chars().collect();
     let name = |mut at: usize| {
@@ -648,14 +771,39 @@ fn specificity(selector: &str) -> (u32, u32, u32) {
             ':' => {
                 let end = name(at + 1);
                 let pseudo: String = chars[at + 1..end].iter().collect();
-                if pseudo != "where" {
-                    classes += 1;
-                }
-                if chars.get(end) == Some(&'(') {
+                let close = if chars.get(end) == Some(&'(') {
                     group(end)
                 } else {
                     end
-                }
+                };
+                let argument: String = if close > end {
+                    chars[end + 1..close - 1].iter().collect()
+                } else {
+                    String::new()
+                };
+                let argument = argument.as_str();
+                // The most specific of a selector list.
+                let most = |list: &str| {
+                    theme_css::complex_selectors(list)
+                        .into_iter()
+                        .map(specificity)
+                        .max()
+                        .unwrap_or_default()
+                };
+                let (a, b, c) = match pseudo.as_str() {
+                    "where" => (0, 0, 0),
+                    "is" | "not" | "has" => most(argument),
+                    "nth-child" | "nth-last-child" => {
+                        let of = argument.split_once(" of ");
+                        let (a, b, c) = of.map_or((0, 0, 0), |(_, s)| most(s));
+                        (a, b + 1, c)
+                    }
+                    _ => (0, 1, 0),
+                };
+                ids += a;
+                classes += b;
+                elements += c;
+                close
             }
             c if c.is_alphabetic() => {
                 elements += 1;
@@ -749,15 +897,14 @@ fn the_themes_class_rules_outrank_the_paragraph_rule() {
     // And layer 0's for a block quote's last block at any depth (T112,
     // C127), a callout's title and last block (T113, C127) and a cell's
     // last part (T113).
+    let [quote, callout] = ["blockquote", ".callout"].map(|container| {
+        format!(
+            "{container} {LAST}:where(:not({container} :not({LAST}):not({container}) *,.equation>*))"
+        )
+    });
     for (selector, margin) in [
-        (
-            "blockquote :last-child:where(:not(blockquote :not(:last-child):not(blockquote) *,.equation>*))",
-            "{margin-bottom:0}",
-        ),
-        (
-            ".callout :last-child:where(:not(.callout :not(:last-child):not(.callout) *,.equation>*))",
-            "{margin-bottom:0}",
-        ),
+        (quote.as_str(), "{margin-bottom:0}"),
+        (callout.as_str(), "{margin-bottom:0}"),
         (".callout-title", ";margin-bottom:0.4rem}"),
         (".output>:last-child", "{margin-bottom:0}"),
     ] {
@@ -832,17 +979,28 @@ fn layer_zeros_lists_cycle_the_body_fonts_bullets() {
         .and_then(|(_, value)| value.strip_suffix('}'))
         .unwrap();
     assert!(builtin.contains(&format!(
-        ":where([data-writer-document]) li:has(>p)>:is(ul,ol)\
+        ":where([data-writer-document]) :is(ul,ol):has(>li>p)>li>:is(ul,ol)\
          {{margin-bottom:{space}}}\n"
     )));
-    // C136: a loose item, and a definition but the last, is P above the
-    // next whatever it ends with, as the PDF's gap holds.
+    // C136, C150: an item of a loose list, a list one of whose items has
+    // a paragraph, is P above the next whatever it ends with, as the PDF's
+    // gap holds; so is a definition above the next term (C149).
     assert!(builtin.contains(&format!(
-        ":where([data-writer-document]) li:has(>p)+li{{margin-top:{space}}}\n"
+        ":where([data-writer-document]) :is(ul,ol):has(>li>p)>li+li\
+         {{margin-top:{space}}}\n"
     )));
     assert!(builtin.contains(&format!(
-        ":where([data-writer-document]) dd:where(:not(:last-child))\
+        ":where([data-writer-document]) dd:where(:has(+dt))\
          {{margin-bottom:{space}}}\n"
+    )));
+    // A list's last definition ends in its last block's own space, which
+    // the list's P below replaces (C149): its paragraph and its tight
+    // list give way there.
+    let last = "dd:where(:not(:has(+dd)))";
+    assert!(builtin.contains(&format!(
+        ":where([data-writer-document]) {last}>p{LAST},\
+         :where([data-writer-document]) \
+         {last}>:is(ul,ol):where(:not(:has(>li>p))){LAST}{{margin-bottom:0}}\n"
     )));
 
     let css = layout(&design(serde_json::json!({
@@ -881,13 +1039,13 @@ fn a_table_after_a_loose_items_text_keeps_its_own_space() {
     // (C22). A loose item's text is a paragraph, and the table under it
     // keeps its own space (C39).
     let list = find("li>:is(blockquote,dl,table,figure,div)");
-    let table = find("li:has(>p)>table{");
+    let table = find(":is(ul,ol):has(>li>p)>li>table{");
     assert!(list.ends_with("{margin-top:0.25rem}"), "{list}");
     assert!(table.ends_with("{margin-top:1.5rem}"), "{table}");
     assert!(builtin.find(list).unwrap() < builtin.find(table).unwrap());
-    // The helper counts `:is()` and `:has()` as a class where CSS counts
-    // their arguments, an element each here, so the order holds in both:
-    // (0,0,3) above (0,0,2).
+    // `:is()` and `:has()` count their most specific argument (Selectors
+    // 4), so the loose item's table, (0,0,5), outranks the tight one's,
+    // (0,0,2).
     let tight = selectors(list)
         .into_iter()
         .find(|selector| selector.contains(":is("))
@@ -1082,7 +1240,7 @@ fn a_caption_or_a_term_that_opens_a_quote_gives_way() {
     let css = defaults_css(&over_layer_0(serde_json::json!({})));
     let scope = ":where([data-writer-document])";
     let line = format!(
-        "{scope} blockquote>:first-child>:is(figcaption,dt):first-child\
+        "{scope} blockquote>{FIRST}>:is(figcaption,dt):first-child\
          {{margin-top:0}}"
     );
     assert!(css.lines().any(|found| found == line), "{css}");

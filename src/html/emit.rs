@@ -147,6 +147,29 @@ pub const MARKUP_CLASSES: &[&str] = &[
     "output-result",
 ];
 
+/// Every class the frontends, resolve and the notebook reader give the IR,
+/// which HTML writes as it is and the theme selects (html-output.md §7).
+pub const FRONTEND_CLASSES: &[&str] = &[
+    "overline", "unresolved-reference", "subcaption", "output-text",
+    "output-stream-stdout", "output-stream-stderr", "output-json",
+];
+
+/// The prefixes of the class families HTML writes (html-output.md §1.15):
+/// syntax tokens, code languages, ANSI runs, KaTeX's markup and the
+/// furniture's.
+pub const CLASS_PREFIXES: &[&str] =
+    &["hl-", "language-", "ansi-", "katex", "w-"];
+
+/// Whether writer's HTML gives `class` to markup of its own: a class of
+/// [`MARKUP_CLASSES`] or [`FRONTEND_CLASSES`], or one that starts with a
+/// prefix of [`CLASS_PREFIXES`] (D74, C153). Exact and case-sensitive, as
+/// class selectors are in standards mode.
+pub fn is_markup_class(class: &str) -> bool {
+    MARKUP_CLASSES.contains(&class)
+        || FRONTEND_CLASSES.contains(&class)
+        || CLASS_PREFIXES.iter().any(|prefix| class.starts_with(prefix))
+}
+
 /// Escapes exactly the five HTML-sensitive characters, preserving other text.
 pub fn escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
@@ -835,11 +858,12 @@ impl<'d> Emitter<'d, '_, '_> {
         span: Option<&SourceSpan>,
     ) -> String {
         let mut own = Vec::new();
-        // An empty div whose style draws nothing takes none of its spaces,
-        // as the PDF and Word show nothing for it (C139).
+        // A div that holds nothing and whose style draws nothing takes none
+        // of its spaces, as the PDF and Word show nothing for it (C139,
+        // C141).
         let design = self.opts.design;
-        let shown =
-            !blocks.is_empty() || crate::design::empty_div_draws(design, attrs);
+        let shown = !crate::design::holds_nothing(design, blocks, "html")
+            || crate::design::empty_div_draws(design, attrs);
         if let Some(name) = crate::design::style_for(design, attrs)
             && shown
         {
@@ -858,11 +882,14 @@ impl<'d> Emitter<'d, '_, '_> {
         if attrs.classes.iter().any(|class| class == "column") {
             consumed.push("width");
         }
-        format!(
-            "{}\n{}</div>\n",
-            self.tag("div", attrs, &[], &own, &consumed, span, false),
-            self.blocks(blocks)
-        )
+        let open = self.tag("div", attrs, &[], &own, &consumed, span, false);
+        let inner = self.blocks(blocks);
+        // Nothing inside, not even a line break, so that CSS's `:empty`
+        // holds and a container's edge rules pass over it (C145).
+        if inner.is_empty() {
+            return format!("{open}</div>\n");
+        }
+        format!("{open}\n{inner}</div>\n")
     }
 
     fn callout_title(&self, kind: &str) -> String {

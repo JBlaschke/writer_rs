@@ -150,13 +150,15 @@ fn serve_minimal_page() {
 
 /// The page within its budget, and the web fonts it embeds within theirs:
 /// the four faces of Libertinus Serif (`[html] fonts = "embed"`, R13 D7).
+/// A container's edge rules past empty divs and its first block's chain
+/// (C145, C146) took the math page past its earlier budget, 700,000 B.
 #[test]
 fn standalone_size_budget() {
     const FONTS: usize = 1_300_000;
     let dir = tempfile::tempdir().unwrap();
     let mut worlds = WorldSlot::new();
     let font = Regex::new(r"data:font/woff;base64,[A-Za-z0-9+/=]+").unwrap();
-    for (name, budget) in [("minimal", 60_000), ("math", 700_000)] {
+    for (name, budget) in [("minimal", 60_000), ("math", 708_000)] {
         let out = dir.path().join(format!("{name}.html"));
         let mut opts =
             BuildOptions::new(fixture_dir().join(format!("{name}.md")));

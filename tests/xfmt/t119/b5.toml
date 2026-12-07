@@ -3,8 +3,8 @@
 # an image's caption, which layer 0 does not give them. The larger of
 # Figure's space and the caption's own stands outside the figure in every
 # format, a list item's last figure included. A caption that opens a
-# quote's first block gives way at its top in the PDF and HTML (C106;
-# Word keeps it, exception 52); b5's `center` divs set no space before,
+# quote's first block gives way at its top in the PDF and HTML (C106),
+# and since D73 in Word (C147); b5's `center` divs set no space before,
 # so a caption or a term that opens one keeps its space in every format
 # (design.md §8.7, §8.8).
 [document]

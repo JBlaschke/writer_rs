@@ -871,7 +871,13 @@ Ten of these names belong to writer's own elements and never to a div:
 footnotes, the bibliography and subcaptions everywhere. A div that names one,
 by a class or by `custom-style`, such as `::: Equation`, stays a plain div in
 every output, and `writer check` warns about it (`design-style-reserved`);
-give such a div a name of its own instead.
+give such a div a name of its own instead. The same goes for a div class
+that writer's HTML gives its own markup, such as `equation`, `callout`,
+`cell-prompt`, `footnotes` or a `hl-` class: HTML may style such a div as
+that markup, where the PDF and Word do not, so `writer check` warns
+(`design-class-reserved`). A class that names the div's own built-in style,
+such as `::: title` or `::: abstract`, is a style selection and gives no
+warning; a style of your own named after such a class is not, and warns.
 
 `space_before` and `space_after` are spaces between line boxes ([body
 text](#body-text)), in all three outputs: a heading with `space_before =

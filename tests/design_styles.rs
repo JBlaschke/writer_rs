@@ -265,15 +265,20 @@ fn a_div_that_names_two_styles_warns_that_only_the_first_applies() {
 fn an_empty_div_takes_its_style_only_when_the_style_draws() {
     // C139: an empty div whose style draws nothing is no block, so HTML and
     // the PDF leave its style and spaces out, as Word writes only its
-    // bookmark; a top border draws, so that div keeps its style. Both keep
-    // their ids.
+    // bookmark; a top border draws, so that div keeps its style, and so
+    // does a left bar over top padding (C142), not one without. A div
+    // that holds only a raw block of another format or an empty div holds
+    // nothing too (C141). Each keeps its id, and the PDF's source keeps its
+    // classes in a `writer-div` with `style: none` (C143).
     let root = tempfile::tempdir().unwrap();
     let input = root.path().join("document.md");
     std::fs::write(
         &input,
         concat!(
             "Before\n\n::: ten {#gap}\n:::\n\n",
-            "::: ruled {#line}\n:::\n\nAfter\n",
+            "::: ruled {#line}\n:::\n\n::: bar\n:::\n\n::: flat\n:::\n\n",
+            "::: ten\n```{=latex}\n\\relax\n```\n:::\n\n",
+            ":::: ten\n::: foo\n:::\n::::\n\nAfter\n",
         ),
     )
     .unwrap();
@@ -281,6 +286,11 @@ fn an_empty_div_takes_its_style_only_when_the_style_draws() {
         "[design.styles.ten]\nspace_before = '10pt'\nspace_after = '10pt'\n",
         "[design.styles.ruled]\nspace_before = '10pt'\n",
         "border = { side = 'top', width = '1pt' }\n",
+        "[design.styles.bar]\nspace_before = '10pt'\n",
+        "border = { side = 'left', width = '2pt' }\n",
+        "padding = { top = '6pt' }\n",
+        "[design.styles.flat]\nspace_before = '10pt'\n",
+        "border = { side = 'left', width = '2pt' }\n",
     ))
     .unwrap();
     let report = pipeline::build_targets(
@@ -293,12 +303,27 @@ fn an_empty_div_takes_its_style_only_when_the_style_draws() {
     }
     let html = std::fs::read_to_string(root.path().join("dist/document.html"))
         .unwrap();
-    assert!(html.contains("<div id=\"gap\" class=\"ten\">\n</div>"));
+    assert!(html.contains("<div id=\"gap\" class=\"ten\"></div>"), "{html}");
     assert!(html.contains("class=\"ruled\" data-style=\"ruled\">"));
+    assert!(html.contains("<div class=\"bar\" data-style=\"bar\"></div>"));
+    assert!(html.contains("<div class=\"flat\"></div>"), "{html}");
+    assert!(html.contains("<div class=\"ten\">\n<div class=\"foo\"></div>"));
+    let main = &html[html.find("<main").unwrap()..];
+    assert!(!main.contains("data-style=\"ten\""), "{main}");
     let source =
         std::fs::read_to_string(root.path().join("dist/document.typ")).unwrap();
     assert!(source.contains("<gap>"), "{source}");
     assert!(source.contains("<line>"), "{source}");
     assert!(!source.contains("writer-div(style: \"ten\""), "{source}");
+    assert!(source.contains(
+        "#metadata(none) <gap>\n#writer-div(style: none, classes: (\"ten\",))[\n]"
+    ));
+    assert_eq!(
+        source.matches("#writer-div(style: none, classes: (\"ten\",))").count(),
+        3,
+        "{source}"
+    );
     assert!(source.contains("writer-div(style: \"ruled\""), "{source}");
+    assert!(source.contains("writer-div(style: \"bar\""), "{source}");
+    assert!(source.contains("#writer-div(style: none, classes: (\"flat\",))"));
 }

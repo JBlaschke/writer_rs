@@ -199,6 +199,19 @@ The theme also supports these directive, typst and notebook classes:
 - `.subcaption` — Group-panel caption, a span in the `Subcaption` style (from the design); a div of this class is a plain div.
 - `.no-print` — Content omitted from print.
 
+writer's HTML also writes classes of these families:
+
+- `.hl-*` — A highlighted code token.
+- `.language-*` — A code block's language.
+- `.ansi-*` — A run of ANSI-coloured notebook output (below).
+- `.katex*` — KaTeX's equation markup.
+- `.w-*` — The page furniture's headers and footers in print.
+
+A Markdown div whose class is one of the classes above, other than
+`.columns`, `.column` and `.no-print`, is styled as that markup in HTML alone,
+so `writer check` warns `design-class-reserved` for it; a class that names the
+div's own design style, such as `title` or `figure`, selects that style.
+
 The div classes `left`, `center`, `right`, `small` (85% of the body text
 size, wherever the div is) and `large` (125%) are not this theme's rules but
 styles of writer's built-in design, so such a div looks the same in HTML, the
