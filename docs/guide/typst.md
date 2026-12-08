@@ -84,10 +84,13 @@ document reads them as Typst values through the package:
 
 `theme.colors.accent` is a colour, `theme.text.size` and
 `theme.page.margin.top` are lengths, `theme.fonts.heading` is a family and
-`theme.styles` holds the named styles; an unset key is `none`.
+`theme.styles` holds the named styles. A key that your design leaves unset
+holds the built-in value, so a template cannot tell from it whether the
+project set the key; a key that neither sets is `none`.
 `style-tokens(theme, name)` returns one named style, with every key unset
-when the design does not declare it, and its `text` field holds the arguments
-for `text(..)`. A template that passes its arguments on writes
+when neither your design nor the built-in design declares it, and its `text`
+field holds the arguments for `text(..)`. A template that passes its
+arguments on writes
 `base.design-tokens(..args)`, which also sees an exported source's `design:`
 argument.
 

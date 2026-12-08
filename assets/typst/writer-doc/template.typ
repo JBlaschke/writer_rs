@@ -13,15 +13,17 @@
 // (meta, theme) => content draws its result, for example a cover page).
 // Typography: font, heading-font, mono-font, size, leading, spacing, justify,
 // margin, text-fill, link-fill, background. Design: design (auto reads the
-// writer-design input, none keeps the package defaults, a dictionary replaces
-// the input; exported sources pass their copied design here). References:
+// writer-design input, none keeps the built-in design, a dictionary is laid
+// over the built-in design key by key; exported sources pass their copied
+// design here). References:
 // bibliography, cite-style/csl, cite-locale. Config maps: markdown, math,
 // references, html, pdf, docx, latex, typst, notebook. Ignored routing
 // options: theme, template, reference-doc, latex-template. Other named
 // arguments are accepted as extras. To set an argument for every document,
 // pass it after ..args: base.writer-doc.with(..args, title-block: cover).
 //
-// `theme` is the design as Typst values, `none` for an unset key:
+// `theme` is the design as Typst values, the built-in value for a key the
+// design leaves unset and `none` for a key that neither sets:
 // theme.colors.accent, theme.fonts.heading, theme.text.size,
 // theme.page.margin.top, theme.styles. base.style-tokens(theme, "Title") is
 // one named style; its `text` field holds the arguments of text(..) for its
