@@ -1,0 +1,258 @@
+# Line metrics of common font families (T106; design.md §7.4).
+#
+# Word's `w:line` and the PDF's line box (design.md §0.3) depend on a
+# family's single line `s` and the part of it above the baseline `a`, both
+# in em. writer looks a family up here before it reads any font file, so a
+# document gives the same DOCX and PDF on a machine without the family.
+#
+#   s = (win_ascent + win_descent + max(0, hhea_gap - (win_ascent
+#       + win_descent - hhea_ascent + hhea_descent))) / upm
+#   a = s + hhea_descent / upm          (hhea_descent is negative)
+#
+# The six ascent and descent columns are the font's own, in font units:
+# Chrome takes its line metrics from hhea on macOS and from win (or typo,
+# with USE_TYPO_METRICS) on Windows, which R13 §3.2's c needs. Each table
+# is keyed by the family in lower case, as Typst's font book names it. The
+# values were read from the files named in each comment with
+# scripts/xfmt/metrics.py on 2026-11-23; s and a of Calibri, Calibri Light,
+# Consolas and Cambria Math were compared with Word's own lines
+# (docs/dev/docx-validation.md, T103). A row marked `measured` takes s and
+# a from Word's lines where the formula does not hold.
+#
+# The underline position and thickness are the `post` table's, in font
+# units, read from the same files on 2026-11-26 (T111). The PDF draws a
+# link's underline centred `-underline_position` below the baseline, and
+# the HTML gives it as an offset of its top edge and a thickness in em
+# (design.md §0.4, R13 D20).
+#
+# `hair_space` is the advance of U+200A in font units, read from the same
+# files with scripts/xfmt/metrics.py's `advances` on 2026-11-29; a family
+# without the character has none. Word's note number takes its 0.05 em gap
+# from a hair space with character spacing (design.md §0.4, T115).
+
+# typst-assets 0.15.1, LibertinusSerif-Regular.otf (R12 §2.1: 1.140, 0.894)
+["libertinus serif"]
+s = 1.14
+a = 0.894
+upm = 1000
+hhea_ascent = 894
+hhea_descent = -246
+hhea_gap = 0
+typo_ascent = 894
+typo_descent = -246
+win_ascent = 894
+win_descent = 246
+underline_position = -78
+underline_thickness = 40
+hair_space = 26
+
+# typst-assets 0.15.1, DejaVuSansMono.ttf (R12 §2.1: 2384/2048, 1901/2048)
+["dejavu sans mono"]
+s = 1.1640625
+a = 0.92822265625
+upm = 2048
+hhea_ascent = 1901
+hhea_descent = -483
+hhea_gap = 0
+typo_ascent = 1556
+typo_descent = -492
+win_ascent = 1901
+win_descent = 483
+underline_position = -130
+underline_thickness = 90
+hair_space = 1233
+
+# typst-assets 0.15.1, NewCM10-Regular.otf (R12 §2.1: 1.417, 1.127)
+["new computer modern"]
+s = 1.417
+a = 1.127
+upm = 1000
+hhea_ascent = 1127
+hhea_descent = -290
+hhea_gap = 0
+typo_ascent = 806
+typo_descent = -194
+win_ascent = 1127
+win_descent = 290
+underline_position = -126
+underline_thickness = 40
+hair_space = 28
+
+# typst-assets 0.15.1, NewCMMath-Regular.otf
+["new computer modern math"]
+s = 6.62
+a = 6.426
+upm = 1000
+hhea_ascent = 806
+hhea_descent = -194
+hhea_gap = 200
+typo_ascent = 806
+typo_descent = -194
+win_ascent = 3560
+win_descent = 3060
+underline_position = -220
+underline_thickness = 40
+hair_space = 100
+
+# Microsoft Word 16.115, DFonts/Calibri.ttf
+["calibri"]
+s = 1.220703125
+a = 0.9521484375
+upm = 2048
+hhea_ascent = 1950
+hhea_descent = -550
+hhea_gap = 0
+typo_ascent = 1536
+typo_descent = -512
+win_ascent = 1950
+win_descent = 550
+underline_position = -232
+underline_thickness = 134
+hair_space = 256
+
+# Microsoft Word 16.115, DFonts/calibril.ttf
+["calibri light"]
+s = 1.220703125
+a = 0.9521484375
+upm = 2048
+hhea_ascent = 1950
+hhea_descent = -550
+hhea_gap = 0
+typo_ascent = 1536
+typo_descent = -512
+win_ascent = 1950
+win_descent = 550
+underline_position = -261
+underline_thickness = 104
+hair_space = 256
+
+# Microsoft Word 16.115, DFonts/Consola.ttf
+["consolas"]
+s = 1.1708984375
+a = 0.91357421875
+upm = 2048
+hhea_ascent = 1521
+hhea_descent = -527
+hhea_gap = 350
+typo_ascent = 1521
+typo_descent = -527
+win_ascent = 1884
+win_descent = 514
+underline_position = -266
+underline_thickness = 144
+hair_space = 1126
+
+# Microsoft Word 16.115, DFonts/Cambria.ttc, face 0
+["cambria"]
+s = 1.17236328125
+a = 0.9501953125
+upm = 2048
+hhea_ascent = 1946
+hhea_descent = -455
+hhea_gap = 0
+typo_ascent = 1593
+typo_descent = -455
+win_ascent = 1946
+win_descent = 455
+underline_position = -125
+underline_thickness = 116
+hair_space = 114
+
+# Microsoft Word 16.115, DFonts/Cambria.ttc, face 1. Its win metrics are
+# tall (6383 and 5045 units) to hold large operators, and the formula gives
+# s 5.580 and a 5.358; Word sets the face on its hhea lines, which equal
+# Cambria's (T103 F10 to F12: 28.50, 28.00 and 29.50 pt at 24 pt against
+# 28.80, 28.14 and 29.33 from these values).
+["cambria math"]
+s = 1.17236328125
+a = 0.9501953125
+measured = true
+upm = 2048
+hhea_ascent = 1946
+hhea_descent = -455
+hhea_gap = 0
+typo_ascent = 1593
+typo_descent = -455
+win_ascent = 6383
+win_descent = 5045
+underline_position = -125
+underline_thickness = 116
+hair_space = 114
+
+# Microsoft Word 16.115, DFonts/Aptos.ttf
+["aptos"]
+s = 1.28466796875
+a = 1.0029296875
+upm = 2048
+hhea_ascent = 1923
+hhea_descent = -577
+hhea_gap = 0
+typo_ascent = 1923
+typo_descent = -577
+win_ascent = 2068
+win_descent = 563
+underline_position = -100
+underline_thickness = 50
+
+# Adobe, SourceSans3-Regular.ttf 3.052 (R12 §2.1: 1.424, 1.024)
+["source sans 3"]
+s = 1.424
+a = 1.024
+upm = 1000
+hhea_ascent = 1024
+hhea_descent = -400
+hhea_gap = 0
+typo_ascent = 1024
+typo_descent = -400
+win_ascent = 934
+win_descent = 288
+underline_position = -50
+underline_thickness = 50
+hair_space = 20
+
+# macOS 26, Supplemental/Georgia.ttf (R13 §0.3: 2327/2048)
+["georgia"]
+s = 1.13623046875
+a = 0.9169921875
+upm = 2048
+hhea_ascent = 1878
+hhea_descent = -449
+hhea_gap = 0
+typo_ascent = 1549
+typo_descent = -444
+win_ascent = 1878
+win_descent = 449
+underline_position = -181
+underline_thickness = 101
+
+# macOS 26, Supplemental/Arial.ttf (R12 §2.1: 1.1499, 0.938)
+["arial"]
+s = 1.14990234375
+a = 0.93798828125
+upm = 2048
+hhea_ascent = 1854
+hhea_descent = -434
+hhea_gap = 67
+typo_ascent = 1491
+typo_descent = -431
+win_ascent = 1854
+win_descent = 434
+underline_position = -217
+underline_thickness = 150
+hair_space = 171
+
+# macOS 26, Supplemental/Times New Roman.ttf (R12 §2.1: 1.1499, 0.934)
+["times new roman"]
+s = 1.14990234375
+a = 0.93359375
+upm = 2048
+hhea_ascent = 1825
+hhea_descent = -443
+hhea_gap = 87
+typo_ascent = 1420
+typo_descent = -442
+win_ascent = 1825
+win_descent = 443
+underline_position = -223
+underline_thickness = 100
+hair_space = 171

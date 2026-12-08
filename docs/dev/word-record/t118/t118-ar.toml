@@ -1,0 +1,31 @@
+# T118's right-to-left probe (D63): probe p2's ar with the contents, the
+# furniture and system fonts for the PDF's Arabic.
+[document]
+lang = "ar"
+toc = true
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+superscript = true
+subscript = true
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = true
+
+[docx]
+update_fields = false
+
+[design.page.header]
+lines = ["رأس الصفحة HDR"]
+align = "left"
+
+[design.page.footer]
+lines = ["تذييل FL {page}"]
+right_lines = ["يمين FR"]

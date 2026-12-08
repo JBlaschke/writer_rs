@@ -37,6 +37,13 @@ pub const SERVE_THEME_CSS: &str = "/__writer/theme.css";
 /// URL of the live-reload client script (live-reload.md §1).
 pub const SERVE_LIVE_RELOAD_JS: &str = "/__writer/live-reload.js";
 
+/// MathML's font family when the design declares no `fonts.math`: layer 0's
+/// (R13 D28), whose Book face writer serves under `mathml_font = "embed"`.
+const MATH_FAMILY: &str = "New Computer Modern Math";
+
+/// The vendored WOFF2 of [`MATH_FAMILY`]'s Book face.
+const MATH_WOFF2: &str = "vendor/new-computer-modern-math/NewCMMath-Book.woff2";
+
 /// The text the dev server serves for `css`, the stylesheet at the normalized
 /// helper path `key` of `theme`'s chain (a file a template links with
 /// `style()`): each relative `url()` that names a file (next to the stylesheet,
@@ -71,6 +78,7 @@ fn render_document(mut input: RenderInput<'_>) -> Result<RenderedDocument> {
     let mut state = HelperState {
         theme: input.theme.clone(),
         design: input.design.clone(),
+        fonts: input.config.html.fonts,
         mode: input.output.clone(),
         registry: AssetRegistry::new(),
         files: Vec::new(),
@@ -145,6 +153,7 @@ fn script_safe_json(json: &str) -> String {
 struct HelperState {
     theme: Theme,
     design: crate::design::Design,
+    fonts: crate::config::HtmlFonts,
     mode: OutputMode,
     registry: AssetRegistry,
     files: Vec<EmittedFile>,
@@ -196,7 +205,8 @@ impl HelperState {
             _ => Targets::Placeholders(&mut self.registry),
         };
         let css = styles::compile(
-            &self.theme, &self.design, features, targets, &mut remote,
+            &self.theme, &self.design, self.fonts, features, targets,
+            &mut remote,
         )?;
         for (key, url) in remote {
             self.warn_remote_import(
@@ -400,6 +410,35 @@ impl HelperState {
             )),
         }
     }
+
+    /// The `@font-face` rules of MathML's font under `mathml_font =
+    /// "embed"` (R13 D28): a declared `fonts.math` with files embeds those
+    /// files; New Computer Modern Math, layer 0's, embeds writer's WOFF2 of
+    /// its Book face; another family is the reader's to have.
+    fn math_faces(
+        &mut self, family: &str, math: Option<&crate::design::Font>,
+    ) -> Result<String> {
+        if let Some(math) = math.filter(|math| !math.files.is_empty()) {
+            let mut css = String::new();
+            let mut targets = match &self.mode {
+                OutputMode::Serve => Targets::ServeUrls,
+                _ => Targets::Placeholders(&mut self.registry),
+            };
+            super::design::font_file_faces(
+                &mut css, &math.family, &math.files, &mut targets,
+            )?;
+            return self.with_emitter(|emitter| emitter.resolve_css(&css));
+        }
+        if !family.trim().eq_ignore_ascii_case(MATH_FAMILY) {
+            return Ok(String::new());
+        }
+        let url = self.asset(MATH_WOFF2)?;
+        Ok(format!(
+            "@font-face {{ font-family: {}; src: url(\"{url}\") format(\"woff2\"); }}\n",
+            super::design::css_string(family)
+        ))
+    }
+
     fn math_init(
         &mut self, usage: MathUsage, font: MathmlFont, options: &str,
     ) -> Result<String> {
@@ -414,16 +453,23 @@ impl HelperState {
         }
         if usage.mathml || usage.typst_mathml {
             let mut css = String::from("<style id=\"writer-math\">\n");
+            let math = self.design.fonts.math.clone();
+            let family = math.as_ref().map_or(MATH_FAMILY, |f| &f.family);
             if font == MathmlFont::Embed {
-                let url = self
-                    .asset("vendor/latin-modern-math/latinmodern-math.woff2")?;
-                let _ = writeln!(
-                    css,
-                    "@font-face {{ font-family: \"Latin Modern Math\"; src: url(\"{url}\") format(\"woff2\"); }}"
-                );
+                css.push_str(&self.math_faces(family, math.as_ref())?);
             }
-            css.push_str(
-                "math { font-family: \"Latin Modern Math\", \"STIX Two Math\", \"Cambria Math\", \"Libertinus Math\", math; }"
+            // The design's family, then the names an installed copy of it
+            // answers to, which `mathml_font = "system"` needs.
+            let mut families = vec![super::design::css_string(family)];
+            families.extend(
+                crate::design::installed_families(family)
+                    .iter()
+                    .map(|name| super::design::css_string(name)),
+            );
+            let _ = write!(
+                css,
+                "math {{ font-family: {}, \"STIX Two Math\", \"Cambria Math\", \"Libertinus Math\", math; }}",
+                families.join(", ")
             );
             if usage.typst_mathml {
                 css.push('\n');

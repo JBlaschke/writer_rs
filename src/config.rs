@@ -194,12 +194,30 @@ pub struct HtmlConfig {
     pub theme: String,
     /// Emit one self-contained HTML file rather than a site.
     pub standalone: bool,
+    /// Whether pages carry writer's own font files (R13 D7).
+    pub fonts: HtmlFonts,
 }
 
 impl Default for HtmlConfig {
     fn default() -> Self {
-        Self { theme: "default".into(), standalone: true }
+        Self {
+            theme: "default".into(),
+            standalone: true,
+            fonts: HtmlFonts::Embed,
+        }
     }
+}
+
+/// Whether HTML carries the font files writer ships for the built-in
+/// families (Libertinus Serif).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum HtmlFonts {
+    /// `@font-face` rules with writer's WOFF files: inlined in a
+    /// standalone page, copied to `assets/` in a site.
+    Embed,
+    /// The family names only; the reader's installed fonts serve them.
+    System,
 }
 
 /// `[pdf]` configuration (config.md §2).
@@ -208,7 +226,7 @@ impl Default for HtmlConfig {
 pub struct PdfConfig {
     /// Typst template exporting writer-doc; empty means built-in.
     pub template: PathBuf,
-    /// Typst paper name.
+    /// Typst paper name; empty leaves `[design.page] paper` (D72).
     pub paper: String,
     /// PDF rendering engine.
     pub engine: PdfEngine,
@@ -226,7 +244,7 @@ impl Default for PdfConfig {
     fn default() -> Self {
         Self {
             template: PathBuf::new(),
-            paper: "a4".into(),
+            paper: String::new(),
             engine: PdfEngine::Typst,
             allow_packages: false,
             system_fonts: true,
@@ -443,7 +461,9 @@ pub enum HtmlMath {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum MathmlFont {
-    /// Inline Latin Modern Math WOFF2.
+    /// Embed the math font (R13 D28): a declared `fonts.math`'s files, or
+    /// writer's New Computer Modern Math WOFF2 (760,576 B, about 1.01 MB as a
+    /// base64 data URI against Latin Modern Math's 0.52 MB before T113).
     Embed,
     /// Use a font-family rule without embedding a font.
     System,
@@ -1030,16 +1050,18 @@ locale = ""                # CSL locale; "" → document.lang
 [math]
 html = "katex"             # "katex" (client-side KaTeX, vendored) | "mathml" (math-core, no JS) | "image" (compiler-rendered SVG)
 mathml_font = "embed"      # for MathML output (html = "mathml", and typst math under any html but "image"):
-                           # "embed" (Latin Modern Math woff2 inlined, +≈518 KB as base64) | "system" (font-family rule only)
+                           # "embed" (the math font inlined; New Computer Modern Math's woff2 is +≈1.01 MB as base64) | "system" (font-family rule only)
 katex_options = {}         # passed to katex.render (e.g. { macros = { "\\R" = "\\mathbb{R}" } })
 
 [html]
 theme = "default"          # built-in name or a directory (relative to this file)
 standalone = true          # false → <stem>/index.html + assets/ (site mode)
+fonts = "embed"            # writer's own families (Libertinus Serif): "embed" (WOFF files inlined, +≈1.25 MB as base64
+                           # in a standalone page; copied once in a site) | "system" (font-family names only)
 
 [pdf]
 template = ""              # a .typ file exporting `writer-doc` (typst-dialect.md §4); "" → built-in
-paper = "a4"               # any typst paper name ("us-letter", …)
+paper = ""                 # any Typst paper name ("a4", "us-letter", …); "" → [design.page] paper (a4)
 engine = "typst"           # use the embedded Typst compiler
 allow_packages = false     # let the compiler download @preview packages (network)
 system_fonts = true        # scan the system's fonts after the embedded ones (false for byte-identical PDFs)
@@ -1078,7 +1100,7 @@ hide_input_tags  = ["hide-input", "remove-input"]
 hide_output_tags = ["hide-output", "remove-output"]
 remove_cell_tags = ["remove-cell", "hide-cell", "skip"]
 cell_options = true        # read quarto-style `#| key: value` lines
-show_prompts = true        # In [n] / Out [n] in HTML and DOCX
+show_prompts = true        # In [n] / Out [n] in HTML, DOCX and PDF
 
 [serve]
 host = "127.0.0.1"
@@ -1087,7 +1109,7 @@ open = false
 view = ""                  # "" → "pages" for .typ inputs, "web" otherwise | "web" | "pages"
 
 # [design]                # optional cross-format typography, styles and furniture
-# See docs/spec/design.md for all keys; unset values keep backend defaults.
+# See docs/spec/design.md for all keys; unset values take the built-in design.
 "###;
 
 #[cfg(test)]

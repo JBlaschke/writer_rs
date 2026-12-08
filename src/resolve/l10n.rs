@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use typst::layout::Dir;
 use typst::text::{Lang, Region};
 
 use crate::config::Config;
@@ -56,6 +57,13 @@ impl LangTag {
             })
             .unwrap_or("en");
         Self::parse(tag)
+    }
+
+    /// Whether the language is written right to left, by Typst's own list
+    /// (ar, dv, fa, he, ks, pa, ps, sd, ug, ur and yi), so that HTML and Word
+    /// turn where the PDF turns (D61). A script subtag does not count.
+    pub fn is_rtl(&self) -> bool {
+        self.lang.parse::<Lang>().is_ok_and(|lang| lang.dir() == Dir::RTL)
     }
 
     /// The locale code, such as `de` or `de-AT`.
@@ -207,6 +215,51 @@ mod tests {
         for invalid in ["", "x", "123", "english", "éé", " en", "-en"] {
             assert!(LangTag::parse(invalid).is_none(), "{invalid:?}");
         }
+    }
+
+    /// D61: Typst's right-to-left languages, whatever the region or script.
+    #[test]
+    fn right_to_left_follows_typsts_list() {
+        for tag in [
+            "ar", "ar-EG", "dv", "fa-IR", "he", "ks", "pa", "ps", "sd", "ug",
+            "ur", "yi", "AR",
+        ] {
+            assert!(lang(tag).is_rtl(), "{tag}");
+        }
+        for tag in ["en", "de-DE", "az-Arab", "ckb", "eng", "zh-Hans-CN"] {
+            assert!(!lang(tag).is_rtl(), "{tag}");
+        }
+    }
+
+    /// D61: the package's `rtl-languages`, which turns the PDF's sides, is
+    /// exactly the set `Lang::dir` runs right to left, which `is_rtl` gives
+    /// HTML and Word. `Lang` takes any code of two or three letters.
+    #[test]
+    fn the_packages_right_to_left_list_is_typsts() {
+        let design = crate::vendor::get_str("typst/writer-doc/design.typ")
+            .expect("the package's design.typ");
+        let (_, rest) = design
+            .split_once("#let rtl-languages = (")
+            .expect("design.typ's rtl-languages");
+        let (list, _) = rest.split_once(')').unwrap();
+        let package: std::collections::BTreeSet<String> = list
+            .split(',')
+            .map(|code| code.trim().trim_matches('"').to_owned())
+            .filter(|code| !code.is_empty())
+            .collect();
+        let letters = || (b'a'..=b'z').map(char::from);
+        let two =
+            letters().flat_map(|a| letters().map(move |b| format!("{a}{b}")));
+        let three = two
+            .clone()
+            .flat_map(|ab| letters().map(move |c| format!("{ab}{c}")));
+        let typst: std::collections::BTreeSet<String> = two
+            .chain(three)
+            .filter(|code| {
+                code.parse::<Lang>().is_ok_and(|lang| lang.dir() == Dir::RTL)
+            })
+            .collect();
+        assert_eq!(package, typst);
     }
 
     #[test]

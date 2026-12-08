@@ -49,7 +49,7 @@ expression: html(&parsed)
 <p><strong>Raw Markdown</strong> and <span class="math inline" data-math-style="inline" data-tex="x^2">x^2</span>.</p>
 <pre class="hl-code raw-cell"><code><span class="line">Plain raw source</span></code></pre>
 <figure class="figure kind-image">
-<img src="asset:[id]" alt="attached">
+<img src="asset:[id]" alt="attached" style="width:1px">
 <figcaption><span class="caption-label">Figure 1:</span> attached</figcaption>
 </figure>
 <img src="asset:[id]">

@@ -23,7 +23,7 @@ use writer::typst::world::{MainFile, WriterWorld, world_inputs};
 const SVG: &[u8] = br##"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12"><rect width="24" height="12" fill="#526d82"/></svg>"##;
 const CONFIG: &str = "[build]\nout_dir='out'\ntargets=['typst']\n[pdf]\nsystem_fonts=false\nallow_packages=false\ntimestamp='2026-10-29T00:00:00Z'\n";
 const TEMPLATE: &str = concat!(
-    "#import \"@writer/doc:0.6.0\" as base\n",
+    "#import \"@writer/doc:0.7.0\" as base\n",
     "#let writer-doc(..args, body) = {\n",
     "  [TEMPLATE-MARKER]\n",
     "  base.writer-doc(..args, body)\n",
@@ -153,7 +153,7 @@ fn compile_export(root: &Path, main: &str, fonts: &[PathBuf]) -> PagedDocument {
     if !root.join("packages").exists() {
         package::eject(&root.join("packages")).unwrap();
     }
-    assert!(root.join("packages/writer/doc/0.6.0/typst.toml").is_file());
+    assert!(root.join("packages/writer/doc/0.7.0/typst.toml").is_file());
     assert!(root.join("packages/preview/mitex/0.2.7/typst.toml").is_file());
     let mut world = export_world(root, MainFile::Path(root.join(main)), fonts);
     let mut inputs = world_inputs(
@@ -353,7 +353,9 @@ fn duplicate_include_stems_are_siblings_and_adjacent_same_file_runs_coalesce() {
             main,
             destination.path().join("out_part.typ"),
             destination.path().join("out_part-2.typ"),
-            destination.path().join("out_part-3.typ")
+            destination.path().join("out_part-3.typ"),
+            // The built-in design's `writer-design.json` (T108).
+            destination.path().join("out_assets"),
         ]
     );
     assert_eq!(
@@ -492,7 +494,8 @@ fn referenced_asset_id_order_resolves_adversarial_suffix_collisions_and_ignores_
     let output = destination.path().join("allocation.typ");
     let (_, _) = export(&options, &prepared, &output);
     let assets = inventory(&destination.path().join("allocation_assets"));
-    assert_eq!(assets.len(), 3);
+    // The three images and the built-in design (T108).
+    assert_eq!(assets.len(), 4);
     assert_eq!(assets[Path::new(&reserved)], references[0].1);
     assert_eq!(assets[Path::new("plot.svg")], references[1].1);
     assert_eq!(
@@ -518,7 +521,9 @@ fn bibliography_csl_template_and_attachment_collisions_compile_from_exact_copies
  {
     let source = project(concat!(
         "---\ntitle: PORTABLE-TITLE\n---\n\n# Resources\n\n",
-        "[@alpha; @beta].\n\n```{=typst}\n#cite(<alpha>) #cite(<beta>)\n```\n",
+        // writer's bibliography is its own content (T115, C46), so a raw
+        // Typst `#cite` would need its own `#bibliography` (C54).
+        "[@alpha; @beta].\n",
     ));
     let first =
         b"@book{alpha, author={Writer, A.}, title={ALPHA-BOOK}, year={2026}}\n";
@@ -569,12 +574,13 @@ fn bibliography_csl_template_and_attachment_collisions_compile_from_exact_copies
         [output.clone(), destination.path().join("book_assets")]
     );
     let assets = inventory(&destination.path().join("book_assets"));
-    assert_eq!(assets.len(), 5);
+    // With the built-in design's `writer-design.json` (T108).
+    assert_eq!(assets.len(), 6);
     let names = assets
         .keys()
         .map(|path| path.to_str().unwrap().to_ascii_lowercase())
         .collect::<BTreeSet<_>>();
-    assert_eq!(names.len(), 5);
+    assert_eq!(names.len(), 6);
     assert_eq!(assets[Path::new("refs.bib")], b"attachment bytes");
     let assigned = |bytes: &[u8]| {
         let matching = assets
@@ -646,7 +652,8 @@ fn canonical_repeated_resources_share_one_copy_and_named_styles_are_not_files()
     let (written, _) = export(&options, &prepared, &output);
     assert_eq!(written, [output, destination.path().join("once_assets")]);
     let files = inventory(&destination.path().join("once_assets"));
-    assert_eq!(files.len(), 1);
+    // The bibliography and the built-in design (T108).
+    assert_eq!(files.len(), 2);
     assert_eq!(files[Path::new("refs.bib")], bibliography);
 }
 
@@ -706,7 +713,8 @@ fn existing_figures_fixture_exports_file_assets_and_compiles_from_disk() {
     let output = destination.path().join("figures.typ");
     export(&options, &prepared, &output);
     let copied = inventory(&destination.path().join("figures_assets"));
-    assert_eq!(copied.len(), 2);
+    // The two images and the built-in design (T108).
+    assert_eq!(copied.len(), 3);
     for name in ["plot.png", "diagram.svg"] {
         assert_eq!(
             copied[Path::new(name)],
@@ -955,7 +963,8 @@ fn original_include_fixture_derivative_keeps_nested_note_asset_and_compiles() {
     assert!(part.contains("This note belongs to part-a.md"));
     assert!(!part.contains("#show:"));
     let assets = inventory(&export_root.join("includes_assets"));
-    assert_eq!(assets.len(), 1);
+    // The image and the built-in design (T108).
+    assert_eq!(assets.len(), 2);
     assert_eq!(
         assets[Path::new("plot.png")],
         fs::read(fixtures.join("images/plot.png")).unwrap(),
@@ -1108,10 +1117,14 @@ fn exported_designs_compile_with_their_copied_images_fonts_and_styles() {
     assert_eq!(design["styles"]["Recipient"]["size"], json!(15.0));
     assert!(design.get("declared").is_none());
     // The line metrics of the design's fonts travel with the export
-    // (design.md §3.3): the renamed font keeps Libertinus Serif's.
+    // (design.md §3.3): the renamed font keeps Libertinus Serif's, and the
+    // built-in mono font comes along (T108).
     assert_eq!(
         design["lines"],
-        json!({"libertinus fixme": {"single": 1.14, "ascent": 0.894}})
+        json!({
+            "dejavu sans mono": {"single": 1.1640625, "ascent": 0.92822265625},
+            "libertinus fixme": {"single": 1.14, "ascent": 0.894},
+        })
     );
     let main =
         String::from_utf8(files[Path::new("letter.typ")].clone()).unwrap();
@@ -1176,24 +1189,36 @@ fn exported_designs_compile_with_their_copied_images_fonts_and_styles() {
 }
 
 #[test]
-fn exports_without_a_declared_design_are_unchanged() {
+fn exports_without_a_declared_design_carry_the_built_in_one() {
     let source =
         project("# Plain\n\nUndecorated body.\n\n![Picture](image.svg)\n");
     write(source.path(), "image.svg", SVG);
     let (options, prepared) = prepare(source.path(), "document.md");
-    assert!(!prepared.design.declared);
+    assert!(!prepared.design.user_declared);
     let destination = tempfile::tempdir().unwrap();
     let output = destination.path().join("plain.typ");
     export(&options, &prepared, &output);
     let files = inventory(destination.path());
     assert_eq!(
         files.keys().collect::<Vec<_>>(),
-        [Path::new("plain.typ"), Path::new("plain_assets/image.svg")]
+        [
+            Path::new("plain.typ"),
+            Path::new("plain_assets/image.svg"),
+            Path::new("plain_assets/writer-design.json"),
+        ]
     );
     let main =
         String::from_utf8(files[Path::new("plain.typ")].clone()).unwrap();
-    assert!(!main.contains("design:"), "{main}");
-    assert!(!main.contains("writer-design"), "{main}");
+    assert!(
+        main.contains("design: json(\"plain_assets/writer-design.json\")"),
+        "{main}"
+    );
+    let design: serde_json::Value = serde_json::from_slice(
+        &files[Path::new("plain_assets/writer-design.json")],
+    )
+    .unwrap();
+    assert_eq!(design["text"]["size"], 11.0);
+    assert_eq!(design["fonts"]["body"]["family"], "Libertinus Serif");
     insta::with_settings!({filters => vec![
         (r"@writer/doc:\d+\.\d+\.\d+", "@writer/doc:[version]"),
     ]}, {

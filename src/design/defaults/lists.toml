@@ -1,7 +1,9 @@
 # Layer 0, list geometry (R13 §4.3). Group: LISTS (T112). em is of text.size.
+# The bullets cycle by depth; D24 replaced R13's ▪, which Libertinus Serif
+# lacks, by ‣.
 
 [design.lists]
 tight_spacing = "0.25em"                  # D17
 indent        = "2.75em"
 marker_gap    = "0.75em"
-bullets       = ["•", "◦", "▪"]
+bullets       = ["•", "◦", "‣"]           # D24

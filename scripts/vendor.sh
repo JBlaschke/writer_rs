@@ -2,21 +2,24 @@
 # Re-download and trim the vendored assets (docs/spec/vendored-assets.md).
 #
 # Usage:
-#   scripts/vendor.sh
+#   PYTHON=/path/to/python3 scripts/vendor.sh
 # Run from anywhere; writes into <repo>/assets/vendor/.
 #
 # What it does:
-#   1. downloads the pinned archives and Latin Modern Math files into a
-#      temporary directory,
+#   1. downloads the pinned archives into a temporary directory,
 #   2. verifies each download's SHA-256 against the value hard-coded below,
 #   3. copies exactly the files listed in docs/spec/vendored-assets.md §2
-#      (nothing else) into a staging directory and writes VERSIONS.toml there,
+#      (nothing else) into a staging directory, builds New Computer Modern
+#      Math's WOFF2 from typst-assets' OTF (a local step, checked against its
+#      pinned SHA-256 too), and writes VERSIONS.toml there,
 #   4. only if every step succeeded, replaces assets/vendor/ with the staging
 #      directory (a failure leaves the existing assets/vendor/ untouched).
 #
-# The output depends only on the pinned downloads, so rerunning produces no git
-# diff.
-# Requirements: bash, curl, tar, awk, and sha256sum or shasum.
+# The output depends only on the pinned downloads and the pinned encoder, so
+# rerunning produces no git diff.
+# Requirements: bash, curl, tar, awk, sha256sum or shasum, and a Python 3 that
+# imports fontTools 4.69.1 and brotli 1.2.1 (PYTHON, default python3; another
+# encoder version may write other WOFF2 bytes, which the hash check rejects).
 #
 # Upgrading (vendored-assets.md §9): edit the versions, URLs, hashes and
 # PINNED_DATE below, run the script, review `git diff`, then run the required
@@ -32,13 +35,17 @@ MORPHDOM_VERSION="2.7.8"
 MORPHDOM_URL="https://registry.npmjs.org/morphdom/-/morphdom-${MORPHDOM_VERSION}.tgz"
 MORPHDOM_SHA256="06bfcd3edc6dcb0fcaa4e6f2aab28656830fd29816bfc96553c6d221bfab4bf3"
 
-LMM_VERSION="1.959"
-LMM_COMMIT="9182b146cb64ac1a5e9cb92a09cd79612ca95d1c"
-LMM_BASE="https://raw.githubusercontent.com/fred-wang/MathFonts/${LMM_COMMIT}/LatinModern"
-LMM_FONT_SHA256="811ec18a1f3dca9e118c4f26bd3d39a677bcc73e009b83c10f940c950b170c13"
-LMM_LICENSE_SHA256="2bd69affc3da00715116f713f57eab9707e96daf3562ad0215987b15b9c16f73"
-LMM_README_SHA256="e6fdd5fb44b656146fa988d191f58901c09a347d3f4fbaa3b45b24a6ad7ec30b"
-LMM_MANIFEST_SHA256="1daa729f7922c42ba5ce8da7dfe4ecdc9e5c878ad86217fd6f32c4671505b007"
+# New Computer Modern Math Book (R13 D28) is built from typst-assets' OTF, so
+# it has no download of its own. The WOFF2 is the owner's 2026-11-27 build
+# (fontTools 4.69.1, brotli 1.2.1); NCM_MODIFIED is that build's head.modified,
+# which keeps a rebuild byte-identical.
+NCM_VERSION="8.1"
+NCM_OTF="files/fonts/NewCMMath-Book.otf"
+NCM_OTF_SHA256="2ea09ebc9167b1e1a66f31390dc917f2d4004ecfca72d51b28010e4ad6becd95"
+NCM_WOFF2_SHA256="48b4860d277f4cd4028bedc208811cb31322c3ed6fd4d38130c235a3ecd0d294"
+NCM_MODIFIED="3878612137"
+NCM_DATE="2026-11-27"
+PYTHON="${PYTHON:-python3}"
 
 MITEX_VERSION="0.2.7"
 MITEX_URL="https://packages.typst.org/preview/mitex-${MITEX_VERSION}.tar.gz"
@@ -52,7 +59,8 @@ TYLAX_VERSION="0.3.8"
 TYLAX_URL="https://static.crates.io/crates/tylax/tylax-${TYLAX_VERSION}.crate"
 TYLAX_SHA256="145d65de1d49c044ae64c664edf034f4956c17dbddaa0cf2fad3afea85400672"
 
-# Date the pins above were verified. Fixed (not "today") for idempotent reruns.
+# Date the pins above were verified (NCM_DATE for New Computer Modern Math).
+# Fixed (not "today") for idempotent reruns.
 PINNED_DATE="2026-10-25"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -91,25 +99,6 @@ fetch() {
     fi
     mkdir -p "${WORK}/${name}"
     tar -xzf "${tarball}" -C "${WORK}/${name}"
-}
-
-# fetch_file NAME URL SHA256: download and verify one raw file at $WORK/NAME.
-fetch_file() {
-    local name="$1"
-    local url="$2"
-    local expected="$3"
-    local file="${WORK}/${name}"
-    mkdir -p "$(dirname "${file}")"
-    echo "downloading ${url}" >&2
-    curl --fail --silent --show-error --location --output "${file}" "${url}"
-    local actual
-    actual="$(sha256_of "${file}")"
-    if [[ "${actual}" != "${expected}" ]]; then
-        echo "error: SHA-256 mismatch for ${url}" >&2
-        echo "  expected ${expected}" >&2
-        echo "  actual   ${actual}" >&2
-        exit 1
-    fi
 }
 
 # copy SRC_ROOT DEST_ROOT REL...: copy relative paths; fail if one is missing.
@@ -164,6 +153,84 @@ vendor_morphdom() {
     copy "${src}/dist" "${dest}" morphdom-umd.min.js
 }
 
+# gust_license NOTICE: the GUST Font License (version 1.0, 22 June 2009) as
+# typst-assets' NOTICE quotes it for New Computer Modern.
+gust_license() {
+    awk '
+        /^% This is version 1\.0, dated 22 June 2009, of the GUST Font License\.$/ { on = 1 }
+        on { print }
+        on && /^% is part of all distributions of LaTeX version 2006\/05\/20 or later\.$/ { exit }
+    ' "$1"
+}
+
+# build_ncm SRC DEST: New Computer Modern Math Book as WOFF2, with its licence
+# and a README of provenance. SRC is the extracted typst-assets crate.
+build_ncm() {
+    local src="$1"
+    local dest="$2"
+    local otf="${src}/${NCM_OTF}"
+    local woff2="${dest}/NewCMMath-Book.woff2"
+    local actual
+    actual="$(sha256_of "${otf}")"
+    if [[ "${actual}" != "${NCM_OTF_SHA256}" ]]; then
+        echo "error: SHA-256 mismatch for ${NCM_OTF}" >&2
+        exit 1
+    fi
+    mkdir -p "${dest}"
+    # Decompiling the name table and pinning head.modified reproduce the
+    # owner's `TTFont(otf).flavor = "woff2"; save` build byte for byte.
+    "${PYTHON}" -I - "${otf}" "${woff2}" "${NCM_MODIFIED}" <<'PY'
+import sys
+from fontTools.ttLib import TTFont
+otf, woff2, modified = sys.argv[1], sys.argv[2], int(sys.argv[3])
+font = TTFont(otf, recalcTimestamp=False)
+font["name"]
+font["head"].modified = modified
+font.flavor = "woff2"
+font.save(woff2)
+PY
+    actual="$(sha256_of "${woff2}")"
+    if [[ "${actual}" != "${NCM_WOFF2_SHA256}" ]]; then
+        echo "error: SHA-256 mismatch for the built NewCMMath-Book.woff2" >&2
+        echo "  expected ${NCM_WOFF2_SHA256}" >&2
+        echo "  actual   ${actual} (fontTools 4.69.1 and brotli 1.2.1?)" >&2
+        exit 1
+    fi
+    chmod 0644 "${woff2}"
+    gust_license "${src}/NOTICE" >"${dest}/GUST-FONT-LICENSE.txt"
+    if [[ "$(wc -l <"${dest}/GUST-FONT-LICENSE.txt")" -ne 28 ]]; then
+        echo "error: typst-assets' NOTICE has no complete GUST section" >&2
+        exit 1
+    fi
+    chmod 0644 "${dest}/GUST-FONT-LICENSE.txt"
+    cat >"${dest}/README-New-Computer-Modern-Math.txt" <<EOF
+New Computer Modern Math Book ${NCM_VERSION}
+(C) 2019-2026 Antonis Tsolomitis, under the GUST Font License
+(GUST-FONT-LICENSE.txt here: version 1.0 of 22 June 2009, as quoted in the
+NOTICE of typst-assets ${TYPST_ASSETS_VERSION}).
+
+NewCMMath-Book.woff2 is the math font writer embeds in HTML under
+[math] html = "mathml" with mathml_font = "embed" (R13 D28), the font of
+writer's PDF equations. It is NewCMMath-Book.otf from the typst-assets
+${TYPST_ASSETS_VERSION} crate
+(${TYPST_ASSETS_URL},
+SHA-256 ${TYPST_ASSETS_SHA256}),
+re-encoded as WOFF2 by scripts/vendor.sh with fontTools 4.69.1 and
+brotli 1.2.1:
+
+  ${NCM_OTF}
+    SHA-256 ${NCM_OTF_SHA256}
+  NewCMMath-Book.woff2
+    SHA-256 ${NCM_WOFF2_SHA256}
+
+The glyphs, metrics, names and other tables are the OTF's; only the WOFF2
+container and the head table's modification time (${NCM_MODIFIED}, the
+2026-11-27 build) differ, so the font keeps its names. The OTF's head table
+gives revision ${NCM_VERSION}; its name table's version string is 4.0.
+EOF
+    chmod 0644 "${dest}/README-New-Computer-Modern-Math.txt"
+}
+
 write_versions() {
     cat >"${OUT}/VERSIONS.toml" <<EOF
 # Generated by scripts/vendor.sh; do not edit by hand.
@@ -192,24 +259,16 @@ url = "${MORPHDOM_URL}"
 sha256 = "${MORPHDOM_SHA256}"
 
 [[package]]
-name = "latin-modern-math"
-version = "${LMM_VERSION}"
+name = "new-computer-modern-math"
+version = "${NCM_VERSION}"
 license = "GUST Font License"
 role = "font"
-date = "${PINNED_DATE}"
-path = "latin-modern-math"
+date = "${NCM_DATE}"
+path = "new-computer-modern-math"
+note = "NewCMMath-Book.woff2 is built from typst-assets' ${NCM_OTF} (SHA-256 ${NCM_OTF_SHA256}) by fontTools 4.69.1 and brotli 1.2.1 (SHA-256 ${NCM_WOFF2_SHA256}); GUST-FONT-LICENSE.txt is quoted from its NOTICE"
 [[package.source]]
-url = "${LMM_BASE}/latinmodern-math.woff2"
-sha256 = "${LMM_FONT_SHA256}"
-[[package.source]]
-url = "${LMM_BASE}/GUST-FONT-LICENSE.txt"
-sha256 = "${LMM_LICENSE_SHA256}"
-[[package.source]]
-url = "${LMM_BASE}/README-Latin-Modern-Math.txt"
-sha256 = "${LMM_README_SHA256}"
-[[package.source]]
-url = "${LMM_BASE}/MANIFEST-Latin-Modern-Math.txt"
-sha256 = "${LMM_MANIFEST_SHA256}"
+url = "${TYPST_ASSETS_URL}"
+sha256 = "${TYPST_ASSETS_SHA256}"
 
 [[package]]
 name = "mitex"
@@ -252,23 +311,14 @@ EOF
 main() {
     fetch katex "${KATEX_URL}" "${KATEX_SHA256}"
     fetch morphdom "${MORPHDOM_URL}" "${MORPHDOM_SHA256}"
-    fetch_file latin-modern-math/latinmodern-math.woff2 \
-        "${LMM_BASE}/latinmodern-math.woff2" "${LMM_FONT_SHA256}"
-    fetch_file latin-modern-math/GUST-FONT-LICENSE.txt \
-        "${LMM_BASE}/GUST-FONT-LICENSE.txt" "${LMM_LICENSE_SHA256}"
-    fetch_file latin-modern-math/README-Latin-Modern-Math.txt \
-        "${LMM_BASE}/README-Latin-Modern-Math.txt" "${LMM_README_SHA256}"
-    fetch_file latin-modern-math/MANIFEST-Latin-Modern-Math.txt \
-        "${LMM_BASE}/MANIFEST-Latin-Modern-Math.txt" "${LMM_MANIFEST_SHA256}"
     fetch mitex "${MITEX_URL}" "${MITEX_SHA256}"
     fetch typst-assets "${TYPST_ASSETS_URL}" "${TYPST_ASSETS_SHA256}"
     fetch tylax "${TYLAX_URL}" "${TYLAX_SHA256}"
     mkdir -p "${OUT}"
     vendor_katex
     vendor_morphdom
-    copy "${WORK}/latin-modern-math" "${OUT}/latin-modern-math" \
-        latinmodern-math.woff2 GUST-FONT-LICENSE.txt \
-        README-Latin-Modern-Math.txt MANIFEST-Latin-Modern-Math.txt
+    build_ncm "${WORK}/typst-assets/typst-assets-${TYPST_ASSETS_VERSION}" \
+        "${OUT}/new-computer-modern-math"
     copy_found \
         "${WORK}/mitex" "${OUT}/typst-packages/preview/mitex/${MITEX_VERSION}" .
     copy "${WORK}/typst-assets/typst-assets-${TYPST_ASSETS_VERSION}" \
@@ -280,9 +330,13 @@ main() {
     mkdir -p "$(dirname "${DEST}")"
     mv "${OUT}" "${DEST}"
     echo "vendored KaTeX ${KATEX_VERSION}, morphdom ${MORPHDOM_VERSION}," \
-        "Latin Modern Math ${LMM_VERSION}, mitex ${MITEX_VERSION}," \
+        "New Computer Modern Math ${NCM_VERSION}, mitex ${MITEX_VERSION}," \
         "and the licenses of typst-assets ${TYPST_ASSETS_VERSION} and" \
         "tylax ${TYLAX_VERSION}, into ${DEST}" >&2
 }
 
-main "$@"
+# Sourcing the script defines its steps without running them, which the
+# offline check of build_ncm and write_versions (vendored-assets.md §9) uses.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    main "$@"
+fi

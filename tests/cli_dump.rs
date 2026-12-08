@@ -5,7 +5,8 @@ use std::path::PathBuf;
 use assert_cmd::Command;
 use predicates::str::contains;
 use serde_json::Value;
-use writer::{config::Config, ir::Document};
+use writer::config::Config;
+use writer::ir::{Block, Document};
 
 fn writer() -> Command {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_writer"));
@@ -112,6 +113,79 @@ fn dump_latex_is_deterministic_source_without_writes() {
         .map(|entry| entry.unwrap().file_name())
         .collect();
     assert_eq!(files, [std::ffi::OsString::from("document.md")]);
+}
+
+/// D68: `dump` prepares the document as a build does, so a contents that
+/// lists nothing is gone from the IR, and the Typst and LaTeX it prints
+/// match a document's without a contents.
+#[test]
+fn dump_leaves_an_empty_contents_out() {
+    let directory = tempfile::tempdir().unwrap();
+    for (name, text) in
+        [("toc", "---\ntoc: true\n---\n\nPara.\n"), ("plain", "Para.\n")]
+    {
+        std::fs::create_dir(directory.path().join(name)).unwrap();
+        std::fs::write(directory.path().join(name).join("doc.md"), text)
+            .unwrap();
+    }
+    let run = |name: &str, flag: &str| {
+        let output = writer()
+            .current_dir(directory.path().join(name))
+            .args(["dump", "doc.md", flag])
+            .assert()
+            .success()
+            .get_output()
+            .clone();
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        (String::from_utf8(output.stdout).unwrap(), stderr)
+    };
+    let (ir, stderr) = run("toc", "--ir");
+    assert_eq!(stderr.matches("has no entries").count(), 1, "{stderr}");
+    let document: Document = serde_json::from_str(&ir).unwrap();
+    let toc = |block: &Block| matches!(block, Block::Toc { .. });
+    assert!(!document.blocks.iter().any(toc), "{ir}");
+    for flag in ["--typst", "--latex"] {
+        let (source, _) = run("toc", flag);
+        assert!(!source.contains("#outline"), "{source}");
+        assert!(!source.contains("tocdepth"), "{source}");
+        assert_eq!(source, run("plain", flag).0, "{flag}");
+    }
+}
+
+/// A `page.paper` that follows `[pdf] paper` names the source that set it.
+#[test]
+fn dump_names_the_source_of_a_followed_paper() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("doc.md");
+    let paper = |input: &std::path::Path| {
+        let output = writer()
+            .args(["dump", "--design", "--defaults"])
+            .arg(input)
+            .assert()
+            .success()
+            .get_output()
+            .stdout
+            .clone();
+        let value: Value = serde_json::from_slice(&output).unwrap();
+        let origin = &value["origins"]["page"]["paper"];
+        (value["design"]["page"]["paper"].clone(), origin.clone())
+    };
+    std::fs::write(&input, "# Test\n").unwrap();
+    assert_eq!(paper(&input), ("a4".into(), "builtin".into()));
+    // An empty `[pdf] paper`, the default, sets nothing: layer 0's holds
+    // (D72, C132).
+    std::fs::write(dir.path().join("writer.toml"), "[pdf]\npaper = \"\"\n")
+        .unwrap();
+    assert_eq!(paper(&input), ("a4".into(), "builtin".into()));
+    std::fs::write(dir.path().join("writer.toml"), "[pdf]\npaper = \"a5\"\n")
+        .unwrap();
+    let (name, origin) = paper(&input);
+    assert_eq!(name, "a5");
+    let origin = origin.as_str().unwrap();
+    assert!(origin.starts_with("project "), "{origin}");
+    assert!(origin.ends_with("writer.toml"), "{origin}");
+    std::fs::write(&input, "---\npaper: us-letter\n---\n# Test\n").unwrap();
+    assert_eq!(paper(&input), ("us-letter".into(), "front matter".into()));
 }
 
 #[test]

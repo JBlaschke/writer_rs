@@ -59,6 +59,10 @@ pub struct CodeTheme {
     pub label: String,
     /// The loaded colours used to generate code CSS.
     pub theme: syntect::highlighting::Theme,
+    /// The foreground normalising took from a theme the design selects
+    /// ([`crate::syntax::normalise`]): its scope rules give a token the
+    /// code's own colour (C17). `None` for a theme used as written.
+    pub own: Option<syntect::highlighting::Color>,
 }
 
 /// Where a theme's files live.
@@ -577,14 +581,30 @@ impl Theme {
     }
 
     /// The first light and dark code themes set while walking child → root.
-    /// Missing settings and `"none"` disable that code theme.
+    /// Without a light `code_theme` in the chain, the design's
+    /// `[design.code] theme` gives it (writer's theme where a design leaves
+    /// it unset), normalised ([`crate::syntax`], C17); the default theme sets
+    /// none since T113 (R13 D16). `"none"`, in a manifest or the design, and
+    /// a missing dark setting disable that code theme.
     pub fn code_themes(
-        &self,
+        &self, design: &crate::design::Design,
     ) -> Result<(Option<CodeTheme>, Option<CodeTheme>)> {
-        Ok((
-            self.code_theme("code_theme")?,
-            self.code_theme("code_theme_dark")?,
-        ))
+        let light = match self.code_theme_setting("code_theme") {
+            Some(_) => self.code_theme("code_theme")?,
+            None => {
+                let name = design
+                    .code
+                    .theme
+                    .as_deref()
+                    .unwrap_or(crate::syntax::THEME_NAME);
+                crate::syntax::design_theme(name).map(|normalised| CodeTheme {
+                    label: name.into(),
+                    theme: normalised.theme,
+                    own: normalised.own,
+                })
+            }
+        };
+        Ok((light, self.code_theme("code_theme_dark")?))
     }
 
     fn code_theme_setting(&self, key: &str) -> Option<(&ThemeDir, &str)> {
@@ -869,21 +889,20 @@ fn load_code_theme(
         return Ok(Some(CodeTheme {
             label: format!("@{}/{rel}", dir.name),
             theme,
+            own: None,
         }));
     }
-    if let Some(theme) = crate::html::highlight::builtin_code_theme(value) {
+    if let Some(theme) = crate::syntax::builtin_theme(value) {
         return Ok(Some(CodeTheme {
             label: value.into(),
             theme: theme.clone(),
+            own: None,
         }));
     }
-    let problem = if matches!(value, "ansi" | "base16" | "base16-256") {
+    let problem = if crate::syntax::is_terminal_theme(value) {
         "terminal-only theme; its colours are ANSI palette indices".into()
     } else {
-        let candidates = two_face::theme::EmbeddedLazyThemeSet::theme_names()
-            .iter()
-            .map(|name| name.as_name())
-            .filter(|name| !matches!(*name, "ansi" | "base16" | "base16-256"));
+        let candidates = crate::syntax::builtin_theme_names();
         let hint = closest_name(value, candidates)
             .map(|name| format!("; did you mean '{name}'?"))
             .unwrap_or_default();

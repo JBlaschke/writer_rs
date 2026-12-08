@@ -1,0 +1,16 @@
+== case-n
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: NA1 EFH (FirstParagraph)
+  43.46   43.45   43.44   43.44   43.50  ok                 NA1 EFH → NB1 EFH (CalloutNote)
+  22.01   22.00   22.00   22.00   21.75  ok                 NB1 EFH → NC1 EFH (CalloutNote)
+  30.26   30.25   30.25   30.25   30.75  ok                 NC1 EFH → NC2 EFH (CalloutNote)
+  43.46   43.45   43.44   43.44   43.50  ok                 NC2 EFH → ND1 EFH (FirstParagraph)
+  43.46   43.45   43.44   43.44   42.75  ok                 ND1 EFH → NE1 EFH (CalloutWarning)
+  22.01   22.00   22.00   22.00   22.50  ok                 NE1 EFH → NF1 EFH (CalloutWarning)
+  30.26   30.25   30.25   30.25   30.00  ok                 NF1 EFH → NF2 EFH (CalloutWarning)
+  43.46   43.45   43.44   43.44   43.50  ok                 NF2 EFH → NG1 EFH (FirstParagraph)
+  71.71   71.70   71.68   71.68   72.00  ok                 NG1 EFH → Tip (CalloutTip)
+  22.01   22.00   22.00   22.00   21.75  ok                 Tip → NH1 EFH (CalloutTip)
+  43.46   43.45   43.44   43.44   43.50  ok                 NH1 EFH → NJ1 EFH (FirstParagraph)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-n: 13 gaps checked, 0 outside tolerance; print: 13 baselines, 0 off the 0.75 pt grid, mean gap after c +0.00 pt against the PDF over 11 gaps ok

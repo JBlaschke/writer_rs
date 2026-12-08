@@ -1,0 +1,31 @@
+== case-t
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: TA1 EFH EFH EFH EFH E… (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 TA1 EFH EFH EFH EFH E… → TB1 EFH EFH EFH EFH E… (BodyText)
+  30.26   30.25   30.25   30.25   30.75  ok                 TB1 EFH EFH EFH EFH E… → TC1 EFH EFH EFH EFH E… (BodyText)
+  30.26   30.25   30.25   30.25   30.00  ok                 TC1 EFH EFH EFH EFH E… → TD1 EFH EFH EFH EFH E… (BodyText)
+  30.26   30.25   30.25   30.25   30.00  ok                 TD1 EFH EFH EFH EFH E… → TE1 EFH EFH EFH EFH E… (BodyText)
+  30.26   30.25   30.25   30.25   30.75  ok                 TE1 EFH EFH EFH EFH E… → TF1 EFH (BodyText)
+ 582.73  583.02       -       -       -  ok                 p1 rule: y (PDF 0.50 #c8c9c3, Word 0.50 C8C9C3)
+ 149.70  149.67       -       -       -  ok                 p1 rule: length
+ 365.45  365.51       -       -       -  ok                 TF1 EFH → 1NA1 EFH (FootnoteText)
+  10.00   10.00       -       -       -  ok                 x: 1NA1 EFH (number)
+  13.77   13.75       -       -       -  ok                 x: 1NA1 EFH (text)
+  21.51   21.50   21.48   21.48   21.75  ok                 1NA1 EFH → 2NB1 EFH (FootnoteText)
+  10.00   10.00       -       -       -  ok                 x: 2NB1 EFH (number)
+  13.77   13.75       -       -       -  ok                 x: 2NB1 EFH (text)
+  16.01   16.00   15.98   15.98   15.75  ok                 2NB1 EFH → NB2 EFH (FootnoteText)
+  21.51   21.50   21.48   21.48   21.75  ok                 NB2 EFH → 3NC1 EFH (FootnoteText)
+  10.00   10.00       -       -       -  ok                 x: 3NC1 EFH (number)
+  13.77   13.75       -       -       -  ok                 x: 3NC1 EFH (text)
+  21.51   21.50   21.48   21.48   21.75  ok                 3NC1 EFH → ND1 EFH (FootnoteText)
+  21.51   21.50   21.48   21.48   21.00  ok                 ND1 EFH → 4NE1 EFH (FootnoteText)
+  10.00   10.00       -       -       -  ok                 x: 4NE1 EFH (number)
+  13.77   13.75       -       -       -  ok                 x: 4NE1 EFH (text)
+  21.51   21.50   21.48   21.48   21.75  ok                 4NE1 EFH → NQ1 EFH (FootnoteBlockText)
+  21.51   21.50   21.48   21.48   21.00  ok                 NQ1 EFH → NQ2 EFH (FootnoteBlockText)
+  21.51   21.50   21.48   21.48   21.75  ok                 NQ2 EFH → 5NF1 EFH (FootnoteText)
+  10.00   10.00       -       -       -  ok                 x: 5NF1 EFH (number)
+  13.77   13.75       -       -       -  ok                 x: 5NF1 EFH (text)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-t: 28 gaps checked, 0 outside tolerance; print: 16 baselines, 0 off the 0.75 pt grid, mean gap after c +0.02 pt against the PDF over 13 gaps ok

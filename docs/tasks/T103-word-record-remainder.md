@@ -1,8 +1,9 @@
 # T103 — Word record, the remainder (run by the owner)
 
-**Status: inputs ready, readings pending (PR #90, 2026-11-22; `4201ab79`, `420e78cf`).** The
-DOCX inputs, the predictions and the reading sheet are in `docs/dev/word-record/`. The owner takes
-the readings in Word; how (dark mode, `wordq.py` through osascript) is the owner's to decide.
+**Status: done (branch `claude/m9-defaults`, 2026-11-23; inputs PR #90).** The readings are in
+`docs/dev/word-record/readings.json` and the sheet's Word column, taken by the coordinator with
+`wordread.py` and `wordsheet.py` (Word 16.115.1, macOS 26.7); the findings and the flags they
+raise for later tasks are in `docs/dev/docx-validation.md`, "T103 Word record".
 
 | | |
 |---|---|

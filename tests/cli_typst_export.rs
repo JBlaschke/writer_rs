@@ -95,7 +95,8 @@ fn default_and_named_dotted_export_paths_have_one_status_per_file_or_directory()
     let stdout = String::from_utf8(output.stdout).unwrap();
     assert_eq!(stdout.lines().count(), 3, "{stdout}");
     assert!(stdout.lines().all(|line| line.starts_with("Wrote ")));
-    assert!(stdout.contains("document_assets") && stdout.contains("1 files"));
+    // The image and the built-in design's `writer-design.json` (T108).
+    assert!(stdout.contains("document_assets") && stdout.contains("2 files"));
     let target = directory.path().join("custom/renamed.final.typ");
     let output = build(directory.path(), "document.md")
         .arg("-o")

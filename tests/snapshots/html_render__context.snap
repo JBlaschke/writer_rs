@@ -1814,11 +1814,12 @@ expression: ctx
     },
     "html": {
       "theme": "default",
-      "standalone": true
+      "standalone": true,
+      "fonts": "embed"
     },
     "pdf": {
       "template": "",
-      "paper": "a4",
+      "paper": "",
       "engine": "typst",
       "allow_packages": false,
       "system_fonts": true,

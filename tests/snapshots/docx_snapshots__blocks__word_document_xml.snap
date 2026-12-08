@@ -24,23 +24,51 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="Author"/>
+                <w:rPr>
+                    <w:color w:val="5C626D"/>
+                    <w:sz w:val="20"/>
+                    <w:szCs w:val="20"/>
+                </w:rPr>
             </w:pPr>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:t xml:space="preserve">A. Author</w:t>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:br/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:color w:val="5C626D"/>
+                    <w:sz w:val="20"/>
+                    <w:szCs w:val="20"/>
+                </w:rPr>
                 <w:t xml:space="preserve">Institute</w:t>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:color w:val="5C626D"/>
+                    <w:sz w:val="20"/>
+                    <w:szCs w:val="20"/>
+                </w:rPr>
                 <w:br/>
             </w:r>
             <w:hyperlink r:id="rId5" w:history="1">
                 <w:r>
                     <w:rPr>
-                        <w:rStyle w:val="Hyperlink"/>
+                        <w:noProof/>
+                        <w:color w:val="5C626D"/>
+                        <w:sz w:val="20"/>
+                        <w:szCs w:val="20"/>
                     </w:rPr>
                     <w:t xml:space="preserve">a@example.com</w:t>
                 </w:r>
@@ -51,12 +79,21 @@ expression: snapshot
                 <w:pStyle w:val="Author"/>
             </w:pPr>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:t xml:space="preserve">B. Author</w:t>
             </w:r>
         </w:p>
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="Date"/>
+                <w:pBdr>
+                    <w:bottom w:val="single" w:sz="6" w:space="22" w:color="C8C9C3"/>
+                </w:pBdr>
+                <w:spacing w:after="550"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">October 2026</w:t>
@@ -73,6 +110,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="Heading3Unlisted"/>
+                <w:ind w:left="770"/>
             </w:pPr>
             <w:bookmarkStart w:id="1" w:name="_abstract_heading"/>
             <w:r>
@@ -139,6 +177,10 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="LocalParagraph"/>
+                <w:pBdr>
+                    <w:left w:val="single" w:sz="12" w:space="12" w:color="C8C9C3"/>
+                </w:pBdr>
+                <w:ind w:left="305"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">Custom paragraph</w:t>
@@ -207,7 +249,9 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
-                    <w:vertAlign w:val="subscript"/>
+                    <w:position w:val="-3"/>
+                    <w:sz w:val="14"/>
+                    <w:szCs w:val="14"/>
                 </w:rPr>
                 <w:t xml:space="preserve">subscript</w:t>
             </w:r>
@@ -216,7 +260,9 @@ expression: snapshot
             </w:r>
             <w:r>
                 <w:rPr>
-                    <w:vertAlign w:val="superscript"/>
+                    <w:position w:val="6"/>
+                    <w:sz w:val="14"/>
+                    <w:szCs w:val="14"/>
                 </w:rPr>
                 <w:t xml:space="preserve">superscript</w:t>
             </w:r>
@@ -306,7 +352,15 @@ expression: snapshot
                 </w:tc>
             </w:tr>
         </w:tbl>
-        <w:p/>
+        <w:p>
+            <w:pPr>
+                <w:spacing w:before="0" w:after="0" w:line="14" w:lineRule="exact"/>
+                <w:rPr>
+                    <w:sz w:val="2"/>
+                    <w:szCs w:val="2"/>
+                </w:rPr>
+            </w:pPr>
+        </w:p>
         <w:tbl>
             <w:tblPr/>
             <w:tblGrid>
@@ -319,14 +373,22 @@ expression: snapshot
                 </w:tc>
             </w:tr>
         </w:tbl>
-        <w:p/>
+        <w:p>
+            <w:pPr>
+                <w:spacing w:before="0" w:after="0" w:line="14" w:lineRule="exact"/>
+                <w:rPr>
+                    <w:sz w:val="2"/>
+                    <w:szCs w:val="2"/>
+                </w:rPr>
+            </w:pPr>
+        </w:p>
         <w:sectPr>
             <w:footerReference w:type="default" r:id="rId4"/>
             <w:footnotePr>
                 <w:numRestart w:val="eachSect"/>
             </w:footnotePr>
             <w:pgSz w:w="11906" w:h="16838"/>
-            <w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>
+            <w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417" w:header="709" w:footer="709" w:gutter="0"/>
             <w:cols w:space="720"/>
         </w:sectPr>
     </w:body>

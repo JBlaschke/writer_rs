@@ -9,7 +9,7 @@ use writer::config::{Config, Toc};
 use writer::error::{Diagnostics, Level};
 use writer::html::emit::{
     EmitOptions, Emitted, KatexOnly, MARKUP_CLASSES, MathHook, MathRequest,
-    MathUsage, emit, escape,
+    MathUsage, emit, escape, is_markup_class,
 };
 use writer::ir::*;
 
@@ -396,7 +396,7 @@ fn breaks() {
     assert_eq!(
         body(vec![
             Block::ThematicBreak { span: None },
-            Block::PageBreak { span: None }
+            Block::PageBreak { span: None, weak: false }
         ]),
         "<hr>\n<div class=\"page-break\"></div>\n"
     );
@@ -792,7 +792,11 @@ fn cell_output_kinds_and_empty_fallbacks() {
 
 #[test]
 fn toc_nested_and_fragment() {
-    let mut doc = document(vec![Block::Toc { depth: 2, span: None }]);
+    let mut doc = document(vec![Block::Toc {
+        depth: 2,
+        span: None,
+        native_title: false,
+    }]);
     doc.resolved.toc = vec![
         TocEntry {
             level: 1,
@@ -828,7 +832,11 @@ fn toc_nested_and_fragment() {
     assert!(!emitted.toc.contains("data-sourcepos"));
     assert_eq!(
         render(
-            &document(vec![Block::Toc { depth: 3, span: None }]),
+            &document(vec![Block::Toc {
+                depth: 3,
+                span: None,
+                native_title: false
+            }]),
             &config,
             false
         )
@@ -1086,6 +1094,36 @@ fn footnote_backlinks_for_nonparagraph_end_and_unnumbered_notes() {
 }
 
 #[test]
+fn a_note_that_ends_in_a_quote_takes_its_back_link_in_the_quote() {
+    // C51: the back-link opens no line of its own, so that the note ends on
+    // the quote's last line and the next note is the gap below it.
+    let quote = |blocks| Block::BlockQuote { blocks, span: None };
+    let doc = document(vec![Block::paragraph(vec![
+        note(1, vec![paragraph("N"), quote(vec![paragraph("Q")])]),
+        note(2, vec![quote(vec![quote(vec![paragraph("R")])])]),
+    ])]);
+    let (emitted, _) = render(&doc, &Config::default(), false);
+    let back = |id| {
+        format!(
+            "<a class=\"footnote-back\" href=\"#{id}\" role=\"doc-backlink\">↩︎</a>"
+        )
+    };
+    assert!(
+        emitted.footnotes.contains(&format!(
+            "<p>Q {}</p>\n</blockquote>\n</li>",
+            back("fnref-1")
+        )),
+        "{}",
+        emitted.footnotes
+    );
+    assert!(emitted.footnotes.contains(&format!(
+        "<p>R {}</p>\n</blockquote>\n</blockquote>\n</li>",
+        back("fnref-2")
+    )));
+    assert!(!emitted.footnotes.contains("<p><a class=\"footnote-back\""));
+}
+
+#[test]
 fn nested_anchors_and_toc_ids() {
     let nested = Inline::Link {
         inlines: vec![
@@ -1106,7 +1144,11 @@ fn nested_anchors_and_toc_ids() {
         body(vec![Block::paragraph(vec![nested])]),
         "<p><a href=\"outer\">Outer inner ref</a></p>\n"
     );
-    let mut doc = document(vec![Block::Toc { depth: 3, span: None }]);
+    let mut doc = document(vec![Block::Toc {
+        depth: 3,
+        span: None,
+        native_title: false,
+    }]);
     doc.resolved.toc.push(TocEntry {
         level: 1,
         number: None,
@@ -1158,7 +1200,7 @@ fn duplicate_passthrough_keys() {
             blocks: vec![],
             span: None
         }]),
-        "<div id=\"own\" class=\"wide\" aria-label=\"A\" data-x=\"first\" data-id=\"ignored\" lang=\"de\" role=\"group\" style=\"color:red\" title=\"T\">\n</div>\n"
+        "<div id=\"own\" class=\"wide\" aria-label=\"A\" data-x=\"first\" data-id=\"ignored\" lang=\"de\" role=\"group\" style=\"color:red\" title=\"T\"></div>\n"
     );
 }
 
@@ -1289,9 +1331,7 @@ fn markup_classes_cover_sample() {
             let class = rest.split('"').next().unwrap();
             for token in class.split_whitespace() {
                 assert!(
-                    allowed.contains(token)
-                        || token.starts_with("hl-")
-                        || token.starts_with("language-"),
+                    allowed.contains(token) || is_markup_class(token),
                     "unlisted emitter class {token}"
                 );
             }
@@ -1396,7 +1436,7 @@ fn localization_and_title_overrides() {
         );
     }
     let mut doc = document(vec![
-        Block::Toc { depth: 2, span: None },
+        Block::Toc { depth: 2, span: None, native_title: false },
         Block::Bibliography { span: None },
         Block::Figure {
             kind: FigureKind::Other,
@@ -1493,6 +1533,7 @@ fn attrs_are_forwarded_by_each_attributed_element() {
         &[
             ("custom-style", "skip"),
             ("ansi", "skip"),
+            ("typst-block", "true"),
             ("lang", "de"),
             ("x", "keep"),
         ],
@@ -1534,6 +1575,11 @@ fn attrs_are_forwarded_by_each_attributed_element() {
             attrs: pair.clone(),
             ..Cell::default()
         }),
+        Block::Div {
+            attrs: pair.clone(),
+            blocks: vec![Block::paragraph(text("x"))],
+            span: None,
+        },
         Block::paragraph(vec![
             Inline::Code { text: "x".into(), attrs: pair.clone() },
             Inline::Link {
@@ -1552,8 +1598,9 @@ fn attrs_are_forwarded_by_each_attributed_element() {
         ]),
     ];
     let html = body(blocks);
-    assert_eq!(html.matches("lang=\"de\" data-x=\"keep\"").count(), 9);
+    assert_eq!(html.matches("lang=\"de\" data-x=\"keep\"").count(), 10);
     assert!(!html.contains("custom-style") && !html.contains("data-ansi"));
+    assert!(!html.contains("typst-block"));
 }
 
 #[test]

@@ -205,9 +205,10 @@ fn assert_native_css(page: &str, embed: bool) {
         css.matches("data:font/woff2;base64,").count(),
         usize::from(embed)
     );
-    assert!(css.contains(
-        "\"Latin Modern Math\", \"STIX Two Math\", \"Cambria Math\""
-    ));
+    assert!(css.contains(concat!(
+        "\"New Computer Modern Math\", \"NewComputerModernMath\", ",
+        "\"NewComputerModern Math\", \"STIX Two Math\", \"Cambria Math\""
+    )));
 }
 
 #[test]
@@ -511,7 +512,7 @@ fn native_display_failures_use_pictures_or_source_with_one_final_located_warning
 
 fn image_geometry(style: &str) -> (f64, f64) {
     let pattern =
-        Regex::new(r"^height:([0-9.]+)pt;vertical-align:-([0-9.]+)pt$")
+        Regex::new(r"^height:([0-9.]+)em;vertical-align:-([0-9.]+)em$")
             .unwrap();
     let captures = pattern.captures(style).unwrap();
     (captures[1].parse().unwrap(), captures[2].parse().unwrap())
@@ -523,14 +524,18 @@ fn assert_glyph_svg(bytes: &[u8]) {
     assert!(svg.contains("<path"));
     assert!(!svg.contains("<text"));
     assert!(!svg.contains("font-family"));
+    // Renditions take the design's `colors.text`, not Typst's black (T111).
+    assert!(svg.contains("fill=\"#23262b\""), "{svg}");
+    assert!(!svg.contains("#000000"), "{svg}");
 }
 
 fn assert_inline_html_geometry(style: &str) {
     // math.md §3.4/§4.2 freezes the 11 pt native rendition at height 13.242 pt,
-    // baseline 9.447 pt; the HTML body scales both dimensions by 12/11.
+    // baseline 9.447 pt; HTML writes both in em of the design's 11 pt text
+    // size (T113), so that the image scales with the text around it.
     let (height, descent) = image_geometry(style);
-    assert!((height - 14.45).abs() <= 0.01, "height {height}");
-    assert!((descent - 4.14).abs() <= 0.01, "descent {descent}");
+    assert!((height * 11.0 - 13.242).abs() <= 0.01, "height {height}");
+    assert!((descent * 11.0 - 3.795).abs() <= 0.01, "descent {descent}");
 }
 
 #[test]
@@ -626,6 +631,11 @@ fn native_image_modes_materialize_svg_png_and_keep_inline_baselines() {
             .count(),
         2
     );
+    for (name, bytes) in &parts {
+        if name.starts_with("word/media/") && name.ends_with(".svg") {
+            assert_glyph_svg(bytes);
+        }
+    }
 
     let theme = pipeline::resolve_theme(prepared, &options).unwrap();
     let site_root = root.path().join("site");

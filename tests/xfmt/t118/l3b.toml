@@ -1,0 +1,27 @@
+# T118's probe l3b (tests/xfmt/t118): t118.toml with widows and orphans
+# of one line (D59): a lone line may stand at a page's foot or top.
+[document]
+lang = "de-DE"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+superscript = true
+subscript = true
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[design.text]
+widows = 1
+orphans = 1

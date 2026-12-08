@@ -48,7 +48,8 @@ pub fn showcase_document() -> (Document, AssetRegistry) {
         footnotes: 1,
         ..Resolved::default()
     };
-    let mut blocks = vec![Block::Toc { depth: 6, span: None }];
+    let mut blocks =
+        vec![Block::Toc { depth: 6, span: None, native_title: false }];
     headings(&mut blocks, &mut resolved);
     blocks.extend([
         paragraph("This paragraph uses First Paragraph after a heading."),
@@ -215,12 +216,15 @@ pub fn showcase_document() -> (Document, AssetRegistry) {
 pub fn reference_docx() -> Result<Vec<u8>> {
     let (document, assets) = showcase_document();
     let config = Config::default();
+    // The built-in design, as a document without `[design]` gets it.
+    let design =
+        crate::design::Design::default().view(crate::design::APPLIED)?;
     let output = super::write(
         &document,
         &assets,
         &mut NoRenderer,
         &DocxOptions {
-            design: &Default::default(),
+            design: &design,
             config: &config,
             reference: None,
             source_date_epoch: None,
@@ -373,19 +377,19 @@ fn lists() -> Vec<Block> {
                 ListItem {
                     checked: None,
                     blocks: vec![
-                        paragraph("This bullet uses Compact."),
+                        paragraph("This bullet uses List Item."),
                         list(
                             ListKind::Bullet,
                             vec![ListItem {
                                 checked: None,
                                 blocks: vec![
                                     paragraph(
-                                        "This nested bullet uses Compact.",
+                                        "This nested bullet uses List Item.",
                                     ),
                                     list(
                                         ListKind::Bullet,
                                         vec![item(
-                                            "This third-level bullet uses Compact.",
+                                            "This third-level bullet uses List Item.",
                                         )],
                                     ),
                                 ],
@@ -399,14 +403,14 @@ fn lists() -> Vec<Block> {
         list(
             ListKind::Ordered { start: 1 },
             vec![
-                item("This ordered item uses Compact."),
-                item("This Compact item continues the ordered sequence."),
+                item("This ordered item uses List Item."),
+                item("This List Item continues the ordered sequence."),
             ],
         ),
         list(
             ListKind::Ordered { start: 7 },
             vec![
-                item("This Compact ordered list restarts at seven."),
+                item("This List Item ordered list restarts at seven."),
                 ListItem::default(),
             ],
         ),
@@ -416,12 +420,14 @@ fn lists() -> Vec<Block> {
                 ListItem {
                     checked: Some(false),
                     blocks: vec![paragraph(
-                        "This unchecked task uses Compact.",
+                        "This unchecked task uses List Item.",
                     )],
                 },
                 ListItem {
                     checked: Some(true),
-                    blocks: vec![paragraph("This checked task uses Compact.")],
+                    blocks: vec![paragraph(
+                        "This checked task uses List Item.",
+                    )],
                 },
             ],
         ),
@@ -500,6 +506,17 @@ fn figures(image: &str, resolved: &mut Resolved) -> Vec<Block> {
             number: None,
             span: None,
         },
+        // A notebook panel's subcaption, as the notebook frontend writes it.
+        Block::Paragraph {
+            inlines: vec![Inline::Span {
+                attrs: Attrs {
+                    classes: vec!["subcaption".into()],
+                    ..Attrs::default()
+                },
+                inlines: text("This panel caption uses Subcaption."),
+            }],
+            span: None,
+        },
         paragraph("The captioned PNG paragraph uses Captioned Figure."),
         Block::Figure {
             kind: FigureKind::Image,
@@ -567,17 +584,11 @@ fn table() -> Block {
     }
 }
 
+/// The callouts. The base Callout is an element style, which a div's
+/// `custom-style` cannot take (design.md §8.1, D72): it reaches the page
+/// through `Callout <Kind>`, which is based on it.
 fn callouts() -> Vec<Block> {
-    let mut blocks = vec![Block::Div {
-        attrs: Attrs {
-            pairs: [("custom-style".into(), "Callout".into())]
-                .into_iter()
-                .collect(),
-            ..Attrs::default()
-        },
-        blocks: vec![paragraph("This paragraph uses the base Callout style.")],
-        span: None,
-    }];
+    let mut blocks = Vec::new();
     for (kind, name) in [
         ("note", "Note"),
         ("tip", "Tip"),

@@ -326,6 +326,15 @@ fn execute(engine: &str, case: &Case, biber: bool) {
     assert!(!log.lines().any(|line| line.starts_with('!')), "{label}: {log}");
     if case.tour {
         bibliography_evidence(root, &outdir, &label, &evidence, biber);
+        // The contents lists the bibliography in every style (C115).
+        let toc = root.join(&outdir).join(format!("{label}.toc"));
+        let toc = fs::read_to_string(toc).unwrap();
+        fs::write(evidence.join("document.toc"), &toc).unwrap();
+        let listed = Regex::new(
+            r"\\contentsline \{section\}\{(?:Bibliography|References)\}",
+        )
+        .unwrap();
+        assert!(listed.is_match(&toc), "{label}: {toc}");
         let undefined = Regex::new(
             r"(?im)^.*(?:citation.*undefined|undefined citations).*$",
         )

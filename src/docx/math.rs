@@ -58,7 +58,7 @@ impl Emitter<'_> {
         } else {
             let bookmark =
                 attrs.id.as_deref().and_then(|id| self.start_bookmark(id));
-            self.equation_paragraph(&body, source, *dialect, false);
+            self.equation_paragraph(&body, source, *dialect, None);
             self.end_bookmark(bookmark);
         }
     }
@@ -232,11 +232,21 @@ impl Emitter<'_> {
         }
     }
 
+    /// A display equation's paragraph, or in a numbered equation's frame
+    /// (`frame`, the spacing of its paragraphs) its middle cell's.
     fn equation_paragraph(
         &mut self, body: &Body, source: &str, dialect: MathDialect,
-        framed: bool,
+        frame: Option<&str>,
     ) {
-        let style = if matches!(body, Body::Source(_)) {
+        let source_code = matches!(body, Body::Source(_));
+        // The source of an equation Word cannot show is one line of code in
+        // the code box (C12).
+        let border = (source_code && frame.is_none()).then(|| {
+            let alternate = self.alternate_code_box();
+            super::code::CodeBox::of(self.design)
+                .borders(true, true, None, alternate)
+        });
+        let style = if source_code {
             self.styles.ensure("Source Code", StyleKind::Paragraph)
         } else {
             self.math_state.custom_div_style.clone().unwrap_or_else(|| {
@@ -247,9 +257,11 @@ impl Emitter<'_> {
             xml::ParaProps {
                 style: Some(style),
                 jc: Some("center"),
+                spacing: frame.map(str::to_owned),
+                border,
                 ..Default::default()
             },
-            framed,
+            frame.is_some(),
         );
         self.equation_runs(body, source, dialect, true);
         self.end_paragraph();
@@ -259,7 +271,29 @@ impl Emitter<'_> {
         &mut self, body: &Body, source: &str, dialect: MathDialect,
         label: Option<&str>, number: &str,
     ) {
-        self.separate_table();
+        // C27: Word keeps a paragraph's space after outside a table, so
+        // the frame's paragraphs hold the rest of the equation's space
+        // above, and the paragraph after the frame its space below. After
+        // a table the separator holds the larger space (C38).
+        let equation = self.styles.ensure("Equation", StyleKind::Paragraph);
+        let (above, below) = self.styles.spacing_of(&equation);
+        let tabled = self.follows_table();
+        if tabled {
+            let space = self.content.body.table_after.unwrap_or(0).max(above);
+            self.content.body.table_after = Some(space);
+        }
+        self.separate_table(None);
+        // The frame's paragraphs bypass `start_paragraph`: a callout just
+        // ended keeps its padding in its own space after, not in the
+        // frame's, nor in an outer callout's (C21).
+        self.clear_callout_below();
+        let before = if tabled {
+            0
+        } else {
+            above.saturating_sub(self.previous_after())
+        };
+        let spacing =
+            format!("<w:spacing w:before=\"{before}\" w:after=\"0\"/>");
         let style = self.styles.ensure("Normal Table", StyleKind::Table);
         let properties = xml::TableProps {
             style: Some(style),
@@ -271,6 +305,7 @@ impl Emitter<'_> {
                 "<w:insideH w:val=\"nil\"/><w:insideV w:val=\"nil\"/></w:tblBorders>"
             ).into()),
             look: Some("<w:tblLook w:firstRow=\"0\" w:lastRow=\"0\" w:firstColumn=\"0\" w:lastColumn=\"0\" w:noHBand=\"1\" w:noVBand=\"1\" w:val=\"0600\"/>".into()),
+            bidi_visual: self.lang.is_rtl(),
             ..Default::default()
         };
         let width = self.available_width_twips();
@@ -282,7 +317,11 @@ impl Emitter<'_> {
         self.equation_cell(500);
         let compact = self.styles.ensure("Compact", StyleKind::Paragraph);
         self.equation_start_paragraph(
-            xml::ParaProps { style: Some(compact), ..Default::default() },
+            xml::ParaProps {
+                style: Some(compact),
+                spacing: Some(spacing.clone()),
+                ..Default::default()
+            },
             true,
         );
         self.end_paragraph();
@@ -290,15 +329,15 @@ impl Emitter<'_> {
         self.equation_cell(4000);
         let previous_width = self.table_width_twips;
         self.table_width_twips = Some(width - 2 * side);
-        self.equation_paragraph(body, source, dialect, true);
+        self.equation_paragraph(body, source, dialect, Some(&spacing));
         self.table_width_twips = previous_width;
         self.buffer().push_str("</w:tc>");
         self.equation_cell(500);
-        let equation = self.styles.ensure("Equation", StyleKind::Paragraph);
         self.equation_start_paragraph(
             xml::ParaProps {
                 style: Some(equation),
                 jc: Some("right"),
+                spacing: Some(spacing),
                 ..Default::default()
             },
             true,
@@ -310,6 +349,7 @@ impl Emitter<'_> {
         self.text_run(")");
         self.end_paragraph();
         self.buffer().push_str("</w:tc></w:tr></w:tbl>");
+        self.content.body.table_after = Some(below);
     }
 
     fn equation_cell(&mut self, width: u32) {
@@ -325,7 +365,14 @@ impl Emitter<'_> {
         &mut self, props: xml::ParaProps, framed: bool,
     ) {
         if framed {
-            // Frame cells have their own paragraph context, like T41 tables.
+            // Frame cells have their own paragraph context, like T41 tables;
+            // inside a block with a keep key they keep with the next (C70).
+            let kept = self.content.body.kept();
+            let props = xml::ParaProps {
+                keep_next: props.keep_next || kept,
+                keep_lines: props.keep_lines || kept,
+                ..props
+            };
             self.buffer().push_str(&format!("<w:p>{}", props.to_xml()));
         } else {
             self.start_paragraph(props);
@@ -372,7 +419,7 @@ mod tests {
         let config = Config::default();
         let assets = AssetRegistry::new();
         let opts = DocxOptions {
-            design: &Default::default(),
+            design: crate::design::defaults::builtin(),
             config: &config,
             reference: None,
             source_date_epoch: None,
@@ -403,7 +450,7 @@ mod tests {
             emitter.body.contains("<wp:extent cx=\"508000\" cy=\"254000\"/>")
         );
         assert_eq!(emitter.table_width_twips, Some(1000));
-        emitter.equation_paragraph(&body, "y", MathDialect::Latex, false);
+        emitter.equation_paragraph(&body, "y", MathDialect::Latex, None);
         assert!(
             emitter.body.contains("<wp:extent cx=\"635000\" cy=\"317500\"/>")
         );

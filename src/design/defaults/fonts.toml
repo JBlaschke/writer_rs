@@ -1,6 +1,6 @@
-# Layer 0, font roles (R13 §4.3, D7 pending: these are the PDF's families,
-# R13 M7's Option B, until writer ships its own). Groups: FONTS (T108);
-# math is MATH_FONT (T113).
+# Layer 0, font roles (R13 §4.3). D7, Option B: Libertinus Serif in all
+# three formats, the PDF's family, served to HTML as WOFF files and named in
+# Word. Groups: FONTS (T108); math is MATH_FONT (T113).
 
 [design.fonts]
 body    = "Libertinus Serif"

@@ -31,14 +31,14 @@ CRATES_IO = {
 }
 REQUIRED_NOTICES = {
     "licenses/README.md", "licenses/hayagriva-styles.md",
+    "licenses/inspired-github.txt",
     "licenses/katex-fonts-OFL.txt", "licenses/two-face-0.4.md",
     "licenses/two-face.md", "vendor/VERSIONS.toml",
     "vendor/crates/tylax/LICENSE", "vendor/crates/typst-assets/LICENSE",
     "vendor/crates/typst-assets/NOTICE", "vendor/katex/LICENSE",
-    "vendor/latin-modern-math/GUST-FONT-LICENSE.txt",
-    "vendor/latin-modern-math/MANIFEST-Latin-Modern-Math.txt",
-    "vendor/latin-modern-math/README-Latin-Modern-Math.txt",
     "vendor/morphdom/LICENSE",
+    "vendor/new-computer-modern-math/GUST-FONT-LICENSE.txt",
+    "vendor/new-computer-modern-math/README-New-Computer-Modern-Math.txt",
     "vendor/typst-packages/preview/mitex/0.2.7/LICENSE",
 }
 MITEX_SOURCE = "registry+https://github.com/rust-lang/crates.io-index"

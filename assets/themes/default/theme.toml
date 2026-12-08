@@ -3,7 +3,7 @@ description = "Readable document typography with light, dark and print styles"
 
 [styles]
 entries = ["styles/theme.css", "styles/notebook.css", "styles/print.css"]
-code_theme = "InspiredGitHub"
+# The light code theme is the design's `[design.code] theme` (R13 D16, T113).
 code_theme_dark = "OneHalfDark"
 
 [scripts]

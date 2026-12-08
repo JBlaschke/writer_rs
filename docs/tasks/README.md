@@ -97,26 +97,27 @@ Generated from PLAN.md §5 (titles shortened); PLAN.md is authoritative.
 | T100 | Word: a styled div is one block (decision D1) | M8 | S | T99 | done (PR #89) |
 | T101 | Guide: one spacing model in Word, the PDF and HTML | M8 | S | T98, T99, T100 | done (PR #89) |
 | T102 | Cross-format measurement harness | M9 | M | T101 | done (PR #90) |
-| T103 | Word record, the remainder (run by the owner) | M9 | M | T101 | inputs ready, readings pending |
+| T103 | Word record, the remainder (run by the owner) | M9 | M | T101 | done (`claude/m9-defaults`) |
 | T104 | HTML paragraph rule: alignment on the document, margins under `:where()` | M9 | S | T101 | done (PR #90) |
 | T105 | Built-in defaults layer behind a switch (`APPLIED` empty) | M9 | L | T101 | done (PR #90) |
-| T106 | Bundled line metrics and a missing-family warning | M9 | M | T103, T105 | brief |
+| T106 | Bundled line metrics and a missing-family warning | M9 | M | T103, T105 | done (`claude/m9-defaults`) |
 | T107 | `@writer/doc` 0.6.0: the package version wherever it is named; no behaviour change | M9 | S | T101 | done (PR #90) |
-| T108 | Body text, fonts, page and colours: the first switch | M9 | L | T102, T104, T105, T106, T107 | brief |
-| T109 | Headings, title block and contents | M9 | M | T108 | brief |
-| T110 | Captions, figures and images | M9 | M | T109, T120 | brief |
-| T111 | Links and colour palette | M9 | M | T110 | brief |
-| T112 | Lists, quotes, rules and definitions | M9 | M | T103, T111 | brief |
-| T113 | Code, math, callouts and notebook cells | M9 | L | T103, T112 | brief |
-| T114 | Tables | M9 | M | T103, T113 | brief |
-| T115 | Footnotes and bibliography | M9 | L | T103, T114 | brief |
-| T116 | Furniture, page numbers and page background | M9 | M | T115 | brief |
-| T117 | Div-class styles, weights and keep rules | M9 | M | T116 | brief |
-| T118 | Language, hyphenation, widows and inline details | M9 | M | T103, T117 | brief |
-| T119 | HTML print: forced breaks and line-edge compensation | M9 | S | T118 | brief |
-| T120 | LaTeX consumes the design | M9 | M | T108 | brief |
-| T121 | Guard test: no presentational literals outside the defaults | M9 | S | T119, T120 | brief |
-| T122 | Guide: one set of defaults | M9 | S | T119, T120 | brief |
+| T108 | Body text, fonts, page and colours: the first switch | M9 | L | T102, T104, T105, T106, T123 | done (`claude/m9-defaults`) |
+| T109 | Headings, title block and contents | M9 | M | T108 | done (`claude/m9-defaults`) |
+| T110 | Captions, figures and images | M9 | M | T109, T120 | done (`claude/m9-defaults`) |
+| T111 | Links and colour palette | M9 | M | T110 | done (`claude/m9-defaults`) |
+| T112 | Lists, quotes, rules and definitions | M9 | M | T103, T111 | done (`claude/m9-defaults`) |
+| T113 | Code, math, callouts and notebook cells | M9 | L | T103, T112 | done (`claude/m9-defaults`) |
+| T114 | Tables | M9 | M | T103, T113 | done (`claude/m9-defaults`) |
+| T115 | Footnotes and bibliography | M9 | L | T103, T114 | done (`claude/m9-defaults`) |
+| T116 | Furniture, page numbers and page background | M9 | M | T115 | done (`claude/m9-defaults`) |
+| T117 | Div-class styles, weights and keep rules | M9 | M | T116 | done (`claude/m9-defaults`) |
+| T118 | Language, hyphenation, widows and inline details | M9 | M | T103, T117 | done (`claude/m9-defaults`) |
+| T119 | HTML print: forced breaks and line-edge compensation | M9 | S | T118 | done (`claude/m9-defaults`) |
+| T120 | LaTeX consumes the design | M9 | M | T108 | done (`claude/m9-defaults`) |
+| T121 | Guard test: no presentational literals outside the defaults | M9 | S | T119, T120 | done (`claude/m9-defaults`) |
+| T122 | Guide: one set of defaults | M9 | S | T119, T120 | done (`claude/m9-defaults`) |
+| T123 | `@writer/doc` 0.7.0: the package version wherever it is named; no behaviour change | M9 | S | T107 | done (`claude/m9-defaults`) |
 
 ## Order of execution (waves, computed from the dependency column)
 
@@ -150,7 +151,7 @@ Generated from PLAN.md §5 (titles shortened); PLAN.md is authoritative.
 | 24 | T100 | 1 |
 | 25 | T101 | 1 |
 | 26 | T102, T103, T104, T105, T107 | 5 |
-| 27 | T106 | 1 |
+| 27 | T106, T123 | 2 |
 | 28 | T108 | 1 |
 | 29 | T109, T120 | 2 |
 | 30 | T110 | 1 |
@@ -809,3 +810,12 @@ Manual checks performed: …
   T108's hand-off, since layer 0 applies no domain yet. The briefs of T108, T109, T111, T114,
   T116 and T118 gained a "Wave 26's results" section. T106 (wave 27) waits for T103's readings;
   T108 waits for T106 and for D3, D4, D5, D7, D8, D16 and D19.
+
+- 2026-11-23: the owner signed every open decision of R13 (D3–D12, D15–D19) and T109's two open
+  points; R13 §4.3 lists the values. He asked for every remaining M9 task in the order of the
+  table, and for T103's readings to be taken by script. The coordinator works on
+  `claude/m9-defaults`: each brief's "Before hand-off" work, then the task itself, one commit
+  series per task.
+
+- 2026-11-23 (coordinator): LaTeX's headings, captions, lists, code, tables and notes get no M9
+  task; the LaTeX output reads text, fonts, page, colours, language and metadata only (T120).

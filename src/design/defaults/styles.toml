@@ -65,34 +65,49 @@ space_before   = "2em"
 space_after    = "0.65em"
 keep_with_next = true
 
+# The title block's spaces are HTML's (R13 §4.3 leaves them to its rule:
+# HTML's designed value where the formats disagree); the rule that closes
+# it is `[design.title_block]`'s (title_block.toml).
 [design.styles.Title]
-font   = "heading"
-size   = "2.4em"
-weight = "bold"
-align  = "center"
+font         = "heading"
+size         = "2.4em"
+weight       = "bold"
+align        = "center"
+line_height  = 1.25
+space_before = "0em"
+space_after  = "0.4em"
 
 [design.styles.Subtitle]
-font  = "heading"
-size  = "1.2em"
-color = "muted"
-align = "center"
+font         = "heading"
+size         = "1.2em"
+color        = "muted"
+align        = "center"
+space_before = "0em"
+space_after  = "1.25em"
 
-# R13's bold name and 0.9em muted affiliation are runs inside the Author
-# paragraph, which no style key reaches yet (T109).
+# The name's weight and the affiliation's look are `[design.title_block]`'s:
+# runs inside the Author paragraph, which no style key reaches.
 [design.styles.Author]
-size  = "1em"
-align = "center"
+size         = "1em"
+align        = "center"
+space_before = "0em"
+space_after  = "0em"
 
 [design.styles.Date]
-size  = "1em"
-color = "muted"
-align = "center"
+size         = "1em"
+color        = "muted"
+align        = "center"
+space_before = "1em"
+space_after  = "0em"
 
+# The abstract's title sits inside its inset, as Word's Abstract Title is
+# based on Abstract; it keeps the paragraph spacing below.
 [design.styles."Abstract Title"]
 size           = "0.85em"
 weight         = "bold"
 case           = "upper"
 letter_spacing = "0.08em"
+space_before   = "0em"
 
 [design.styles.Abstract]
 indent = { left = "3.5em", right = "3.5em" }
@@ -126,15 +141,43 @@ size        = "1em"
 space_after = "0.25em"
 indent      = { left = "2.4em" }
 
-# CAPTIONS (T110). Image and table captions lay their keys over Caption's.
-# R13's bold label is a run, which no style key reaches yet. A style without
-# a size takes em of text.size, so their 0.54em is 0.6em of Caption's 0.9em.
+[design.styles."toc 4"]
+font        = "body"
+size        = "1em"
+space_after = "0.25em"
+indent      = { left = "3.6em" }
+
+[design.styles."toc 5"]
+font        = "body"
+size        = "1em"
+space_after = "0.25em"
+indent      = { left = "4.8em" }
+
+[design.styles."toc 6"]
+font        = "body"
+size        = "1em"
+space_after = "0.25em"
+indent      = { left = "6em" }
+
+# CAPTIONS (T110). Image and table captions lay their keys over Caption's;
+# the bold label is [design.caption]'s. A style without a size takes em of
+# text.size, so their 0.54em is 0.6em of Caption's 0.9em, 5.94 pt; Caption's
+# own em is its 10 pt, so its 0.594em is the same 5.94 pt. Figure holds the
+# space around every figure, table and listing block (R13 §3.3); the
+# captions hold the gaps inside: image to caption, caption to table, caption
+# to code. Subcaption, a character style, sets a notebook panel's subcaption
+# in the text's colour (D70).
+
+[design.styles.Figure]
+space_before = "1.75em"
+space_after  = "1.75em"
 
 [design.styles.Caption]
-size   = "0.9em"
-color  = "muted"
-italic = false
-align  = "left"
+size        = "0.9em"
+color       = "muted"
+italic      = false
+align       = "left"
+space_after = "0.594em"
 
 [design.styles."Image Caption"]
 align        = "center"
@@ -144,8 +187,11 @@ space_before = "0.54em"
 align       = "left"
 space_after = "0.54em"
 
+[design.styles.Subcaption]
+size = "0.85em"
+
 # QUOTES (T112): block quotes, rules and definition lists. Block Text keeps
-# the body's spaces.
+# the body's spaces; a term sits on its description, which is S below it.
 
 [design.styles."Block Text"]
 color  = "muted"
@@ -160,34 +206,77 @@ space_after  = "2em"
 [design.styles."Definition Term"]
 weight         = "bold"
 keep_with_next = true
+space_after    = "0pt"
 
 [design.styles.Definition]
 indent       = { left = "1.5em" }
 space_before = "0.25em"
 
-# CODE (T113). Source Code keeps the body's spaces.
+# CODE (T113): code blocks, inline code and notebook prompts. Source Code
+# keeps the body's spaces, and its line height is [design.code]'s (1.5), so
+# that a user's `code.line_height` applies where `Source Code` sets none;
+# Verbatim Char is inline code (0.9em, 10 pt after D19); Cell Prompt is a
+# notebook cell's prompt line above its input.
 
 [design.styles."Source Code"]
-font        = "mono"
-size        = "0.85em"
-line_height = 1.5
+font = "mono"
+size = "0.85em"
 
-# TABLES (T114): Compact's spaces are a cell's y inset.
+[design.styles."Verbatim Char"]
+font = "mono"
+size = "0.9em"
+
+[design.styles."Cell Prompt"]
+font  = "mono"
+size  = "0.75em"
+color = "muted"
+
+# CALLOUTS (T113): the space around a callout and its title's look; the box
+# is [design.callout] (callout.toml).
+
+[design.styles.Callout]
+space_before = "1.5em"
+space_after  = "1.5em"
+
+[design.styles."Callout Title"]
+font        = "heading"
+weight      = "bold"
+space_after = "0.4em"
+
+# MATH_FONT (T113): the space around a display equation.
+
+[design.styles.Equation]
+space_before = "1.5em"
+space_after  = "1.5em"
+
+# TABLES (T114): Compact's spaces are a cell's y inset. Cells are never
+# justified (C33): a column's own alignment, centre or right, still wins.
 
 [design.styles.Compact]
+align        = "left"
 space_before = "0.5em"
 space_after  = "0.5em"
 
-# FOOTNOTES (T115): footnotes and the bibliography. R13's 2em label column
-# and hanging indent need a first-line indent, which the schema lacks; a
-# left indent alone would move every entry right, so there is none (T115).
+# FOOTNOTES (T115): footnotes, their marks and the bibliography. A note's
+# number sits 1em of the note's size in from the text's edge, its later lines
+# at the edge (D32). Footnote Reference sizes the mark in the body and the
+# note's own number (C45): 7 pt by D19's rounding, small enough that its
+# raise, [design.footnotes] raise, grows no line (D36); it keeps the text
+# colour (D20). The bibliography's label column and its hanging indent are
+# one value, 2em of its own size (C47); an author-date style without labels
+# keeps the hanging indent alone.
 
 [design.styles."Footnote Text"]
-size = "0.9em"
+size   = "0.9em"
+indent = { first_line = "1em" }
+
+[design.styles."Footnote Reference"]
+size = "0.65em"
 
 [design.styles.Bibliography]
 size        = "0.95em"
 space_after = "0.75em"
+indent      = { hanging = "2em" }
 
 # PAGE_NUMBERS (T116): Word's furniture paragraph styles.
 

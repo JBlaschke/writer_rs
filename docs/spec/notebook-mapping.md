@@ -105,8 +105,9 @@ key by key); (3) drop cells that are `Unknown` or removed (§3.3); (4) collect f
 (§2.4) from every remaining markdown cell; (4b) drop cells not selected (§7.3); (5) convert every kept
 cell in order (§2.3, §2.7, §2.8); (6) the cross-cell footnote pass (§2.4); (7) unless `nested`,
 insert `Block::Toc { depth: n, span: None }` at index 0 when the effective `document.toc` is
-`Depth(n)` and no `Block::Toc` came from a markdown cell (markdown-dialect.md §2.1); (8) `Features`
-(`notebook: true` always; `code` when any `Block::Cell` or `CodeBlock` exists; `math` when any `Math`
+`Depth(n)` and no `Block::Toc` came from a markdown cell (markdown-dialect.md §2.1; `prepare`
+removes it when it lists no entry, design.md D68); (8) `Features` (`notebook: true` always;
+`code` when any `Block::Cell` or `CodeBlock` exists; `math` when any `Math`
 exists at any depth of any candidate or any kept output's `mimes` contains `text/latex` (ir.md §1: a
 `Raw { latex }` payload needs amsmath too); `citations`, `footnotes` from content over **all** candidates);
 (9) `notebook-not-run` (§8). `Document.source.kind = Notebook`, `base_dir` = the notebook's directory.
@@ -709,11 +710,11 @@ target → info `raw-skipped`. T1C snapshots `writer check` of every `tests/fixt
 | IR | HTML (T13) | DOCX (T40/T41) | typst (T30/T31) | LaTeX (T60) |
 |---|---|---|---|---|
 | `Block::Cell` frame | `div.cell` (+ `Cell.attrs` classes, `id`; `data-cell` = `Cell.index` always, plus the position attributes, per html-output.md), `div.cell-input`, `div.cell-outputs`, `div.cell-prompt` (presenter's theme vocabulary; html-output.md is authoritative) | input then outputs as consecutive blocks | the `code-cell` helper of `@writer/doc` (`cells.typ`, signature in typst-dialect.md) | blocks in order; with `[latex] cell_prompts` the input in `\begin{writercell}{In}{n}` and each `Result` output in `{Out}{n}` (empty n when none); streams, display and errors unwrapped |
-| prompts | `In [n]:` / `Out [n]:` (Result only) when `[notebook] show_prompts` | same, own paragraph | never (config.md: `show_prompts` is HTML and DOCX; `code-cell` prints none, see Deviations) | `writercell` only |
+| prompts | `In [n]:` / `Out [n]:` (Result only) when `[notebook] show_prompts` | same, own paragraph | same, a Cell Prompt line: the emitter passes `prompts: true` and each output's kind (`kinds:`) to `code-cell` (R13 D29, T113; before it, never, see Deviations) | `writercell` only |
 | input | `pre.hl-code > code.language-<lang>`, highlighted, `CodeAttrs::from_attrs(&cell.attrs)` | code paragraphs with highlighted runs | `raw(block: true, lang: "<lang>")` | per `[latex] code` |
 | `show_input`/`show_output` false | not emitted (no CSS hiding) | not emitted | not emitted | not emitted |
 | `CodeBlock` `output-text`/`output-stream-*`/`output-error`/`output-json` | `pre` with that class; lines from `to_html` of the `ansi` pair (T18's arm, §5), else escaped `text`; `ansi` never printed | code style; ANSI runs (T18's arm, §5), else Verbatim Char runs of `text` | `raw(block: true)` of `text` | `Verbatim` of `text` |
-| `Span.subcaption` (group panels) | small (theme CSS) | plain | `text(size: 0.85em)` | `{\small …}` |
+| `Span.subcaption` (group panels) | the `Subcaption` style (`.subcaption`, design.md §0.4, D70) | rStyle `Subcaption` | `#writer-subcaption[..]` | `{\small …}` (design.md exception 56) |
 
 Outputs render `cell.outputs[j].pick(target)` (§4.2); figures (the group container is any `Figure {
 kind: Other }`), tables, math and Markdown blocks in cells render as anywhere in the document.
@@ -881,10 +882,12 @@ Full signatures of scraper 0.29.0, anstyle-parse 1.0.0 and anstyle 1.0.14 are in
   docx-output.md §4.6 list `ansi` among the consumed pairs and cite §5 for the ANSI lines and runs;
   html-output.md's `MARKUP_CLASSES` and the default theme CSS gain §5's `ansi-*` classes (`PALETTE`
   colours, `ansi-default-inverse-fg`/`-bg`, the six effect classes).
-- config.md (frozen) limits `[notebook] show_prompts` to HTML and DOCX, so typst never shows prompts
-  (§9). Contract change: typst-dialect.md §4.4's `code-cell` prints no prompts; §5.3 no longer passes
+- config.md (frozen) limited `[notebook] show_prompts` to HTML and DOCX, so typst showed no prompts
+  (§9) until R13 D29 (T113), which shows them in the PDF as well. Contract change then:
+  typst-dialect.md §4.4's `code-cell` printed no prompts; §5.3 no longer passes
   `notebook: (show-prompts: ..)`, §3's table no longer uses `notebook.show-prompts`, and §6.2's
-  `writer-config` drops `show_prompts`.
+  `writer-config` drops `show_prompts`. Since T113 the emitter passes `prompts: true` to each
+  `code-cell` instead (typst-dialect.md §4.4).
 - Contract change for vendored-assets.md §7.3 (T00's `Cargo.toml` table; no other task edits it): the
   scraper row becomes `=0.29.0`, features `df` (drops `main`/getopts and `errors`); the anstyle row
   becomes `=1.0.14`, for "notebook ANSI spans (T18; anstyle-parse VTE parser + writer's SGR table,

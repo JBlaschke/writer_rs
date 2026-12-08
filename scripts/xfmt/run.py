@@ -46,12 +46,22 @@ sys.path.insert(0, str(HERE))
 
 import baselines  # noqa: E402
 import metrics  # noqa: E402
+import strokes  # noqa: E402
 import word  # noqa: E402
 
 PT_PER_PX = 0.75
 WORD_TOLERANCE = 0.3
 SCREEN_TOLERANCE = 0.3
 PRINT_TOLERANCE = 0.5
+# The screen's and the print's tolerance on the x rows of a line that a
+# design div centres or right-aligns (T117).
+X_TOLERANCE = 0.5
+# The screen layout's blocks whose aligned lines get those rows: a
+# paragraph's or heading's middle or end, and code's start.
+TEXT_BLOCKS = {"p", "h1", "h2", "h3", "h4", "h5", "h6"}
+CODE_BLOCKS = {"pre", "code"}
+# The style of Word's bibliography entries, whose x rows the table shows.
+BIBLIOGRAPHY = "bibliography"
 MEAN_TOLERANCE = 0.1
 MEAN_MINIMUM = 8
 GRID = 0.75
@@ -118,11 +128,55 @@ def build(doc, writer, out):
     return paths
 
 
+def wrapper(reference):
+    """`word.model`'s `wrap`: a line's texts as the `reference` lines
+    break it."""
+
+    def wrap(text):
+        """The reference lines that, joined, make `text`, when it takes
+        more than one. Where the text goes on to another page, the lines
+        between (the page's furniture, a table's repeated head) are passed
+        over (T117)."""
+        whole = squash(text)
+        for start, line in enumerate(reference):
+            if not line["full"] or not whole.startswith(line["full"]):
+                continue
+            parts = [line["text"]]
+            joined = line["full"]
+            page = line["page"]
+            index = start + 1
+            while joined != whole and index < len(reference):
+                ahead = [
+                    at for at in range(index, min(index + 8, len(reference)))
+                    if at == index or reference[at]["page"] != page
+                ]
+                found = next(
+                    (
+                        at for at in ahead
+                        if whole.startswith(joined + reference[at]["full"])
+                    ),
+                    None
+                )
+                if found is None:
+                    break
+                parts.append(reference[found]["text"])
+                joined += reference[found]["full"]
+                page = reference[found]["page"]
+                index = found + 1
+            if joined == whole and len(parts) > 1:
+                return parts
+        return None
+
+    return wrap
+
+
 def word_lines(doc, paths, reference):
     """Word's lines from the model, with line breaks borrowed from the
-    reference layout."""
+    reference layout, and its page geometry (`word.model`'s: the footnote
+    separators' rules, the header and footer lines and their rules), or
+    None without a DOCX."""
     if "docx" not in paths:
-        return []
+        return [], None
     names = word.families(paths["docx"])
     known = {}
     if paths["design"].exists():
@@ -130,33 +184,56 @@ def word_lines(doc, paths, reference):
         for family, line in design.get("lines", {}).items():
             known[family.lower()] = (line["single"], line["ascent"])
     dirs = [doc["dir"], ROOT / "vendor" / "typst-assets" / "files" / "fonts"]
-    known.update(metrics.lookup(names - known.keys(), [str(d) for d in dirs]))
+    dirs = [str(d) for d in dirs]
+    known.update(metrics.lookup(names - known.keys(), dirs))
+    measure = measurer(metrics.files(names, dirs))
 
-    def wrap(text):
-        """The reference lines that, joined, make `text`, when it takes
-        more than one."""
-        whole = squash(text)
-        for start, line in enumerate(reference):
-            if not line["full"] or not whole.startswith(line["full"]):
-                continue
-            parts = [line["text"]]
-            joined = line["full"]
-            for other in reference[start + 1:]:
-                if joined == whole:
-                    break
-                if not whole.startswith(joined + other["full"]):
-                    break
-                parts.append(other["text"])
-                joined += other["full"]
-            if joined == whole and len(parts) > 1:
-                return parts
-        return None
-
-    _, lines = word.model(paths["docx"], known, wrap)
-    return [
+    wrap = wrapper(reference)
+    page, lines, _ = word.model_keep(paths["docx"], known, wrap, measure)
+    lines = [
         dict(line, key=key(line["text"]), full=squash(line["text"]))
         for line in lines if line["text"]
     ]
+    page["furniture"] = [
+        dict(line, key=key(line["text"]), full=squash(line["text"]))
+        for line in page["furniture"] if line["text"]
+    ]
+    return lines, page
+
+
+def measurer(files):
+    """Word's `measure`: the width in pt of a list of (text, (family,
+    size, kerned, ligated, small caps)), each piece set as one run
+    (`metrics.shaper`) from its family's file in `files`: with the font's
+    standard ligatures where Word forms them (`w14:ligatures`), with its
+    kerning pairs between the glyphs where Word kerns the piece
+    (`w:kern`), and in Word's synthetic small capitals (`word.small_caps`)
+    under `w:smallCaps` (T118 and its Word record); or None for a family
+    or a character it does not have. Pairs and ligatures across pieces are
+    not formed. Flags left out are off."""
+    shapers = {}
+
+    def measure(pieces):
+        width = 0.0
+        for text, font in pieces:
+            path = files.get((font[0] or "").lower()) if font else None
+            if path is None:
+                return None
+            if path not in shapers:
+                shapers[path] = metrics.shaper(path)
+            kerned, ligated, small = (tuple(font[2:]) + (False,) * 3)[:3]
+            parts = (
+                word.small_caps(text, font[1]) if small
+                else [(text, font[1])]
+            )
+            for part, size in parts:
+                em = shapers[path](part, kerned, ligated)
+                if em is None:
+                    return None
+                width += em * size
+        return width
+
+    return measure
 
 
 def squash(text):
@@ -164,38 +241,79 @@ def squash(text):
 
 
 MARKER = re.compile(r"^(?:[^\w\s]|\d+[.)]|[a-zA-Z][.)]|[ivxlc]+[.)])\s+")
+TASK = re.compile(r"^[☐☑☒]\s*")
+# A code line's number: Word and the PDF set it as text, HTML in ::before,
+# which the screen layout does not read (T113). A footnote's number: Word
+# and the PDF set it as text before the note's first line, the PDF with no
+# space after it, HTML as its list item's marker (T115).
+LINE_NUMBER = re.compile(r"^\d+\s*(?=[A-Z]{2}\d)")
+# HTML's link back from an endnote to its reference (T115).
+BACK_LINK = re.compile("[\u21a9\ufe0e]")
 LEADER = re.compile(r"(?:\s*[.·…]){3,}\s*\S*$")
 
 
 def key(text):
-    """What lines are matched by across formats: the text without a list
-    marker, a leader and page number, or spaces; its first 16
-    characters."""
-    text = LEADER.sub("", MARKER.sub("", text.strip()))
-    return squash(text)[:16]
+    """What lines are matched by across formats: the text without an
+    endnote's link back, a code line's or a footnote's number, a list
+    marker, a task's box (after a marker or in its place; HTML's box is a
+    checkbox, not text), a leader and page number, or spaces, in one case
+    (a style's `case` changes the PDF's text, not Word's or the page's);
+    its first 16 characters."""
+    text = LINE_NUMBER.sub("", BACK_LINK.sub("", text).strip())
+    text = TASK.sub("", MARKER.sub("", text))
+    text = LEADER.sub("", text)
+    return squash(text).casefold()[:16]
 
 
 def pdf_lines(path):
+    """The PDF's lines; `left`, `right` (the last part's right end) and
+    `parts` (each (left, text)) in pt from the page's left edge. A line
+    that is only an endnote's link back (in Chrome's printed PDF) is left
+    out."""
     return [
         {
-            "page": page, "y": y, "text": text, "size": size,
-            "key": key(text), "full": squash(text)
+            "page": row["page"], "y": row["y"], "text": row["text"],
+            "size": row["size"], "key": key(row["text"]),
+            "full": squash(row["text"]), "left": row["left"],
+            "right": max(right for _, right, _, _ in row["parts"]),
+            "parts": [(left, text) for left, _, _, text in row["parts"]],
         }
-        for page, y, _, size, _, text in baselines.lines(path)
+        for row in baselines.rows(path) if not link_only(row["text"])
     ]
 
 
 def screen_lines(path):
+    """The screen layout's lines; `left`, `right` and `parts` in pt from
+    the measured element's content edge, `note` for a line of HTML's
+    endnotes, `block` its block's tag and `styled` the design style of the
+    nearest div that has one (`data-style`). A line that is only an
+    endnote's link back is left out."""
     rows = json.loads(Path(path).read_text())
     return [
         {
             "page": None, "y": row["baseline"] * PT_PER_PX,
             "text": row["text"], "offset": row["offset"] * PT_PER_PX,
             "style": row["style"] or row["className"] or row["block"],
-            "key": key(row["text"]), "full": squash(row["text"])
+            "key": key(row["text"]), "full": squash(row["text"]),
+            "left": row.get("left", 0.0) * PT_PER_PX,
+            "right": max(
+                (right for _, right, _ in row.get("parts", [])),
+                default=row.get("left", 0.0)
+            ) * PT_PER_PX,
+            "block": row.get("block"), "styled": row.get("style"),
+            "parts": [
+                (left * PT_PER_PX, text)
+                for left, _, text in row.get("parts", [])
+            ],
+            "note": row.get("note", False),
         }
-        for row in rows if row["text"]
+        for row in rows if row["text"] and not link_only(row["text"])
     ]
+
+
+def link_only(text):
+    """Whether a line holds only an endnote's link back."""
+    return bool(BACK_LINK.search(text)) and not BACK_LINK.sub("", text).strip()
 
 
 # Chrome ----------------------------------------------------------------
@@ -294,18 +412,107 @@ def off_grid(y):
     return abs(y - GRID * round(y / GRID)) > GRID_TOLERANCE
 
 
-def table(name, sources):
+def after_label(line, label, edge):
+    """Where the text after a bibliography entry's label starts on `line`
+    (pt from the text edge, `edge` for a PDF's page edge): the left of the
+    first part after the parts that make the label, or None where no run
+    of whole parts makes it."""
+    if line is None or label is None or edge is None:
+        return None
+    want = squash(label)
+    seen = ""
+    for left, text in line["parts"]:
+        if seen == want:
+            return left - edge
+        seen += squash(text)
+        if not want.startswith(seen):
+            return None
+    return None
+
+
+def aligned(screen, aligns):
+    """Which x row a screen line gets when the design style of its nearest
+    styled div centres or right-aligns it (`aligns`: each style's
+    alignment by its casefolded name; T117): `start` for code, which
+    starts at the div's start in every format (C68), `middle` for a
+    centred paragraph's or heading's line, `end` for a right-aligned one,
+    else None. A list item's line, whose marker HTML does not read, and a
+    table's cells, which keep their column's alignment, get none."""
+    align = aligns.get((screen.get("styled") or "").casefold())
+    if align not in ("center", "right"):
+        return None
+    if screen.get("block") in CODE_BLOCKS:
+        return "start"
+    if screen.get("block") not in TEXT_BLOCKS:
+        return None
+    return "middle" if align == "center" else "end"
+
+
+def aligned_x(line, what, origin):
+    """Where `line` starts (`start`), has its middle (`middle`) or ends
+    (`end`), in pt from `origin`; None without a line."""
+    if line is None:
+        return None
+    if what == "start":
+        return line["left"] - origin
+    if what == "middle":
+        return (line["left"] + line["right"]) / 2 - origin
+    return line["right"] - origin
+
+
+def separator(strokes_found, line, previous):
+    """The PDF's footnote separator above the first note line `line`: the
+    nearest stroke of its page above it and below the line `previous`
+    that is not a rectangle's edge, or None."""
+    above = None
+    if previous is not None and previous["page"] == line["page"]:
+        above = previous["y"]
+    found = [
+        stroke for stroke in strokes_found
+        if stroke["page"] == line["page"] and not stroke["rect"]
+        and stroke["y"] < line["y"]
+        and (above is None or stroke["y"] > above)
+    ]
+    return max(found, key=lambda stroke: stroke["y"]) if found else None
+
+
+def table(name, sources, rules=None, edge=None, aligns=None):
     """The rows and the summary of one document, as text lines, the number
     of rows compared and the number of checks outside tolerance.
 
     The rows follow the reference flow, the PDF's lines (the screen
     layout's when there is no PDF). A line that neither the screen layout
-    nor Word has, furniture of the PDF, is shown at its position from the
-    page top. Every other line gets a row: its position from the page top
-    when it is the first on its page, else its gap to the line before.
+    nor Word's body has, furniture of the PDF, is shown at its position
+    from the page top, with Word's header or footer line of the same text
+    on the same page (`sources["wordf"]`, T116) and the print's. Every
+    other line gets a row: its position from the page top when it is the
+    first on its page, else its gap to the line before. After the last
+    row, a row for each of Word's header and footer rules (`rules`'s
+    `furniture`) compares its centre with the PDF's nearest horizontal
+    stroke on that page on the same half of the page (`rules`'s `page`,
+    Word's page geometry); the print's rules are borders, which the
+    harness does not read.
+
+    Footnotes (T115): the gap from the body to a page's first note is
+    compared between Word and the PDF only (HTML's endnotes follow the
+    body, exception 1); before it, rows compare the separator's rule (its
+    centre's y and its length) in Word and the PDF (`rules`: their rules,
+    `strokes.horizontal`'s and `word.model`'s). After a line of Word's
+    bibliography, x rows compare where it starts, in pt from the text
+    edge (the PDF's at `edge` from its page's left edge, as the print's),
+    and, after a label, where its text starts. After a note's first line
+    in Word, x rows compare Word's and the PDF's x of its number and of
+    its text after the number. After a line that a design div centres or
+    right-aligns (`aligns`, `aligned`; T117), an x row compares the PDF's,
+    the screen's and the print's middle or end of it, or a code line's
+    start, from the text edge, the screen's and the print's within
+    X_TOLERANCE; Word's model has no x for them, and a note's line has no
+    such row (HTML's endnotes are an indented list, exception 1).
 
     Outside tolerance are each row with a fault, each printed baseline off
     the 0.75 pt grid and the printed mean gap when it is outside."""
+    rules = rules or {}
+    aligns = aligns or {}
     pdf = sources.get("pdf") or []
     reference = pdf or sources.get("screen") or []
     others = {
@@ -325,11 +532,20 @@ def table(name, sources):
 
     def residual(index):
         """c of the line: Chrome's offset of its block's first baseline
-        minus Word's part of the box above the baseline (R13 §3.2)."""
+        minus Word's part of the box above the baseline (R13 §3.2), less
+        what a raised run adds to it in Word only (T115's Word record)."""
         screen, model = get("screen", index), get("word", index)
         if screen is None or model is None:
             return None
-        return screen["offset"] - model["above"]
+        return screen["offset"] - (model["above"] - model.get("lift", 0.0))
+
+    def noted(index):
+        """Whether the line is a footnote's (Word's) or an endnote's
+        (HTML's)."""
+        return index is not None and any(
+            (get(kind, index) or {}).get("note")
+            for kind in ("word", "screen")
+        )
 
     out = [
         f"== {name}",
@@ -338,19 +554,214 @@ def table(name, sources):
     ]
     checked = outside = 0
     print_gaps = []
-    shift = 0
+    shift = word_shift = 0
     last = None
+
+    def row(values, faults, compared, label):
+        nonlocal checked, outside
+        verdict = " ".join(faults) if faults else ("ok" if compared else "-")
+        checked += compared
+        outside += bool(faults)
+        out.append(
+            f"{fmt(values.get('word'))} {fmt(values.get('pdf'))} "
+            f"{fmt(values.get('screen'))} {fmt(values.get('scr+c'))} "
+            f"{fmt(values.get('print'))}  {verdict:<18} {label}"
+        )
+
+    def compare(values, label, word_only=False, tolerance=None):
+        """A row of values that the PDF's is the reference for;
+        `tolerance`, when given, is the screen's and the print's."""
+        faults = []
+        compared = False
+        limits = (
+            ("word", "W", WORD_TOLERANCE),
+            ("screen", "H", tolerance or SCREEN_TOLERANCE),
+            ("print", "Pr", tolerance or PRINT_TOLERANCE)
+        )
+        for kind, letter, limit in limits[:1] if word_only else limits:
+            if values.get(kind) is None or values.get("pdf") is None:
+                continue
+            compared = True
+            diff = values[kind] - values["pdf"]
+            if abs(diff) > limit:
+                faults.append(f"{letter}{diff:+.2f}")
+        row(values, faults, compared, label)
+
+    def rule_rows(index, previous):
+        """The rows of the separator above the first note line `index`."""
+        line = reference[index]
+        model = get("word", index)
+        page = model["page"] if model else line["page"]
+        drawn = [
+            rule for rule in rules.get("word", []) if rule["page"] == page
+        ]
+        drawn = drawn[0] if drawn else None
+        stroke = separator(rules.get("pdf", []), line, previous)
+        if drawn is None and stroke is None:
+            return
+        where = []
+        if stroke is not None:
+            where.append(f"PDF {stroke['width']:.2f} {stroke['color']}")
+        if drawn is not None:
+            where.append(f"Word {drawn['width']:.2f} {drawn['color']}")
+        compare(
+            {
+                "word": drawn and drawn["y"],
+                "pdf": stroke and stroke["y"],
+            },
+            f"p{line['page']} rule: y ({', '.join(where)})", True
+        )
+        compare(
+            {
+                "word": drawn and drawn["length"],
+                "pdf": stroke and stroke["x1"] - stroke["x0"],
+            },
+            f"p{line['page']} rule: length", True
+        )
+
+    def furniture_rule_rows():
+        """The rows of Word's header and footer rules: each centre's y
+        against the PDF's nearest horizontal stroke of its page on its half
+        of the page, so that furniture taller than its margin (exception
+        37) still finds its rule."""
+        page = rules.get("page")
+        if not pdf or page is None:
+            return
+        middle = page["height"] / 2
+        for drawn in rules.get("furniture", []):
+            header = drawn["kind"] == "header"
+            found = [
+                stroke for stroke in rules.get("pdf", [])
+                if stroke["page"] == drawn["page"] and not stroke["rect"]
+                and (
+                    stroke["y"] < middle if header else stroke["y"] > middle
+                )
+            ]
+            stroke = min(
+                found, key=lambda stroke: abs(stroke["y"] - drawn["y"]),
+                default=None
+            )
+            where = []
+            if stroke is not None:
+                where.append(f"PDF {stroke['width']:.2f} {stroke['color']}")
+            where.append(f"Word {drawn['width']:.2f} {drawn['color']}")
+            compare(
+                {"word": drawn["y"], "pdf": stroke and stroke["y"]},
+                f"p{drawn['page']} {drawn['kind']} rule: y "
+                f"({', '.join(where)})", True
+            )
+
+    def x_rows(index):
+        """The x rows of a line of Word's bibliography or of a note's
+        first line."""
+        model = get("word", index)
+        if not pdf or model is None or model.get("x") is None:
+            return
+        if model.get("text_x") is not None:
+            note_rows(index, model)
+            return
+        if (model["style"] or "").casefold() != BIBLIOGRAPHY:
+            return
+        line = reference[index]
+        printed, screen = get("print", index), get("screen", index)
+        starts = {
+            "word": model["x"],
+            "pdf": line["left"] - edge if edge is not None else None,
+            "screen": screen["left"] if screen else None,
+            "print": (
+                printed["left"] - edge
+                if printed and edge is not None else None
+            ),
+        }
+        if not model.get("para_first"):
+            compare(starts, f"x: {short(line['text'])} (continuation)")
+            return
+        what = "label" if model.get("label") else "start"
+        compare(starts, f"x: {short(line['text'])} ({what})")
+        if model.get("label"):
+            label = model["label"]
+            compare(
+                {
+                    "word": model.get("tab_x"),
+                    "pdf": after_label(line, label, edge),
+                    "screen": after_label(screen, label, 0.0),
+                    "print": after_label(printed, label, edge),
+                },
+                f"x: {short(line['text'])} (text)"
+            )
+
+    def note_rows(index, model):
+        """The x rows of a note's first line in Word and the PDF (HTML's
+        endnotes number their list, exception 1): its number's and its
+        text's after it."""
+        line = reference[index]
+        number = re.match(r"\d+", line["text"])
+        if number is None or edge is None:
+            return
+        compare(
+            {"word": model["x"], "pdf": line["left"] - edge},
+            f"x: {short(line['text'])} (number)", True
+        )
+        compare(
+            {
+                "word": model["text_x"],
+                "pdf": after_label(line, number.group(), edge),
+            },
+            f"x: {short(line['text'])} (text)", True
+        )
+
+    def aligned_rows(index):
+        """The x row of a line that a design div centres or right-aligns,
+        or of code in such a div."""
+        screen = get("screen", index)
+        if not pdf or edge is None or screen is None or noted(index):
+            return
+        what = aligned(screen, aligns)
+        if what is None:
+            return
+        line = reference[index]
+        compare(
+            {
+                "pdf": aligned_x(line, what, edge),
+                "screen": aligned_x(screen, what, 0.0),
+                "print": aligned_x(get("print", index), what, edge),
+            },
+            f"x: {short(line['text'])} ({what})", tolerance=X_TOLERANCE
+        )
+
     for index, line in enumerate(reference):
         values = dict.fromkeys(("word", "pdf", "screen", "scr+c", "print"))
         faults = []
         compared = False
         printed = get("print", index)
-        if pdf and printed and printed["page"] - line["page"] != shift:
+        note = noted(index)
+        furniture = body and not any(index in found for found in body)
+        if (
+            pdf and printed and not note
+            and printed["page"] - line["page"] != shift
+        ):
             shift = printed["page"] - line["page"]
             faults.append(f"Pr page {printed['page']}")
             compared = True
-        if body and not any(index in found for found in body):
+        # C80: Word's model puts the line on another page than the PDF,
+        # relative to the pages before (a page broken elsewhere).
+        modelled = get("word", index)
+        if (
+            pdf and modelled and modelled["anchored"] and not note
+            and modelled["page"] - line["page"] != word_shift
+        ):
+            word_shift = modelled["page"] - line["page"]
+            faults.append(f"W page {modelled['page']}")
+            compared = True
+        if furniture:
             values["pdf"] = line["y"]
+            placed = get("wordf", index)
+            if placed and placed["page"] == line["page"]:
+                values["word"] = placed["y"]
+                compared = True
+                diff = placed["y"] - line["y"]
+                if abs(diff) > WORD_TOLERANCE:
+                    faults.append(f"W{diff:+.2f}")
             if printed and printed["page"] == line["page"]:
                 values["print"] = printed["y"]
                 compared = True
@@ -366,6 +777,11 @@ def table(name, sources):
             top = previous is None or (
                 line["page"] is not None and previous["page"] != line["page"]
             )
+            # The body's last line to the page's first note: HTML's
+            # endnotes follow the body (exception 1).
+            entry = note and not noted(up)
+            if entry and pdf:
+                rule_rows(index, previous)
             if top:
                 values["pdf"] = line["y"] if pdf else None
                 if model and model["anchored"] and model["first"]:
@@ -391,12 +807,15 @@ def table(name, sources):
                     values["word"] = model["y"] - upper["y"]
                 screen, upper = get("screen", index), get("screen", up)
                 c_up = residual(up)
-                if screen and upper:
+                if screen and upper and not entry:
                     values["screen"] = screen["y"] - upper["y"]
                     if c is not None and c_up is not None:
                         values["scr+c"] = values["screen"] - (c - c_up)
                 upper = get("print", up)
-                if printed and upper and printed["page"] == upper["page"]:
+                if (
+                    printed and upper and not entry
+                    and printed["page"] == upper["page"]
+                ):
                     values["print"] = printed["y"] - upper["y"]
                     if pdf and c is not None and c_up is not None:
                         print_gaps.append(
@@ -417,14 +836,11 @@ def table(name, sources):
                 diff = values["scr+c"] - values["pdf"]
                 if abs(diff) > SCREEN_TOLERANCE:
                     faults.append(f"H{diff:+.2f}")
-        verdict = " ".join(faults) if faults else ("ok" if compared else "-")
-        checked += compared
-        outside += bool(faults)
-        out.append(
-            f"{fmt(values['word'])} {fmt(values['pdf'])} "
-            f"{fmt(values['screen'])} {fmt(values['scr+c'])} "
-            f"{fmt(values['print'])}  {verdict:<18} {label}"
-        )
+        row(values, faults, compared, label)
+        if not furniture:
+            x_rows(index)
+            aligned_rows(index)
+    furniture_rule_rows()
     notes = ""
     printed = sources.get("print") or []
     if printed:
@@ -458,6 +874,29 @@ def table(name, sources):
 
 
 # Driver ----------------------------------------------------------------
+
+def text_edge(paths):
+    """The text area's left edge in the PDF and the print, pt from the
+    page's left edge: the design's left page margin, or None."""
+    design = paths.get("design")
+    if design is None or not design.exists():
+        return None
+    margin = json.loads(design.read_text()).get("page", {}).get("margin")
+    return (margin or {}).get("left")
+
+
+def alignments(paths):
+    """The alignment of each of the design's styles that sets one, by its
+    casefolded name, as HTML's `data-style` names a div's style."""
+    design = paths.get("design")
+    if design is None or not design.exists():
+        return {}
+    styles = json.loads(design.read_text()).get("styles") or {}
+    return {
+        name.casefold(): style["align"]
+        for name, style in styles.items() if style.get("align")
+    }
+
 
 def load_manifest(path, names):
     manifest = tomllib.loads(path.read_text())
@@ -578,8 +1017,18 @@ def main():
             if paths["print"].exists():
                 sources["print"] = pdf_lines(paths["print"])
             reference = sources.get("pdf") or sources["screen"]
-            sources["word"] = word_lines(doc, paths, reference)
-            lines, checked, outside = table(name, sources)
+            sources["word"], geometry = word_lines(doc, paths, reference)
+            rules = {}
+            if geometry is not None:
+                sources["wordf"] = geometry["furniture"]
+                rules["word"] = geometry["rules"]
+                rules["furniture"] = geometry["furniture_rules"]
+                rules["page"] = geometry
+            if "pdf" in paths:
+                rules["pdf"] = strokes.horizontal(paths["pdf"])
+            lines, checked, outside = table(
+                name, sources, rules, text_edge(paths), alignments(paths)
+            )
         except MEASURE_ERRORS as error:
             print(f"== {name}\nxfmt error: {error}")
             status = 2

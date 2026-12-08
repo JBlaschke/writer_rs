@@ -14,7 +14,7 @@ use super::package::Relationship;
 use super::validate::{XmlNode, parse_xml, resolve_target};
 use super::xml::{
     NS_M, NS_O, NS_R, NS_SL, NS_V, NS_W, NS_W10, REL_FONT_TABLE, REL_FOOTER,
-    REL_HEADER, REL_THEME, REL_WEB_SETTINGS, SETTINGS, XML_HEAD, escape, field,
+    REL_HEADER, REL_THEME, REL_WEB_SETTINGS, SETTINGS, XML_HEAD, escape,
 };
 use super::{Ids, PageLayout};
 
@@ -353,26 +353,18 @@ fn body_section_node(document: &XmlNode) -> Option<&XmlNode> {
         .find(|node| node.name == "w:sectPr")
 }
 
-/// Selects the reference's body section or writer's footer-bearing page setup.
+/// Selects the reference's body section, else writer's own from the
+/// design (design.md §7.2). A reference section without a page size takes
+/// the design's paper.
 pub(crate) fn page_layout(
-    reference: Option<&Reference>, paper: &str, footer_rel: Option<&str>,
-    design: &crate::design::Design,
+    reference: Option<&Reference>, design: &crate::design::Design,
 ) -> PageLayout {
-    let (width, height) = paper_size(paper);
-    let footer_refs: Vec<(&str, String)> =
-        footer_rel.map(|id| vec![("default", id.into())]).unwrap_or_default();
+    let (width, height) = super::design::page_size(design);
     // Only writer's own section is set in columns; a reference's wins.
-    let generated =
-        design.declared && reference.is_none_or(|r| r.sect_pr.is_none());
+    let generated = reference.is_none_or(|r| r.sect_pr.is_none());
     let sect_pr = reference
         .and_then(|reference| reference.sect_pr.clone())
-        .unwrap_or_else(|| {
-            if design.declared {
-                super::design::section(design, paper, &[], &footer_refs)
-            } else {
-                builtin_section(width, height, footer_rel.unwrap_or(""))
-            }
-        });
+        .unwrap_or_else(|| super::design::section(design, &[], &[]));
     let builtin;
     let section =
         if let Some(section) = reference.and_then(|r| r.section.as_ref()) {
@@ -396,15 +388,7 @@ pub(crate) fn page_layout(
     let text_width_twips =
         width.saturating_sub(left).saturating_sub(right).saturating_sub(gutter);
     let columns = generated
-        .then(|| {
-            super::ColumnSections::new(
-                design,
-                paper,
-                &[],
-                &footer_refs,
-                text_width_twips,
-            )
-        })
+        .then(|| super::ColumnSections::new(design, &[], &[], text_width_twips))
         .flatten();
     PageLayout {
         sect_pr,
@@ -421,35 +405,23 @@ fn dimension(node: Option<&XmlNode>, name: &str, fallback: u32) -> u32 {
         .unwrap_or(fallback)
 }
 
-fn paper_size(paper: &str) -> (u32, u32) {
-    match paper {
-        "a5" => (8391, 11906),
-        "us-letter" => (12240, 15840),
-        "us-legal" => (12240, 20160),
-        _ => (11906, 16838),
-    }
-}
-
-fn builtin_section(width: u32, height: u32, footer_rel: &str) -> String {
-    format!(
-        r#"<w:sectPr><w:footerReference w:type="default" r:id="{}"/><w:footnotePr><w:numRestart w:val="eachSect"/></w:footnotePr><w:pgSz w:w="{width}" w:h="{height}"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/><w:cols w:space="720"/></w:sectPr>"#,
-        escape(footer_rel)
-    )
-}
-
-/// Renders the simple PAGE field in writer's built-in footer.
-pub(crate) fn footer_xml(style_id: &str) -> String {
-    let result = r#"<w:r><w:t xml:space="preserve">1</w:t></w:r>"#;
-    format!(
-        r#"{XML_HEAD}<w:ftr xmlns:w="{NS_W}" xmlns:r="{NS_R}"><w:p><w:pPr><w:pStyle w:val="{}"/></w:pPr>{}</w:p></w:ftr>"#,
-        escape(style_id),
-        field("PAGE", result)
-    )
-}
+/// The document-wide note properties of a document with notes: the ids of
+/// footnotes.xml's separator and continuation separator. Word draws those
+/// notes only when settings.xml names them (T115's follow-up Word reading);
+/// without them it draws its own default rule.
+pub(crate) const FOOTNOTE_PR: &str = r#"<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr>"#;
 
 /// Merges ordered settings, preserving repeatable children and root namespaces.
+///
+/// The math properties are writer's, with `math_font` for equations (C19).
+/// A document with `notes` names its separator and continuation separator
+/// notes in [`FOOTNOTE_PR`]; a reference's own note properties are never
+/// copied. Automatic hyphenation is `hyphenate`, written either way (D60),
+/// unless the reference sets its own, which wins (C85; `writer check`
+/// reports it); `None` writes none, for an ejected reference.
 pub(crate) fn settings_xml(
-    reference: Option<&str>, update_fields: bool,
+    reference: Option<&str>, update_fields: bool, math_font: &str, notes: bool,
+    hyphenate: Option<bool>,
 ) -> Result<String> {
     let builtin = vendor::get_str("docx/settings.xml")?;
     let builtin_tree = parse_xml(&builtin).map_err(Error::Other)?;
@@ -488,6 +460,12 @@ pub(crate) fn settings_xml(
             }
             continue;
         }
+        if *name == "w:footnotePr" {
+            if notes {
+                xml.push_str(FOOTNOTE_PR);
+            }
+            continue;
+        }
         let copyable =
             !["w:footnotePr", "w:endnotePr", "m:mathPr", "sl:schemaLibrary"]
                 .contains(name);
@@ -505,11 +483,26 @@ pub(crate) fn settings_xml(
                         [child.range.clone()],
                 );
             }
+        } else if *name == "w:autoHyphenation" {
+            if let Some(hyphenate) = hyphenate {
+                xml.push_str(&format!(
+                    r#"<w:autoHyphenation w:val="{hyphenate}"/>"#
+                ));
+            }
         } else {
             for child in
                 builtin_tree.children.iter().filter(|node| node.name == *name)
             {
-                xml.push_str(&builtin[child.range.clone()]);
+                let source = &builtin[child.range.clone()];
+                if *name == "m:mathPr" {
+                    let font = format!(
+                        r#"<m:mathPr><m:mathFont m:val="{}"/>"#,
+                        escape(math_font)
+                    );
+                    xml.push_str(&source.replacen("<m:mathPr>", &font, 1));
+                } else {
+                    xml.push_str(source);
+                }
             }
         }
     }
@@ -523,6 +516,7 @@ mod tests {
     use super::super::package::zip_parts;
     use super::super::xml::{CT_DOCUMENT, CT_RELS, CT_STYLES, NS_RELS, NS_WP};
     use super::*;
+    use crate::design::defaults;
 
     fn parts(body: &str) -> BTreeMap<String, Vec<u8>> {
         [
@@ -555,45 +549,46 @@ mod tests {
     fn pandoc_default_reference_text_width() {
         let reference =
             load(parts("<w:sectPr><w:footnotePr/></w:sectPr>")).unwrap();
-        let layout =
-            page_layout(Some(&reference), "a4", None, &Default::default());
+        let layout = page_layout(Some(&reference), defaults::builtin());
         assert_eq!(layout.text_width_twips, 9026);
         assert_eq!(layout.text_height_twips, 13958);
         assert_eq!(layout.sect_pr, "<w:sectPr><w:footnotePr/></w:sectPr>");
     }
 
+    /// Writer's own section takes the design's paper and layer 0's 25 mm
+    /// margins, 1417 twips a side (D72, C131).
     #[test]
-    fn builtin_sect_pr_per_paper() {
+    fn writer_s_section_per_paper() {
         for (paper, width, height) in [
             ("a4", 11906, 16838),
             ("a5", 8391, 11906),
             ("us-letter", 12240, 15840),
             ("us-legal", 12240, 20160),
+            // Typst names the old four-paper table set as A4 (C123).
+            ("a3", 16838, 23811),
+            ("iso-b5", 9978, 14173),
+            // Not a Typst name: A4.
             ("b5", 11906, 16838),
         ] {
-            let layout =
-                page_layout(None, paper, Some("rId9"), &Default::default());
-            assert_eq!(layout.text_width_twips, width - 2880);
-            assert_eq!(layout.text_height_twips, height - 2880);
+            let mut design = defaults::builtin().clone();
+            design.page.paper = Some(paper.into());
+            let layout = page_layout(None, &design);
+            assert_eq!(layout.text_width_twips, width - 2834);
+            assert_eq!(layout.text_height_twips, height - 2834);
             assert!(
                 layout
                     .sect_pr
                     .contains(&format!(r#"w:w="{width}" w:h="{height}""#))
             );
-            assert!(layout.sect_pr.contains(
-                r#"<w:footerReference w:type="default" r:id="rId9"/>"#
-            ));
+            assert!(!layout.sect_pr.contains("w:footerReference"));
         }
         let reference = load(parts(
             r#"<w:sectPr><w:pgSz w:w="10000"/><w:pgMar w:top="-1000" w:bottom="-2000" w:left="100" w:right="200" w:gutter="300"/></w:sectPr>"#
         ))
         .unwrap();
-        let layout = page_layout(
-            Some(&reference),
-            "us-letter",
-            None,
-            &Default::default(),
-        );
+        let mut design = defaults::builtin().clone();
+        design.page.paper = Some("us-letter".into());
+        let layout = page_layout(Some(&reference), &design);
         assert_eq!(layout.text_width_twips, 9400);
         assert_eq!(layout.text_height_twips, 12840);
     }
@@ -606,14 +601,8 @@ mod tests {
         .unwrap();
         assert!(reference.sect_pr.is_none());
         assert_eq!(
-            page_layout(
-                Some(&reference),
-                "a4",
-                Some("rId4"),
-                &Default::default()
-            )
-            .text_width_twips,
-            9026
+            page_layout(Some(&reference), defaults::builtin()).text_width_twips,
+            9072
         );
     }
 
@@ -622,7 +611,9 @@ mod tests {
         let reference = format!(
             r#"<w:settings xmlns:w="{NS_W}" xmlns:m="{NS_M}" xmlns:w14="urn:w14" xmlns:mc="urn:mc" mc:Ignorable="w14"><w:activeWritingStyle w:lang="en"/><w:activeWritingStyle w:lang="de"/><w:zoom w:percent="73"/><w:updateFields w:val="false"/><w:footnotePr/><w:endnotePr/><w:compat><w:compatSetting w:name="reference"/></w:compat><w:rsids><w:rsidRoot w:val="1234"/></w:rsids><m:mathPr><m:mathFont m:val="Ignored"/></m:mathPr><w14:docId w14:val="1"/></w:settings>"#
         );
-        let xml = settings_xml(Some(&reference), true).unwrap();
+        let xml =
+            settings_xml(Some(&reference), true, "Cambria Math", false, None)
+                .unwrap();
         let tree = parse_xml(&xml).unwrap();
         assert_eq!(tree.attrs["xmlns:w14"], "urn:w14");
         assert!(!xml.contains("mc:Ignorable"));
@@ -643,10 +634,18 @@ mod tests {
             2
         );
         assert!(
-            !settings_xml(Some(&reference), false)
+            !settings_xml(Some(&reference), false, "Cambria Math", false, None)
                 .unwrap()
                 .contains("w:updateFields")
         );
+        // A document with notes names writer's separators, never the
+        // reference's note properties, before w:compat.
+        let noted =
+            settings_xml(Some(&reference), false, "Cambria Math", true, None)
+                .unwrap();
+        assert_eq!(noted.matches("<w:footnotePr>").count(), 1);
+        assert!(noted.contains(&format!("{FOOTNOTE_PR}<w:compat>")));
+        assert!(!noted.contains("<w:footnotePr/>"));
         assert!(
             xml.find("<w:zoom").unwrap()
                 < xml.find("<w:activeWritingStyle").unwrap()
@@ -655,6 +654,24 @@ mod tests {
             xml.find("<w:updateFields").unwrap()
                 < xml.find("<w:compat").unwrap()
         );
+        // Hyphenation is the key's, written either way after the tab stop
+        // (D60), and none in an ejected reference.
+        assert!(!xml.contains("w:autoHyphenation"));
+        for on in [false, true] {
+            let xml =
+                settings_xml(None, false, "Cambria Math", false, Some(on))
+                    .unwrap();
+            assert!(xml.contains(&format!(
+                r#"<w:defaultTabStop w:val="720"/><w:autoHyphenation w:val="{on}"/>"#
+            )));
+        }
+        // A reference's own wins (C85).
+        let own = reference.replace("<w:zoom", "<w:autoHyphenation/><w:zoom");
+        let xml =
+            settings_xml(Some(&own), false, "Cambria Math", false, Some(false))
+                .unwrap();
+        assert_eq!(xml.matches("w:autoHyphenation").count(), 1);
+        assert!(xml.contains("<w:autoHyphenation/>"));
     }
 
     #[test]
@@ -720,10 +737,9 @@ mod tests {
             );
         }
         let reference = load(parts).unwrap();
-        let package = Package::new(
-            reference.kept_rels, reference.copied_parts, false, true,
-        );
-        assert_eq!(package.footer(), Some(("word/footer3.xml", "rId16")));
+        let mut package =
+            Package::new(reference.kept_rels, reference.copied_parts, false);
+        assert_eq!(package.reserve_furniture(false), (3, "rId16".into()));
     }
 
     #[test]
@@ -794,7 +810,7 @@ mod tests {
         let reference = load(parts).unwrap();
         assert_eq!(reference.document_namespaces["xmlns:w14"], "urn:w14");
         assert!(
-            page_layout(Some(&reference), "a4", None, &Default::default())
+            page_layout(Some(&reference), defaults::builtin())
                 .sect_pr
                 .contains("w14:extra")
         );

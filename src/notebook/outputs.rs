@@ -647,7 +647,7 @@ fn set_span(block: &mut Block, value: &SourceSpan) {
         | Block::Div { span, .. }
         | Block::Raw { span, .. }
         | Block::ThematicBreak { span }
-        | Block::PageBreak { span }
+        | Block::PageBreak { span, .. }
         | Block::Toc { span, .. }
         | Block::Bibliography { span } => *span = Some(value.clone()),
         Block::Cell(cell) => cell.span = Some(value.clone()),

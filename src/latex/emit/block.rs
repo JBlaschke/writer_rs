@@ -5,6 +5,12 @@ use crate::ir::{Cell, DefinitionItem, ListItem, ListKind, OutputKind};
 
 use super::*;
 
+/// The contents line for natbib's or plain BibTeX's bibliography heading,
+/// which, as that heading does, follows the class: a chapter named
+/// `\bibname` where the class has chapters, else a section named
+/// `\refname` (references.md §4.8; design.md C115).
+const BIBLIOGRAPHY_IN_TOC: &str = "\\phantomsection\n\\ifdefined\\chapter\\addcontentsline{toc}{chapter}{\\bibname}\\else\\addcontentsline{toc}{section}{\\refname}\\fi";
+
 impl Emitter<'_> {
     pub(super) fn block(&mut self, block: &Block, context: Context) -> Output {
         let previous = self.span.clone();
@@ -361,7 +367,9 @@ impl Emitter<'_> {
             return Output::default();
         }
         let text = match self.config.latex.cite {
-            LatexCite::Biblatex => "\\printbibliography".to_owned(),
+            LatexCite::Biblatex => {
+                "\\printbibliography[heading=bibintoc]".to_owned()
+            }
             cite => {
                 let style = if cite == LatexCite::Natbib {
                     "plainnat"
@@ -381,7 +389,7 @@ impl Emitter<'_> {
                     .collect::<Vec<_>>()
                     .join(",");
                 format!(
-                    "\\bibliographystyle{{{style}}}\n\\bibliography{{{names}}}"
+                    "{BIBLIOGRAPHY_IN_TOC}\n\\bibliographystyle{{{style}}}\n\\bibliography{{{names}}}"
                 )
             }
         };
@@ -905,14 +913,16 @@ mod tests {
             }]);
             let emitted = render(&document, &Config::default());
             if with_note {
-                assert!(
-                    emitted.body.starts_with(r"\section[Title{[}?missing{]}]")
-                );
+                assert!(emitted.body.starts_with(concat!(
+                    r"\section[Title\protect\textcolor{writererror}",
+                    r"{{[}?missing{]}}]"
+                )));
                 assert_eq!(emitted.body.matches("?missing").count(), 2);
             } else {
-                assert!(
-                    emitted.body.starts_with(r"\section{Title{[}?missing{]}}")
-                );
+                assert!(emitted.body.starts_with(concat!(
+                    r"\section{Title\protect\textcolor{writererror}",
+                    r"{{[}?missing{]}}}"
+                )));
                 assert_eq!(emitted.body.matches("?missing").count(), 1);
             }
         }

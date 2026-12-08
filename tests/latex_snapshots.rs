@@ -367,7 +367,7 @@ fn every_top_level_markdown_fixture_emits_a_body_and_honest_diagnostics() {
         })
         .collect::<Vec<_>>();
     paths.sort();
-    assert_eq!(paths.len(), 20);
+    assert_eq!(paths.len(), 21);
     for path in paths {
         let name = path.file_stem().unwrap().to_str().unwrap();
         match case(&path, Config::default()) {
@@ -1050,7 +1050,7 @@ fn reference_forms_keep_empty_supplements_page_precedence_and_logical_anchors()
     }))])]);
     assert_eq!(
         emit_checked(&unknown, &AssetRegistry::new(), &Config::default()).body,
-        "{[}?absent{]}\n"
+        "\\textcolor{writererror}{{[}?absent{]}}\n"
     );
 }
 
@@ -1082,7 +1082,7 @@ fn headings_and_tocs_use_offsets_and_moving_argument_forms_without_ir_numbers()
             format!("\\{command}{{Top}}\n")
         );
         let doc = document(vec![
-            Block::Toc { depth: 3, span: None },
+            Block::Toc { depth: 3, span: None, native_title: false },
             paragraph(vec![text("Body")]),
         ]);
         let output = emit_checked(&doc, &AssetRegistry::new(), &config);
@@ -1163,7 +1163,7 @@ fn headings_and_tocs_use_offsets_and_moving_argument_forms_without_ir_numbers()
         title: None,
         attrs: Attrs::default(),
         span: None,
-        blocks: vec![Block::Toc { depth: 2, span: None }],
+        blocks: vec![Block::Toc { depth: 2, span: None, native_title: false }],
     }]);
     let output =
         emit_checked(&nested, &AssetRegistry::new(), &Config::default());
@@ -1737,15 +1737,16 @@ fn bibliography_plan_skips_yaml_preserves_order_and_never_reads_or_resolves_sour
         "/unreadable/skip.YAML".into(),
     ];
     config.latex.emit_bibliography = true;
+    // Each style lists its heading in the contents (C115).
     for (style, command) in [
-        (LatexCite::Biblatex, "\\printbibliography"),
+        (LatexCite::Biblatex, "\\printbibliography[heading=bibintoc]"),
         (
             LatexCite::Natbib,
-            "\\bibliographystyle{plainnat}\n\\bibliography{paper.final_assets/refs,paper.final_assets/refs-2}",
+            "\\phantomsection\n\\ifdefined\\chapter\\addcontentsline{toc}{chapter}{\\bibname}\\else\\addcontentsline{toc}{section}{\\refname}\\fi\n\\bibliographystyle{plainnat}\n\\bibliography{paper.final_assets/refs,paper.final_assets/refs-2}",
         ),
         (
             LatexCite::Plain,
-            "\\bibliographystyle{plain}\n\\bibliography{paper.final_assets/refs,paper.final_assets/refs-2}",
+            "\\phantomsection\n\\ifdefined\\chapter\\addcontentsline{toc}{chapter}{\\bibname}\\else\\addcontentsline{toc}{section}{\\refname}\\fi\n\\bibliographystyle{plain}\n\\bibliography{paper.final_assets/refs,paper.final_assets/refs-2}",
         ),
     ] {
         config.latex.cite = style;

@@ -68,16 +68,18 @@ locale = ""                # CSL locale; "" → document.lang
 [math]
 html = "katex"             # "katex" (client-side KaTeX, vendored) | "mathml" (math-core, no JS) | "image" (compiler-rendered SVG)
 mathml_font = "embed"      # for MathML output (html = "mathml", and typst math under any html but "image"):
-                           # "embed" (Latin Modern Math woff2 inlined, +≈518 KB as base64) | "system" (font-family rule only)
+                           # "embed" (the math font inlined; New Computer Modern Math's woff2 is +≈1.01 MB as base64) | "system" (font-family rule only)
 katex_options = {}         # passed to katex.render (e.g. { macros = { "\\R" = "\\mathbb{R}" } })
 
 [html]
 theme = "default"          # built-in name or a directory (relative to this file)
 standalone = true          # false → <stem>/index.html + assets/ (site mode)
+fonts = "embed"            # writer's own families (Libertinus Serif): "embed" (WOFF files inlined, +≈1.25 MB as base64
+                           # in a standalone page; copied once in a site) | "system" (font-family names only)
 
 [pdf]
 template = ""              # a .typ file exporting `writer-doc` (typst-dialect.md §4); "" → built-in
-paper = "a4"               # any typst paper name ("us-letter", …)
+paper = ""                 # any Typst paper name ("a4", "us-letter", …); "" → [design.page] paper (a4)
 engine = "typst"           # use the embedded Typst compiler
 allow_packages = false     # let the compiler download @preview packages (network)
 system_fonts = true        # scan the system's fonts after the embedded ones (false for byte-identical PDFs)
@@ -116,7 +118,7 @@ hide_input_tags  = ["hide-input", "remove-input"]
 hide_output_tags = ["hide-output", "remove-output"]
 remove_cell_tags = ["remove-cell", "hide-cell", "skip"]
 cell_options = true        # read quarto-style `#| key: value` lines
-show_prompts = true        # In [n] / Out [n] in HTML and DOCX
+show_prompts = true        # In [n] / Out [n] in HTML, DOCX and PDF
 
 [serve]
 host = "127.0.0.1"
@@ -125,7 +127,7 @@ open = false
 view = ""                  # "" → "pages" for .typ inputs, "web" otherwise | "web" | "pages"
 
 # [design]                # optional cross-format typography, styles and furniture
-# See docs/spec/design.md for all keys; unset values keep backend defaults.
+# See docs/spec/design.md for all keys; unset values take the built-in design.
 ```
 
 > **Contract change (coordinator, 2026-10-24):** `[math] mathml_font` applies whenever MathML is
@@ -134,6 +136,15 @@ view = ""                  # "" → "pages" for .typ inputs, "web" otherwise | "
 > Latin Modern Math (math.md §4.3, §4.5; html-output.md; vendored-assets.md §2.1). The size is the
 > base64 data URI's (388,212 B × 4/3 ≈ 518 KB), not the woff2's. `default_toml()` carries the
 > same two comment lines.
+
+> **Contract change (T113, R13 D28, 2026-11-27):** MathML's font is the design's `fonts.math`.
+> `"embed"` inlines a declared `fonts.math`'s files, or, for layer 0's New Computer Modern Math,
+> writer's woff2 of its Book face (`vendor/new-computer-modern-math/NewCMMath-Book.woff2`,
+> 760,576 B × 4/3 ≈ 1.01 MB as base64, against Latin Modern Math's 518 KB above); another family
+> without files is named only. `"system"` names the family without embedding it. The `math`
+> rule's stack is `fonts.math`'s family and the names an installed copy of it answers to
+> ("NewComputerModernMath", "NewComputerModern Math" for layer 0's; design.md exception 25),
+> then "STIX Two Math", "Cambria Math", "Libertinus Math" and `math`. The comment line in the block above and in `default_toml()` says so.
 
 > **Contract change (coordinator, 2026-10-25):** the `[typst] strict` comment now says exactly what
 > the key escalates (`W-TYP-*`, math ones included, and `E-TYP-MATH-CODE`) and that only `--strict`
@@ -148,6 +159,13 @@ explain each of their keys and may not add or rename keys without a contract cha
 > the backend's default, so the built-in `writer.toml` above shows `[design]` only as a commented
 > pointer to design.md. `[pdf] paper` stays the paper for PDF and DOCX when `[design.page] paper`
 > is unset. Path-valued design keys (font files, furniture images) follow this file's path rule.
+
+> **Contract change (2026-12-06; D72, C132):** `[pdf] paper` is empty by default and an empty
+> value sets no paper: the design's `[design.page] paper` holds, layer 0's `"a4"` unless a layer
+> sets it. A non-empty `[pdf] paper` replaces `page.paper` while no design layer sets it, in every
+> format, as before. A name Typst's `page(paper:)` does not take, one in capitals (`"A4"`)
+> included, is the error `design-paper-unknown` in `writer check` and fails `writer build` for
+> every format (design.md §10).
 
 ## 3. Front matter mapping (Markdown and notebooks)
 
@@ -218,9 +236,10 @@ pub enum FigureNumbering { Document, Section }
 pub enum EquationNumbering { Labelled, All, None }
 pub enum HtmlMath { Katex, Mathml, Image }
 pub enum MathmlFont { Embed, System }
+pub enum HtmlFonts { Embed, System }                         // [html] fonts (R13 D7, T108)
 pub enum PdfEngine { Typst, Chrome }                         // [pdf] engine, --engine
 pub enum ServeView { Web, Pages }                            // "" in TOML = None (decided per input kind)
-// HtmlMath, MathmlFont, PdfEngine: #[serde(rename_all = "lowercase")] (the §2 strings)
+// HtmlMath, MathmlFont, HtmlFonts, PdfEngine: #[serde(rename_all = "lowercase")] (the §2 strings)
 
 pub struct MathConfig { pub html: HtmlMath, pub mathml_font: MathmlFont,
     pub katex_options: serde_json::Map<String, serde_json::Value> }  // {} by default; math.md §3.6 macros_from_config

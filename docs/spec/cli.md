@@ -137,6 +137,14 @@ writer dump --default-config
 > requires `--design` (exit 2 otherwise). Without it, `--design` prints what it printed before:
 > the view the backends see, `null` when nothing is declared.
 
+> **Contract change (2026-11-23; T108):** a build always declares the built-in design's applied
+> domains (design.md §0.2), so `--design` of a document without `[design]` prints them (with
+> `page.paper` from `[pdf] paper`) instead of `null`.
+
+> **Contract change (2026-12-06; D72, C132):** `[pdf] paper` is empty by default, so `page.paper`
+> is layer 0's `"a4"` with the origin `builtin` until the project file or the front matter sets
+> `[pdf] paper`, whose source `origins` then names.
+
 ## init
 ```
 writer init [DIR] [--typst] [--bib] [--force]

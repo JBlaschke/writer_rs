@@ -8,6 +8,10 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="Title"/>
+                <w:pBdr>
+                    <w:bottom w:val="single" w:sz="6" w:space="22" w:color="C8C9C3"/>
+                </w:pBdr>
+                <w:spacing w:after="550"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">Figures and captions</w:t>
@@ -85,29 +89,64 @@ expression: snapshot
             </w:pPr>
             <w:bookmarkStart w:id="2" w:name="_10936595f322313a978a3dee8876a775a035262"/>
             <w:r>
-                <w:t xml:space="preserve">Exhibit</w:t>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
+                <w:t xml:space="preserve">Exhibit </w:t>
             </w:r>
             <w:r>
-                <w:t xml:space="preserve"> </w:t>
-            </w:r>
-            <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="begin"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:instrText xml:space="preserve"> SEQ Figure \* ARABIC </w:instrText>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="separate"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:t xml:space="preserve">1</w:t>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="end"/>
             </w:r>
             <w:bookmarkEnd w:id="2"/>
             <w:r>
-                <w:t xml:space="preserve">: </w:t>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
+                <w:t xml:space="preserve">:</w:t>
+            </w:r>
+            <w:r>
+                <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:t xml:space="preserve">Image caption </w:t>
@@ -122,6 +161,7 @@ expression: snapshot
             <w:r>
                 <w:rPr>
                     <w:rStyle w:val="FootnoteReference"/>
+                    <w:position w:val="5"/>
                 </w:rPr>
                 <w:footnoteReference w:id="1"/>
             </w:r>
@@ -132,29 +172,64 @@ expression: snapshot
             </w:pPr>
             <w:bookmarkStart w:id="3" w:name="_a9aee933ec972f4ba7b520375c96214b35d6d73"/>
             <w:r>
-                <w:t xml:space="preserve">Table</w:t>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
+                <w:t xml:space="preserve">Table </w:t>
             </w:r>
             <w:r>
-                <w:t xml:space="preserve"> </w:t>
-            </w:r>
-            <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="begin"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:instrText xml:space="preserve"> SEQ Table \* ARABIC </w:instrText>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="separate"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:t xml:space="preserve">1</w:t>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="end"/>
             </w:r>
             <w:bookmarkEnd w:id="3"/>
             <w:r>
-                <w:t xml:space="preserve">: </w:t>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
+                <w:t xml:space="preserve">:</w:t>
+            </w:r>
+            <w:r>
+                <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:t xml:space="preserve">Table caption</w:t>
@@ -170,8 +245,8 @@ expression: snapshot
                 <w:tblCaption w:val="Table caption"/>
             </w:tblPr>
             <w:tblGrid>
-                <w:gridCol w:w="3159"/>
-                <w:gridCol w:w="5867"/>
+                <w:gridCol w:w="3175"/>
+                <w:gridCol w:w="5897"/>
             </w:tblGrid>
             <w:tr>
                 <w:trPr>
@@ -179,11 +254,12 @@ expression: snapshot
                 </w:trPr>
                 <w:tc>
                     <w:tcPr>
-                        <w:tcW w:w="3159" w:type="dxa"/>
+                        <w:tcW w:w="3175" w:type="dxa"/>
                     </w:tcPr>
                     <w:p>
                         <w:pPr>
                             <w:pStyle w:val="Compact"/>
+                            <w:keepNext/>
                             <w:jc w:val="left"/>
                         </w:pPr>
                         <w:r>
@@ -193,11 +269,12 @@ expression: snapshot
                 </w:tc>
                 <w:tc>
                     <w:tcPr>
-                        <w:tcW w:w="5867" w:type="dxa"/>
+                        <w:tcW w:w="5897" w:type="dxa"/>
                     </w:tcPr>
                     <w:p>
                         <w:pPr>
                             <w:pStyle w:val="Compact"/>
+                            <w:keepNext/>
                             <w:jc w:val="right"/>
                         </w:pPr>
                         <w:r>
@@ -209,7 +286,7 @@ expression: snapshot
             <w:tr>
                 <w:tc>
                     <w:tcPr>
-                        <w:tcW w:w="3159" w:type="dxa"/>
+                        <w:tcW w:w="3175" w:type="dxa"/>
                     </w:tcPr>
                     <w:p>
                         <w:pPr>
@@ -223,7 +300,7 @@ expression: snapshot
                 </w:tc>
                 <w:tc>
                     <w:tcPr>
-                        <w:tcW w:w="5867" w:type="dxa"/>
+                        <w:tcW w:w="5897" w:type="dxa"/>
                     </w:tcPr>
                     <w:p>
                         <w:pPr>
@@ -241,32 +318,69 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="Caption"/>
+                <w:keepNext/>
+                <w:spacing w:before="385"/>
             </w:pPr>
             <w:bookmarkStart w:id="5" w:name="_43bc69b472dadec5df17f4518085c22d55f1650"/>
             <w:r>
-                <w:t xml:space="preserve">Listing</w:t>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
+                <w:t xml:space="preserve">Listing </w:t>
             </w:r>
             <w:r>
-                <w:t xml:space="preserve"> </w:t>
-            </w:r>
-            <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="begin"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:instrText xml:space="preserve"> SEQ Listing \* ARABIC </w:instrText>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="separate"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:t xml:space="preserve">1</w:t>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="end"/>
             </w:r>
             <w:bookmarkEnd w:id="5"/>
             <w:r>
-                <w:t xml:space="preserve">: </w:t>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
+                <w:t xml:space="preserve">:</w:t>
+            </w:r>
+            <w:r>
+                <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:t xml:space="preserve">Listing caption</w:t>
@@ -275,6 +389,14 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:top w:val="single" w:sz="4" w:space="9" w:color="F2F1EC"/>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:bottom w:val="single" w:sz="4" w:space="9" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:spacing w:before="0" w:after="385"/>
+                <w:ind w:left="190" w:right="190"/>
             </w:pPr>
             <w:r>
                 <w:rPr>
@@ -370,29 +492,64 @@ expression: snapshot
             </w:pPr>
             <w:bookmarkStart w:id="6" w:name="_524889135f8e3cbb3506e60102c8154ebf280c9"/>
             <w:r>
-                <w:t xml:space="preserve">Figure</w:t>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
+                <w:t xml:space="preserve">Figure </w:t>
             </w:r>
             <w:r>
-                <w:t xml:space="preserve"> </w:t>
-            </w:r>
-            <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="begin"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:instrText xml:space="preserve"> SEQ Figure \* ARABIC \r 3 </w:instrText>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="separate"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:t xml:space="preserve">3</w:t>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="end"/>
             </w:r>
             <w:bookmarkEnd w:id="6"/>
             <w:r>
-                <w:t xml:space="preserve">: </w:t>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
+                <w:t xml:space="preserve">:</w:t>
+            </w:r>
+            <w:r>
+                <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:t xml:space="preserve">Child A</w:t>
@@ -405,7 +562,7 @@ expression: snapshot
             <w:r>
                 <w:drawing>
                     <wp:inline distT="0" distB="0" distL="0" distR="0">
-                        <wp:extent cx="152400" cy="127000"/>
+                        <wp:extent cx="1371600" cy="685800"/>
                         <wp:effectExtent l="0" t="0" r="0" b="0"/>
                         <wp:docPr id="3" name="Picture 3" descr="A sample image" title="Image title"/>
                         <wp:cNvGraphicFramePr>
@@ -435,7 +592,7 @@ expression: snapshot
                                     <pic:spPr bwMode="auto">
                                         <a:xfrm>
                                             <a:off x="0" y="0"/>
-                                            <a:ext cx="152400" cy="127000"/>
+                                            <a:ext cx="1371600" cy="685800"/>
                                         </a:xfrm>
                                         <a:prstGeom prst="rect">
                                             <a:avLst/>
@@ -457,32 +614,68 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="ImageCaption"/>
+                <w:spacing w:after="0"/>
             </w:pPr>
             <w:bookmarkStart w:id="7" w:name="_a989d7da11ea18ffcd76883a8153ed447d8423c"/>
             <w:r>
-                <w:t xml:space="preserve">Figure</w:t>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
+                <w:t xml:space="preserve">Figure </w:t>
             </w:r>
             <w:r>
-                <w:t xml:space="preserve"> </w:t>
-            </w:r>
-            <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="begin"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:instrText xml:space="preserve"> SEQ Figure \* ARABIC </w:instrText>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="separate"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:t xml:space="preserve">4</w:t>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="end"/>
             </w:r>
             <w:bookmarkEnd w:id="7"/>
             <w:r>
-                <w:t xml:space="preserve">: </w:t>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
+                <w:t xml:space="preserve">:</w:t>
+            </w:r>
+            <w:r>
+                <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:t xml:space="preserve">Child B</w:t>
@@ -490,33 +683,68 @@ expression: snapshot
         </w:p>
         <w:p>
             <w:pPr>
-                <w:pStyle w:val="Caption"/>
+                <w:pStyle w:val="ImageCaption"/>
             </w:pPr>
             <w:bookmarkStart w:id="8" w:name="_496ef9de2e601db3d7329de8e2dc185f56994dd"/>
             <w:r>
-                <w:t xml:space="preserve">Figure</w:t>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
+                <w:t xml:space="preserve">Figure </w:t>
             </w:r>
             <w:r>
-                <w:t xml:space="preserve"> </w:t>
-            </w:r>
-            <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="begin"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:instrText xml:space="preserve"> SEQ Figure \* ARABIC \r 2 </w:instrText>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="separate"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:t xml:space="preserve">2</w:t>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="end"/>
             </w:r>
             <w:bookmarkEnd w:id="8"/>
             <w:r>
-                <w:t xml:space="preserve">: </w:t>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
+                <w:t xml:space="preserve">:</w:t>
+            </w:r>
+            <w:r>
+                <w:t xml:space="preserve"> </w:t>
             </w:r>
             <w:r>
                 <w:t xml:space="preserve">Parent group caption</w:t>
@@ -526,6 +754,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="FirstParagraph"/>
+                <w:spacing w:before="385" w:after="385"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">A labelled body without a caption.</w:t>
@@ -535,6 +764,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="FirstParagraph"/>
+                <w:spacing w:before="385" w:after="0"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">An unnumbered figure body.</w:t>
@@ -542,7 +772,7 @@ expression: snapshot
         </w:p>
         <w:p>
             <w:pPr>
-                <w:pStyle w:val="Caption"/>
+                <w:pStyle w:val="ImageCaption"/>
             </w:pPr>
             <w:bookmarkStart w:id="10" w:name="_9d444ea38e5a46e990a6db117e246ac2a60cda0"/>
             <w:r>
@@ -557,27 +787,55 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="Caption"/>
+                <w:keepNext/>
             </w:pPr>
             <w:bookmarkStart w:id="11" w:name="_a19b080991dc5bc8fb5a7f4f44bfc0b4d82615a"/>
             <w:r>
-                <w:t xml:space="preserve">Listing</w:t>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
+                <w:t xml:space="preserve">Listing </w:t>
             </w:r>
             <w:r>
-                <w:t xml:space="preserve"> </w:t>
-            </w:r>
-            <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="begin"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:instrText xml:space="preserve"> SEQ Listing \* ARABIC </w:instrText>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="separate"/>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:t xml:space="preserve">2</w:t>
             </w:r>
             <w:r>
+                <w:rPr>
+                    <w:rFonts w:ascii="Libertinus Serif" w:hAnsi="Libertinus Serif" w:cs="Libertinus Serif"/>
+                    <w:b/>
+                    <w:bCs/>
+                </w:rPr>
                 <w:fldChar w:fldCharType="end"/>
             </w:r>
             <w:bookmarkEnd w:id="11"/>
@@ -585,11 +843,16 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="SourceCode"/>
+                <w:pBdr>
+                    <w:top w:val="single" w:sz="12" w:space="8" w:color="F2F1EC"/>
+                    <w:left w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                    <w:bottom w:val="single" w:sz="12" w:space="8" w:color="F2F1EC"/>
+                    <w:right w:val="single" w:sz="2" w:space="8" w:color="F2F1EC"/>
+                </w:pBdr>
+                <w:spacing w:before="0" w:after="385"/>
+                <w:ind w:left="190" w:right="190"/>
             </w:pPr>
             <w:r>
-                <w:rPr>
-                    <w:rStyle w:val="VerbatimChar"/>
-                </w:rPr>
                 <w:t xml:space="preserve">number_only()</w:t>
             </w:r>
         </w:p>
@@ -599,7 +862,7 @@ expression: snapshot
                 <w:numRestart w:val="eachSect"/>
             </w:footnotePr>
             <w:pgSz w:w="11906" w:h="16838"/>
-            <w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>
+            <w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417" w:header="709" w:footer="709" w:gutter="0"/>
             <w:cols w:space="720"/>
         </w:sectPr>
     </w:body>

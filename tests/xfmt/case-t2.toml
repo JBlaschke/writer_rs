@@ -1,0 +1,21 @@
+# T115's probe (t2): lists in footnotes (D33), the built-in design, no
+# [design]. Only what the harness needs.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false

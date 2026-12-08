@@ -257,7 +257,7 @@ pub fn parse_only(
     prepared.diagnostics.extend(findings);
     if matches!(opts.mode, Mode::Build)
         && let Some(problem) = crate::check::design::problems(
-            &prepared.design,
+            &prepared,
             &prepared.config.targets_for(kind),
         )
         .first()
@@ -285,6 +285,16 @@ pub fn prepare(
         },
     );
     prepared.diagnostics.extend(diagnostics);
+    // After resolve, so that the generated bibliography is there (C98).
+    // The breaks pass reads a contents with no entries as nothing shown
+    // (D66, D68); the contents pass then removes it (C111).
+    let breaks = crate::check::breaks::page_breaks(
+        &mut prepared.document, &prepared.design,
+    );
+    prepared.diagnostics.extend(breaks);
+    let contents =
+        crate::check::contents::empty_contents(&mut prepared.document);
+    prepared.diagnostics.extend(contents);
     Ok(prepared)
 }
 
@@ -504,11 +514,34 @@ fn with_design_layers<T>(
 }
 
 /// Resolves theme, project and document design sources once: the view of
-/// layer 0's applied groups under them (design.md §1.1).
+/// layer 0's applied groups under them (design.md §1.1), with the
+/// furniture's document keys filled from the document's metadata (D38).
 pub fn resolve_design(
     prepared: &Prepared, opts: &BuildOptions,
 ) -> Result<(crate::design::Design, Diagnostics)> {
-    with_design_layers(prepared, opts, crate::design::merge)
+    let (design, diagnostics) =
+        with_design_layers(prepared, opts, crate::design::merge)?;
+    let mut design =
+        crate::design::defaults::follow_pdf_paper(design, &prepared.config);
+    design.fill_document_keys(&prepared.document.meta);
+    Ok((design, diagnostics))
+}
+
+/// The source `[pdf] paper` comes from, when one sets it to a name: the
+/// front matter or the project file. A `page.paper` that follows it
+/// ([`follow_pdf_paper`](crate::design::defaults::follow_pdf_paper)) takes
+/// that origin in `writer dump --design --defaults` (D70); an empty paper
+/// gives none, since layer 0's then holds (D72).
+pub fn pdf_paper_origin(prepared: &Prepared) -> Option<crate::design::Origin> {
+    if prepared.config.pdf.paper.is_empty() {
+        return None;
+    }
+    if meta_sets(prepared, "paper", "pdf", "paper") {
+        return Some(crate::design::Origin::FrontMatter);
+    }
+    let file = prepared.config_path.as_deref()?;
+    sets_key(file, "pdf", "paper")
+        .then(|| crate::design::Origin::ProjectFile(file.to_path_buf()))
 }
 
 /// The validated design table with paths resolved per contributing source.
@@ -640,6 +673,21 @@ fn extends(dir: &Path) -> Option<String> {
         .ok()?;
     let table: toml::Table = text.parse().ok()?;
     table.get("extends")?.as_str().map(str::to_string)
+}
+
+/// Whether the IR of a `.typ` source holds all of it: the frontend raised
+/// no structured-subset finding, at any level, except those that drop
+/// nothing (a contents or bibliography both `writer-doc` and the body ask
+/// for, and a package version other than the embedded one; C109, C112).
+fn whole_subset(diagnostics: &Diagnostics) -> bool {
+    !diagnostics.iter().any(|finding| {
+        (finding.code.starts_with("E-TYP-")
+            || finding.code.starts_with("W-TYP-"))
+            && !matches!(
+                finding.code,
+                "W-TYP-DUPLICATE-BLOCK" | "W-TYP-PACKAGE-VERSION"
+            )
+    })
 }
 
 /// First error belonging to the structured Typst subset, in diagnostic order.
@@ -805,15 +853,19 @@ fn build_targets_observed(
     let mut diagnostics: Diagnostics = if native_only {
         // Collected configured-resource failures remain global in Serve/Check.
         // Build returned those as fatal preparation errors before this point.
+        // A trailing break and an empty contents stay in the native PDF
+        // (design.md exceptions 51 and 54), so their warnings pass too, but
+        // only when the IR they are read from holds the whole source: code
+        // outside the subset can make headings or fill the last page.
+        let whole = whole_subset(&prepared.diagnostics);
         prepared
             .diagnostics
             .clone()
             .into_iter()
-            .filter(|finding| {
-                matches!(
-                    finding.code,
-                    "bibliography-error" | "citation-style-invalid"
-                )
+            .filter(|finding| match finding.code {
+                "bibliography-error" | "citation-style-invalid" => true,
+                "page-break-trailing" | "toc-empty" => whole,
+                _ => false,
             })
             .collect()
     } else {

@@ -1,0 +1,12 @@
+== case-b
+   Word     PDF  screen   scr+c   print  verdict            line
+  81.42   81.44       -       -   80.25  ok                 p1 top: HA1 EFH (FirstParagraph)
+  14.70   14.70   14.70   14.70   15.00  ok                 HA1 EFH → HA2 EFH (FirstParagraph)
+  14.70   14.70   14.70   14.70   14.25  ok                 HA2 EFH → HA3 EFH (FirstParagraph)
+  24.90   24.90   24.89   24.89   24.75  ok                 HA3 EFH → HB1 EFH (BodyText)
+  14.70   14.70   14.70   14.70   15.00  ok                 HB1 EFH → HB2 EFH (BodyText)
+  24.90   24.91   24.89   24.89   24.75  ok                 HB2 EFH → HC1 EFH (BodyText)
+  14.70   14.70   14.70   14.70   15.00  ok                 HC1 EFH → HC2 EFH (BodyText)
+  24.90   24.90   24.89   24.89   24.75  ok                 HC2 EFH → HD1 EFH (BodyText)
+ 803.30  803.31       -       -  803.25  ok                 p1 at: 1
+xfmt result: case-b: 9 gaps checked, 0 outside tolerance; print: 9 baselines, 0 off the 0.75 pt grid, mean gap after c -0.00 pt against the PDF over 7 gaps

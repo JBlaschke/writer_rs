@@ -29,7 +29,11 @@ use numbering::{Counters, NumberingPattern};
 pub use labels::anchor;
 
 /// The shared bibliography target in every output.
-pub const BIBLIOGRAPHY_ANCHOR: &str = "refs";
+///
+/// A static, not a const: Word's bookmark plan tells a label's owner by the
+/// address of its text, and only a static's text has one address in every
+/// use; each use of a const may get its own copy, as it did on Windows.
+pub static BIBLIOGRAPHY_ANCHOR: &str = "refs";
 
 /// Effective policy and optional citation library for one resolve pass.
 pub struct ResolveOptions<'a> {
@@ -238,7 +242,10 @@ impl<'a> Resolver<'a> {
         if let Toc::Depth(depth) = opts.config.document.toc
             && !has_toc(document)
         {
-            document.blocks.insert(0, Block::Toc { depth, span: None });
+            document.blocks.insert(
+                0,
+                Block::Toc { depth, span: None, native_title: false },
+            );
         }
         resolver.taken.extend(resolver.keys.iter().cloned());
         resolver

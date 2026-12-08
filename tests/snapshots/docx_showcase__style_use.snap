@@ -33,9 +33,6 @@ expression: uses
   "BuiltInTok": [
     "word/document.xml"
   ],
-  "Callout": [
-    "word/document.xml"
-  ],
   "Callout Caution": [
     "word/document.xml"
   ],
@@ -166,6 +163,9 @@ expression: uses
   "KeywordTok": [
     "word/document.xml"
   ],
+  "List Item": [
+    "word/document.xml"
+  ],
   "Normal Table": [
     "word/document.xml"
   ],
@@ -191,6 +191,9 @@ expression: uses
     "word/document.xml"
   ],
   "StringTok": [
+    "word/document.xml"
+  ],
+  "Subcaption": [
     "word/document.xml"
   ],
   "Subtitle": [

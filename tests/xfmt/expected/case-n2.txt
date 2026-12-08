@@ -1,0 +1,32 @@
+== case-n2
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: RA1 EFH (FirstParagraph)
+  43.46   43.45   43.44   43.44   43.50  ok                 RA1 EFH → RB1 EFH (CalloutNote)
+  22.01   22.00   22.00   22.00   21.75  ok                 RB1 EFH → RC1 EFH (CalloutNote)
+  52.81   52.80   52.78   52.78   53.25  ok                 RC1 EFH → RD1 EFH (CalloutTip)
+  22.01   22.00   22.00   22.00   21.75  ok                 RD1 EFH → RE1 EFH (CalloutTip)
+  76.45   76.44   74.68   76.43   75.00  ok                 RE1 EFH → RF1 EFH (Heading1)
+  42.97   42.99   44.71   42.96   44.25  ok                 RF1 EFH → RG1 EFH (CalloutNote)
+  22.01   22.00   22.00   22.00   21.75  ok                 RG1 EFH → RH1 EFH (CalloutNote)
+ 126.26  126.24  126.36  126.22  126.75  ok                 RH1 EFH → Figure 1: RJ1 EFH (ImageCaption)
+  45.50   45.50   45.32   45.46   45.00  ok                 Figure 1: RJ1 EFH → RK1 EFH (CalloutNote)
+  22.01   22.00   22.00   22.00   22.50  ok                 RK1 EFH → RL1 EFH (CalloutNote)
+  51.94   51.93   51.43   51.92   51.00  ok                 RL1 EFH → RM1 EFH (SourceCode)
+  50.60   50.62   51.08   50.60   51.00  ok                 RM1 EFH → RN1 EFH (CalloutWarning)
+  22.01   22.00   22.00   22.00   22.50  ok                 RN1 EFH → RP1 EFH (CalloutWarning)
+  43.46   43.45   43.44   43.44   43.50  ok                 RP1 EFH → RQ1 EFH (FirstParagraph)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+  80.68   80.70       -       -   82.50  ok                 p2 top: RR1 EFH (FirstParagraph)
+  43.46   43.45   43.44   43.44   43.50  ok                 RR1 EFH → RS1 EFH (CalloutNote)
+  22.01   22.00   22.00   22.00   21.75  ok                 RS1 EFH → RT1 EFH (CalloutNote)
+  43.46   43.45   43.44   43.44   43.50  ok                 RT1 EFH → RU1 EFH (CalloutTip)
+  22.01   22.00   22.00   22.00   22.50  ok                 RU1 EFH → RV1 EFH (CalloutTip)
+  52.81   52.80   52.78   52.78   52.50  ok                 RV1 EFH → RW1 EFH (FirstParagraph)
+  43.46   43.45   43.44   43.44   43.50  ok                 RW1 EFH → RX1 EFH (CalloutNote)
+  22.01   22.00   22.00   22.00   21.75  ok                 RX1 EFH → RY1 EFH (CalloutNote)
+  43.46   43.45   43.44   43.44   43.50  ok                 RY1 EFH → RZ1 EFH (CalloutTip)
+  22.01   22.00   22.00   22.00   21.75  ok                 RZ1 EFH → RZ2 EFH (CalloutTip)
+  85.80   85.79   84.02   85.77   84.00  ok                 RZ2 EFH → RZ3 EFH (Heading1)
+  30.47   30.46   32.19   30.45   32.25  ok                 RZ3 EFH → RZ4 EFH (FirstParagraph)
+ 800.44  800.46       -       -  800.25  ok                 p2 at: 2
+xfmt result: case-n2: 29 gaps checked, 0 outside tolerance; print: 29 baselines, 0 off the 0.75 pt grid, mean gap after c -0.01 pt against the PDF over 25 gaps ok

@@ -144,6 +144,208 @@ fn native_only_pdf_suppresses_subset_findings_without_erasing_preparation() {
     assert!(contents(&document).contains("Loop0Loop1Loop2"));
 }
 
+/// C109: a source that ends in `#pagebreak()` warns through `prepare`, and
+/// the native PDF, compiled from the source, keeps its empty last page
+/// (design.md exception 51); a break in a container is Typst's own error
+/// there, not reported twice.
+#[test]
+fn a_trailing_native_break_warns_and_keeps_the_pdf_page() {
+    let directory = project("Para one.\n\n#pagebreak()\n");
+    let opts = options(directory.path());
+    let prepared = pipeline::prepare(&opts).unwrap();
+    let warnings: Vec<_> = prepared
+        .diagnostics
+        .iter()
+        .filter(|finding| finding.code == "page-break-trailing")
+        .collect();
+    assert_eq!(warnings.len(), 1, "{:?}", prepared.diagnostics);
+    assert_eq!(warnings[0].level, Level::Warning);
+    assert_eq!(
+        warnings[0].message,
+        "`#pagebreak()` ends the document; HTML, Word and LaTeX drop it, and the PDF compiled from this source keeps an empty last page; remove it"
+    );
+    let report = build(directory.path(), &[Target::Pdf], &mut WorldSlot::new());
+    let codes: Vec<_> =
+        report.diagnostics.iter().map(|finding| finding.code).collect();
+    assert_eq!(codes, ["page-break-trailing"]);
+    assert_eq!(pipeline::pdf::page_count(&pdf_bytes(&report)), Some(2));
+    let directory = project("Para.\n\n- Item.\n\n  #pagebreak()\n\n  More.\n");
+    let report = build(directory.path(), &[Target::Pdf], &mut WorldSlot::new());
+    assert!(
+        !report
+            .diagnostics
+            .iter()
+            .any(|finding| finding.code == "page-break-in-container"),
+        "{:?}",
+        report.diagnostics
+    );
+    assert!(report.diagnostics.iter().any(|finding| {
+        finding.level == Level::Error
+            && finding.message.contains("not allowed inside of containers")
+    }));
+}
+
+/// Typst makes no page for a weak break that ends the document, so it
+/// warns as in every other source, not as C109 does; a parity break keeps
+/// the page and C109's warning.
+#[test]
+fn a_trailing_weak_native_break_makes_no_page() {
+    let mut results = Vec::new();
+    for call in
+        ["#pagebreak(weak: true)", "#pagebreak(weak: true, to: \"odd\")"]
+    {
+        let directory = project(&format!("Para one.\n\n{call}\n"));
+        let report =
+            build(directory.path(), &[Target::Pdf], &mut WorldSlot::new());
+        let messages: Vec<_> = report
+            .diagnostics
+            .iter()
+            .map(|finding| finding.message.clone())
+            .collect();
+        let pages = pipeline::pdf::page_count(&pdf_bytes(&report));
+        results.push((messages, pages));
+    }
+    let ends = "`#pagebreak()` ends the document and makes no page; remove it";
+    let keeps = "`#pagebreak()` ends the document; HTML, Word and LaTeX drop it, and the PDF compiled from this source keeps an empty last page; remove it";
+    assert_eq!(
+        results,
+        [(vec![ends.to_string()], Some(1)), (vec![keeps.to_string()], Some(2))]
+    );
+}
+
+/// D68: a contents with no entries is left out of the IR with one warning,
+/// so HTML and Word write nothing, while the native PDF, compiled from the
+/// source, keeps Typst's title (design.md exception 54, C112); a break,
+/// strong or weak, before only that outline is trailing in the IR (C109),
+/// and the PDF keeps the page it starts, with the title, as the warning
+/// says.
+#[test]
+fn an_empty_native_contents_warns_and_keeps_the_pdf_title() {
+    let source = concat!(
+        "#import \"@writer/doc:0.7.0\": *\n",
+        "#show: writer-doc.with(toc: true)\n\nPara one.\n",
+    );
+    let directory = project(source);
+    let opts = options(directory.path());
+    let mut worlds = WorldSlot::new();
+    let report = pipeline::build_targets(&opts, &[Target::Pdf], &mut worlds);
+    let codes: Vec<_> =
+        report.diagnostics.iter().map(|finding| finding.code).collect();
+    assert_eq!(codes, ["toc-empty"]);
+    assert_eq!(pipeline::pdf::page_count(&pdf_bytes(&report)), Some(1));
+    let world = worlds.get(Some(prepared(&report)), &opts).unwrap();
+    let (document, _) = compile_document(world).into_result().unwrap();
+    assert!(contents(&document).contains("Contents"));
+    let targets = [Target::Html, Target::Docx];
+    let report = build(directory.path(), &targets, &mut WorldSlot::new());
+    let codes: Vec<_> =
+        report.diagnostics.iter().map(|finding| finding.code).collect();
+    assert_eq!(codes, ["toc-empty"]);
+    let html =
+        fs::read_to_string(&target_paths(&report, Target::Html)[0]).unwrap();
+    assert!(!html.contains("<nav class=\"toc\""), "{html}");
+    let body = docx_body(&target_paths(&report, Target::Docx)[0]);
+    assert!(!body.contains("<w:sdt>"), "{body}");
+    let keeps = "`#pagebreak()` ends the document; HTML, Word and LaTeX drop it, and the PDF compiled from this source keeps a last page with only the contents title; remove it";
+    for call in ["#pagebreak()", "#pagebreak(weak: true)"] {
+        let source = format!("Para one.\n\n{call}\n\n#outline()\n");
+        let directory = project(&source);
+        let opts = options(directory.path());
+        let mut worlds = WorldSlot::new();
+        let report =
+            pipeline::build_targets(&opts, &[Target::Pdf], &mut worlds);
+        let codes: Vec<_> =
+            report.diagnostics.iter().map(|finding| finding.code).collect();
+        assert_eq!(codes, ["page-break-trailing", "toc-empty"], "{call}");
+        assert_eq!(report.diagnostics.iter().next().unwrap().message, keeps);
+        assert_eq!(pipeline::pdf::page_count(&pdf_bytes(&report)), Some(2));
+        let world = worlds.get(Some(prepared(&report)), &opts).unwrap();
+        let (document, _) = compile_document(world).into_result().unwrap();
+        let mut last = String::new();
+        collect_text(&document.pages().last().unwrap().frame, &mut last);
+        assert_eq!(last, "Contents", "{call}");
+    }
+}
+
+/// C112: a `.typ` source that never calls `writer-doc` places no contents
+/// for `toc`, and `#outline(title: none)` prints no title, so the PDF shows
+/// nothing for an empty one either, and the warning says it is left out.
+#[test]
+fn an_empty_native_contents_without_a_title_is_left_out_everywhere() {
+    let untitled = "`#outline()` has no entries and is left out; add headings, or remove it";
+    let inserted = "the table of contents has no entries and is left out; add headings, or set `toc` to false";
+    for (source, config, message) in [
+        ("Para one.\n", "[document]\ntoc = true\n", inserted),
+        ("Para one.\n\n#outline(title: none)\n", "", untitled),
+    ] {
+        let directory = project(source);
+        write(directory.path(), "writer.toml", format!("{CONFIG}{config}"));
+        let opts = options(directory.path());
+        let mut worlds = WorldSlot::new();
+        let report =
+            pipeline::build_targets(&opts, &[Target::Pdf], &mut worlds);
+        let messages: Vec<_> = report
+            .diagnostics
+            .iter()
+            .map(|finding| finding.message.as_str())
+            .collect();
+        assert_eq!(messages, [message], "{source}");
+        let world = worlds.get(Some(prepared(&report)), &opts).unwrap();
+        let (document, _) = compile_document(world).into_result().unwrap();
+        assert_eq!(contents(&document), "Paraone.", "{source}");
+    }
+}
+
+/// C109, C112: the IR misses headings that code makes and what
+/// `outline(target:)` lists, so a PDF-only build passes its empty contents
+/// and its trailing break only when it read the whole source; there the
+/// PDF lists those headings, and the last page holds the outline. The
+/// findings stay on `Prepared`, as `writer check` reports them.
+#[test]
+fn a_pdf_only_build_trusts_the_ir_only_when_it_read_the_whole_source() {
+    let function = "#let sec(t) = heading(level: 1, t)\n\n";
+    let doc = concat!(
+        "#import \"@writer/doc:0.7.0\": *\n",
+        "#show: writer-doc.with(toc: true)\n\n",
+    );
+    let figure = "#figure(table(columns: 1)[A], caption: [A table])\n";
+    for (source, printed, pages) in [
+        (
+            format!("{doc}{function}#sec[From a function]\n\nPara.\n"),
+            ("Fromafunction", 2),
+            1,
+        ),
+        (format!("#outline(target: figure)\n\n{figure}"), ("Atable", 2), 1),
+        (
+            format!(
+                "{function}#sec[Intro]\n\nText.\n\n#pagebreak()\n\n#outline()\n"
+            ),
+            ("Intro", 2),
+            2,
+        ),
+    ] {
+        let directory = project(&source);
+        let opts = options(directory.path());
+        let mut worlds = WorldSlot::new();
+        let report =
+            pipeline::build_targets(&opts, &[Target::Pdf], &mut worlds);
+        assert!(report.diagnostics.is_empty(), "{source}");
+        assert!(
+            prepared(&report)
+                .diagnostics
+                .iter()
+                .any(|finding| finding.code == "toc-empty"),
+            "{source}"
+        );
+        assert_eq!(pipeline::pdf::page_count(&pdf_bytes(&report)), Some(pages));
+        let world = worlds.get(Some(prepared(&report)), &opts).unwrap();
+        let (document, _) = compile_document(world).into_result().unwrap();
+        let text = contents(&document);
+        assert!(text.contains("Contents"), "{source}: {text}");
+        assert_eq!(text.matches(printed.0).count(), printed.1, "{text}");
+    }
+}
+
 #[test]
 fn native_control_flow_and_computed_labels_do_not_gate_native_pdf() {
     let cases = [

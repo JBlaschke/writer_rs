@@ -7,7 +7,9 @@ use std::path::PathBuf;
 use serde::Serialize;
 
 use super::highlight::{SyntaxChoice, code_lines, resolve_syntax};
+use crate::assets::natural_size::{asset_natural_size, design_dpi};
 use crate::assets::registry::AssetRegistry;
+use crate::cite::render::{holds_link, item_key};
 use crate::config::{Config, Toc};
 use crate::error::{Diagnostic, Diagnostics};
 use crate::ir::{
@@ -144,6 +146,29 @@ pub const MARKUP_CLASSES: &[&str] = &[
     "output-stream", "stdout", "stderr", "output-error", "output-display",
     "output-result",
 ];
+
+/// Every class the frontends, resolve and the notebook reader give the IR,
+/// which HTML writes as it is and the theme selects (html-output.md §7).
+pub const FRONTEND_CLASSES: &[&str] = &[
+    "overline", "unresolved-reference", "subcaption", "output-text",
+    "output-stream-stdout", "output-stream-stderr", "output-json",
+];
+
+/// The prefixes of the class families HTML writes (html-output.md §1.15):
+/// syntax tokens, code languages, ANSI runs, KaTeX's markup and the
+/// furniture's.
+pub const CLASS_PREFIXES: &[&str] =
+    &["hl-", "language-", "ansi-", "katex", "w-"];
+
+/// Whether writer's HTML gives `class` to markup of its own: a class of
+/// [`MARKUP_CLASSES`] or [`FRONTEND_CLASSES`], or one that starts with a
+/// prefix of [`CLASS_PREFIXES`] (D74, C153). Exact and case-sensitive, as
+/// class selectors are in standards mode.
+pub fn is_markup_class(class: &str) -> bool {
+    MARKUP_CLASSES.contains(&class)
+        || FRONTEND_CLASSES.contains(&class)
+        || CLASS_PREFIXES.iter().any(|prefix| class.starts_with(prefix))
+}
 
 /// Escapes exactly the five HTML-sensitive characters, preserving other text.
 pub fn escape(text: &str) -> String {
@@ -486,6 +511,20 @@ impl<'d> Emitter<'d, '_, '_> {
             }
             Inline::LineBreak => "<br>\n".into(),
             Inline::SoftBreak => " ".into(),
+            // One item of a rendered citation: a link to its entry (D34),
+            // or its text alone where it cannot link.
+            Inline::Span { attrs, inlines } if item_key(attrs).is_some() => {
+                match self.cited_entry(attrs, inlines) {
+                    Some(key) => self.anchor(
+                        format!(
+                            "<a href=\"#ref-{}\" role=\"doc-biblioref\">",
+                            escape(key)
+                        ),
+                        inlines,
+                    ),
+                    None => self.inlines(inlines),
+                }
+            }
             Inline::Span { attrs, inlines } => format!(
                 "{}{}</span>",
                 self.tag("span", attrs, &[], &[], &[], None, true),
@@ -578,6 +617,20 @@ impl<'d> Emitter<'d, '_, '_> {
         )
     }
 
+    /// The key of the entry a cited item's span links to (D34): the item's
+    /// own, where the bibliography has an entry for it and the span neither
+    /// sits in a link nor holds one, as Word's does (an `<a>` cannot hold
+    /// another).
+    fn cited_entry<'a>(
+        &self, attrs: &'a Attrs, inlines: &[Inline],
+    ) -> Option<&'a str> {
+        let key = item_key(attrs)?;
+        let bibliography = self.document.resolved.bibliography.as_ref()?;
+        let listed = bibliography.entries.iter().any(|entry| entry.key == key);
+        (listed && self.anchor_depth == 0 && !holds_link(inlines))
+            .then_some(key)
+    }
+
     fn wrap(&mut self, tag: &str, inlines: &'d [Inline]) -> String {
         format!("<{tag}>{}</{tag}>", self.inlines(inlines))
     }
@@ -612,7 +665,7 @@ impl<'d> Emitter<'d, '_, '_> {
         if let Some(title) = title {
             own.push(value("title", title));
         }
-        let styles: Vec<_> = ["width", "height"]
+        let mut styles: Vec<_> = ["width", "height"]
             .into_iter()
             .filter_map(|key| {
                 let size = attrs.pairs.get(key)?;
@@ -627,6 +680,18 @@ impl<'d> Emitter<'d, '_, '_> {
                 Some(format!("{key}:{size}{unit}"))
             })
             .collect();
+        // An image without a size has its natural size (design.md §4.5),
+        // which the theme's `max-width:100%` clamps to the column.
+        if styles.is_empty()
+            && let Some(id) = url.strip_prefix("asset:")
+            && let Some(size) = asset_natural_size(
+                self.opts.assets,
+                id.split(['?', '#']).next().unwrap_or(id),
+                design_dpi(self.opts.design),
+            )
+        {
+            styles.push(format!("width:{}px", css_px(size.width)));
+        }
         if !styles.is_empty() {
             own.push(value("style", styles.join(";")));
         }
@@ -793,7 +858,15 @@ impl<'d> Emitter<'d, '_, '_> {
         span: Option<&SourceSpan>,
     ) -> String {
         let mut own = Vec::new();
-        if let Some(name) = crate::design::style_for(self.opts.design, attrs) {
+        // A div that holds nothing and whose style draws nothing takes none
+        // of its spaces, as the PDF and Word show nothing for it (C139,
+        // C141).
+        let design = self.opts.design;
+        let shown = !crate::design::holds_nothing(design, blocks, "html")
+            || crate::design::empty_div_draws(design, attrs);
+        if let Some(name) = crate::design::style_for(design, attrs)
+            && shown
+        {
             own.push(value("data-style", name));
         }
         let mut consumed = Vec::new();
@@ -809,11 +882,14 @@ impl<'d> Emitter<'d, '_, '_> {
         if attrs.classes.iter().any(|class| class == "column") {
             consumed.push("width");
         }
-        format!(
-            "{}\n{}</div>\n",
-            self.tag("div", attrs, &[], &own, &consumed, span, false),
-            self.blocks(blocks)
-        )
+        let open = self.tag("div", attrs, &[], &own, &consumed, span, false);
+        let inner = self.blocks(blocks);
+        // Nothing inside, not even a line break, so that CSS's `:empty`
+        // holds and a container's edge rules pass over it (C145).
+        if inner.is_empty() {
+            return format!("{open}</div>\n");
+        }
+        format!("{open}\n{inner}</div>\n")
     }
 
     fn callout_title(&self, kind: &str) -> String {
@@ -842,6 +918,12 @@ fn value(name: &str, text: impl Into<String>) -> (&str, Option<String>) {
     (name, Some(text.into()))
 }
 
+/// A fraction as a CSS percentage, to two decimals without trailing zeros.
+fn percent(fraction: f64) -> String {
+    let value = format!("{:.2}", fraction * 100.0);
+    format!("{}%", value.trim_end_matches('0').trim_end_matches('.'))
+}
+
 fn start_tag(
     name: &str, attrs: &Attrs, classes: &[&str],
     own: &[(&str, Option<String>)], consumed: &[&str],
@@ -867,7 +949,7 @@ fn start_tag(
     reserved.extend(positions.iter().map(|(name, _)| name.to_string()));
     for (key, text) in &attrs.pairs {
         if consumed.contains(&key.as_str())
-            || matches!(key.as_str(), "custom-style" | "ansi")
+            || matches!(key.as_str(), "custom-style" | "ansi" | ir::TYPST_BLOCK)
         {
             continue;
         }
@@ -1064,13 +1146,26 @@ impl<'d> Emitter<'d, '_, '_> {
         if code.numbered {
             classes.push("numbered");
         }
-        let own = if code.numbered && code.start != 1 {
-            vec![value(
-                "style",
-                format!("counter-reset:line {}", code.start - 1),
-            )]
-        } else {
+        let mut style = Vec::new();
+        if code.numbered && code.start != 1 {
+            style.push(format!("counter-reset:line {}", code.start - 1));
+        }
+        // The numbers' column is max(3, digits) wide, as in the PDF (T113).
+        if code.numbered {
+            let source = attrs.pairs.get("ansi").map_or(text, String::as_str);
+            let lines = source.replace("\r\n", "\n");
+            let lines = lines.strip_suffix('\n').unwrap_or(&lines);
+            let count = lines.split('\n').count() as u64;
+            let digits = code.start.saturating_add(count - 1).to_string().len();
+            let fewest = crate::design::CONSTANTS.line_number_digits;
+            if digits > usize::from(fewest) {
+                style.push(format!("--_line-digits:{digits}"));
+            }
+        }
+        let own = if style.is_empty() {
             Vec::new()
+        } else {
+            vec![value("style", style.join(";"))]
         };
         let consumed = [
             "start", "highlight", "lines", "caption", "include", "trim",
@@ -1190,18 +1285,28 @@ impl<'d> Emitter<'d, '_, '_> {
         &mut self, columns: &[ColumnSpec], head: &'d [Row], body: &'d [Row],
         foot: &'d [Row], attrs: &Attrs, span: Option<&SourceSpan>,
     ) -> String {
-        let mut out = self.tag("table", attrs, &[], &[], &[], span, false);
+        // Columns that all have a width, summing under the text width, make
+        // the table their sum wide, as in Word and the PDF, and are shares
+        // of it (C37); with a column without one it keeps the design's.
+        let sum = columns
+            .iter()
+            .map(|column| column.width.map(f64::from))
+            .sum::<Option<f64>>()
+            .filter(|sum| *sum > 0.0 && *sum < 0.999);
+        let own =
+            sum.map(|sum| ("style", Some(format!("width:{}", percent(sum)))));
+        let own: Vec<_> = own.into_iter().collect();
+        let mut out = self.tag("table", attrs, &[], &own, &[], span, false);
         out.push('\n');
         if columns.iter().any(|column| column.width.is_some()) {
             out.push_str("<colgroup>\n");
             for column in columns {
                 match column.width {
                     Some(width) => {
-                        let width = format!("{:.2}", f64::from(width) * 100.0);
                         let width =
-                            width.trim_end_matches('0').trim_end_matches('.');
+                            percent(f64::from(width) / sum.unwrap_or(1.0));
                         out.push_str(&format!(
-                            "<col style=\"width:{width}%\">\n"
+                            "<col style=\"width:{width}\">\n"
                         ));
                     }
                     None => out.push_str("<col>\n"),
@@ -1633,8 +1738,18 @@ impl<'d> Emitter<'d, '_, '_> {
                     )
                 ));
             } else {
-                out.push_str(&self.blocks(body.blocks));
-                out.push_str(&format!("<p>{backs}</p>\n"));
+                let mut html = self.blocks(body.blocks);
+                // A quote that ends in a paragraph takes the back-links at
+                // the end of that paragraph, so that they open no line of
+                // their own: two notes stay the shared gap apart (C51).
+                let end = ends_in_quoted_paragraph(body.blocks)
+                    .then(|| html.rfind("</p>\n"))
+                    .flatten();
+                match end {
+                    Some(at) => html.insert_str(at, &format!(" {backs}")),
+                    None => html.push_str(&format!("<p>{backs}</p>\n")),
+                }
+                out.push_str(&html);
             }
             out.push_str("</li>\n");
         }
@@ -1643,4 +1758,22 @@ impl<'d> Emitter<'d, '_, '_> {
         out.push_str("</ol>\n</section>\n");
         out
     }
+}
+
+/// Whether `blocks` end in a quote whose last block, through any quotes
+/// nested in it, is a paragraph.
+fn ends_in_quoted_paragraph(blocks: &[Block]) -> bool {
+    match blocks.last() {
+        Some(Block::BlockQuote { blocks, .. }) => {
+            matches!(blocks.last(), Some(Block::Paragraph { .. }))
+                || ends_in_quoted_paragraph(blocks)
+        }
+        _ => false,
+    }
+}
+
+/// A length in CSS pixels, 4/3 of a point, with at most three decimals.
+pub(crate) fn css_px(length: crate::design::Pt) -> String {
+    let px = format!("{:.3}", length.0 * 4.0 / 3.0);
+    px.trim_end_matches('0').trim_end_matches('.').to_owned()
 }

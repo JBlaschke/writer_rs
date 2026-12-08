@@ -62,6 +62,13 @@ pub fn preamble(usage: &Usage, config: &Config) -> String {
     if usage.highlighted {
         output.push_str("\\DefineVerbatimEnvironment{writercode}{Verbatim}{commandchars=\\\\\\{\\}}\n");
     }
+    if usage.unresolved {
+        // writer's template names the design's error colour; another
+        // template keeps the text's.
+        output.push_str(
+            "\\@ifundefinedcolor{writererror}{\\colorlet{writererror}{.}}{}\n",
+        );
+    }
     for (class, colour, style) in [
         ("Comment", "969896", Some("textit")),
         ("String", "183691", None),

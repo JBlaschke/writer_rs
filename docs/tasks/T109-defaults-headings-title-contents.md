@@ -1,7 +1,16 @@
 # T109 — Headings, title block and contents
 
-**Status: brief, not ready for hand-off.** Decisions D10 and D12 and a measured prototype come
-first (see "Before hand-off").
+**Status: done (branch `claude/m9-defaults`, 2026-11-23).** Decided as signed: D10 (printed
+HTML shows the contents, without page numbers), D12 (2em above a heading), D17, D19, and the
+owner's two open points: the title block closes with a 0.75 pt rule in the border colour, and
+an author's name is bold with the affiliation at 0.9em and muted, the same in all three
+formats, in a new table `[design.title_block]` (design.md §2.2). Probe (c) is
+`tests/xfmt/case-c.md`: every gap within tolerance (body → H1 67.10/67.09/67.09 pt, H1 → body
+30.47/30.46/30.45 pt for Word/PDF/HTML after c), the title 26.5 pt in the heading font in all
+three. Two additions: each title-block part takes its own style alone in every format (Word's
+`Subtitle`, `Author` and `Date` are based on `Normal`), and Word sets an Author paragraph's mark
+and line breaks in the contact size, so its affiliation line has the PDF's pitch. LaTeX's
+headings get no M9 task (README log, 2026-11-23 (coordinator); T120).
 
 | | |
 |---|---|

@@ -7,13 +7,55 @@ use hayagriva::citationberg::{
 };
 use hayagriva::{
     BibliographyDriver, BibliographyRequest, CitationItem, CitationRequest,
-    CitePurpose, ElemChild, Entry, Formatting, LocatorPayload, SpecificLocator,
+    CitePurpose, ElemChild, ElemMeta, Entry, Formatting, LocatorPayload,
+    SpecificLocator,
 };
 
 use super::library::Library;
 use crate::ir::{
     Attrs, BibEntry, Bibliography, CiteItem, CiteMode, Inline, Inlines,
 };
+
+/// The class of the span around one cited item of a rendered citation.
+pub const ITEM_CLASS: &str = "csl-item";
+
+/// The attribute of an [`ITEM_CLASS`] span that holds the cited item's
+/// bibliography key.
+pub const ITEM_KEY: &str = "key";
+
+/// The bibliography key of the cited item an [`ITEM_CLASS`] span holds, or
+/// `None` for any other span. A rendered citation has one such span per
+/// visible item (`[1]` and `[3]` of `[1], [3]`), so each can link to its
+/// entry (T115, D34).
+pub fn item_key(attrs: &Attrs) -> Option<&str> {
+    if attrs.classes.iter().any(|class| class == ITEM_CLASS) {
+        attrs.pairs.get(ITEM_KEY).map(String::as_str)
+    } else {
+        None
+    }
+}
+
+/// Whether `inlines` hold a link or a resolved reference. A cited item that
+/// holds one, or that a link holds, links nowhere: no format nests links
+/// (HTML, Word) or keeps the outer one (the PDF), so all three leave the
+/// item unlinked (T115, D34).
+pub fn holds_link(inlines: &[Inline]) -> bool {
+    inlines.iter().any(|inline| match inline {
+        Inline::Link { .. } | Inline::Ref { resolved: Some(_), .. } => true,
+        Inline::Emph { inlines }
+        | Inline::Strong { inlines }
+        | Inline::Strikeout { inlines }
+        | Inline::Subscript { inlines }
+        | Inline::Superscript { inlines }
+        | Inline::Underline { inlines }
+        | Inline::SmallCaps { inlines }
+        | Inline::Span { inlines, .. } => holds_link(inlines),
+        Inline::Cite { resolved: Some(citation), .. } => {
+            holds_link(&citation.inlines)
+        }
+        _ => false,
+    })
+}
 
 /// One citation subgroup, in the document's request order.
 pub struct Request<'a> {
@@ -40,6 +82,9 @@ pub fn render(
     }
     let locales = hayagriva::archive::locales();
     let mut driver = BibliographyDriver::<Entry>::new();
+    // The keys of each request's items that reach the driver, by the index
+    // hayagriva gives each item (`ElemMeta::Entry`).
+    let mut keys = Vec::with_capacity(requests.len());
     for request in requests {
         let purpose = match request.mode {
             CiteMode::Normal | CiteMode::None => None,
@@ -50,11 +95,17 @@ pub fn render(
         };
         // Resolution classifies keys before requesting rendering. Direct
         // callers with missing keys contribute no engine item for that key.
-        let items = request
+        let found: Vec<_> = request
             .items
             .iter()
-            .filter_map(|item| {
-                let entry = library.entries.get(&item.key)?;
+            .filter_map(|item| Some((item, library.entries.get(&item.key)?)))
+            .collect();
+        keys.push(
+            found.iter().map(|(item, _)| item.key.as_str()).collect::<Vec<_>>(),
+        );
+        let items = found
+            .into_iter()
+            .map(|(item, entry)| {
                 let locator = item
                     .locator
                     .as_deref()
@@ -65,13 +116,13 @@ pub fn render(
                             LocatorPayload::Str(text),
                         )
                     });
-                Some(CitationItem::new(
+                CitationItem::new(
                     entry,
                     locator,
                     None,
                     request.mode == CiteMode::None,
                     purpose,
-                ))
+                )
             })
             .collect();
         driver.citation(CitationRequest::new(
@@ -90,7 +141,8 @@ pub fn render(
     let citations = rendered
         .citations
         .iter()
-        .map(|citation| lower(&citation.citation.0))
+        .zip(&keys)
+        .map(|(citation, keys)| lower(&citation.citation.0, keys))
         .collect();
     let (entries, hanging_indent) = rendered.bibliography.map_or_else(
         || (Vec::new(), false),
@@ -102,8 +154,8 @@ pub fn render(
                     prefix: item
                         .first_field
                         .as_ref()
-                        .map(|field| lower(std::slice::from_ref(field))),
-                    inlines: lower(&item.content.0),
+                        .map(|field| lower(std::slice::from_ref(field), &[])),
+                    inlines: lower(&item.content.0, &[]),
                     key: item.key,
                 })
                 .collect();
@@ -126,53 +178,82 @@ struct Run {
     href: Option<String>,
 }
 
-fn lower(children: &[ElemChild]) -> Inlines {
-    let mut runs = Vec::new();
-    flatten(children, &mut runs);
-    runs.into_iter()
-        .map(|run| {
-            let mut inline = Inline::Text { text: run.text };
-            if run.formatting.text_decoration == TextDecoration::Underline {
-                inline = Inline::Underline { inlines: vec![inline] };
-            }
-            if run.formatting.font_variant == FontVariant::SmallCaps {
-                inline = Inline::SmallCaps { inlines: vec![inline] };
-            }
-            if run.formatting.font_style == FontStyle::Italic {
-                inline = Inline::Emph { inlines: vec![inline] };
-            }
-            if run.formatting.font_weight == FontWeight::Bold {
-                inline = Inline::Strong { inlines: vec![inline] };
-            }
-            inline = match run.formatting.vertical_align {
-                VerticalAlign::Sup => {
-                    Inline::Superscript { inlines: vec![inline] }
-                }
-                VerticalAlign::Sub => {
-                    Inline::Subscript { inlines: vec![inline] }
-                }
-                VerticalAlign::None | VerticalAlign::Baseline => inline,
+impl Run {
+    fn into_inline(self) -> Inline {
+        let mut inline = Inline::Text { text: self.text };
+        if self.formatting.text_decoration == TextDecoration::Underline {
+            inline = Inline::Underline { inlines: vec![inline] };
+        }
+        if self.formatting.font_variant == FontVariant::SmallCaps {
+            inline = Inline::SmallCaps { inlines: vec![inline] };
+        }
+        if self.formatting.font_style == FontStyle::Italic {
+            inline = Inline::Emph { inlines: vec![inline] };
+        }
+        if self.formatting.font_weight == FontWeight::Bold {
+            inline = Inline::Strong { inlines: vec![inline] };
+        }
+        inline = match self.formatting.vertical_align {
+            VerticalAlign::Sup => Inline::Superscript { inlines: vec![inline] },
+            VerticalAlign::Sub => Inline::Subscript { inlines: vec![inline] },
+            VerticalAlign::None | VerticalAlign::Baseline => inline,
+        };
+        if let Some(url) = self.href {
+            inline = Inline::Link {
+                url,
+                inlines: vec![inline],
+                title: None,
+                attrs: Attrs::default(),
             };
-            if let Some(url) = run.href {
-                inline = Inline::Link {
-                    url,
-                    inlines: vec![inline],
-                    title: None,
-                    attrs: Attrs::default(),
-                };
-            }
-            inline
-        })
-        .collect()
+        }
+        inline
+    }
 }
 
-fn flatten(children: &[ElemChild], runs: &mut Vec<Run>) {
+/// Lowers a formatting tree to formatted runs. An element that renders the
+/// cited item `keys[i]` (`ElemMeta::Entry(i)`) becomes an [`ITEM_CLASS`]
+/// span holding the key; with no keys, as for a bibliography entry, the
+/// whole tree flattens to runs.
+fn lower(children: &[ElemChild], keys: &[&str]) -> Inlines {
+    let mut inlines = Inlines::new();
+    let mut runs = Vec::new();
+    flatten(children, keys, &mut runs, &mut inlines);
+    inlines.extend(runs.into_iter().map(Run::into_inline));
+    inlines
+}
+
+/// Pushes `children`'s runs, merging equal neighbours; a cited item's span
+/// first moves the runs before it to `inlines`.
+fn flatten(
+    children: &[ElemChild], keys: &[&str], runs: &mut Vec<Run>,
+    inlines: &mut Inlines,
+) {
     for child in children {
         match child {
             ElemChild::Text(text) => {
                 push_run(runs, &text.text, text.formatting, None)
             }
-            ElemChild::Elem(element) => flatten(&element.children.0, runs),
+            ElemChild::Elem(element) => {
+                let key = match element.meta {
+                    Some(ElemMeta::Entry(index)) => keys.get(index),
+                    _ => None,
+                };
+                let Some(key) = key else {
+                    flatten(&element.children.0, keys, runs, inlines);
+                    continue;
+                };
+                let item = lower(&element.children.0, &[]);
+                if item.is_empty() {
+                    continue;
+                }
+                inlines.extend(runs.drain(..).map(Run::into_inline));
+                let attrs = Attrs {
+                    classes: vec![ITEM_CLASS.to_owned()],
+                    pairs: [(ITEM_KEY.to_owned(), (*key).to_owned())].into(),
+                    ..Attrs::default()
+                };
+                inlines.push(Inline::Span { attrs, inlines: item });
+            }
             ElemChild::Markup(text) => {
                 push_run(runs, text, Formatting::default(), None)
             }
@@ -251,7 +332,7 @@ mod tests {
         };
         let url = "https://example.org/a?x=1&y=2#part";
         assert_eq!(
-            lower(&[linked("A & <literal>", formatting, url)]),
+            lower(&[linked("A & <literal>", formatting, url)], &[]),
             vec![Inline::Link {
                 url: url.into(),
                 title: None,
@@ -272,24 +353,30 @@ mod tests {
             },]
         );
         assert_eq!(
-            lower(&[formatted(
-                "sub",
-                Formatting {
-                    vertical_align: VerticalAlign::Sub,
-                    ..Formatting::default()
-                }
-            )]),
+            lower(
+                &[formatted(
+                    "sub",
+                    Formatting {
+                        vertical_align: VerticalAlign::Sub,
+                        ..Formatting::default()
+                    }
+                )],
+                &[]
+            ),
             vec![Inline::Subscript { inlines: vec![Inline::text("sub")] }]
         );
         assert_eq!(
-            lower(&[formatted(
-                "light",
-                Formatting {
-                    font_weight: FontWeight::Light,
-                    vertical_align: VerticalAlign::Baseline,
-                    ..Formatting::default()
-                }
-            )]),
+            lower(
+                &[formatted(
+                    "light",
+                    Formatting {
+                        font_weight: FontWeight::Light,
+                        vertical_align: VerticalAlign::Baseline,
+                        ..Formatting::default()
+                    }
+                )],
+                &[]
+            ),
             vec![Inline::text("light")]
         );
     }
@@ -311,7 +398,7 @@ mod tests {
             }),
         ];
         assert_eq!(
-            lower(&children),
+            lower(&children, &[]),
             vec![Inline::text("one <i>literal</i> & α\n\tend")]
         );
     }
@@ -341,7 +428,7 @@ mod tests {
             formatted("normal", Formatting::default()),
         ];
         assert_eq!(
-            lower(&children),
+            lower(&children, &[]),
             vec![
                 Inline::Link {
                     url: url.into(),
@@ -426,6 +513,115 @@ mod tests {
         assert_eq!(library.entries, before);
     }
 
+    /// The keys of a citation's item spans with each span's text, and the
+    /// whole citation's text.
+    fn items(inlines: &[Inline]) -> (Vec<(String, String)>, String) {
+        let spans = inlines
+            .iter()
+            .filter_map(|inline| match inline {
+                Inline::Span { attrs, inlines } => Some((
+                    item_key(attrs).expect("an item span").to_owned(),
+                    plain_text(inlines),
+                )),
+                _ => None,
+            })
+            .collect();
+        (spans, plain_text(inlines))
+    }
+
+    #[test]
+    fn each_cited_item_is_a_span_holding_its_key() {
+        let library = sample("ieee");
+        let doe = [item("doe2020", None)];
+        let page = [item("knuth1984", Some("p. 12"))];
+        let group = [item("lee2019", None), item("doe2020", None)];
+        let mixed = [item("not-loaded", None), item("lee2019", None)];
+        let output = render(
+            &library,
+            "en-US",
+            &[
+                Request { items: &doe, mode: CiteMode::Normal },
+                Request { items: &page, mode: CiteMode::Normal },
+                Request { items: &group, mode: CiteMode::Normal },
+                Request { items: &mixed, mode: CiteMode::Normal },
+                Request { items: &doe, mode: CiteMode::Prose },
+            ],
+        );
+        let pair = |key: &str, text: &str| (key.to_owned(), text.to_owned());
+        assert_eq!(
+            items(&output.citations[0]),
+            (vec![pair("doe2020", "[1]")], "[1]".to_owned())
+        );
+        assert_eq!(
+            items(&output.citations[1]),
+            (vec![pair("knuth1984", "[2, p. 12]")], "[2, p. 12]".to_owned())
+        );
+        // A group is one span per item, in the style's order, with the
+        // delimiter between them outside both.
+        assert_eq!(
+            items(&output.citations[2]),
+            (
+                vec![pair("doe2020", "[1]"), pair("lee2019", "[3]")],
+                "[1], [3]".to_owned()
+            )
+        );
+        assert_eq!(output.citations[2][1], Inline::text(", "));
+        // A key the library lacks takes no index: the next item keeps its.
+        assert_eq!(
+            items(&output.citations[3]),
+            (vec![pair("lee2019", "[3]")], "[3]".to_owned())
+        );
+        assert_eq!(
+            items(&output.citations[4]).0,
+            [pair("doe2020", "J. Doe and J. Smith [1]")]
+        );
+        let bibliography = output.bibliography.unwrap();
+        for entry in &bibliography.entries {
+            let spans = |inlines: &[Inline]| {
+                inlines
+                    .iter()
+                    .any(|inline| matches!(inline, Inline::Span { .. }))
+            };
+            assert!(!spans(&entry.inlines));
+            assert!(!spans(entry.prefix.as_ref().unwrap()));
+        }
+    }
+
+    #[test]
+    fn author_date_items_keep_their_affixes_outside_the_spans() {
+        let library = sample("apa");
+        let group = [item("lee2019", None), item("doe2020", None)];
+        let output = render(
+            &library,
+            "en-US",
+            &[Request { items: &group, mode: CiteMode::Normal }],
+        );
+        let (spans, text) = items(&output.citations[0]);
+        assert_eq!(text, "(Doe & Smith, 2020; Lee et al., 2019)");
+        assert_eq!(
+            spans,
+            [
+                ("doe2020".to_owned(), "Doe & Smith, 2020".to_owned()),
+                ("lee2019".to_owned(), "Lee et al., 2019".to_owned()),
+            ]
+        );
+        assert_eq!(output.citations[0][0], Inline::text("("));
+        assert_eq!(output.citations[0].last(), Some(&Inline::text(")")));
+    }
+
+    #[test]
+    fn item_key_reads_only_item_spans() {
+        let mut attrs = Attrs {
+            classes: vec![ITEM_CLASS.into()],
+            pairs: [(ITEM_KEY.into(), "doe2020".into())].into(),
+            ..Attrs::default()
+        };
+        assert_eq!(item_key(&attrs), Some("doe2020"));
+        attrs.classes = vec!["smallcaps".into()];
+        assert_eq!(item_key(&attrs), None);
+        assert_eq!(item_key(&Attrs::default()), None);
+    }
+
     #[test]
     fn hidden_items_remain_in_the_bibliography_without_generating_a_note() {
         let library = sample("ieee");
@@ -503,13 +699,21 @@ mod tests {
             plain_text(&output.citations[1]),
             "(Doe & Smith, 2020; Lee et al., 2019)"
         );
+        // A full citation is one item: its whole text is the item's span.
         assert_eq!(
             output.citations[2],
-            vec![
-                Inline::text("Knuth, D. E. (1984). "),
-                Inline::Emph { inlines: vec![Inline::text("The TeXbook")] },
-                Inline::text(". Addison-Wesley."),
-            ]
+            vec![Inline::Span {
+                attrs: Attrs {
+                    classes: vec![ITEM_CLASS.into()],
+                    pairs: [(ITEM_KEY.into(), "knuth1984".into())].into(),
+                    ..Attrs::default()
+                },
+                inlines: vec![
+                    Inline::text("Knuth, D. E. (1984). "),
+                    Inline::Emph { inlines: vec![Inline::text("The TeXbook")] },
+                    Inline::text(". Addison-Wesley."),
+                ],
+            }]
         );
         let bibliography = output.bibliography.unwrap();
         assert_eq!(bibliography.style, "apa");

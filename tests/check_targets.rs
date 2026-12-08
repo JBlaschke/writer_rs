@@ -329,3 +329,164 @@ fn real_docx_raw_validation_is_selected_without_writing_a_package() {
     assert_eq!(findings(&html, "raw-skipped").len(), 1);
     assert_eq!(inventory(directory.path()), before);
 }
+
+#[test]
+fn a_div_naming_two_styles_warns_only_for_formats_that_take_the_first() {
+    let mut config = Config::default();
+    config.pdf.system_fonts = false;
+    let directory = project("::: {.center .small}\nText\n:::\n", &config);
+    // LaTeX applies every class of a div (design.md exception 42).
+    let latex = check(directory.path(), Some(vec![Target::Latex]));
+    assert!(findings(&latex, "design-style-multiple").is_empty(), "{latex:?}");
+    for target in [Target::Html, Target::Docx] {
+        let diagnostics =
+            check(directory.path(), Some(vec![Target::Latex, target]));
+        let multiple = findings(&diagnostics, "design-style-multiple");
+        assert_eq!(multiple.len(), 1, "{target:?}: {diagnostics:?}");
+        assert!(multiple[0].message.contains("in HTML, the PDF and Word"));
+    }
+}
+
+/// D72, C133: a div that names one of writer's element styles, by a class
+/// or by `custom-style`, gets a warning from `check` alone: no format gives
+/// it that style, and the build neither warns nor fails.
+#[test]
+fn a_div_naming_an_element_style_warns_in_check_alone() {
+    let mut config = Config::default();
+    config.pdf.system_fonts = false;
+    let source = concat!(
+        "::: Callout\nA\n:::\n\n",
+        "::: other {custom-style=\"Source Code\"}\nB\n:::\n\n",
+        "::: {.center .callout-title}\nC\n:::\n",
+    );
+    let directory = project(source, &config);
+    let diagnostics = check(directory.path(), Some(vec![Target::Html]));
+    let reserved = findings(&diagnostics, "design-style-reserved");
+    let messages: Vec<&str> =
+        reserved.iter().map(|finding| finding.message.as_str()).collect();
+    assert_eq!(
+        messages,
+        [
+            "'Callout' is the style writer gives callouts; a div cannot take it",
+            "'Source Code' is the style writer gives code blocks; a div cannot \
+             take it",
+        ],
+        "{diagnostics:?}"
+    );
+    let lines: Vec<_> = reserved
+        .iter()
+        .map(|finding| finding.span.as_ref().unwrap().start_line)
+        .collect();
+    assert_eq!(lines, [1, 5]);
+    assert!(reserved.iter().all(|finding| finding.level == Level::Warning));
+    // `.callout-title` is a class of writer's HTML markup, which the third
+    // div gets one warning for (C154).
+    let classes = findings(&diagnostics, "design-class-reserved");
+    let lines: Vec<_> = classes
+        .iter()
+        .map(|finding| finding.span.as_ref().unwrap().start_line)
+        .collect();
+    assert_eq!(lines, [9], "{diagnostics:?}");
+    // `.center` is the only design style the third div names.
+    assert!(findings(&diagnostics, "design-style-multiple").is_empty());
+    let mut opts = BuildOptions::new(directory.path().join("document.md"));
+    opts.config_path = Some(directory.path().join("writer.toml"));
+    let mut worlds = writer::pipeline::WorldSlot::new();
+    let report =
+        writer::pipeline::build_targets(&opts, &[Target::Html], &mut worlds);
+    assert!(!report.diagnostics.has_errors(), "{:?}", report.diagnostics);
+    assert!(findings(&report.diagnostics, "design-style-reserved").is_empty());
+}
+
+#[test]
+fn a_div_with_a_markup_class_warns_in_check_alone() {
+    // D74, C154: a class writer's HTML gives markup of its own styles the
+    // div as that markup in HTML alone. A class that names the div's own
+    // layer-0 style selects it (C155): `::: box {.figure}` selects Figure,
+    // where `::: figure` is the figure directive and no div. A span's class
+    // is no div's.
+    let mut config = Config::default();
+    config.pdf.system_fonts = false;
+    let source = concat!(
+        "::: equation\nA\n:::\n\n", "::: box {.callout}\nB\n:::\n\n",
+        "::: cell-prompt\nC\n:::\n\n", "::: footnotes\nD\n:::\n\n",
+        "::: small {.title}\nE\n:::\n\n", "::: title\nF\n:::\n\n",
+        "::: abstract-title\nG\n:::\n\n", "::: box {.figure}\nH\n:::\n\n",
+        "::: abstract\nI\n:::\n\n", "::: columns\nJ\n:::\n\n",
+        "::: Equation\nK\n:::\n\n", "[x]{.equation}\n",
+    );
+    let directory = project(source, &config);
+    let diagnostics = check(directory.path(), Some(vec![Target::Pdf]));
+    let classes = findings(&diagnostics, "design-class-reserved");
+    let lines: Vec<_> = classes
+        .iter()
+        .map(|finding| finding.span.as_ref().unwrap().start_line)
+        .collect();
+    assert_eq!(lines, [1, 5, 9, 13, 17], "{diagnostics:?}");
+    assert!(classes.iter().all(|finding| finding.level == Level::Warning));
+    assert_eq!(
+        classes[0].message,
+        "'equation' is a class writer's HTML gives its own markup: HTML may \
+         style this div as that markup, the PDF and Word do not; rename the \
+         class"
+    );
+    let messages: Vec<&str> =
+        classes.iter().map(|finding| finding.message.as_str()).collect();
+    for (message, class) in messages
+        .iter()
+        .zip(["equation", "callout", "cell-prompt", "footnotes", "title"])
+    {
+        assert!(message.starts_with(&format!("'{class}' ")), "{message}");
+    }
+    // One warning per div: `::: Equation` names the element style, which
+    // the class is not (it is case-sensitive), and `.title` is not counted
+    // as a second design style beside `small`.
+    let reserved = findings(&diagnostics, "design-style-reserved");
+    let lines: Vec<_> = reserved
+        .iter()
+        .map(|finding| finding.span.as_ref().unwrap().start_line)
+        .collect();
+    assert_eq!(lines, [41], "{diagnostics:?}");
+    assert!(findings(&diagnostics, "design-style-multiple").is_empty());
+    let mut opts = BuildOptions::new(directory.path().join("document.md"));
+    opts.config_path = Some(directory.path().join("writer.toml"));
+    let mut worlds = writer::pipeline::WorldSlot::new();
+    let report =
+        writer::pipeline::build_targets(&opts, &[Target::Html], &mut worlds);
+    assert!(!report.diagnostics.has_errors(), "{:?}", report.diagnostics);
+    assert!(findings(&report.diagnostics, "design-class-reserved").is_empty());
+}
+
+#[test]
+fn a_users_style_named_after_a_markup_class_warns() {
+    // C159: only a layer-0 style selects through a markup class without a
+    // warning. HTML's `.number` rule reaches a div of the user's `number`
+    // style, which the PDF and Word do not show; one warning per div.
+    let mut config = Config::default();
+    config.pdf.system_fonts = false;
+    config.design = serde_json::json!({"styles": {
+        "number": {"size": "14pt"}, "box": {"size": "14pt"},
+    }})
+    .as_object()
+    .unwrap()
+    .clone();
+    let source = concat!(
+        "::: number\nA\n:::\n\n", "::: {.number .box}\nB\n:::\n\n",
+        "::: title\nC\n:::\n",
+    );
+    let directory = project(source, &config);
+    let diagnostics = check(directory.path(), Some(vec![Target::Pdf]));
+    let lines: Vec<_> = findings(&diagnostics, "design-class-reserved")
+        .iter()
+        .map(|finding| finding.span.as_ref().unwrap().start_line)
+        .collect();
+    assert_eq!(lines, [1, 5], "{diagnostics:?}");
+    assert!(findings(&diagnostics, "design-style-multiple").is_empty());
+    let mut opts = BuildOptions::new(directory.path().join("document.md"));
+    opts.config_path = Some(directory.path().join("writer.toml"));
+    let mut worlds = writer::pipeline::WorldSlot::new();
+    let report =
+        writer::pipeline::build_targets(&opts, &[Target::Html], &mut worlds);
+    assert!(!report.diagnostics.has_errors(), "{:?}", report.diagnostics);
+    assert!(findings(&report.diagnostics, "design-class-reserved").is_empty());
+}

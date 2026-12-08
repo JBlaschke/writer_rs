@@ -2,6 +2,11 @@ name = "spacing-probe-vocab"
 description = "R12 spacing probe with the vocabulary styles of p10"
 extends = "../../r12/theme"
 
+# p10 is laid out with screen media, where HTML text is 12/11 larger by
+# default (D8); scale 1 keeps its screen column comparable with the PDF.
+[design.text]
+screen_scale = 1
+
 
 [design.styles.Title]
 size = "24pt"

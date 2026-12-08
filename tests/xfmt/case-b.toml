@@ -1,0 +1,41 @@
+# R13's probe (b): a design that sets the fonts, the text keys and the
+# colours, here the text-page probe's 10.5pt at 1.4, over the built-in
+# design for every other key (T108).
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[design.fonts]
+body = { family = "Source Sans 3", files = [
+    "r12/theme/assets/fonts/SourceSans3-Regular.ttf",
+    "r12/theme/assets/fonts/SourceSans3-Italic.ttf",
+    "r12/theme/assets/fonts/SourceSans3-SemiBold.ttf",
+    "r12/theme/assets/fonts/SourceSans3-Bold.ttf",
+] }
+
+[design.text]
+size = "10.5pt"
+line_height = 1.4
+paragraph_spacing = "3.6mm"
+
+[design.colors]
+text = "#242424"
+muted = "#575757"
+accent = "#a96d4b"
+link = "#a96d4b"

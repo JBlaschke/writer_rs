@@ -1,0 +1,10 @@
+== case-m
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: MA1 EFH (FirstParagraph)
+      -   31.78   29.60       -   29.25  -                  MA1 EFH → MB1 = EFH (mi)
+      -   26.33   28.50       -   28.50  -                  MB1 = EFH → MC1 EFH (FirstParagraph)
+      -   34.10   34.65       -   34.50  -                  MC1 EFH → MD1 = EFH (1) (mi)
+      -   34.10   33.55       -   33.75  -                  MD1 = EFH (1) → ME1 EFH EFH EFH EFH E… (p)
+      -   30.25   30.25       -   30.75  -                  ME1 EFH EFH EFH EFH E… → MG1 EFH (BodyText)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-m: 2 gaps checked, 0 outside tolerance; print: 7 baselines, 0 off the 0.75 pt grid

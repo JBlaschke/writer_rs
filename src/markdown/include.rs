@@ -331,7 +331,7 @@ fn block_span_mut(block: &mut Block) -> &mut Option<SourceSpan> {
         | Block::Div { span, .. }
         | Block::Raw { span, .. }
         | Block::ThematicBreak { span }
-        | Block::PageBreak { span }
+        | Block::PageBreak { span, .. }
         | Block::Toc { span, .. }
         | Block::Bibliography { span } => span,
     }

@@ -129,8 +129,8 @@ pub(crate) fn assets(
 
 /// Reserves a declared design's names after the body assets: the JSON, the
 /// font directory, then each registered image in slot order. An image the
-/// body also shows keeps the body's name. Undeclared designs reserve nothing,
-/// so their exports are named as before.
+/// body also shows keeps the body's name. Undeclared designs reserve nothing;
+/// a build's design always is declared since the built-in one applies (T108).
 pub(crate) fn design(
     plan: &mut ExportAssets, design: &Design, registry: &AssetRegistry,
 ) -> Option<DesignNames> {

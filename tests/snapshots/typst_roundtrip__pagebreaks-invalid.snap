@@ -1,0 +1,187 @@
+---
+source: tests/typst_roundtrip.rs
+expression: "stable_snapshot(actual, &right.assets)"
+---
+{
+  "canonical": {
+    "meta": {
+      "title": "Page breaks that make no page",
+      "subtitle": null,
+      "authors": [],
+      "date": null,
+      "abstract_": null,
+      "keywords": [],
+      "description": null,
+      "lang": "en",
+      "vars": {}
+    },
+    "blocks": [
+      {
+        "type": "paragraph",
+        "inlines": [
+          {
+            "type": "text",
+            "text": "A break inside a list item cannot start a page in the PDF."
+          }
+        ]
+      },
+      {
+        "type": "list",
+        "kind": {
+          "kind": "bullet"
+        },
+        "tight": false,
+        "items": [
+          {
+            "checked": null,
+            "blocks": [
+              {
+                "type": "paragraph",
+                "inlines": [
+                  {
+                    "type": "text",
+                    "text": "An item."
+                  }
+                ]
+              },
+              {
+                "type": "page_break"
+              },
+              {
+                "type": "paragraph",
+                "inlines": [
+                  {
+                    "type": "text",
+                    "text": "The same item."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "block_quote",
+        "blocks": [
+          {
+            "type": "paragraph",
+            "inlines": [
+              {
+                "type": "text",
+                "text": "A quoted paragraph."
+              }
+            ]
+          },
+          {
+            "type": "page_break"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "inlines": [
+          {
+            "type": "text",
+            "text": "The last paragraph."
+          }
+        ]
+      },
+      {
+        "type": "page_break"
+      }
+    ],
+    "features": {
+      "math": false,
+      "code": false,
+      "notebook": false,
+      "citations": false,
+      "footnotes": false
+    },
+    "resolved": {
+      "labels": {},
+      "toc": [],
+      "bibliography": null,
+      "footnotes": 0
+    }
+  },
+  "rendered": {
+    "abstract": null,
+    "blocks": [
+      {
+        "type": "paragraph",
+        "inlines": [
+          {
+            "type": "text",
+            "text": "A break inside a list item cannot start a page in the PDF."
+          }
+        ]
+      },
+      {
+        "type": "list",
+        "kind": {
+          "kind": "bullet"
+        },
+        "tight": false,
+        "items": [
+          {
+            "checked": null,
+            "blocks": [
+              {
+                "type": "paragraph",
+                "inlines": [
+                  {
+                    "type": "text",
+                    "text": "An item."
+                  }
+                ]
+              },
+              {
+                "type": "page_break"
+              },
+              {
+                "type": "paragraph",
+                "inlines": [
+                  {
+                    "type": "text",
+                    "text": "The same item."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "block_quote",
+        "blocks": [
+          {
+            "type": "paragraph",
+            "inlines": [
+              {
+                "type": "text",
+                "text": "A quoted paragraph."
+              }
+            ]
+          },
+          {
+            "type": "page_break"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "inlines": [
+          {
+            "type": "text",
+            "text": "The last paragraph."
+          }
+        ]
+      },
+      {
+        "type": "page_break"
+      }
+    ],
+    "toc": [],
+    "bibliography": null
+  }
+}

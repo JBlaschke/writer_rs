@@ -194,6 +194,15 @@ mod tests {
         assert_eq!(fallback.render(context!(vars => context!())).unwrap(), "");
     }
 
+    /// The `design` variable of a build without `[design]`.
+    fn design() -> serde_json::Value {
+        let undeclared = crate::design::Design::default();
+        let config = crate::config::Config::default();
+        crate::latex::design::context(&crate::design::defaults::effective(
+            &undeclared, &config,
+        ))
+    }
+
     #[test]
     fn sample_guards_optional_code_and_keeps_inserted_body_literal() {
         let environment = environment(false);
@@ -205,6 +214,13 @@ mod tests {
             "bibliography":[], "has_citations":false, "cite":"plain",
             "emit_bibliography":false, "has_math":false, "has_code":false,
             "has_highlighted":false, "has_cells":false, "vars":{},
+            "description":"", "design": design(),
+            "labels": {
+                "figure":"Figure", "table":"Table", "listing":"Listing",
+                "contents":"Contents", "abstract":"Abstract",
+                "references":"Bibliography",
+            },
+            "pdf": {"title":"", "authors":[], "subject":"", "keywords":[]},
         });
         let output = template.render(&values).unwrap();
         assert!(output.contains("\\date{}"));

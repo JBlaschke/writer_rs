@@ -260,15 +260,17 @@ fn image_geometry() {
     let selector = Selector::parse("img").unwrap();
     let image = document.select(&selector).next().unwrap();
     assert_eq!(image.value().attr("alt"), Some("x^2 + 1/2"));
+    // In em of the size Typst set it at, 11 pt without a design (T113), so
+    // that the image scales with the text around it.
     let geometry =
-        Regex::new(r"^height:([0-9.]+)pt;vertical-align:-([0-9.]+)pt$")
+        Regex::new(r"^height:([0-9.]+)em;vertical-align:-([0-9.]+)em$")
             .unwrap();
     let captures =
         geometry.captures(image.value().attr("style").unwrap()).unwrap();
     let height: f64 = captures[1].parse().unwrap();
     let descent: f64 = captures[2].parse().unwrap();
-    assert!((height - 14.45).abs() <= 0.01, "height {height}");
-    assert!((descent - 4.14).abs() <= 0.01, "descent {descent}");
+    assert!((height * 11.0 - 13.25).abs() <= 0.01, "height {height}");
+    assert!((descent * 11.0 - 3.80).abs() <= 0.01, "descent {descent}");
     assert_eq!(eq.assets.len(), 1);
     assert_eq!(eq.assets.iter().next().unwrap().file_name_hint, "eq-1.svg");
 }
@@ -510,7 +512,11 @@ fn build_per_route() {
                 if font == "embed" {
                     assert!(page.contains("data:font/woff2;base64,"));
                 } else {
-                    assert!(!page.contains("@font-face"));
+                    // The body's Libertinus Serif still comes with the page.
+                    assert!(
+                        !page.contains("\"New Computer Modern Math\"; src:")
+                    );
+                    assert!(!page.contains("data:font/woff2;base64,"));
                 }
             }
             "image" => {

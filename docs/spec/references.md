@@ -197,15 +197,18 @@ behaviour (it is the verified extension of R5 §5.2); T31 may restructure it, T3
 decides. The package must also: apply these rules to the title block and abstract as well as the
 body (abstract headings report `none` to the oracle); render the abstract under `set
 heading(numbering: none, outlined: false)`; set `page(numbering: "1")` (page references need it);
-set `text(lang: L, region: R)` from §4.5's `LangTag`; and pass `#bibliography(.., style:)` the same
-style string as writer (§5.2). **Citation locale:** when `[references] locale` is non-empty, the
+set `text(lang: L, region: R)` from §4.5's `LangTag`; and pass the bibliography it places itself
+(`writer-doc`'s `bibliography:` argument) `#bibliography(.., style:)` with the same style string as
+writer (§5.2). **Citation locale:** when `[references] locale` is non-empty, the
 emitter passes `cite-locale: "<code>"` (§5.2's parsed code) to `writer-doc` (`auto` → the
 `writer-config` key `"cite_locale"`; Deviation 9) and the package adds `show cite: set text(lang:
 L', region: R')` and `show bibliography: set text(lang: L', region: R')` (verified to switch the
 citation locale). That rule also localizes typst's automatic bibliography title (*probe*:
 "Bibliografie" under `de`), so with a citation locale every bibliography gets the explicit `title:
-[<term(lang, Bibliography)>]` in the document language: the emitter writes it into
-`#bibliography(..)`, the package into the one it places itself (the word from its embedded term
+[<term(lang, Bibliography)>]` in the document language: since T115 the emitter always writes
+`title:` into `#writer-bibliography(..)`, and the package applies the citation locale to
+`writer-cite` and `writer-bibliography` through its `citation-locale` state (typst-dialect.md §5.6);
+the package writes it into the bibliography it places itself (the word from its embedded term
 dictionary, typst-dialect.md §4.3). Verified: heading and outline entry stay in `lang`, the entries
 switch.
 
@@ -281,7 +284,7 @@ pub fn anchor(label: &str) -> String;                                   // §1.4
 pub fn supplement(kind: LabelKind, lang: &LangTag) -> String;           // §4.5
 pub fn term(lang: &LangTag, term: Term) -> String;                      // §4.5
 pub fn caption_separator(lang: &LangTag) -> &'static str;               // §4.5
-pub const BIBLIOGRAPHY_ANCHOR: &str = "refs";
+pub static BIBLIOGRAPHY_ANCHOR: &str = "refs";
 pub struct LangTag { pub lang: String /* "de" */, pub region: Option<String> /* "AT" */ }
 impl LangTag {
     pub fn parse(tag: &str) -> Option<LangTag>;
@@ -416,14 +419,16 @@ listed with `number: None`. `inlines` = the resolved heading inlines with every 
 `FootnoteRef` removed (note citations vanish with them). When `Resolved.bibliography` is `Some`,
 an entry `{ level: 1, number: None, inlines: [Text(term Bibliography)], anchor:
 BIBLIOGRAPHY_ANCHOR }` sits at the position of the `Block::Bibliography` (typst's bibliography
-title is an outlined level-1 heading). Each `Block::Toc { depth }` lists the entries with `level
-<= depth` under the title `term(Contents)`; several Toc blocks share the model.
+title is an outlined level-1 heading; LaTeX, whose BibTeX or biblatex prints the heading, lists
+it with `heading=bibintoc` or `\addcontentsline`, latex-output.md §7.2, §9.1, design.md C115). Each `Block::Toc { depth }` lists the entries with `level
+<= depth` under the title `term(Contents)`; several Toc blocks share the model. A `Toc` that lists
+none is removed after resolve, with the warning `toc-empty` (design.md D68).
 
 ### 4.9 Inserted blocks, internal links, image alt
 - With `Resolved.bibliography` `Some` and no `Block::Bibliography`, append `Bibliography { span:
   None }` to `Document.blocks`. A `Bibliography` block without citations stays and renders
-  nothing in every output (typst: no `#bibliography(..)` call, since typst prints the title even
-  without citations, *probe*; Deviation 9).
+  nothing in every output (typst: no `#writer-bibliography(..)` call, nor `#bibliography(..)`
+  before T115, since typst prints the title even without citations, *probe*; Deviation 9).
 - An `Inline::Link` with `url` `#x`: `x` must be a label (explicit or auto) or
   `BIBLIOGRAPHY_ANCHOR`, else `link-target-missing` (warning; typst, DOCX and LaTeX then print the
   link text without a link, HTML keeps the `href`).
@@ -561,9 +566,14 @@ labels and calls below are binding; for DOCX and LaTeX it fixes names only (afte
 | `Ref`, `Page` | as Normal (`check --target html`: `unsupported-construct`) | `#ref(<label>, form: "page")` (+ `supplement: [E]`) |
 | `Footnote` n | `<sup><a id="fnref-{n}" href="#fn-{n}">n</a></sup>`; list after the body, `<li id="fn-{n}">` in number order, back-link `#fnref-{n}` | `#footnote[…]` + ` <flabel>`: the label verbatim when `Footnote.label` is a label (§1.2, kind `Footnote`); else typst-dialect.md §5.6's generated name (`writer-fn-` + `footnote_prefix` + name, `-k` on the k-th repeat in one emitted unit), never in `resolved.labels` and without oracle entry (§7); `label: None` → no label |
 | `FootnoteRef` n (k-th repeat, k ≥ 2) | `<sup><a id="fnref-{n}-{k}" href="#fn-{n}">n</a></sup>` | `#footnote(<flabel of footnote n>)` |
-| `Cite` | `<span data-cites="{keys, space-separated}">` + `resolved.inlines` | per sub-group (§5.4), sub-groups separated by one space: prefix markup + space (if any), the items' calls separated by single spaces (one typst group; call forms per typst-dialect.md §5.6: `@key`, `@key[locator]`, `#cite(<key>, form: "prose"[, supplement: [locator]])`, `#cite(<key>, form: none)`), then space + suffix markup (if any): the order of `resolved.inlines`; two adjacent `Cite`s (different modes) separated by `#h(0pt)` (stops typst's grouping, verified) |
-| Bibliography | `<section id="refs">`, level-1 unnumbered heading term Bibliography, per entry `<div id="ref-{key}">` (prefix, then inlines) | `#bibliography(("a.bib", …), style: "{style}")` only when `resolved.bibliography` is `Some`, paths per typst-dialect.md; title auto (= term Bibliography), explicit under a citation locale (§3) |
+| `Cite` | `<span class="citation" data-cites="{keys, space-separated}">` + `resolved.inlines`, each cited item (a `csl-item` span) an `<a href="#ref-{key}" role="doc-biblioref">` for a key the bibliography lists, outside and around no link (since T115; html-output.md §1.12) | `source`, per sub-group (§5.4), sub-groups separated by one space: prefix markup + space (if any), the items' calls separated by single spaces (one typst group; call forms per typst-dialect.md §5.6: `@key`, `@key[locator]`, `#cite(<key>, form: "prose"[, supplement: [locator]])`, `#cite(<key>, form: none)`), then space + suffix markup (if any): the order of `resolved.inlines`; two adjacent `Cite`s (different modes) separated by `#h(0pt)` (stops typst's grouping, verified). In a document, with `resolved` `Some` (since T115): `#writer-cite[source][rendered]`, `rendered` being `resolved.inlines` with each cited item written as `#link(label("ref-{key}"))[..]<writer-plain>`, on the same conditions as HTML's; a fragment writes `source` alone |
+| Bibliography | `<section id="refs">`, level-1 unnumbered heading term Bibliography, per entry `<div id="ref-{key}">` (prefix, then inlines) | since T115: `#writer-bibliography(sources: ("a.bib", …), style: "{style}", title: [T])[` one `#writer-bib-entry("{key}", prefix: [..])[..]` per entry `]`, only when `resolved.bibliography` is `Some`, paths per typst-dialect.md; each entry carries `label("ref-" + key)`, the HTML id; the title is always explicit (`reference-section-title`, else term Bibliography in the document's language), an unnumbered level-1 heading labelled `<refs>`. Fragments, `.typ` inputs and `writer-doc.with(bibliography:)` keep `#bibliography(..)` |
 | `Toc{depth}` | `<nav>`, title term Contents, nested lists of `<a href="#{anchor}">` (number + inlines) | `#outline(depth: d)` |
+
+> **Contract change (T115, 2026-11-28; C46, D34).** The typst Cite and Bibliography rows above replace
+> the forms before T115 (`#bibliography(..)` with an automatic title, citations as bare `@key` and
+> `#cite` calls), and HTML's cited items link to their entries; typst-dialect.md §5.6 and
+> html-output.md §1.12 own the details.
 
 **DOCX and LaTeX.** docx-output.md (§4.8–§4.14) and latex-output.md (§4.3–§4.10, §7) own placement,
 fields and cached results, footnote references and nesting, citation commands, the bibliography
@@ -733,7 +743,10 @@ typst is the oracle there, and each variant asserts a number that differs from t
    by the policy are emitted plainly (§2.4); (c) `heading(outlined: false)` ↔ class
    `notoc`, both directions; (d) new warning `W-TYP-FIGURE-KIND` for a string `kind:`; (e)
    `Bibliography` → `#bibliography(..)` only when `resolved.bibliography` is `Some`, with `title:`
-   under a citation locale (§3); (f) footnote labels per §6: a typst label verbatim, the
+   under a citation locale (§3); superseded by T115 (C46): `Bibliography` →
+   `#writer-bibliography(..)[#writer-bib-entry(..)..]` with an explicit `title:`
+   (typst-dialect.md §5.6), `#bibliography(..)` remaining only for fragments, `.typ` inputs and
+   `writer-doc.with(bibliography:)`; (f) footnote labels per §6: a typst label verbatim, the
    `writer-fn-` form only for Markdown/notebook names (the round trip's `normalize` then ignores
    `LabelKind::Footnote` entries of `resolved.labels`, since a stripped `writer-fn-` name becomes a
    typst label); (g) new `writer-doc` argument `cite-locale` (↔ `[references] locale`; `auto` →

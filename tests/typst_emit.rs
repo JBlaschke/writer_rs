@@ -210,7 +210,7 @@ fn sample_build_is_deterministic_and_does_not_mutate_the_ir() {
         .map(|(index, line)| (index + 1, format!("{line:?}")))
         .collect();
     assert!(trailing.is_empty(), "trailing spaces: {trailing:?}");
-    assert!(emitted.text.contains("#import \"@writer/doc:0.6.0\": *"));
+    assert!(emitted.text.contains("#import \"@writer/doc:0.7.0\": *"));
     assert!(
         emitted.text.contains("#import \"@preview/mitex:0.2.7\": mi, mitex")
     );
@@ -320,6 +320,45 @@ fn code_expressions_keep_following_punctuation_and_word_boundaries() {
     assert!(emitted.text.contains("#strong[bold]"), "{}", emitted.text);
     let text = compile_text(&doc);
     assert!(text.contains("A.HelloB(group)C;tailxmiddleyboldz"), "{text}");
+}
+
+/// Typst closes a bare `_` or `*` at the next of its kind, so emphasis or
+/// strong nested in one of the same kind takes the call form (C92). One
+/// nested in the other kind, or inside a content block, stays bare.
+#[test]
+fn nested_emphasis_of_the_same_kind_takes_the_call_form() {
+    type Wrap = fn(Inlines) -> Inline;
+    let nested = |outer: Wrap, inner: Wrap| {
+        let inlines =
+            vec![Inline::text("a "), inner(text("b")), Inline::text(" c")];
+        Block::paragraph(vec![
+            Inline::text("P "),
+            outer(inlines),
+            Inline::text(" d"),
+        ])
+    };
+    let emph: Wrap = |inlines| Inline::Emph { inlines };
+    let strong: Wrap = |inlines| Inline::Strong { inlines };
+    let strike: Wrap = |inlines| Inline::Strikeout { inlines };
+    let doc = document(vec![
+        nested(emph, emph),
+        nested(strong, strong),
+        nested(emph, strong),
+        nested(strong, emph),
+        Block::paragraph(vec![
+            Inline::text("Q "),
+            emph(vec![strike(vec![emph(text("e"))])]),
+        ]),
+    ]);
+    let emitted = render(&doc);
+    for expected in [
+        "P _a #emph[b] c_ d", "P *a #strong[b] c* d", "P _a *b* c_ d",
+        "P *a _b_ c* d", "Q _#strike[_e_]_",
+    ] {
+        assert!(emitted.text.contains(expected), "{}", emitted.text);
+    }
+    let text = compile_text(&doc);
+    assert!(text.contains("Pabcd"), "{text}");
 }
 
 #[test]
@@ -532,6 +571,29 @@ fn raw_fences_and_invalid_language_tags_preserve_the_code() {
     assert!(text.contains("intmain(){return0;}"), "{text}");
     assert!(text.contains("non_task_code"), "{text}");
     assert!(text.contains("Firstlistparagraph.Secondlistparagraph."), "{text}");
+}
+
+#[test]
+fn code_languages_take_the_shared_aliases_and_keep_plain_names() {
+    let code = |lang: &str| Block::CodeBlock {
+        lang: Some(lang.into()),
+        text: "x".into(),
+        attrs: Attrs::default(),
+        span: None,
+    };
+    let doc = document(vec![
+        code("console"),
+        code("jsx"),
+        code("fortran"),
+        code("ipynb"),
+        code("text"),
+    ]);
+    let emitted = render(&doc);
+    for fence in ["```bash\n", "```js\n", "```f90\n", "```json\n", "```text\n"]
+    {
+        assert!(emitted.text.contains(fence), "{fence}: {}", emitted.text);
+    }
+    assert!(!emitted.text.contains("```console"), "{}", emitted.text);
 }
 
 #[test]
@@ -860,7 +922,7 @@ fn unresolved_documents_use_placeholders_but_fragments_keep_syntax() {
     opts.fragment = true;
     let fragment = emit(&doc, &AssetRegistry::new(), &opts).unwrap();
     assert!(!fragment.text.contains("#show"));
-    assert!(fragment.text.contains("#import \"@writer/doc:0.6.0\": *"));
+    assert!(fragment.text.contains("#import \"@writer/doc:0.7.0\": *"));
     assert!(fragment.text.contains("@sec-whole"));
     assert!(fragment.text.contains("@knuth1984"));
     assert!(fragment.text.contains("#link(<sec-whole>)[Whole]"));
@@ -926,7 +988,7 @@ fn unresolved_fragment_compiles_in_the_whole_document_scope() {
     assert!(
         synthesized.text.contains("#footnote(<writer-fn-abcdef12-odd_name_>)")
     );
-    let source = "#import \"@writer/doc:0.6.0\": *\n\
+    let source = "#import \"@writer/doc:0.7.0\": *\n\
         #show: writer-doc.with(numbering: true)\n\
         = Whole <sec-whole>\n\
         #include \"part.md\"\n\
@@ -1350,14 +1412,20 @@ fn notebook_outputs_choose_typst_candidates_and_respect_visibility() {
     assert!(text.contains("visible_input"), "{text}");
     assert!(text.contains("second_input"), "{text}");
     assert_eq!(text.matches("Chosenoutput").count(), 2);
-    assert!(!text.contains("In["));
+    // D29 (T113): under the default `show_prompts` the PDF prints an input
+    // prompt over each shown input, and an output prompt over results
+    // only.
+    assert!(emitted.text.contains("prompts: true"), "{}", emitted.text);
+    assert!(emitted.text.contains("kinds: (\"display\",)"), "{}", emitted.text);
+    assert!(text.contains("In[42]:"), "{text}");
+    assert_eq!(text.matches("In[").count(), 2, "{text}");
     assert!(!text.contains("Out["));
 }
 
 #[test]
 fn metadata_and_bibliography_arguments_use_the_frozen_order_and_shapes() {
     let mut doc = document(vec![
-        Block::Toc { depth: 2, span: None },
+        Block::Toc { depth: 2, span: None, native_title: false },
         Block::Bibliography { span: None },
     ]);
     doc.meta = DocMeta {
@@ -1407,13 +1475,15 @@ fn metadata_and_bibliography_arguments_use_the_frozen_order_and_shapes() {
     assert!(emitted.text.contains("keywords: (\"one\",)"), "{}", emitted.text);
     assert!(emitted.text.contains(r"title: [Title \#1]"));
     assert!(emitted.text.contains("#outline(depth: 2, title: \"Map\")"));
-    assert!(emitted.text.contains(
-        "#bibliography((\"refs.bib\",), style: \"ieee\", title: \"Sources\")"
-    ));
+    // writer's own bibliography (T115, C46), titled by the document.
+    assert!(emitted.text.contains(concat!(
+        "#writer-bibliography(sources: (\"refs.bib\",), style: \"ieee\", ",
+        "title: [Sources])["
+    )));
     assert!(!emitted.text.contains("@preview/mitex"));
     doc.resolved.bibliography = None;
     let empty = emit(&doc, &AssetRegistry::new(), &opts).unwrap();
-    assert!(!empty.text.contains("#bibliography("));
+    assert!(!empty.text.contains("bibliography("));
 }
 
 // T32 addition to the existing tests/typst_emit.rs, whose T30 tests remain.

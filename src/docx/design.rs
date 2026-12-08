@@ -2,11 +2,14 @@
 
 use std::collections::BTreeMap;
 
-use crate::design::{BackgroundPages, Design, LineHeight, Pt};
+use crate::design::{
+    BackgroundPages, CONSTANTS, Color, Design, LineHeight, Pt, Raise, Text,
+    Weight, defaults, normalise_style_key,
+};
 
-use super::lines::WordLines;
+use super::lines::{FaceQuery, WordFace, WordLines};
 use super::validate::{XmlNode, parse_xml};
-use super::xml::{PPR, Props, RPR, escape};
+use super::xml::{PPR, Props, RPR, STYLE, escape};
 
 /// Converts points to twentieths of a point.
 pub fn twips(pt: Pt) -> u32 {
@@ -76,30 +79,13 @@ fn spacing_attrs(attrs: &BTreeMap<String, String>) -> Vec<(&str, String)> {
         .collect()
 }
 
-fn run_props(
-    node: &XmlNode, design: &Design, defaults: bool, scale: bool, heading: bool,
-) -> String {
+/// A style's run properties: the asset's, which hold no look (D72, C131),
+/// and for the document defaults the body font and size.
+fn run_props(node: &XmlNode, design: &Design, defaults: bool) -> String {
     let mut props = seeded("w:rPr", RPR, Some(node));
-    let font = if defaults {
-        design.fonts.body.as_ref()
-    } else if heading {
-        design.fonts.heading.as_ref()
-    } else {
-        let family = node
-            .children
-            .iter()
-            .find(|n| n.name == "w:rFonts")
-            .and_then(|n| n.attr("w:ascii"));
-        // Author and Date name Calibri only to undo Title's heading font:
-        // they follow the body role like the paragraphs around them.
-        match family {
-            Some("Calibri Light") => design.fonts.heading.as_ref(),
-            Some("Calibri") => design.fonts.body.as_ref(),
-            Some("Consolas") => design.fonts.mono.as_ref(),
-            _ => None,
-        }
-    };
-    if let Some(font) = font {
+    // Every other style takes its face and size from the design's styles
+    // (T109).
+    if defaults && let Some(font) = &design.fonts.body {
         props.set(
             "w:rFonts",
             property(
@@ -112,37 +98,89 @@ fn run_props(
             ),
         );
     }
-    if let Some(size) = design.text.size {
+    if defaults && let Some(size) = design.text.size {
         for tag in ["w:sz", "w:szCs"] {
-            let value = if defaults {
-                Some(half_points(size))
-            } else if scale {
-                node.children
-                    .iter()
-                    .find(|n| n.name == tag)
-                    .and_then(|n| n.attr("w:val"))
-                    .and_then(|n| n.parse::<f64>().ok())
-                    .map(|old| {
-                        ((old * size.0 / 11.0 / 2.0).round() * 2.0) as u32
-                    })
-            } else {
-                None
-            };
-            if let Some(value) = value {
-                props.set(tag, property(tag, &[("w:val", value.to_string())]));
-            }
+            let value = half_points(size).to_string();
+            props.set(tag, property(tag, &[("w:val", value)]));
         }
     }
     if defaults && let Some(color) = design.colors.text {
         props.set("w:color", property("w:color", &[("w:val", hex(color))]));
     }
+    if defaults {
+        // Kerning from 1 pt up and the standard ligatures, each written
+        // when on and dropped when off, with any the source had (T118).
+        if switch(design, |text| text.kerning) {
+            props.set("w:kern", property("w:kern", &[("w:val", "2".into())]));
+        } else {
+            props.remove("w:kern");
+        }
+        if switch(design, |text| text.ligatures) {
+            let value = ("w14:val", "standardContextual".into());
+            props.set("w14:ligatures", property("w14:ligatures", &[value]));
+        } else {
+            props.remove("w14:ligatures");
+        }
+    }
     props.to_xml()
+}
+
+/// A `[design.text]` switch: the design's, else layer 0's.
+fn switch(design: &Design, key: impl Fn(&Text) -> Option<bool>) -> bool {
+    key(&design.text)
+        .or_else(|| key(&defaults::builtin().text))
+        .unwrap_or(false)
+}
+
+/// Whether Word hyphenates the document: `text.hyphenate`, else layer 0's
+/// (D60).
+pub(crate) fn hyphenate(design: &Design) -> bool {
+    switch(design, |text| text.hyphenate)
+}
+
+/// A superscript's or a subscript's size and `w:position`, in half-points,
+/// in text of `size` half-points: `text.script_size` and
+/// `text.superscript_raise` or `text.subscript_lower` of that text, each
+/// the design's, else layer 0's, and rounded to 0.5 pt (D54).
+pub(crate) fn script(
+    design: &Design, size: u32, superscript: bool,
+) -> (u32, i32) {
+    let around = Pt(f64::from(size) / 2.0);
+    let at = |key: fn(&Text) -> Option<Raise>| {
+        key(&design.text)
+            .or_else(|| key(&defaults::builtin().text))
+            .map_or(0, |length| half_points(length.at(around)))
+    };
+    let position = if superscript {
+        at(|text| text.superscript_raise) as i32
+    } else {
+        -(at(|text| text.subscript_lower) as i32)
+    };
+    (at(|text| text.script_size), position)
 }
 
 fn paragraph_defaults(
     node: &XmlNode, design: &Design, line: Option<(u32, &str)>,
 ) -> String {
     let mut props = seeded("w:pPr", PPR, Some(node));
+    // Word's one switch keeps two lines at either end of a page; it is off
+    // only when both keys let a lone line stand (D59, exception 46).
+    let kept = |key: fn(&Text) -> Option<u8>| {
+        key(&design.text)
+            .or_else(|| key(&defaults::builtin().text))
+            .expect("layer 0 sets text.widows and text.orphans")
+    };
+    let control = [kept(|text| text.widows), kept(|text| text.orphans)]
+        .into_iter()
+        .any(|lines| lines > 1);
+    props.set(
+        "w:widowControl",
+        if control {
+            property("w:widowControl", &[])
+        } else {
+            property("w:widowControl", &[("w:val", "0".into())])
+        },
+    );
     if design.text.line_height.is_some()
         || design.text.paragraph_spacing.is_some()
     {
@@ -198,6 +236,16 @@ fn paragraph_defaults(
 /// paragraphs. The page furniture's footer lines take none, so they sit one
 /// line apart as in the PDF and HTML rather than a paragraph apart.
 fn spaced_paragraph(node: &XmlNode, after: u32) -> String {
+    respaced_paragraph(node, |attrs| {
+        attrs.insert("w:before".into(), "0".into());
+        attrs.insert("w:after".into(), after.to_string());
+    })
+}
+
+/// A style's `w:pPr` with its `w:spacing` attributes changed by `change`.
+fn respaced_paragraph(
+    node: &XmlNode, change: impl FnOnce(&mut BTreeMap<String, String>),
+) -> String {
     let mut props = seeded("w:pPr", PPR, Some(node));
     let mut attrs = node
         .children
@@ -205,23 +253,82 @@ fn spaced_paragraph(node: &XmlNode, after: u32) -> String {
         .find(|n| n.name == "w:spacing")
         .map(|n| n.attrs.clone())
         .unwrap_or_default();
-    attrs.insert("w:before".into(), "0".into());
-    attrs.insert("w:after".into(), after.to_string());
+    change(&mut attrs);
     props.set("w:spacing", property("w:spacing", &spacing_attrs(&attrs)));
     props.to_xml()
 }
 
+/// The paragraph styles of a figure that take the design's `Figure` spaces
+/// (design.md §8.5), by lower-case name.
+const FIGURE_PARTS: [&str; 4] =
+    ["figure", "caption", "image caption", "captioned figure"];
+
+/// The design's `Figure` style, whose spaces surround each figure, table
+/// and listing block.
+pub(crate) fn figure_style(design: &Design) -> Option<&crate::design::Style> {
+    design
+        .styles
+        .iter()
+        .find(|(name, _)| crate::design::normalise_style_key(name) == "figure")
+        .map(|(_, style)| style)
+}
+
+/// Lays the design's `Figure` spaces on the `w:spacing` attributes of the
+/// paragraph style `name` (lower case) of a figure (design.md §8.5).
+///
+/// Word has no block around a figure's paragraphs, so the figure's space
+/// before is its first paragraph's and its space after its last's, at
+/// least, as HTML's margins collapse through `figure.figure`. A listing or
+/// table figure starts with its caption (Table Caption is based on
+/// Caption); an image figure ends with Image Caption, or is one Figure
+/// paragraph, which has the spaces as its own. A captioned image keeps no
+/// space after, so the gap to its caption is Image Caption's space before.
+/// The code that ends a listing and the table that ends a table figure
+/// take the space after as direct formatting (`Emitter::figure`). Table
+/// Caption inherits Caption's floored space before; a space before of its
+/// own takes the same floor.
+///
+/// An image's line is single spaced unless the design sets `Figure`'s
+/// line height: Word's auto line box of a picture alone is its height plus
+/// (L - 1) font lines, so at L = 1 it is the image's height, as in the
+/// PDF and HTML (docs/dev/word-record, readings C2 and D31).
+fn figure_spacing(
+    name: &str, design: &Design, attrs: &mut BTreeMap<String, String>,
+) {
+    let Some(figure) = figure_style(design) else {
+        return;
+    };
+    let own_before = attrs.contains_key("w:before");
+    let mut at_least = |key: &str, space: Option<Pt>| {
+        if let Some(space) = space {
+            let old = attrs.get(key).and_then(|value| value.parse().ok());
+            let new = twips(space).max(old.unwrap_or(0));
+            attrs.insert(key.into(), new.to_string());
+        }
+    };
+    match name {
+        "figure" => {
+            attrs.entry("w:line".into()).or_insert_with(|| "240".into());
+            attrs.entry("w:lineRule".into()).or_insert_with(|| "auto".into());
+        }
+        "caption" => at_least("w:before", figure.space_before),
+        "table caption" if own_before => {
+            at_least("w:before", figure.space_before);
+        }
+        "image caption" => at_least("w:after", figure.space_after),
+        "captioned figure" => {
+            attrs.entry("w:after".into()).or_insert_with(|| "0".into());
+        }
+        _ => {}
+    }
+}
+
 fn rewrite(
     node: &XmlNode, design: &Design, line: Option<(u32, &str)>, parent: &str,
-    hyperlink: bool, scale: bool, heading: bool,
 ) -> String {
-    let hyperlink = hyperlink
-        || (node.name == "w:style"
-            && node.children.iter().any(|n| {
-                n.name == "w:name" && n.attr("w:val") == Some("Hyperlink")
-            }));
     let mut spaced = None;
-    let (scale, heading) = if node.name == "w:style" {
+    let mut figure = None;
+    if node.name == "w:style" {
         let name = node
             .children
             .iter()
@@ -231,47 +338,22 @@ fn rewrite(
             .to_ascii_lowercase();
         if name == "body text" {
             spaced = design.text.paragraph_spacing.map(twips);
+        } else if name == "list item" {
+            // A tight list's items: S apart, the only key for it (R13 §3.4
+            // M4, D17).
+            spaced = design
+                .lists
+                .tight_spacing
+                .or(defaults::builtin().lists.tight_spacing)
+                .map(twips);
         } else if name == "footer" {
             spaced = Some(0);
+        } else if FIGURE_PARTS.contains(&name.as_str()) {
+            figure = Some(name.clone());
         }
-        // Heading levels three onward and some linked character styles use
-        // Calibri rather than Calibri Light in the asset. Select by role,
-        // including Title and Subtitle, instead of relying on the old family.
-        let heading = name.starts_with("heading ")
-            || matches!(
-                name.as_str(),
-                "title" | "title char" | "subtitle" | "subtitle char"
-            );
-        let scale = name.starts_with("heading ")
-            || matches!(
-                name.as_str(),
-                "title"
-                    | "title char"
-                    | "subtitle"
-                    | "subtitle char"
-                    | "caption"
-                    | "table caption"
-                    | "image caption"
-                    | "footnote text"
-                    | "footnote block text"
-                    | "footnote reference"
-                    | "source code"
-                    | "verbatim char"
-            );
-        (scale, heading)
-    } else {
-        (scale, heading)
-    };
+    }
     if node.name == "w:rPr" {
-        let mut result =
-            run_props(node, design, parent == "w:rPrDefault", scale, heading);
-        if hyperlink && let Some(color) = design.colors.link {
-            let tree = fragment(&result);
-            let mut props = seeded("w:rPr", RPR, Some(&tree));
-            props.set("w:color", property("w:color", &[("w:val", hex(color))]));
-            result = props.to_xml();
-        }
-        return result;
+        return run_props(node, design, parent == "w:rPrDefault");
     }
     if node.name == "w:pPr" && parent == "w:pPrDefault" {
         return paragraph_defaults(node, design, line);
@@ -286,11 +368,16 @@ fn rewrite(
         escape(&node.text),
         node.children
             .iter()
-            .map(|n| match spaced {
-                Some(after) if n.name == "w:pPr" => spaced_paragraph(n, after),
-                _ => rewrite(
-                    n, design, line, &node.name, hyperlink, scale, heading,
-                ),
+            .map(|n| match (spaced, &figure) {
+                (Some(after), _) if n.name == "w:pPr" => {
+                    spaced_paragraph(n, after)
+                }
+                (_, Some(name)) if n.name == "w:pPr" => {
+                    respaced_paragraph(n, |attrs| {
+                        figure_spacing(name, design, attrs);
+                    })
+                }
+                _ => rewrite(n, design, line, &node.name),
             })
             .collect::<String>()
     );
@@ -301,50 +388,693 @@ fn rewrite(
     }
 }
 
-fn hex(color: crate::design::Color) -> String {
+pub(crate) fn hex(color: Color) -> String {
     format!("{:02X}{:02X}{:02X}", color.0[0], color.0[1], color.0[2])
 }
 
-/// Applies declared tokens to parsed writer style definitions, retaining order.
+/// Applies a design's tokens to parsed writer style definitions.
+///
+/// The design writes its tokens and edits, with the palette and the
+/// Hyperlink underline taken from layer 0 where it sets none, and the
+/// styles are rewritten in order. Word reads a declared design only: layer
+/// 0, or a design merged over it, since `docx::write` reads a design built
+/// by hand as layer 0 ([`defaults::effective`]; D72, C131).
 ///
 /// `lines` converts a `line_height` multiple for Word's `auto` rule, in the
-/// body font or, without one, the font the document defaults name.
+/// body font or, without one, writer's default single line: the asset
+/// names no font of its own (D72).
 pub fn apply_tokens(
     styles_xml: &str, design: &Design, lines: &WordLines,
 ) -> String {
-    if !design.declared {
-        return styles_xml.to_owned();
-    }
-    let (tree, prefix) = match parse_xml(styles_xml) {
-        Ok(tree) => {
-            let prefix = &styles_xml[..tree.range.start];
-            (tree, prefix)
-        }
-        Err(_) => {
-            let tree = fragment(styles_xml);
-            let prefix = &styles_xml[..styles_xml.find('<').unwrap_or(0)];
-            (tree, prefix)
-        }
+    // A lone style is parsed inside a wrapper; `offset` is where the
+    // style's source starts in what was parsed.
+    let (mut tree, offset) = match parse_xml(styles_xml) {
+        Ok(tree) => (tree, 0),
+        Err(_) => (fragment(styles_xml), wrapper(styles_xml).1),
     };
-    let family = design
-        .fonts
-        .body
-        .as_ref()
-        .map(|font| font.family.as_str())
-        .or_else(|| default_family(&tree));
+    let prefix = &styles_xml[..tree.range.start - offset];
+    debug_assert!(
+        design.declared,
+        "Word reads layer 0: pass design::defaults::effective's design"
+    );
+    let family = design.fonts.body.as_ref().map(|font| font.family.as_str());
     let line =
         design.text.line_height.map(|height| word_line(height, lines, family));
-    format!("{prefix}{}", rewrite(&tree, design, line, "", false, false, false))
+    paint(&mut tree, design, lines);
+    format!("{prefix}{}", rewrite(&tree, design, line, ""))
 }
 
-/// The `w:ascii` family of the document defaults' run properties.
-fn default_family(tree: &XmlNode) -> Option<&str> {
-    ["w:docDefaults", "w:rPrDefault", "w:rPr", "w:rFonts"]
+/// The palette properties of writer's built-in styles (T111): the style's
+/// lowercase name, the elements below `w:style`, the attribute and the
+/// colour token. The asset names none of these colours; a border without
+/// its colour would be Word's `auto`, so each is always written.
+const PALETTE: &[(&str, &[&str], &str, &str)] = &[
+    ("block text", &["w:pPr", "w:pBdr", "w:left"], "w:color", "border"),
+    ("block text", &["w:rPr", "w:color"], "w:val", "muted"),
+    ("verbatim char", &["w:rPr", "w:shd"], "w:fill", "code_bg"),
+    ("footer", &["w:rPr", "w:color"], "w:val", "muted"),
+    ("hyperlink", &["w:rPr", "w:color"], "w:val", "link"),
+    ("horizontal rule", &["w:pPr", "w:pBdr", "w:top"], "w:color", "border"),
+    ("cell prompt", &["w:rPr", "w:color"], "w:val", "muted"),
+    ("code line number", &["w:rPr", "w:color"], "w:val", "muted"),
+];
+
+/// A `colors` token by its key below `colors.`.
+fn token(colors: &crate::design::Colors, key: &str) -> Option<Color> {
+    let callout = &colors.callout;
+    match key {
+        "text" => colors.text,
+        "accent" => colors.accent,
+        "muted" => colors.muted,
+        "link" => colors.link,
+        "background" => colors.background,
+        "border" => colors.border,
+        "code_bg" => colors.code_bg,
+        "highlight" => colors.highlight,
+        "error" => colors.error,
+        "callout.note" => callout.note,
+        "callout.tip" => callout.tip,
+        "callout.important" => callout.important,
+        "callout.warning" => callout.warning,
+        "callout.caution" => callout.caution,
+        "callout.other" => callout.other,
+        _ => None,
+    }
+}
+
+/// A palette colour as Word's hex: the design's, else layer 0's, so a
+/// design built without layer 0 still names every colour (T111).
+pub(crate) fn palette(design: &Design, key: &str) -> String {
+    let color = token(&design.colors, key)
+        .or_else(|| token(&defaults::builtin().colors, key))
+        .expect("layer 0 sets every palette token");
+    hex(color)
+}
+
+/// The family of `fonts.math`, else layer 0's: the font Word sets
+/// equations in (`m:mathFont`, C19), under the name an installed copy
+/// answers to ([`crate::design::installed_families`]): layer 0's New
+/// Computer Modern Math is "NewComputerModernMath" to Word.
+pub(crate) fn math_font(design: &Design) -> String {
+    let family = design
+        .fonts
+        .math
+        .as_ref()
+        .or(defaults::builtin().fonts.math.as_ref())
+        .map(|font| font.family.as_str())
+        .expect("layer 0 sets fonts.math");
+    crate::design::installed_families(family)
+        .first()
+        .map_or_else(|| family.to_owned(), |name| (*name).to_owned())
+}
+
+/// A `w:rFonts` naming `family` for the scripts writer sets.
+pub(crate) fn fonts(family: &str) -> String {
+    property(
+        "w:rFonts",
+        &[
+            ("w:ascii", family.into()),
+            ("w:hAnsi", family.into()),
+            ("w:cs", family.into()),
+        ],
+    )
+}
+
+/// The face the design style `style`, of style id `id`, is set in for its
+/// weight (T117, C77), with what it was looked up by: the family of its own
+/// `font`, else the one its definition gives a run, else the body's, at its
+/// weight and in its slant. `None` without a weight, or without a readable
+/// file of the family (D52).
+pub(crate) fn style_face(
+    style: &crate::design::Style, design: &Design,
+    ids: &super::styles::StyleTable, id: &str,
+) -> Option<(FaceQuery, WordFace)> {
+    use crate::design::FontRef;
+    let weight = style.weight?;
+    let family = match &style.font {
+        Some(FontRef::Family(family)) => Some(family.clone()),
+        Some(role) => design.font_for(role).map(|font| font.family.clone()),
+        None => None,
+    }
+    .or_else(|| ids.family_of(id))
+    .or_else(|| design.fonts.body.as_ref().map(|font| font.family.clone()))?;
+    let italic = style.italic.unwrap_or_else(|| ids.italic_of(id));
+    let query = FaceQuery { family, weight, italic };
+    let face = ids.lines().query(&query)?;
+    Some((query, face))
+}
+
+/// The run properties of text set at a weight of its own, in a paragraph
+/// or character style that gives it `family` and `italic`: the title
+/// block's name, a caption's label, a header cell, Strong (T117, C77,
+/// C78). The face Typst selects, by the name and the bits Word reaches it
+/// by, its slant written where the text is italic, since a face's own bit
+/// may differ from it (Libertinus Serif Semibold Italic has none); without
+/// a readable file of the family, `w:b` from 600 up (D52).
+pub(crate) fn face_run(
+    lines: &WordLines, family: Option<String>, weight: Weight, italic: bool,
+) -> super::xml::RunProps {
+    let query = family.map(|family| FaceQuery { family, weight, italic });
+    let Some((query, face)) =
+        query.and_then(|query| lines.query(&query).map(|face| (query, face)))
+    else {
+        return super::xml::RunProps {
+            bold: weight.0 >= 600,
+            ..Default::default()
+        };
+    };
+    let mut props = super::xml::RunProps::default();
+    set_face(&mut props, query, &face);
+    props
+}
+
+/// Sets `props` in `face`, looked up by `query` (C77): the face's name and
+/// the bits Word reaches it by, its slant written where the text is
+/// italic, since a face's own bit may differ from it. [`face_run`], Strong
+/// and Emph share it.
+pub(crate) fn set_face(
+    props: &mut super::xml::RunProps, query: FaceQuery, face: &WordFace,
+) {
+    props.fonts = Some(fonts(&face.name));
+    props.bold = face.bold;
+    props.bold_off = !face.bold;
+    props.italic_off = (query.italic || face.italic) && !face.italic;
+    props.italic = face.italic;
+    props.face = Some(query);
+}
+
+/// What the head rows' face is looked up by (C77): `[design.table]
+/// header_weight`, else layer 0's, in the family of the cells' Compact
+/// paragraphs, their own `font`'s, else the body's.
+pub(crate) fn table_head(design: &Design) -> Option<FaceQuery> {
+    use crate::design::FontRef;
+    let weight = design
+        .table
+        .header_weight
+        .or(defaults::builtin().table.header_weight)?;
+    let compact = design_style(design, "compact");
+    let family = match compact.and_then(|style| style.font.as_ref()) {
+        Some(FontRef::Family(family)) => Some(family.as_str()),
+        Some(role) => design.font_for(role).map(|font| font.family.as_str()),
+        None => None,
+    }
+    .or_else(|| design.fonts.body.as_ref().map(|font| font.family.as_str()))?;
+    let italic = compact.and_then(|style| style.italic).unwrap_or(false);
+    Some(FaceQuery { family: family.to_owned(), weight, italic })
+}
+
+/// Whether links and resolved references are underlined (R13 D20).
+pub(crate) fn underlined(design: &Design) -> bool {
+    design
+        .links
+        .underline
+        .or(defaults::builtin().links.underline)
+        .unwrap_or(true)
+}
+
+/// Writes the palette into the built-in styles' properties, and the
+/// Hyperlink style's underline from `[design.links] underline`.
+/// `tree` is a whole `w:styles` part or a single `w:style`.
+fn paint(tree: &mut XmlNode, design: &Design, lines: &WordLines) {
+    if tree.name == "w:style" {
+        return paint_style(tree, design, lines);
+    }
+    for style in tree.children.iter_mut().filter(|n| n.name == "w:style") {
+        paint_style(style, design, lines);
+    }
+}
+
+fn paint_style(style: &mut XmlNode, design: &Design, lines: &WordLines) {
+    let name = style
+        .children
         .iter()
-        .try_fold(tree, |node, name| {
-            node.children.iter().find(|child| child.name == *name)
-        })
-        .and_then(|fonts| fonts.attr("w:ascii"))
+        .find(|n| n.name == "w:name")
+        .and_then(|n| n.attr("w:val"))
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    for (_, path, attr, key) in PALETTE.iter().filter(|e| e.0 == name) {
+        let node = descend(style, path);
+        node.attrs.insert((*attr).to_owned(), palette(design, key));
+    }
+    if name == "hyperlink" {
+        let rpr = descend(style, &["w:rPr"]);
+        rpr.children.retain(|n| n.name != "w:u");
+        if underlined(design) {
+            let u = descend(rpr, &["w:u"]);
+            u.attrs.insert("w:val".to_owned(), "single".to_owned());
+        }
+    }
+    if name == "table" {
+        paint_table(style, design, lines);
+    }
+    paint_code(style, &name, design);
+    paint_heading(style, &name, design);
+    paint_notes(style, &name, design);
+}
+
+/// Under justified text a heading and a contents entry stay ragged (D64,
+/// C103), as in the PDF and HTML: `w:jc` `left`, the start under `w:bidi`,
+/// on Heading 1-6 and toc 1-6 whose design style sets no alignment, since
+/// its own replaces this one (C110). `Heading N Unlisted` and `TOC Heading`
+/// take it through `basedOn`; one in an aligned container takes the
+/// container's alignment but never its justification (C104,
+/// `Emitter::inherit_look`).
+fn paint_heading(style: &mut XmlNode, name: &str, design: &Design) {
+    let level = name.strip_prefix("heading ").or(name.strip_prefix("toc "));
+    let listed = matches!(level, Some("1" | "2" | "3" | "4" | "5" | "6"));
+    let aligned = design_style(design, &normalise_style_key(name))
+        .is_some_and(|style| style.align.is_some());
+    if listed && !aligned && design.text.justify == Some(true) {
+        set_attrs(descend(style, &["w:pPr", "w:jc"]), &[("w:val", "left")]);
+    }
+}
+
+/// The design's style `key`, a [`crate::design::normalise_style_key`].
+pub(crate) fn design_style<'a>(
+    design: &'a Design, key: &str,
+) -> Option<&'a crate::design::Style> {
+    design
+        .styles
+        .iter()
+        .find(|(name, _)| crate::design::normalise_style_key(name) == key)
+        .map(|(_, style)| style)
+}
+
+/// The design's style `key`, else layer 0's, so that a design built
+/// without layer 0 still gives writer's built-in styles the looks they
+/// take from it (T115).
+pub(crate) fn style_or_builtin<'a>(
+    design: &'a Design, key: &str,
+) -> Option<&'a crate::design::Style> {
+    design_style(design, key).or_else(|| design_style(defaults::builtin(), key))
+}
+
+/// A note mark's or a note number's raise (`w:position`, half-points)
+/// above the baseline of text of size `size`: `[design.footnotes] raise`,
+/// else layer 0's, at that size (D36).
+pub(crate) fn note_raise(design: &Design, size: Pt) -> i32 {
+    let raise = design.footnotes.raise.or(defaults::builtin().footnotes.raise);
+    raise.map_or(0, |raise| half_points(raise.at(size)) as i32)
+}
+
+/// The size of a note's text: Footnote Text's, else the body's.
+pub(crate) fn note_size(design: &Design) -> Pt {
+    style_or_builtin(design, "footnotetext")
+        .and_then(|style| style.size)
+        .or(design.text.size)
+        .unwrap_or_else(defaults::text_size)
+}
+
+/// Writes `[design.footnotes]` and the note styles' looks into writer's
+/// built-in styles (T115); the asset holds none of them. Footnote Text has
+/// the gap above each paragraph of a note and none below, so two notes and
+/// two paragraphs of one note are the gap apart (D33, C49). Footnote
+/// Reference has its size and the raise above the body's baseline in place
+/// of Word's superscript (C45, D36), and the text colour (C44). Footnote
+/// Block Text has Block Text's bar, side indents and colour at the note's
+/// size (C52).
+fn paint_notes(style: &mut XmlNode, name: &str, design: &Design) {
+    let builtin = defaults::builtin();
+    match name {
+        "footnote text" => {
+            let gap = design.footnotes.gap.or(builtin.footnotes.gap);
+            let before = gap.map_or(0, twips).to_string();
+            let spacing = descend(style, &["w:pPr", "w:spacing"]);
+            set_attrs(spacing, &[("w:before", &before), ("w:after", "0")]);
+        }
+        "footnote reference" => {
+            let size = style_or_builtin(design, "footnotereference")
+                .and_then(|style| style.size);
+            let body = design.text.size.unwrap_or_else(defaults::text_size);
+            let raise = note_raise(design, body).to_string();
+            let rpr = descend(style, &["w:rPr"]);
+            rpr.children.retain(|node| node.name != "w:vertAlign");
+            set_attrs(descend(rpr, &["w:position"]), &[("w:val", &raise)]);
+            if let Some(size) = size {
+                for tag in ["w:sz", "w:szCs"] {
+                    let value = half_points(size).to_string();
+                    set_attrs(descend(rpr, &[tag]), &[("w:val", &value)]);
+                }
+            }
+        }
+        "footnote block text" => {
+            let Some(quote) = style_or_builtin(design, "blocktext") else {
+                return;
+            };
+            let ppr = descend(style, &["w:pPr"]);
+            ppr.children
+                .retain(|node| node.name != "w:pBdr" && node.name != "w:ind");
+            if let Some(border) = &quote.border {
+                for (tag, attrs) in border_lines(border, quote.padding) {
+                    let side = descend(ppr, &["w:pBdr", tag]);
+                    for (key, value) in attrs {
+                        side.attrs.insert(key.to_owned(), value);
+                    }
+                }
+            }
+            let mut ind = BTreeMap::new();
+            if let Some(indent) = quote.indent {
+                for (key, side) in
+                    [("w:left", indent.left), ("w:right", indent.right)]
+                {
+                    if let Some(side) = side {
+                        ind.insert(key.to_owned(), twips(side).to_string());
+                    }
+                }
+            }
+            border_box(quote, &mut ind);
+            if !ind.is_empty() {
+                descend(ppr, &["w:ind"]).attrs.extend(ind);
+            }
+            if let Some(color) = quote.color {
+                let node = descend(style, &["w:rPr", "w:color"]);
+                set_attrs(node, &[("w:val", &hex(color))]);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Writes `[design.table]` into writer's Table style (T114): the outer
+/// rules on the table's top and bottom, the cells' x inset with no y inset
+/// (the cells' Compact paragraphs hold it, R12), and the head row's weight,
+/// fill and rule. The asset holds none of these.
+fn paint_table(style: &mut XmlNode, design: &Design, lines: &WordLines) {
+    let look = super::tables::TableLook::of(design);
+    style
+        .children
+        .retain(|node| node.name != "w:tblPr" && node.name != "w:tblStylePr");
+    let rule = |sz: u32| {
+        [
+            ("w:val", "single".to_owned()),
+            ("w:sz", sz.to_string()),
+            ("w:space", "0".to_owned()),
+            ("w:color", look.colour.clone()),
+        ]
+    };
+    let set = |node: &mut XmlNode, attrs: &[(&str, String)]| {
+        for (name, value) in attrs {
+            node.attrs.insert((*name).to_owned(), value.clone());
+        }
+    };
+    let table = descend(style, &["w:tblPr"]);
+    if look.outer > 0 {
+        for side in ["w:top", "w:bottom"] {
+            set(descend(table, &["w:tblBorders", side]), &rule(look.outer));
+        }
+    }
+    let inset = look.inset.to_string();
+    for (side, width) in [
+        ("w:top", "0"),
+        ("w:left", inset.as_str()),
+        ("w:bottom", "0"),
+        ("w:right", inset.as_str()),
+    ] {
+        let margin = descend(table, &["w:tblCellMar", side]);
+        set_attrs(margin, &[("w:w", width), ("w:type", "dxa")]);
+    }
+    // C77: the head rows' face, as a header cell's (`Emitter::table`).
+    let query = table_head(design);
+    let face = query.as_ref().and_then(|query| lines.query(query));
+    if !look.bold && face.is_none() && look.header == 0 && look.fill.is_none() {
+        return;
+    }
+    let head = descend(style, &["w:tblStylePr"]);
+    set_attrs(head, &[("w:type", "firstRow")]);
+    let rpr = descend(head, &["w:rPr"]);
+    if let Some(face) = &face {
+        let name = face.name.as_str();
+        let fonts = descend(rpr, &["w:rFonts"]);
+        let attrs = [("w:ascii", name), ("w:hAnsi", name), ("w:cs", name)];
+        set_attrs(fonts, &attrs);
+    }
+    let bold = Some(face.as_ref().map_or(look.bold, |face| face.bold));
+    // A face's slant is written where the cells are italic (`face_run`).
+    let slanted = query.is_some_and(|query| query.italic);
+    let italic = face
+        .as_ref()
+        .and_then(|face| (slanted || face.italic).then_some(face.italic));
+    for (tags, on) in [(["w:b", "w:bCs"], bold), (["w:i", "w:iCs"], italic)] {
+        for tag in tags {
+            match on {
+                Some(true) => {
+                    descend(rpr, &[tag]);
+                }
+                Some(false) if face.is_some() => {
+                    set_attrs(descend(rpr, &[tag]), &[("w:val", "0")]);
+                }
+                _ => {}
+            }
+        }
+    }
+    if rpr.children.is_empty() {
+        head.children.retain(|node| node.name != "w:rPr");
+    }
+    if look.header > 0 {
+        let border = descend(head, &["w:tcPr", "w:tcBorders", "w:bottom"]);
+        set(border, &rule(look.header));
+    }
+    if let Some(fill) = &look.fill {
+        let shading = descend(head, &["w:tcPr", "w:shd"]);
+        set_attrs(
+            shading,
+            &[("w:val", "clear"), ("w:color", "auto"), ("w:fill", fill)],
+        );
+    }
+}
+
+/// The callout styles by lower-case name, each with its colour token.
+const CALLOUTS: [(&str, &str); 6] = [
+    ("callout", "callout.other"),
+    ("callout note", "callout.note"),
+    ("callout tip", "callout.tip"),
+    ("callout important", "callout.important"),
+    ("callout warning", "callout.warning"),
+    ("callout caution", "callout.caution"),
+];
+
+/// Writes `[design.code]`'s box, `[design.callout]`'s bar and the syntax
+/// theme's token looks into writer's built-in styles (T113): the asset
+/// holds none of their sizes or colours.
+///
+/// Source Code draws the box's left and right padding as hair lines in the
+/// box's fill and has the fill; a code block's lines draw its top and
+/// bottom (`Emitter::code_lines`). Between blocks Source Code keeps a
+/// paragraph's space. A callout style draws the kind's bar, its width the
+/// border's, its text the bar and the padding inside the column, with a
+/// tint of the kind's colour only where `fill` asks for one (C24). A token
+/// style takes its scope's look (C18).
+fn paint_code(style: &mut XmlNode, name: &str, design: &Design) {
+    let after = design
+        .text
+        .paragraph_spacing
+        .or(defaults::builtin().text.paragraph_spacing)
+        .map_or(0, twips)
+        .to_string();
+    // A prompt has no space above and a paragraph's below (D29).
+    if name == "cell prompt" {
+        let spacing = descend(style, &["w:pPr", "w:spacing"]);
+        set_attrs(spacing, &[("w:before", "0"), ("w:after", &after)]);
+    }
+    if name == "source code" {
+        let code = super::code::CodeBox::of(design);
+        let ppr = descend(style, &["w:pPr"]);
+        ppr.children.retain(|node| node.name != "w:pBdr");
+        for (side, pad) in [("w:left", code.left), ("w:right", code.right)] {
+            let border = descend(ppr, &["w:pBdr", side]);
+            let space = super::code::side_space(pad).to_string();
+            set_attrs(
+                border,
+                &[
+                    ("w:val", "single"),
+                    ("w:sz", &super::code::SIDE_SIZE.to_string()),
+                    ("w:space", &space),
+                    ("w:color", &code.fill),
+                ],
+            );
+        }
+        let shading = descend(ppr, &["w:shd"]);
+        set_attrs(
+            shading,
+            &[("w:val", "clear"), ("w:color", "auto"), ("w:fill", &code.fill)],
+        );
+        let spacing = descend(ppr, &["w:spacing"]);
+        set_attrs(spacing, &[("w:before", "0"), ("w:after", &after)]);
+        let ind = descend(ppr, &["w:ind"]);
+        set_attrs(
+            ind,
+            &[
+                ("w:left", &code.inset_left().to_string()),
+                ("w:right", &code.inset_right().to_string()),
+            ],
+        );
+        // Justified text leaves code at its start, as HTML's `pre` and the
+        // PDF's raw do: Word would justify a wrapped line (T118's Word
+        // record).
+        if design.text.justify == Some(true) {
+            set_attrs(descend(ppr, &["w:jc"]), &[("w:val", "left")]);
+        }
+    }
+    if let Some((_, key)) =
+        CALLOUTS.iter().find(|(callout, _)| *callout == name)
+    {
+        paint_callout(style, name == "callout", key, design);
+    }
+    if super::code::is_token_style(name) {
+        let look = super::code::theme(design)
+            .map(|theme| super::code::token_look(theme, name))
+            .unwrap_or_default();
+        let rpr = descend(style, &["w:rPr"]);
+        rpr.children.retain(|node| {
+            !["w:b", "w:bCs", "w:i", "w:iCs", "w:color", "w:u"]
+                .contains(&node.name.as_str())
+        });
+        for (on, tags) in
+            [(look.bold, ["w:b", "w:bCs"]), (look.italic, ["w:i", "w:iCs"])]
+        {
+            if on {
+                for tag in tags {
+                    descend(rpr, &[tag]);
+                }
+            }
+        }
+        if let Some(color) = look.color {
+            set_attrs(descend(rpr, &["w:color"]), &[("w:val", &hex(color))]);
+        }
+        if look.underline {
+            set_attrs(descend(rpr, &["w:u"]), &[("w:val", "single")]);
+        }
+        // A token in the theme's text colour has no look of its own.
+        if rpr.children.is_empty() {
+            style.children.retain(|node| node.name != "w:rPr");
+        }
+    }
+}
+
+/// A callout style's bar (the left border in its kind's colour `key`) and,
+/// on the base style, the inset of its text; `fill`'s tint where set.
+fn paint_callout(style: &mut XmlNode, base: bool, key: &str, design: &Design) {
+    let builtin = &defaults::builtin().callout;
+    let callout = &design.callout;
+    let width =
+        callout.border_width.or(builtin.border_width).unwrap_or(Pt(0.0));
+    let padding = callout.padding.or(builtin.padding).unwrap_or_default();
+    let left = padding.left.unwrap_or(Pt(0.0));
+    let ppr = descend(style, &["w:pPr"]);
+    ppr.children.retain(|node| node.name != "w:shd");
+    if eighths(width) == 0 {
+        ppr.children.retain(|node| node.name != "w:pBdr");
+    } else {
+        let border = descend(ppr, &["w:pBdr", "w:left"]);
+        let space = super::code::side_space(left).to_string();
+        set_attrs(
+            border,
+            &[
+                ("w:val", "single"),
+                ("w:sz", &eighths(width).clamp(2, 96).to_string()),
+                ("w:space", &space),
+                ("w:color", &palette(design, key)),
+            ],
+        );
+    }
+    let fill = callout.fill.or(builtin.fill).unwrap_or(0.0);
+    if fill > 0.0 {
+        let tint =
+            mix(&palette(design, key), &palette(design, "background"), fill);
+        let shading = descend(ppr, &["w:shd"]);
+        set_attrs(
+            shading,
+            &[("w:val", "clear"), ("w:color", "auto"), ("w:fill", &tint)],
+        );
+    }
+    if base {
+        let inset = Pt(width.0 + left.0);
+        let ind = descend(ppr, &["w:ind"]);
+        set_attrs(
+            ind,
+            &[
+                ("w:left", &twips(inset).to_string()),
+                (
+                    "w:right",
+                    &twips(padding.right.unwrap_or(Pt(0.0))).to_string(),
+                ),
+            ],
+        );
+    }
+}
+
+/// `amount` (0 to 1) of the colour `over` laid on `under`, both Word's hex,
+/// as CSS `color-mix(in srgb, ...)` and Typst's `color.mix` mix them.
+pub(crate) fn mix(over: &str, under: &str, amount: f64) -> String {
+    let channel = |hex: &str, at: usize| {
+        f64::from(u8::from_str_radix(&hex[at..at + 2], 16).unwrap_or(0))
+    };
+    let mixed = std::array::from_fn(|index| {
+        let (over, under) =
+            (channel(over, index * 2), channel(under, index * 2));
+        (under + (over - under) * amount).round() as u8
+    });
+    hex(Color(mixed))
+}
+
+/// A paragraph style's definition with `<w:bidi w:val="0"/>`: writer's
+/// Source Code stays left to right in a right-to-left document, as the
+/// PDF's raw and HTML's code do (D61).
+pub(crate) fn left_to_right(definition: &str) -> String {
+    let (wrapped, _) = wrapper(definition);
+    let root = parse_xml(&wrapped).expect("writer style definition is valid");
+    let original = root.children.into_iter().next().expect("one style");
+    let mut style = original.clone();
+    set_attrs(descend(&mut style, &["w:pPr", "w:bidi"]), &[("w:val", "0")]);
+    preserved(&style, &original, &wrapped)
+}
+
+/// Sets attributes of `node`, keeping its others.
+fn set_attrs(node: &mut XmlNode, attrs: &[(&str, &str)]) {
+    for (name, value) in attrs {
+        node.attrs.insert((*name).to_owned(), (*value).to_owned());
+    }
+}
+
+/// The element at `path` below `node`, inserting any that is missing in
+/// schema order below a style and its paragraph and run properties.
+fn descend<'a>(node: &'a mut XmlNode, path: &[&str]) -> &'a mut XmlNode {
+    path.iter().fold(node, |node, name| {
+        let index = match node.children.iter().position(|n| n.name == *name) {
+            Some(index) => index,
+            None => {
+                // In schema order, as Word's schema requires of a
+                // style and its paragraph and run properties.
+                let order = match node.name.as_str() {
+                    "w:rPr" => RPR,
+                    "w:pPr" => PPR,
+                    "w:style" => STYLE,
+                    _ => &[],
+                };
+                let rank = |name: &str| order.iter().position(|&n| n == name);
+                let index = match rank(name) {
+                    Some(own) => node
+                        .children
+                        .iter()
+                        .position(|n| rank(&n.name).is_some_and(|r| r > own))
+                        .unwrap_or(node.children.len()),
+                    None => node.children.len(),
+                };
+                let child = XmlNode {
+                    name: (*name).to_owned(),
+                    attrs: BTreeMap::new(),
+                    children: Vec::new(),
+                    text: String::new(),
+                    range: 0..0,
+                    open_end: 0,
+                    close_start: 0,
+                };
+                node.children.insert(index, child);
+                index
+            }
+        };
+        &mut node.children[index]
+    })
 }
 
 /// A line height as `w:spacing`'s `w:line` and `w:lineRule`.
@@ -364,21 +1094,95 @@ pub(crate) fn word_line(
 // A style/rPr extracted from the asset relies on its root's w namespace.
 // The wrapper supplies that binding without adding xmlns to the fragment.
 fn fragment(source: &str) -> XmlNode {
-    let wrapper =
-        format!("<root xmlns:w=\"{}\">{source}</root>", super::xml::NS_W,);
+    let (wrapper, _) = wrapper(source);
     let root = parse_xml(&wrapper).expect("writer style fragment is valid");
     root.children.into_iter().next().expect("one style fragment")
 }
 
-/// Page size in twips: the design paper, else the configured paper; A4 for
-/// names the Word output does not know.
-pub(crate) fn page_size(design: &Design, paper: &str) -> (u32, u32) {
-    match design.page.paper.as_deref().unwrap_or(paper) {
-        "a5" => (8391, 11906),
-        "us-letter" => (12240, 15840),
-        "us-legal" => (12240, 20160),
-        _ => (11906, 16838),
+/// `source` inside a root that binds the w namespace, and where `source`
+/// starts in it.
+fn wrapper(source: &str) -> (String, usize) {
+    let open = format!("<root xmlns:w=\"{}\">", super::xml::NS_W);
+    let offset = open.len();
+    (format!("{open}{source}</root>"), offset)
+}
+
+/// `node` as XML, with `source`'s bytes wherever it still equals
+/// `original`, and elsewhere `original`'s attribute order and the text
+/// between its children: a definition then differs from its source only
+/// by what was set in it ([`left_to_right`]).
+fn preserved(node: &XmlNode, original: &XmlNode, source: &str) -> String {
+    if node == original {
+        return source[node.range.clone()].to_owned();
     }
+    let order =
+        attribute_order(&source[original.range.start..original.open_end]);
+    let attrs = order
+        .iter()
+        .filter_map(|name| node.attrs.get_key_value(*name))
+        .chain(
+            node.attrs
+                .iter()
+                .filter(|(name, _)| !order.contains(&name.as_str())),
+        )
+        .map(|(name, value)| format!(" {name}=\"{}\"", escape(value)))
+        .collect::<String>();
+    // The text before an original child is what followed its original
+    // predecessor; a new child has none.
+    let gap = |index: usize| {
+        let from = match index {
+            0 => original.open_end,
+            _ => original.children[index - 1].range.end,
+        };
+        let to = original
+            .children
+            .get(index)
+            .map_or(original.close_start, |child| child.range.start);
+        &source[from..to]
+    };
+    let mut contents = String::new();
+    for child in &node.children {
+        let old = original
+            .children
+            .iter()
+            .position(|old| !old.range.is_empty() && old.range == child.range);
+        match old {
+            Some(index) => {
+                contents.push_str(gap(index));
+                contents.push_str(&preserved(
+                    child, &original.children[index], source,
+                ));
+            }
+            None => contents.push_str(&element(child)),
+        }
+    }
+    contents.push_str(gap(original.children.len()));
+    if contents.is_empty() {
+        format!("<{}{attrs}/>", node.name)
+    } else {
+        format!("<{}{attrs}>{contents}</{}>", node.name, node.name)
+    }
+}
+
+/// The attribute names of an element's start tag, in their order.
+fn attribute_order(tag: &str) -> Vec<&str> {
+    let mut names = Vec::new();
+    let mut rest = tag;
+    while let Some(equals) = rest.find("=\"") {
+        let name = rest[..equals].rsplit(char::is_whitespace).next();
+        names.push(name.unwrap_or_default());
+        let value = &rest[equals + 2..];
+        rest = &value[value.find('"').map_or(value.len(), |end| end + 1)..];
+    }
+    names
+}
+
+/// The design's page size in twips, the PDF's page of its `page.paper`
+/// (D70), which layer 0 or `[pdf] paper` always sets (D72).
+pub(crate) fn page_size(design: &Design) -> (u32, u32) {
+    let paper = crate::design::paper(design.page.paper.as_deref());
+    let twips = |side: typst::layout::Abs| twips(Pt(side.to_pt()));
+    (twips(paper.width()), twips(paper.height()))
 }
 
 /// Whether page one needs furniture references of its own (`w:titlePg`):
@@ -406,10 +1210,10 @@ pub struct SectionColumns {
 
 /// Generates page geometry with references to the planned furniture parts.
 pub fn section(
-    design: &Design, paper: &str, header_refs: &[(&str, String)],
+    design: &Design, header_refs: &[(&str, String)],
     footer_refs: &[(&str, String)],
 ) -> String {
-    section_with(design, paper, header_refs, footer_refs, None)
+    section_with(design, header_refs, footer_refs, None)
 }
 
 /// [`section`] for one section of a multi-column document, or for the
@@ -420,10 +1224,10 @@ pub fn section(
 /// section on it, and a continuous section that happens to start at the top
 /// of a later page would otherwise show the first-page header and footer.
 pub fn section_with(
-    design: &Design, paper: &str, header_refs: &[(&str, String)],
+    design: &Design, header_refs: &[(&str, String)],
     footer_refs: &[(&str, String)], columns: Option<SectionColumns>,
 ) -> String {
-    let (width, height) = page_size(design, paper);
+    let (width, height) = page_size(design);
     let mut refs = String::new();
     for (kind, values) in [("header", header_refs), ("footer", footer_refs)] {
         for (page, id) in values {
@@ -434,13 +1238,19 @@ pub fn section_with(
             ));
         }
     }
+    // An unset side is layer 0's, as in the PDF and HTML (D70).
     let margins = design.page.margin;
-    let top = margins.top.map(twips).unwrap_or(1440);
-    let right = margins.right.map(twips).unwrap_or(1440);
-    let bottom = margins.bottom.map(twips).unwrap_or(1440);
-    let left = margins.left.map(twips).unwrap_or(1440);
-    let header = design.page.header_offset.map(twips).unwrap_or(720);
-    let footer = design.page.footer_offset.map(twips).unwrap_or(720);
+    let builtin = defaults::builtin().page.margin;
+    let side = |side: Option<Pt>, builtin: Option<Pt>| {
+        twips(side.or(builtin).expect("layer 0 sets every page margin"))
+    };
+    let top = side(margins.top, builtin.top);
+    let right = side(margins.right, builtin.right);
+    let bottom = side(margins.bottom, builtin.bottom);
+    let left = side(margins.left, builtin.left);
+    let (header, footer) = design.page.offsets();
+    let header = twips(header);
+    let footer = twips(footer);
     let continuous = columns.is_some_and(|columns| columns.continuous);
     let title = if first_page(design) && !continuous {
         "<w:titlePg/>"
@@ -448,7 +1258,10 @@ pub fn section_with(
         ""
     };
     let (restart, kind, cols) = match columns {
-        None => ("eachSect", "", "<w:cols w:space=\"720\"/>".to_owned()),
+        None => {
+            let space = twips(crate::design::COLUMN_GAP);
+            ("eachSect", "", format!("<w:cols w:space=\"{space}\"/>"))
+        }
         Some(columns) => {
             let kind = if columns.continuous {
                 "<w:type w:val=\"continuous\"/>"
@@ -483,10 +1296,16 @@ pub fn style_xml(
     ids: &super::styles::StyleTable,
 ) -> String {
     use super::styles::StyleKind;
-    use super::xml::{NS_W, STYLE};
+    use super::xml::NS_W;
     use crate::design::{Align, FontRef};
+    // A §2.3 character name (Verbatim Char, Callout Title) has only run
+    // properties.
+    let kind = match super::styles::vocabulary_character(name) {
+        Some(_) => StyleKind::Character,
+        None => StyleKind::Paragraph,
+    };
     let id = ids
-        .id_for(name, StyleKind::Paragraph)
+        .id_for(name, kind)
         .expect("design style registered before formatting");
     let fragment =
         ids.definition_xml(id).expect("registered design definition");
@@ -502,19 +1321,26 @@ pub fn style_xml(
     let mut definition = Props::new("w:style", STYLE).with_attrs(&attrs);
     for child in &tree.children {
         if let Some(&tag) = STYLE.iter().find(|&&tag| tag == child.name)
-            && !["w:pPr", "w:rPr", "w:name"].contains(&tag)
+            && !["w:pPr", "w:rPr"].contains(&tag)
         {
             definition.set(tag, &source[child.range.clone()]);
         }
     }
-    definition.set("w:name", property("w:name", &[("w:val", name.to_owned())]));
+    // The definition keeps its own name: Word knows its built-in styles by
+    // theirs ("heading 1", "toc 1"), which a design key need not spell.
+    if tree.children.iter().all(|n| n.name != "w:name") {
+        let name = property("w:name", &[("w:val", name.to_owned())]);
+        definition.set("w:name", name);
+    }
     definition.set("w:qFormat", "<w:qFormat/>");
     let child = |tag: &str| tree.children.iter().find(|n| n.name == tag);
     let mut paragraph = seeded("w:pPr", PPR, child("w:pPr"));
     if style.keep_with_next {
         paragraph.set("w:keepNext", "<w:keepNext/>");
     }
-    if style.keep_together {
+    // D44: a block kept with the next stays whole too, as HTML's
+    // `break-inside: avoid` and Typst's sticky block keep it.
+    if style.keep_together || style.keep_with_next {
         paragraph.set("w:keepLines", "<w:keepLines/>");
     }
     if let Some(frame) = &style.frame {
@@ -524,18 +1350,46 @@ pub fn style_xml(
         .and_then(|node| node.children.iter().find(|n| n.name == "w:spacing"))
         .map(|node| node.attrs.clone())
         .unwrap_or_default();
-    if let Some(space) = style.space_before {
+    // A callout's space keys are its outer margins, which its first and
+    // last paragraphs carry (`Emitter::callout`); between its paragraphs
+    // the base's space stays.
+    let outer = super::styles::vocabulary_paragraph(name) == Some("Callout");
+    if let Some(space) = style.space_before.filter(|_| !outer) {
         spacing.insert("w:before".into(), twips(space).to_string());
     }
-    if let Some(space) = style.space_after {
+    if let Some(space) = style.space_after.filter(|_| !outer) {
         spacing.insert("w:after".into(), twips(space).to_string());
+    }
+    figure_spacing(&name.to_ascii_lowercase(), design, &mut spacing);
+    if style.space_after.is_some() {
+        rule_spacing(name, &mut spacing);
     }
     let family = match &style.font {
         Some(FontRef::Family(family)) => Some(family.as_str()),
         Some(role) => design.font_for(role).map(|font| font.family.as_str()),
         None => None,
     };
-    if let Some(height) = style.line_height {
+    // Source Code's lines are `[design.code] line_height` apart where the
+    // style names no height of its own.
+    let height = style.line_height.or_else(|| {
+        (super::styles::vocabulary_paragraph(name) == Some("Source Code"))
+            .then_some(design.code.line_height)
+            .flatten()
+    });
+    // A style in another family than the body's keeps the body's multiple
+    // of its own size, as HTML and the PDF do. Word's `auto` rule
+    // multiplies the font's single line, so the multiple is divided by the
+    // style's font rather than inherited from the defaults' (Cell Prompt,
+    // T113).
+    let body = design.fonts.body.as_ref().map(|font| font.family.as_str());
+    let height = height.or_else(|| {
+        design.text.line_height.filter(|height| {
+            matches!(height, LineHeight::Multiple(_))
+                && family.is_some()
+                && family != body
+        })
+    });
+    if let Some(height) = height {
         // The style's own font, else the one its definition names, else
         // the body's.
         let family = family
@@ -567,6 +1421,50 @@ pub fn style_xml(
     if lines && (style.space_before.is_some() || style.space_after.is_some()) {
         paragraph.set("w:contextualSpacing", "<w:contextualSpacing/>");
     }
+    if style.indent.is_some() || style.border.is_some() {
+        let mut attrs = child("w:pPr")
+            .and_then(|node| node.children.iter().find(|n| n.name == "w:ind"))
+            .map(|node| node.attrs.clone())
+            .unwrap_or_default();
+        if let Some(indent) = style.indent {
+            for (key, side) in
+                [("w:left", indent.left), ("w:right", indent.right)]
+            {
+                if let Some(side) = side {
+                    attrs.insert(key.into(), twips(side).to_string());
+                }
+            }
+            // A note's first line is its first paragraph's alone, which
+            // the emitter indents (D32).
+            let note = super::styles::vocabulary_paragraph(name)
+                == Some("Footnote Text");
+            line_indent(&indent, !note, &mut attrs);
+        }
+        border_box(style, &mut attrs);
+        if !attrs.is_empty() {
+            let attrs: Vec<_> = attrs
+                .iter()
+                .map(|(key, value)| (key.as_str(), value.clone()))
+                .collect();
+            paragraph.set("w:ind", property("w:ind", &attrs));
+        }
+    }
+    if let Some(border) = &style.border {
+        paragraph.set("w:pBdr", paragraph_border(border, style.padding));
+    }
+    if let Some(fill) = style.fill {
+        paragraph.set(
+            "w:shd",
+            property(
+                "w:shd",
+                &[
+                    ("w:val", "clear".into()),
+                    ("w:color", "auto".into()),
+                    ("w:fill", hex(fill)),
+                ],
+            ),
+        );
+    }
     if let Some(align) = style.align {
         let align = match align {
             Align::Left => "left",
@@ -576,28 +1474,27 @@ pub fn style_xml(
         };
         paragraph.set("w:jc", property("w:jc", &[("w:val", align.into())]));
     }
-    definition.set("w:pPr", paragraph.to_xml());
+    if kind == StyleKind::Paragraph {
+        definition.set("w:pPr", paragraph.to_xml());
+    }
     let mut run = seeded("w:rPr", RPR, child("w:rPr"));
-    if style.font.is_some()
-        && let Some(family) = family
-    {
-        run.set(
-            "w:rFonts",
-            property(
-                "w:rFonts",
-                &[
-                    ("w:ascii", family.into()),
-                    ("w:hAnsi", family.into()),
-                    ("w:cs", family.into()),
-                ],
-            ),
-        );
+    // C77: a weight names the face Typst selects, by the name and the bits
+    // Word reaches it by; without a readable file of the family, the
+    // style's own font and `w:b` from 600 up (D52).
+    let face = style_face(style, design, ids, id);
+    let named = match &face {
+        Some((_, face)) => Some(face.name.as_str()),
+        None => family.filter(|_| style.font.is_some()),
+    };
+    if let Some(family) = named {
+        run.set("w:rFonts", fonts(family));
     }
     if let Some(weight) = style.weight {
+        let bold = face.as_ref().map_or(weight.0 >= 600, |(_, face)| face.bold);
         for tag in ["w:b", "w:bCs"] {
             run.set(
                 tag,
-                if weight.0 >= 600 {
+                if bold {
                     format!("<{tag}/>")
                 } else {
                     format!("<{tag} w:val=\"0\"/>")
@@ -605,7 +1502,12 @@ pub fn style_xml(
             );
         }
     }
-    if let Some(italic) = style.italic {
+    let italic = match &face {
+        Some((query, face)) if query.italic || face.italic => Some(face.italic),
+        Some((_, face)) => style.italic.map(|_| face.italic),
+        None => style.italic,
+    };
+    if let Some(italic) = italic {
         for tag in ["w:i", "w:iCs"] {
             run.set(
                 tag,
@@ -617,8 +1519,25 @@ pub fn style_xml(
             );
         }
     }
+    match style.case {
+        Some(crate::design::Case::Upper) => {
+            run.set("w:caps", "<w:caps/>");
+        }
+        Some(crate::design::Case::SmallCaps) => {
+            run.set("w:smallCaps", "<w:smallCaps/>");
+        }
+        None => {}
+    }
     if let Some(color) = style.color {
         run.set("w:color", property("w:color", &[("w:val", hex(color))]));
+    }
+    if let Some(spacing) = style.letter_spacing {
+        // Twentieths of a point, signed.
+        let value = (spacing.0 * 20.0).round() as i32;
+        run.set(
+            "w:spacing",
+            property("w:spacing", &[("w:val", value.to_string())]),
+        );
     }
     if let Some(size) = style.size {
         for tag in ["w:sz", "w:szCs"] {
@@ -630,6 +1549,193 @@ pub fn style_xml(
     }
     definition.set("w:rPr", run.to_xml());
     definition.to_xml()
+}
+
+/// The sides a border draws, each with its `w:pBdr` tag.
+fn border_sides(
+    border: &crate::design::Border,
+) -> &'static [(&'static str, crate::design::BorderSide)] {
+    use crate::design::BorderSide;
+    match border.side {
+        BorderSide::All => &[
+            ("w:top", BorderSide::Top),
+            ("w:left", BorderSide::Left),
+            ("w:bottom", BorderSide::Bottom),
+            ("w:right", BorderSide::Right),
+        ],
+        BorderSide::Top => &[("w:top", BorderSide::Top)],
+        BorderSide::Left => &[("w:left", BorderSide::Left)],
+        BorderSide::Bottom => &[("w:bottom", BorderSide::Bottom)],
+        BorderSide::Right => &[("w:right", BorderSide::Right)],
+    }
+}
+
+/// A border's stroke width: its own, else 0.75 pt.
+fn border_width(border: &crate::design::Border) -> Pt {
+    border.width.unwrap_or(CONSTANTS.border_width)
+}
+
+/// The space between a border's stroke and the text on `side`: the
+/// border's gap, else the padding on that side, else 0.
+fn border_gap(
+    border: &crate::design::Border, padding: Option<crate::design::Margin>,
+    side: crate::design::BorderSide,
+) -> Pt {
+    use crate::design::BorderSide;
+    let padding = padding.and_then(|padding| match side {
+        BorderSide::Top => padding.top,
+        BorderSide::Left => padding.left,
+        BorderSide::Bottom => padding.bottom,
+        _ => padding.right,
+    });
+    border.gap.or(padding).unwrap_or(Pt(0.0))
+}
+
+/// A style's first-line or hanging indent (C47) on `attrs`, its `w:ind`
+/// attributes so far: `w:firstLine`, or `w:hanging` with the left indent
+/// moved in by it, since Word's `w:left` is where the lines after the
+/// first start and `hanging` is measured from the left indent. A zero
+/// hanging gives way to a first-line indent set beside it.
+/// `first_line` is false where the style's first-line indent is not
+/// written on the style.
+fn line_indent(
+    indent: &crate::design::Indent, first_line: bool,
+    attrs: &mut BTreeMap<String, String>,
+) {
+    let hanging = indent.hanging.map(twips);
+    let first = indent.first_line.filter(|_| first_line).map(twips);
+    let value = |attrs: &BTreeMap<String, String>, key: &str| {
+        attrs.get(key).and_then(|value| value.parse::<i64>().ok())
+    };
+    // Where the first line starts with no first-line indent.
+    let left = match indent.left {
+        Some(left) => Some(i64::from(twips(left))),
+        None => value(attrs, "w:left")
+            .map(|left| left - value(attrs, "w:hanging").unwrap_or(0)),
+    };
+    match (first, hanging) {
+        (_, Some(hanging)) if hanging > 0 || first.is_none() => {
+            let left = left.unwrap_or(0) + i64::from(hanging);
+            attrs.remove("w:firstLine");
+            attrs.insert("w:left".into(), left.to_string());
+            attrs.insert("w:hanging".into(), hanging.to_string());
+        }
+        (Some(first), _) => {
+            attrs.remove("w:hanging");
+            if let Some(left) = left {
+                attrs.insert("w:left".into(), left.to_string());
+            }
+            attrs.insert("w:firstLine".into(), first.to_string());
+        }
+        _ => {}
+    }
+}
+
+/// HTML's border box on a bordered left or right side (D26): the indent,
+/// then the stroke, then the gap, then the text. Word's `w:ind` is where
+/// the text starts and Word draws the stroke `w:space` outside it, so the
+/// indent grows by the stroke's width and the gap. `attrs` holds the
+/// definition's `w:ind` attributes so far.
+fn border_box(
+    style: &crate::design::Style, attrs: &mut BTreeMap<String, String>,
+) {
+    use crate::design::BorderSide;
+    let Some(border) = &style.border else {
+        return;
+    };
+    for &(_, side) in border_sides(border) {
+        let key = match side {
+            BorderSide::Left => "w:left",
+            BorderSide::Right => "w:right",
+            _ => continue,
+        };
+        let inset =
+            border_width(border).0 + border_gap(border, style.padding, side).0;
+        let base = attrs
+            .get(key)
+            .and_then(|value| value.parse::<i64>().ok())
+            .unwrap_or(0);
+        let left = base + i64::from(twips(Pt(inset)));
+        attrs.insert(key.into(), left.to_string());
+    }
+}
+
+/// The Horizontal Rule's paragraph is the stroke and an exact line below
+/// it (C8); the line comes out of the design's space after, so that the
+/// stroke sits the style's space before and after from the paragraphs
+/// around it (the asset's space after is already short of its line).
+fn rule_spacing(name: &str, spacing: &mut BTreeMap<String, String>) {
+    if super::styles::vocabulary_paragraph(name) != Some("Horizontal Rule")
+        || spacing.get("w:lineRule").map(String::as_str) != Some("exact")
+    {
+        return;
+    }
+    let value = |key: &str| {
+        spacing.get(key).and_then(|value| value.parse::<u32>().ok())
+    };
+    if let (Some(after), Some(line)) = (value("w:after"), value("w:line")) {
+        spacing
+            .insert("w:after".into(), after.saturating_sub(line).to_string());
+    }
+}
+
+/// How much further from the text Word draws a left border's stroke than
+/// its `w:space` says (design.md §0.4, D26): 1.40 pt.
+///
+/// Word for Mac 16.115.2 read it on 2026-11-26
+/// (`docs/dev/word-record/t112/readings.json`, every line with a
+/// `border`): the predicted inner edge, the first-line indent less
+/// `w:space`, less the edge read in the capture is 1.39 or 1.40 pt on 17 of
+/// the 20 bordered lines and 1.24 or 1.25 pt on the other three (the nested
+/// quote and, in both lists documents, the second-level item in a quote),
+/// with a median of 1.40 and a mean of 1.375. It is the same for `w:space`
+/// 0, 4 and 14 and for `w:sz` 4 and 12 (the variant's lines), so it is
+/// neither the whole-point `w:space` nor the stroke's width. Read again
+/// after the fix (`readings-round2.json`), a right border stands 1.44 pt
+/// out and a left one 1.41, so one offset serves both sides.
+const WORD_BORDER_OFFSET: Pt = Pt(1.4);
+
+/// A style's border as `w:pBdr`: one line per bordered side, its gap (else
+/// the padding on that side) as the space to the text, which Word holds in
+/// whole points up to 31. On a left or right side that space is the gap
+/// less [`WORD_BORDER_OFFSET`], so that Word's stroke ends the gap before
+/// the text, as HTML's and the PDF's do (D26); a top or bottom side keeps
+/// the gap.
+pub(crate) fn paragraph_border(
+    border: &crate::design::Border, padding: Option<crate::design::Margin>,
+) -> String {
+    let lines = border_lines(border, padding)
+        .into_iter()
+        .map(|(tag, attrs)| property(tag, &attrs))
+        .collect::<String>();
+    format!("<w:pBdr>{lines}</w:pBdr>")
+}
+
+/// The lines of [`paragraph_border`]: each bordered side's tag and
+/// attributes, in schema order.
+fn border_lines(
+    border: &crate::design::Border, padding: Option<crate::design::Margin>,
+) -> Vec<(&'static str, Vec<(&'static str, String)>)> {
+    use crate::design::BorderSide;
+    let width = border_width(border);
+    let mut lines = Vec::new();
+    for &(tag, side) in border_sides(border) {
+        let gap = border_gap(border, padding, side);
+        let space = match side {
+            BorderSide::Left | BorderSide::Right => {
+                gap.0 - WORD_BORDER_OFFSET.0
+            }
+            _ => gap.0,
+        };
+        let attrs = vec![
+            ("w:val", "single".to_string()),
+            ("w:sz", eighths(width).clamp(2, 96).to_string()),
+            ("w:space", (space.round().clamp(0.0, 31.0) as u32).to_string()),
+            ("w:color", border.color.map(hex).unwrap_or_else(|| "auto".into())),
+        ];
+        lines.push((tag, attrs));
+    }
+    lines
 }
 
 /// A div style's frame (design.md §8.6): placed between the margins,
@@ -710,24 +1816,22 @@ mod tests {
         assert_eq!(spacing.attr("w:line"), Some("265"));
         assert_eq!(spacing.attr("w:lineRule"), Some("auto"));
         assert_eq!(spacing.attr("w:after"), Some("204"));
+        // The headings and the title block have no run properties to edit:
+        // their faces are the design's styles (T109).
         let heading = tree
             .children
             .iter()
             .find(|n| n.attr("w:styleId") == Some("Heading1"))
             .unwrap();
-        assert_eq!(
-            descendant(heading, &["w:rPr", "w:rFonts"]).attr("w:ascii"),
-            Some("Heading Family")
-        );
+        assert!(heading.children.iter().all(|n| n.name != "w:rPr"));
+        // Nor has the code: its face and size are the design's Source Code
+        // style, and the asset holds no look of its own (D72).
         let code = tree
             .children
             .iter()
             .find(|n| n.attr("w:styleId") == Some("SourceCode"))
             .unwrap();
-        assert_eq!(
-            descendant(code, &["w:rPr", "w:rFonts"]).attr("w:ascii"),
-            Some("Code Family")
-        );
+        assert!(code.children.iter().all(|n| n.name != "w:rPr"));
         let link = tree
             .children
             .iter()
@@ -737,18 +1841,9 @@ mod tests {
             descendant(link, &["w:rPr", "w:color"]).attr("w:val"),
             Some("A96D4B")
         );
-        let date = tree
-            .children
-            .iter()
-            .find(|n| n.attr("w:styleId") == Some("Date"))
-            .unwrap();
-        assert_eq!(
-            descendant(date, &["w:rPr", "w:rFonts"]).attr("w:ascii"),
-            Some("Body Family")
-        );
 
-        // The paragraph spacing replaces Body Text's own 6 pt before and
-        // after; First Paragraph inherits it and Compact keeps its own.
+        // The paragraph spacing is Body Text's; First Paragraph inherits it
+        // and Compact's own is the design's Compact style.
         let style = |tree: &XmlNode, id: &str| {
             tree.children
                 .iter()
@@ -766,21 +1861,18 @@ mod tests {
                 .iter()
                 .all(|n| n.name != "w:pPr")
         );
-        let compact = style(&tree, "Compact");
-        let spacing = descendant(&compact, &["w:pPr", "w:spacing"]);
-        assert_eq!(spacing.attr("w:before"), Some("36"));
-        assert_eq!(spacing.attr("w:after"), Some("36"));
+        assert!(
+            style(&tree, "Compact").children.iter().all(|n| n.name != "w:pPr")
+        );
 
-        // Without the token Body Text keeps its built-in spacing.
+        // Without the token Body Text has no spacing: the asset holds none.
         let mut unset = design();
         unset.text.paragraph_spacing = None;
         let tree =
             parse_xml(&apply_tokens(&source, &unset, &WordLines::default()))
                 .unwrap();
         let body = style(&tree, "BodyText");
-        let spacing = descendant(&body, &["w:pPr", "w:spacing"]);
-        assert_eq!(spacing.attr("w:before"), Some("120"));
-        assert_eq!(spacing.attr("w:after"), Some("120"));
+        assert!(descendant(&body, &["w:pPr"]).children.is_empty());
     }
 
     #[test]
@@ -796,14 +1888,14 @@ mod tests {
             .attr("w:line")
             .map(str::to_owned)
         };
-        let lines =
-            WordLines::default().with("Body Family", 1.5).with("Calibri", 1.25);
+        let lines = WordLines::default().with("Body Family", 1.5);
         // 1.35 × 240 / 1.5.
         assert_eq!(line(&design(), &lines).as_deref(), Some("216"));
-        // Without a body font, the family the document defaults name.
+        // Without a body font, writer's default single line: 1.35 × 240 /
+        // 1.2207. The asset names no font to read instead (D72).
         let mut unset = design();
         unset.fonts.body = None;
-        assert_eq!(line(&unset, &lines).as_deref(), Some("259"));
+        assert_eq!(line(&unset, &lines).as_deref(), Some("265"));
         unset.text.line_height = Some(LineHeight::Exact(Pt(15.0)));
         assert_eq!(line(&unset, &lines).as_deref(), Some("300"));
     }
@@ -821,7 +1913,11 @@ mod tests {
         design.styles = [
             (
                 "Heading 2",
-                Style { line_height: multiple(1.2), ..Style::default() },
+                Style {
+                    font: Some(FontRef::Heading),
+                    line_height: multiple(1.2),
+                    ..Style::default()
+                },
             ),
             (
                 "Pull Quote",
@@ -862,8 +1958,8 @@ mod tests {
                 .map(|key| spacing.attr(key).map(str::to_owned))
         };
         let some = |value: &str| Some(value.to_owned());
-        // The heading's own font (the heading role), an explicit family,
-        // the body font, and an exact height in twips.
+        // The heading role's font, an explicit family, the body font, and
+        // an exact height in twips.
         assert_eq!(spacing("Heading2")[2..], [some("240"), some("auto")]);
         assert_eq!(spacing("PullQuote")[2..], [some("225"), some("auto")]);
         assert_eq!(spacing("Postscript")[2..], [some("240"), some("auto")]);
@@ -984,15 +2080,15 @@ mod tests {
         assert_eq!(descendant(run, &["w:b"]).attr("w:val"), Some("0"));
         assert_eq!(descendant(run, &["w:sz"]).attr("w:val"), Some("36"));
 
-        // Spacing merges attribute by attribute; the indent stays, and a
-        // built-in name gets no contextual spacing (consecutive contents
-        // entries keep the space the design gives them).
+        // Only the set side is written, and a built-in name gets no
+        // contextual spacing (consecutive contents entries keep the space
+        // the design gives them). A contents entry is never hyphenated
+        // (C102).
         let toc2 = descendant(style("TOC2"), &["w:pPr"]);
-        assert_eq!(names(toc2), ["w:spacing", "w:ind"]);
+        assert_eq!(names(toc2), ["w:suppressAutoHyphens", "w:spacing"]);
         let spacing = descendant(toc2, &["w:spacing"]);
-        assert_eq!(spacing.attr("w:before"), Some("0"));
+        assert_eq!(spacing.attr("w:before"), None);
         assert_eq!(spacing.attr("w:after"), Some("0"));
-        assert_eq!(descendant(toc2, &["w:ind"]).attr("w:left"), Some("240"));
 
         // A Body Text key overrides the paragraph spacing's before and keeps
         // its after, without contextual spacing between body paragraphs.
@@ -1006,19 +2102,11 @@ mod tests {
         let footer = descendant(style("Footer"), &["w:pPr"]);
         assert!(names(footer).contains(&"w:contextualSpacing".to_owned()));
 
-        // An unset align keeps the built-in centring; tokens stay applied.
+        // Unset keys keep the built-in keeps; the set size is written.
         let title = style("Title");
         assert_eq!(
-            names(descendant(title, &["w:pPr"])),
-            ["w:keepNext", "w:keepLines", "w:spacing", "w:jc"]
-        );
-        assert_eq!(
-            descendant(title, &["w:pPr", "w:jc"]).attr("w:val"),
-            Some("center")
-        );
-        assert_eq!(
-            descendant(title, &["w:rPr", "w:rFonts"]).attr("w:ascii"),
-            Some("Heading Family")
+            names(descendant(title, &["w:pPr"]))[..2],
+            ["w:keepNext", "w:keepLines"]
         );
         assert_eq!(
             descendant(title, &["w:rPr", "w:sz"]).attr("w:val"),
@@ -1043,10 +2131,6 @@ mod tests {
             descendant(heading, &["w:rPr", "w:bCs"]).attr("w:val"),
             Some("0")
         );
-        assert_eq!(
-            descendant(heading, &["w:rPr", "w:color"]).attr("w:val"),
-            Some("0F4761")
-        );
 
         // A custom name starts from an empty definition, as before.
         let custom = style("Postscript");
@@ -1054,11 +2138,9 @@ mod tests {
             descendant(custom, &["w:basedOn"]).attr("w:val"),
             Some("BodyText")
         );
-        // No contextual spacing: the emitter spaces a div's paragraphs.
-        assert_eq!(
-            names(descendant(custom, &["w:pPr"])),
-            ["w:keepNext", "w:spacing"]
-        );
+        // No contextual spacing: the emitter spaces a div's paragraphs. No
+        // keep either: the emitter keeps a div's paragraphs (C70).
+        assert_eq!(names(descendant(custom, &["w:pPr"])), ["w:spacing"]);
         assert!(custom.children.iter().all(|n| n.name != "w:rPr"));
     }
 
@@ -1096,25 +2178,68 @@ mod tests {
     }
 
     #[test]
-    fn geometry_uses_unrounded_points_and_preserves_unset_sides() {
+    fn geometry_uses_unrounded_points_and_layer_zero_for_unset_sides() {
         let mut design = design();
+        design.page.paper = Some("us-letter".into());
         design.page.margin = Margin {
             top: Some(Pt(50.0 * 72.0 / 25.4)),
             left: Some(Pt(22.0 * 72.0 / 25.4)),
             ..Margin::default()
         };
-        let xml = section(
-            &design,
-            "us-letter",
-            &[],
-            &[("default", "rFooter".into())],
-        );
+        let xml = section(&design, &[], &[("default", "rFooter".into())]);
         assert!(xml.contains("w:w=\"12240\" w:h=\"15840\""));
         assert!(xml.contains(
-            "w:top=\"2835\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1247\""
+            "w:top=\"2835\" w:right=\"1417\" w:bottom=\"1417\" w:left=\"1247\""
         ));
         assert_eq!(twips(Pt(0.025)), 1);
         assert_eq!(half_points(Pt(0.25)), 1);
         assert_eq!(eighths(Pt(0.0625)), 1);
+    }
+
+    #[test]
+    fn side_borders_leave_word_its_offset_out_of_the_gap() {
+        use crate::design::{Border, BorderSide};
+        let space = |side, gap| {
+            let border = Border {
+                side,
+                width: Some(Pt(1.5)),
+                color: None,
+                gap: Some(Pt(gap)),
+            };
+            let xml = paragraph_border(&border, None);
+            let at = xml.find("w:space=\"").unwrap() + "w:space=\"".len();
+            let end = at + xml[at..].find('"').unwrap();
+            xml[at..end].parse::<u32>().unwrap()
+        };
+        // Word draws a side border 1.4 pt further out than `w:space`
+        // (D26): layer 0's quote, a 13.75 pt gap, is 12.35 → 12.
+        assert_eq!(space(BorderSide::Left, 13.75), 12);
+        assert_eq!(space(BorderSide::Right, 13.75), 12);
+        assert_eq!(space(BorderSide::Left, 4.0), 3);
+        // Clamped to Word's 0 to 31 points.
+        assert_eq!(space(BorderSide::Left, 1.0), 0);
+        assert_eq!(space(BorderSide::Left, 40.0), 31);
+        // Top and bottom borders matched the model: the gap itself.
+        assert_eq!(space(BorderSide::Top, 13.75), 14);
+        assert_eq!(space(BorderSide::Bottom, 4.0), 4);
+        let all = paragraph_border(
+            &Border {
+                side: BorderSide::All,
+                width: None,
+                color: None,
+                gap: Some(Pt(6.0)),
+            },
+            None,
+        );
+        for (tag, space) in
+            [("top", 6), ("left", 5), ("bottom", 6), ("right", 5)]
+        {
+            assert!(
+                all.contains(&format!(
+                    "<w:{tag} w:val=\"single\" w:sz=\"6\" w:space=\"{space}\""
+                )),
+                "{all}"
+            );
+        }
     }
 }

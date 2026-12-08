@@ -421,10 +421,10 @@ fn code_css_only_with_features_code() {
         OutputMode::Standalone,
     );
     assert!(doc.theme_css.contains(
-        "/* code theme: Nord */\n@media not all and (prefers-color-scheme: dark) {\n"
+        "/* code theme: Nord */\n@media print, not all and (prefers-color-scheme: dark) {\n"
     ));
     assert!(doc.theme_css.contains(
-        "/* code theme (dark): OneHalfDark */\n@media (prefers-color-scheme: dark) {\n"
+        "/* code theme (dark): OneHalfDark */\n@media screen and (prefers-color-scheme: dark) {\n"
     ));
 }
 
@@ -446,6 +446,13 @@ impl MathHook for FakeMath {
 fn render_math(
     usage: MathUsage, font: MathmlFont, output: OutputMode,
 ) -> RenderedDocument {
+    render_math_with(usage, font, output, &writer::design::Design::default())
+}
+
+fn render_math_with(
+    usage: MathUsage, font: MathmlFont, output: OutputMode,
+    design: &writer::design::Design,
+) -> RenderedDocument {
     let (document, mut assets) = sample();
     let theme = default_theme();
     let mut config = Config::default();
@@ -461,7 +468,7 @@ fn render_math(
         assets: &mut assets,
         theme: &theme,
         config: &config,
-        design: &writer::design::Design::default(),
+        design,
         output,
         build,
         math: &mut math,
@@ -497,7 +504,12 @@ fn math_init_follows_math_usage() {
     assert!(!doc.html.contains("__writerKatexOptions"));
     let doc = render_math(usage, MathmlFont::System, OutputMode::Standalone);
     assert!(!doc.html.contains("@font-face"));
-    assert!(doc.html.contains("\"Latin Modern Math\", \"STIX Two Math\""));
+    // The installed copies' names follow the design's, which is Typst's
+    // alias (design.md §0.4).
+    assert!(doc.html.contains(concat!(
+        "\"New Computer Modern Math\", \"NewComputerModernMath\", ",
+        "\"NewComputerModern Math\", \"STIX Two Math\""
+    )));
     let usage = MathUsage { typst_mathml: true, ..MathUsage::default() };
     let doc = render_math(usage, MathmlFont::System, OutputMode::Standalone);
     assert!(doc.html.contains(writer::typst::html::EQUATION_CSS));
@@ -924,15 +936,68 @@ fn site_math_assets_are_emitted_as_hashed_files() {
     assert!(!doc.html.contains("asset:"));
     assert!(!doc.html.contains("data:font/"));
     assert!(
-        Regex::new(r"assets/latinmodern-math-[0-9a-f]{12}\.woff2")
+        Regex::new(r"assets/NewCMMath-Book-[0-9a-f]{12}\.woff2")
             .unwrap()
             .is_match(&doc.html)
     );
-    for prefix in ["katex.min-", "math-", "latinmodern-math-"] {
+    for prefix in ["katex.min-", "math-", "NewCMMath-Book-"] {
         assert!(doc.files.iter().any(|file| {
             file.path.file_name().unwrap().to_str().unwrap().starts_with(prefix)
         }));
     }
+}
+
+/// MathML's font follows `fonts.math` (R13 D28): its family leads the stack,
+/// and under `mathml_font = "embed"` its declared files are embedded instead
+/// of New Computer Modern Math; a family without files is named only.
+#[test]
+fn mathml_font_follows_the_designs_math_font() {
+    let usage = MathUsage { mathml: true, ..MathUsage::default() };
+    let file = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/xfmt/r12/theme/assets/fonts/SourceSans3-Regular.ttf");
+    let mut design = writer::design::Design::default();
+    design.fonts.math = Some(writer::design::Font {
+        family: "Source Math".into(),
+        files: vec![file],
+    });
+    let doc = render_math_with(
+        usage,
+        MathmlFont::Embed,
+        OutputMode::Standalone,
+        &design,
+    );
+    assert!(doc.html.contains(
+        "@font-face{font-family:\"Source Math\";src:url(data:font/ttf;base64,"
+    ));
+    assert!(!doc.html.contains("New Computer Modern Math"));
+    assert!(
+        doc.html
+            .contains("math { font-family: \"Source Math\", \"STIX Two Math\"")
+    );
+    let site = render_math_with(usage, MathmlFont::Embed, site(), &design);
+    assert!(site.files.iter().any(|file| {
+        let name = file.path.file_name().unwrap().to_str().unwrap();
+        name.starts_with("SourceSans3-Regular-")
+    }));
+    let system = render_math_with(
+        usage,
+        MathmlFont::System,
+        OutputMode::Standalone,
+        &design,
+    );
+    assert!(!system.html.contains("@font-face{font-family:\"Source Math\""));
+    design.fonts.math = Some(writer::design::Font {
+        family: "STIX Two Math".into(),
+        files: Vec::new(),
+    });
+    let doc = render_math_with(
+        usage,
+        MathmlFont::Embed,
+        OutputMode::Standalone,
+        &design,
+    );
+    assert!(!doc.html.contains("data:font/woff2;base64,"));
+    assert!(doc.html.contains("math { font-family: \"STIX Two Math\", "));
 }
 
 #[test]

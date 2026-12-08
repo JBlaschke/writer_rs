@@ -861,7 +861,10 @@ mod tests {
             markers(&document, Target::Html, &Config::default()),
             ["BIB-PREFIX", "BIB-BODY"],
         );
-        document.blocks.insert(0, Block::Toc { depth: 1, span: None });
+        document.blocks.insert(
+            0,
+            Block::Toc { depth: 1, span: None, native_title: false },
+        );
         assert_eq!(
             markers(&document, Target::Html, &Config::default()),
             ["TOC", "BIB-PREFIX", "BIB-BODY"],

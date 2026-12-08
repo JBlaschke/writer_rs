@@ -3,33 +3,261 @@ source: tests/html_design.rs
 expression: css
 ---
 /* design: tokens */
-:root{--w-font-body:"Source Sans 3",system-ui,sans-serif;--w-font-heading:"Source Sans 3",system-ui,sans-serif;--w-font-size:11pt;--w-line-height:1.35;--w-text:#242424;--w-muted:#575757;--w-accent:#a96d4b;--w-link:#a96d4b}
+:root{--w-font-body:"Source Sans 3",system-ui,sans-serif;--w-font-heading:"Source Sans 3",system-ui,sans-serif;--w-font-mono:"DejaVu Sans Mono",ui-monospace,monospace;--w-font-size:1rem;--w-line-height:1.35;--w-measure:42rem;--w-text:#242424;--w-bg:#ffffff;--w-muted:#575757;--w-accent:#a96d4b;--w-link:#a96d4b;--w-border:#c8c9c3;--w-code-bg:#f2f1ec;--w-code-highlight:#fff0b3;--w-error:#cc0000;--w-callout-note:#326b9a;--w-callout-tip:#2c7758;--w-callout-important:#7954a1;--w-callout-warning:#946118;--w-callout-caution:#b24438;--w-callout-other:#5c626d}
+/* design: defaults */
+body{background-color:var(--w-bg);color:var(--w-text);font-family:var(--w-font-body);font-size:var(--w-font-size);line-height:var(--w-line-height)}
+@page{background-color:var(--w-bg)}
+@media print{html{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+:where([data-writer-document]) pre,:where([data-writer-document]) code{-webkit-hyphens:manual;hyphens:manual}
+:where([data-writer-document]) a{-webkit-hyphens:manual;hyphens:manual}
+:where([data-writer-document]) pre,:where([data-writer-document]) code,:where([data-writer-document]) .katex{direction:ltr;unicode-bidi:isolate}
+html{-webkit-hyphens:manual;hyphens:manual;orphans:2;widows:2;font-kerning:normal;font-variant-ligatures:common-ligatures}
+@property --_script-base{syntax:"<length>";inherits:true;initial-value:0px}
+:where([data-writer-document]) *{--_script-base:1em}
+:where([data-writer-document]) :is(sup,sub){--_script-base:inherit;line-height:0}
+:where([data-writer-document]) .task-list-item{list-style-type:none}
+:where([data-writer-document]) li+li{margin-top:0.25rem}
+:where([data-writer-document]) li>ul,:where([data-writer-document]) li>ol{margin-block:0.25rem 0}
+:where([data-writer-document]) li>pre,:where([data-writer-document]) li>:is(blockquote,dl,table,figure,div):where(:not(:first-child)){margin-top:0.25rem}
+:where([data-writer-document]) ul,:where([data-writer-document]) ol{padding-inline-start:2rem}
+:where([data-writer-document]) li:where(:not(nav.toc li)){padding-inline-start:0.75rem}
+@counter-style w-decimal{system:extends decimal;suffix:"."}
+:where([data-writer-document]) ol{list-style-type:w-decimal}
+:where([data-writer-document]) .task-list-item>input,:where([data-writer-document]) .task-list-item>p>input{position:absolute;inset-inline-start:auto;inset-inline-end:100%;margin-inline-end:0}
+:where([data-writer-document]) ul{list-style-type:"•"}
+:where([data-writer-document]) :where(ul,ol) ul{list-style-type:"◦"}
+:where([data-writer-document]) :where(ul,ol) :where(ul,ol) ul{list-style-type:"‣"}
+:where([data-writer-document]) :where(ul,ol) :where(ul,ol) :where(ul,ol) ul{list-style-type:"•"}
+:where([data-writer-document]) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) ul{list-style-type:"◦"}
+:where([data-writer-document]) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) ul{list-style-type:"‣"}
+:where([data-writer-document]) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) ul{list-style-type:"•"}
+:where([data-writer-document]) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) ul{list-style-type:"◦"}
+:where([data-writer-document]) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) :where(ul,ol) ul{list-style-type:"‣"}
+:where([data-writer-document]) a{color:var(--w-link);text-decoration-line:underline;text-decoration-style:solid;text-decoration-skip-ink:none;text-decoration-thickness:0.05em;text-underline-offset:0.025em}
+:where([data-writer-document]) .unresolved,:where([data-writer-document]) .unresolved-reference{color:var(--w-error);text-decoration-line:underline;text-decoration-style:solid;text-decoration-skip-ink:none;text-decoration-thickness:0.05em;text-underline-offset:0.025em}
+:where([data-writer-document]) .toc a{color:var(--w-text);text-decoration-line:none}
+:where([data-writer-document]) .toc .unresolved,:where([data-writer-document]) .toc .unresolved-reference{color:inherit;text-decoration-line:none}
+:where([data-writer-document]) .footnote-ref a,:where([data-writer-document]) .footnote-back,:where([data-writer-document]) a[role="doc-biblioref"]{color:inherit;text-decoration-line:none}
+:where([data-writer-document]) .author-email{text-decoration-line:none}
+[data-style="Abstract"]{margin-inline-start:3.5rem;margin-inline-end:3.5rem}
+[data-style="Abstract Title"]{font-size:0.8636rem;font-weight:700;text-transform:uppercase;letter-spacing:0.0691rem;margin-top:0;margin-bottom:0.9277rem}
+[data-style="Abstract Title"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Abstract Title"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Abstract Title"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Abstract Title"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Abstract Title"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Abstract Title"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Abstract Title"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Abstract Title"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Abstract Title"]) *,.equation>*)){margin-bottom:0}
+[data-style="Author"]{font-size:1rem;text-align:center;margin-top:0;margin-bottom:0}
+[data-style="Author"] p{text-align:inherit}
+[data-style="Author"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Author"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Author"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Author"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Author"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Author"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Author"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Author"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Author"]) *,.equation>*)){margin-bottom:0}
+[data-style="Block Text"]{color:var(--w-muted);margin-inline-start:0;margin-inline-end:0;border-inline-start:1.5pt solid var(--w-border);padding-inline-start:1.25rem}
+[data-style="Caption"]{font-size:0.9091rem;color:var(--w-muted);font-style:normal;text-align:start;margin-bottom:0.54rem}
+[data-style="Caption"] p{text-align:inherit}
+[data-style="Caption"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Caption"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Caption"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Caption"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Caption"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Caption"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Caption"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Caption"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Caption"]) *,.equation>*)){margin-bottom:0}
+[data-style="Compact"]{text-align:start;margin-top:0.5rem;margin-bottom:0.5rem}
+[data-style="Compact"] p{text-align:inherit}
+[data-style="Compact"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Compact"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Compact"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Compact"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Compact"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Compact"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Compact"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Compact"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Compact"]) *,.equation>*)){margin-bottom:0}
+[data-style="Date"]{color:var(--w-muted);text-align:center;margin-top:0.9091rem}
+[data-style="Date"] p{text-align:inherit}
+[data-style="Date"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Date"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Date"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Date"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Date"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Definition"]{margin-top:0.25rem;margin-bottom:0.9277rem;margin-inline-start:1.5rem}
+[data-style="Definition"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Definition"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Definition"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Definition"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Definition"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Definition"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Definition"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Definition"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Definition"]) *,.equation>*)){margin-bottom:0}
+[data-style="Definition Term"]{font-weight:700;margin-bottom:0;break-inside:avoid;break-after:avoid}
+[data-style="Definition Term"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Definition Term"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Definition Term"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Definition Term"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Definition Term"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Definition Term"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Definition Term"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Definition Term"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Definition Term"]) *,.equation>*)){margin-bottom:0}
+[data-style="Figure"]{margin-top:1.75rem;margin-bottom:1.75rem}
+[data-style="Figure"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Figure"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Figure"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Figure"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Figure"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Figure"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Figure"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Figure"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Figure"]) *,.equation>*)){margin-bottom:0}
+[data-style="Footer"]{font-size:0.7727rem;color:var(--w-muted)}
+[data-style="Header"]{font-size:1rem;color:var(--w-text)}
+[data-style="Heading 1"]{font-family:var(--w-font-heading);font-size:1.8636rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:3.7273rem;margin-bottom:1.2114rem;break-inside:avoid;break-after:avoid}
+[data-style="Heading 1"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Heading 1"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Heading 1"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Heading 1"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Heading 1"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Heading 1"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Heading 1"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Heading 1"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Heading 1"]) *,.equation>*)){margin-bottom:0}
+[data-style="Heading 2"]{font-family:var(--w-font-heading);font-size:1.4545rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:2.9091rem;margin-bottom:0.9455rem;break-inside:avoid;break-after:avoid}
+[data-style="Heading 2"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Heading 2"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Heading 2"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Heading 2"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Heading 2"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Heading 2"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Heading 2"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Heading 2"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Heading 2"]) *,.equation>*)){margin-bottom:0}
+[data-style="Heading 3"]{font-family:var(--w-font-heading);font-size:1.1818rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:2.3636rem;margin-bottom:0.7682rem;break-inside:avoid;break-after:avoid}
+[data-style="Heading 3"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Heading 3"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Heading 3"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Heading 3"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Heading 3"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Heading 3"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Heading 3"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Heading 3"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Heading 3"]) *,.equation>*)){margin-bottom:0}
+[data-style="Heading 4"]{font-family:var(--w-font-heading);font-size:1rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:2rem;margin-bottom:0.65rem;break-inside:avoid;break-after:avoid}
+[data-style="Heading 4"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Heading 4"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Heading 4"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Heading 4"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Heading 4"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Heading 4"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Heading 4"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Heading 4"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Heading 4"]) *,.equation>*)){margin-bottom:0}
+[data-style="Heading 5"]{font-family:var(--w-font-heading);font-size:1rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:2rem;margin-bottom:0.65rem;break-inside:avoid;break-after:avoid}
+[data-style="Heading 5"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Heading 5"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Heading 5"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Heading 5"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Heading 5"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Heading 5"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Heading 5"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Heading 5"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Heading 5"]) *,.equation>*)){margin-bottom:0}
+[data-style="Heading 6"]{font-family:var(--w-font-heading);font-size:1rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:2rem;margin-bottom:0.65rem;break-inside:avoid;break-after:avoid}
+[data-style="Heading 6"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Heading 6"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Heading 6"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Heading 6"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Heading 6"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Heading 6"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Heading 6"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Heading 6"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Heading 6"]) *,.equation>*)){margin-bottom:0}
+[data-style="Horizontal Rule"]{margin-top:2rem;margin-bottom:2rem;border-top:0.75pt solid var(--w-border)}
+[data-style="Horizontal Rule"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Horizontal Rule"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Horizontal Rule"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Horizontal Rule"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Horizontal Rule"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Horizontal Rule"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Horizontal Rule"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Horizontal Rule"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Horizontal Rule"]) *,.equation>*)){margin-bottom:0}
+[data-style="Image Caption"]{text-align:center;margin-top:0.54rem;margin-bottom:0.9277rem}
+[data-style="Image Caption"] p{text-align:inherit}
+[data-style="Image Caption"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Image Caption"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Image Caption"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Image Caption"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Image Caption"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Image Caption"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Image Caption"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Image Caption"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Image Caption"]) *,.equation>*)){margin-bottom:0}
+[data-style="Subtitle"]{font-family:var(--w-font-heading);font-size:1.1818rem;color:var(--w-muted);text-align:center;margin-top:0;margin-bottom:1.4773rem}
+[data-style="Subtitle"] p{text-align:inherit}
+[data-style="Subtitle"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Subtitle"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Subtitle"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Subtitle"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Subtitle"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Subtitle"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Subtitle"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Subtitle"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Subtitle"]) *,.equation>*)){margin-bottom:0}
+[data-style="TOC Heading"]{font-family:var(--w-font-heading);font-size:1.8636rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:3.7273rem;margin-bottom:1.2114rem;break-inside:avoid;break-after:avoid}
+[data-style="TOC Heading"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="TOC Heading"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="TOC Heading"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="TOC Heading"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="TOC Heading"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="TOC Heading"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="TOC Heading"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="TOC Heading"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="TOC Heading"]) *,.equation>*)){margin-bottom:0}
+[data-style="Table Caption"]{text-align:start;margin-bottom:0.54rem}
+[data-style="Table Caption"] p{text-align:inherit}
+[data-style="Table Caption"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Table Caption"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Table Caption"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Table Caption"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Table Caption"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Table Caption"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Table Caption"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Table Caption"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Table Caption"]) *,.equation>*)){margin-bottom:0}
+[data-style="Title"]{font-family:var(--w-font-heading);font-size:2.4091rem;line-height:1.25;font-weight:700;text-align:center;margin-top:0;margin-bottom:0.9636rem}
+[data-style="Title"] p{text-align:inherit}
+[data-style="Title"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Title"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Title"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Title"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Title"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Title"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Title"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Title"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Title"]) *,.equation>*)){margin-bottom:0}
+[data-style="center"]{text-align:center}
+[data-style="center"] p{text-align:inherit}
+[data-style="large"]{font-size:1.2727rem}
+[data-style="left"]{text-align:start}
+[data-style="left"] p{text-align:inherit}
+[data-style="right"]{text-align:end}
+[data-style="right"] p{text-align:inherit}
+[data-style="small"]{font-size:0.8636rem}
+[data-style="toc 1"]{font-family:var(--w-font-body);font-size:1rem;margin-bottom:0.25rem;margin-inline-start:0}
+[data-style="toc 1"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="toc 1"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="toc 1"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="toc 1"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="toc 1"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="toc 1"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="toc 1"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="toc 1"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="toc 1"]) *,.equation>*)){margin-bottom:0}
+[data-style="toc 2"]{font-family:var(--w-font-body);font-size:1rem;margin-bottom:0.25rem;margin-inline-start:1.2rem}
+[data-style="toc 2"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="toc 2"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="toc 2"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="toc 2"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="toc 2"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="toc 2"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="toc 2"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="toc 2"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="toc 2"]) *,.equation>*)){margin-bottom:0}
+[data-style="toc 3"]{font-family:var(--w-font-body);font-size:1rem;margin-bottom:0.25rem;margin-inline-start:2.4rem}
+[data-style="toc 3"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="toc 3"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="toc 3"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="toc 3"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="toc 3"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="toc 3"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="toc 3"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="toc 3"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="toc 3"]) *,.equation>*)){margin-bottom:0}
+[data-style="toc 4"]{font-family:var(--w-font-body);font-size:1rem;margin-bottom:0.25rem;margin-inline-start:3.6rem}
+[data-style="toc 4"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="toc 4"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="toc 4"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="toc 4"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="toc 4"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="toc 4"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="toc 4"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="toc 4"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="toc 4"]) *,.equation>*)){margin-bottom:0}
+[data-style="toc 5"]{font-family:var(--w-font-body);font-size:1rem;margin-bottom:0.25rem;margin-inline-start:4.8rem}
+[data-style="toc 5"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="toc 5"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="toc 5"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="toc 5"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="toc 5"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="toc 5"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="toc 5"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="toc 5"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="toc 5"]) *,.equation>*)){margin-bottom:0}
+[data-style="toc 6"]{font-family:var(--w-font-body);font-size:1rem;margin-bottom:0.25rem;margin-inline-start:6rem}
+[data-style="toc 6"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="toc 6"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="toc 6"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="toc 6"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="toc 6"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="toc 6"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="toc 6"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="toc 6"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="toc 6"]) *,.equation>*)){margin-bottom:0}
+:where([data-writer-document]) h1:where(:not(.title)),:where([data-writer-document]) .references-title{font-family:var(--w-font-heading);font-size:1.8636rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:3.7273rem;margin-bottom:1.2114rem;break-inside:avoid;break-after:avoid}
+:where([data-writer-document]) h2{font-family:var(--w-font-heading);font-size:1.4545rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:2.9091rem;margin-bottom:0.9455rem;break-inside:avoid;break-after:avoid}
+:where([data-writer-document]) h3{font-family:var(--w-font-heading);font-size:1.1818rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:2.3636rem;margin-bottom:0.7682rem;break-inside:avoid;break-after:avoid}
+:where([data-writer-document]) h4{font-family:var(--w-font-heading);font-size:1rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:2rem;margin-bottom:0.65rem;break-inside:avoid;break-after:avoid}
+:where([data-writer-document]) h5{font-family:var(--w-font-heading);font-size:1rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:2rem;margin-bottom:0.65rem;break-inside:avoid;break-after:avoid}
+:where([data-writer-document]) h6{font-family:var(--w-font-heading);font-size:1rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:2rem;margin-bottom:0.65rem;break-inside:avoid;break-after:avoid}
+:where([data-writer-document]) p.toc-title{font-family:var(--w-font-heading);font-size:1.8636rem;line-height:1.25;color:var(--w-text);font-weight:700;margin-top:3.7273rem;margin-bottom:1.2114rem;break-inside:avoid;break-after:avoid}
+:where([data-writer-document]) nav.toc>ol>li>a{display:block;font-family:var(--w-font-body);font-size:1rem;margin-bottom:0.25rem}
+:where([data-writer-document]) nav.toc>ol{padding-inline-start:0;margin-inline-start:0}
+:where([data-writer-document]) nav.toc>ol>li>ol>li>a{display:block;font-family:var(--w-font-body);font-size:1rem;margin-bottom:0.25rem}
+:where([data-writer-document]) nav.toc>ol>li>ol{padding-inline-start:0;margin-inline-start:1.2rem}
+:where([data-writer-document]) nav.toc>ol>li>ol>li>ol>li>a{display:block;font-family:var(--w-font-body);font-size:1rem;margin-bottom:0.25rem}
+:where([data-writer-document]) nav.toc>ol>li>ol>li>ol{padding-inline-start:0;margin-inline-start:1.2rem}
+:where([data-writer-document]) nav.toc>ol>li>ol>li>ol>li>ol>li>a{display:block;font-family:var(--w-font-body);font-size:1rem;margin-bottom:0.25rem}
+:where([data-writer-document]) nav.toc>ol>li>ol>li>ol>li>ol{padding-inline-start:0;margin-inline-start:1.2rem}
+:where([data-writer-document]) nav.toc>ol>li>ol>li>ol>li>ol>li>ol>li>a{display:block;font-family:var(--w-font-body);font-size:1rem;margin-bottom:0.25rem}
+:where([data-writer-document]) nav.toc>ol>li>ol>li>ol>li>ol>li>ol{padding-inline-start:0;margin-inline-start:1.2rem}
+:where([data-writer-document]) nav.toc>ol>li>ol>li>ol>li>ol>li>ol>li>ol>li>a{display:block;font-family:var(--w-font-body);font-size:1rem;margin-bottom:0.25rem}
+:where([data-writer-document]) nav.toc>ol>li>ol>li>ol>li>ol>li>ol>li>ol{padding-inline-start:0;margin-inline-start:1.2rem}
+:where([data-writer-document]) figure.figure{margin-top:1.75rem;margin-bottom:1.75rem}
+:where([data-writer-document]) figcaption{font-size:0.9091rem;color:var(--w-muted);font-style:normal;text-align:start;margin-bottom:0.54rem}
+:where([data-writer-document]) .kind-table>figcaption{text-align:start;margin-bottom:0.54rem}
+:where([data-writer-document]) .kind-image>figcaption,:where([data-writer-document]) .kind-other>figcaption{text-align:center;margin-top:0.54rem}
+:where([data-writer-document]) .kind-table>figcaption+*,:where([data-writer-document]) .kind-listing>figcaption+*{margin-top:0}
+:where([data-writer-document]) .kind-other>:has(+figcaption){margin-bottom:0}
+:where([data-writer-document]) :where(span).subcaption{font-size:0.8636rem}
+:where([data-writer-document]) .caption-label{font-weight:700}
+:where([data-writer-document]) blockquote{color:var(--w-muted);margin-inline-start:0;margin-inline-end:0;border-inline-start:1.5pt solid var(--w-border);padding-inline-start:1.25rem}
+:where([data-writer-document]) blockquote>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+:where([data-writer-document]) blockquote>:nth-child(1 of :where(:not(div:empty:not([data-style])))),:where([data-writer-document]) blockquote :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not(blockquote :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not(blockquote) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+:where([data-writer-document]) blockquote>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),:where([data-writer-document]) blockquote :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not(blockquote :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not(blockquote) *,.equation>*)){margin-bottom:0}
+:where([data-writer-document]) dt{font-weight:700;margin-bottom:0;break-inside:avoid;break-after:avoid}
+:where([data-writer-document]) dd{margin-top:0.25rem;margin-inline-start:1.5rem}
+:where([data-writer-document]) hr{border:0}
+:where([data-writer-document]) hr{margin-top:2rem;margin-bottom:2rem;border-top:0.75pt solid var(--w-border)}
+:where([data-writer-document]) pre{color:var(--w-text);text-align:start;tab-size:4}
+:where([data-writer-document]) pre>code{display:block;font:inherit}
+:where([data-writer-document]) pre .line{display:inline-block;min-width:100%}
+:where([data-writer-document]) pre.numbered{counter-reset:line}
+:where([data-writer-document]) pre.numbered .line::before{counter-increment:line;content:counter(line);display:inline-block;min-width:calc(var(--_line-digits,3)*1ch);margin-right:1.5ch;color:var(--w-muted);text-align:right;user-select:none}
+:where([data-writer-document]) pre .line.highlight{background-color:var(--w-code-highlight)}
+:where([data-writer-document]) pre.output-stream-stderr,:where([data-writer-document]) pre.output-error{border-inline-start:1.5pt solid var(--w-error);border-start-start-radius:0;border-end-start-radius:0;background-color:var(--w-error-bg,color-mix(in srgb,var(--w-error) 7%,var(--w-bg)))}
+:where([data-writer-document]) .cell>:last-child,:where([data-writer-document]) .cell-outputs>:last-child,:where([data-writer-document]) .output>:last-child{margin-bottom:0}
+:where([data-writer-document]) .equation .katex-display{margin:0}
+:where([data-writer-document]) pre .line.highlight{margin-inline-end:-0.8636rem;padding-inline-end:0.8636rem;margin-inline-start:-0.8636rem;padding-inline-start:0.8636rem}
+:where([data-writer-document]) pre{line-height:1.5;padding-top:0.8636rem;padding-inline-end:0.8636rem;padding-bottom:0.8636rem;padding-inline-start:0.8636rem;border-radius:0.25rem;background-color:var(--w-code-bg);font-family:var(--w-font-mono);font-size:0.8636rem}
+:where([data-writer-document]) :not(pre)>code{padding:0.1em 0.3em;border-radius:0.2em;background-color:var(--w-code-bg);font-family:var(--w-font-mono);font-size:0.9091rem}
+:where([data-writer-document]) .cell-prompt{font-family:var(--w-font-mono);font-size:0.7727rem;color:var(--w-muted)}
+:where([data-writer-document]) .equation{margin-top:1.5rem;margin-bottom:1.5rem}
+:where([data-writer-document]) .callout{--_callout:var(--w-callout-other)}
+:where([data-writer-document]) .callout-note{--_callout:var(--w-callout-note)}
+:where([data-writer-document]) .callout-tip{--_callout:var(--w-callout-tip)}
+:where([data-writer-document]) .callout-important{--_callout:var(--w-callout-important)}
+:where([data-writer-document]) .callout-warning{--_callout:var(--w-callout-warning)}
+:where([data-writer-document]) .callout-caution{--_callout:var(--w-callout-caution)}
+:where([data-writer-document]) .callout>:nth-child(1 of :where(:not(div:empty:not([data-style])))){margin-top:0}
+:where([data-writer-document]) .callout>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),:where([data-writer-document]) .callout :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not(.callout :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not(.callout) *,.equation>*)){margin-bottom:0}
+:where([data-writer-document]) .callout{margin-top:1.5rem;margin-bottom:1.5rem;padding-top:0.85rem;padding-inline-end:1.15rem;padding-bottom:0.85rem;padding-inline-start:1.4rem;background-image:linear-gradient(var(--_callout),var(--_callout));background-size:0.25rem 100%;background-repeat:no-repeat;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+:where([data-writer-document]) .callout:dir(rtl){background-position-x:100%}
+:where([data-writer-document]) .callout-title{font-family:var(--w-font-heading);font-weight:700;margin-bottom:0.4rem}
+:where([data-writer-document]) th,:where([data-writer-document]) td{text-align:start;padding-top:0.5rem;padding-bottom:0.5rem}
+:where([data-writer-document]) table{border-collapse:collapse;width:100%;margin-top:1.5rem;margin-bottom:1.5rem;border-top:1.5pt solid var(--w-text);border-bottom:1.5pt solid var(--w-text)}
+:where([data-writer-document]) thead:where(:not(:last-child)){border-bottom:0.75pt solid var(--w-text)}
+:where([data-writer-document]) th,:where([data-writer-document]) td{vertical-align:top;padding-inline:0.65rem}
+:where([data-writer-document]) th,:where([data-writer-document]) thead td{font-weight:700}
+:where([data-writer-document]) :is(ul,ol):has(>li>p)>li>table{margin-top:1.5rem}
+:where([data-writer-document]) .output>table:first-child{margin-top:0}
+:where([data-writer-document]) .footnotes{font-size:0.9091rem}
+:where([data-writer-document]) .footnote-ref{font-size:0.6364rem}
+:where([data-writer-document]) .footnote-ref,:where([data-writer-document]) .footnote-back{line-height:0}
+:where([data-writer-document]) .footnotes>hr{margin-inline:0 auto;border:0;width:33%;border-top:0.5pt solid var(--w-border);margin-top:1rem;margin-bottom:0.5rem}
+:where([data-writer-document]) .footnotes>ol>li+li,:where([data-writer-document]) .footnotes>ol>li>:is(p,ul,ol,dl,blockquote,div:not(.equation))+:is(p,ul,ol,dl,blockquote),:where([data-writer-document]) .footnotes>ol>li>:is(p,ul,ol,dl,blockquote,div:not(.equation))+div:not(.equation)>:first-child,:where([data-writer-document]) .footnotes>ol>li :is(ul,ol):has(>li>p)>li+li,:where([data-writer-document]) .footnotes>ol>li :is(ul,ol):has(>li>p)>li>:is(p,ul,ol,dl,blockquote)+:is(p,ul,ol,dl,blockquote),:where([data-writer-document]) .footnotes>ol>li blockquote>:is(p,ul,ol,dl,blockquote)+:is(p,ul,ol,dl,blockquote),:where([data-writer-document]) .footnotes>ol>li div:not(.equation)>:is(p,ul,ol,dl,blockquote,div:not(.equation))+:is(p,ul,ol,dl,blockquote),:where([data-writer-document]) .footnotes>ol>li div:not(.equation)>:is(p,ul,ol,dl,blockquote,div:not(.equation))+div:not(.equation)>:first-child{margin-top:0.5rem}
+:where([data-writer-document]) .footnotes>ol>li>:last-child,:where([data-writer-document]) .footnotes>ol>li>:is(p,ul,ol,dl,blockquote):has(+:is(p,ul,ol,dl,blockquote,div:not(.equation))),:where([data-writer-document]) .footnotes>ol>li :is(ul,ol):has(>li>p)>li>:is(p,ul,ol,dl,blockquote),:where([data-writer-document]) .footnotes>ol>li blockquote>:is(p,ul,ol,dl,blockquote):has(+:is(p,ul,ol,dl,blockquote)),:where([data-writer-document]) .footnotes>ol>li div:not(.equation)>:is(p,ul,ol,dl,blockquote):has(+:is(p,ul,ol,dl,blockquote,div:not(.equation))),:where([data-writer-document]) .footnotes>ol>li div:not(.equation)>:last-child{margin-bottom:0}
+:where([data-writer-document]) .csl-entry{font-size:0.9545rem;margin-bottom:0.7159rem}
+:where([data-writer-document]) .csl-entry::after{content:"";display:block;clear:both}
+:where([data-writer-document]) .csl-left-margin{float:inline-start;text-indent:0;min-width:1.9091rem}
+:where([data-writer-document]) .csl-right-inline{text-indent:0;margin-inline-start:1.9091rem}
+:where([data-writer-document]) .hanging-indent .csl-entry{padding-inline-start:1.9091rem;text-indent:-1.9091rem}
+:where([data-writer-document]) .hanging-indent .csl-left-margin{margin-inline-start:-1.9091rem}
+:where([data-writer-document]) .hanging-indent .csl-right-inline{margin-inline-start:0}
+:where([data-writer-document]) td:empty::before,:where([data-writer-document]) th:empty::before{content:"\200b"}
+:where([data-writer-document]) .title{font-family:var(--w-font-heading);font-size:2.4091rem;line-height:1.25;font-weight:700;text-align:center;margin-top:0;margin-bottom:0.9636rem}
+:where([data-writer-document]) p.subtitle{font-family:var(--w-font-heading);font-size:1.1818rem;color:var(--w-muted);text-align:center;margin-top:0;margin-bottom:1.4773rem}
+:where([data-writer-document]) p.author{font-size:1rem;text-align:center;margin-top:0;margin-bottom:0}
+:where([data-writer-document]) .authors{margin-top:0;margin-bottom:0}
+:where([data-writer-document]) p.date{color:var(--w-muted);text-align:center;margin-top:0.9091rem}
+:where([data-writer-document]) section.abstract{margin-inline-start:3.5rem;margin-inline-end:3.5rem}
+:where([data-writer-document]) .abstract-title{font-size:0.8636rem;font-weight:700;text-transform:uppercase;letter-spacing:0.0691rem;margin-top:0}
+:where([data-writer-document]) .author-name{font-weight:700}
+:where([data-writer-document]) .author-affiliation,:where([data-writer-document]) .author-email,:where([data-writer-document]) .author-id{font-size:0.9091rem;color:var(--w-muted)}
+:where([data-writer-document]) .title-block>:nth-last-child(1 of .title,.subtitle,.authors,.date){border-bottom:0.75pt solid var(--w-border);padding-bottom:2rem;margin-bottom:2.5rem}
 /* @default/styles/theme.css */
 @layer writer-default {
 :root {
     color-scheme: light dark;
-    --w-font-body: Charter, "Bitstream Charter", "Sitka Text", Cambria, serif;
-    --w-font-heading: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --w-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --w-font-size: 1rem;
-    --w-line-height: 1.6;
-    --w-measure: 42rem;
-    --w-text: #23262b;
-    --w-bg: #fffefb;
-    --w-muted: #5c626d;
-    --w-accent: #366b76;
-    --w-link: #235c93;
-    --w-border: #c8c9c3;
-    --w-code-bg: #f2f1ec;
-    --w-code-highlight: #fff0b3;
-    --w-callout-note: #326b9a;
-    --w-callout-tip: #2c7758;
-    --w-callout-important: #7954a1;
-    --w-callout-warning: #946118;
-    --w-callout-caution: #b24438;
-    --w-callout-other: #5c626d;
-    --w-error: #cc0000;
-    --w-error-bg: #fcedeb;
+    --w-error-bg: initial;
 }
 }
 
@@ -56,11 +284,6 @@ expression: css
 
 body {
     margin: 0;
-    background-color: var(--w-bg);
-    color: var(--w-text);
-    font-family: var(--w-font-body);
-    font-size: var(--w-font-size);
-    line-height: var(--w-line-height);
     overflow-wrap: break-word;
 }
 
@@ -75,154 +298,69 @@ img {
     height: auto;
 }
 
-h1, h2, h3, h4, h5, h6 {
-    margin: 2em 0 .65em;
-    font-family: var(--w-font-heading);
-    line-height: 1.25;
-    font-weight: 650;
-    scroll-margin-top: 1rem;
-}
-
-h1 { font-size: 1.85em; }
-h2 { font-size: 1.45em; }
-h3 { font-size: 1.2em; }
-h4, h5, h6 { font-size: 1em; }
+/* The headings' look is the design's (Heading 1 to 6). */
+h1, h2, h3, h4, h5, h6 { scroll-margin-top: 1rem; }
 
 .number {
     color: var(--w-muted);
     font-variant-numeric: tabular-nums;
 }
 
-a {
-    color: var(--w-link);
-    text-underline-offset: .15em;
-    text-decoration-thickness: .06em;
-}
-
+/* The design's rules decide the document's links; these colours reach links
+   a layout places outside it, such as an html.toc sidebar (R13 D23). */
+a { color: var(--w-link); }
+.toc a { color: var(--w-text); }
 a:hover { color: var(--w-accent); }
 a:focus-visible { outline: 2px solid var(--w-accent); outline-offset: 3px; }
 
-p, ul, ol, dl, blockquote, pre { margin: 0 0 1.15em; }
-li > ul, li > ol { margin-bottom: .35em; }
-li + li { margin-top: .25em; }
-dt { font-weight: bold; }
-dd { margin: .25em 0 1em 1.5em; }
+/* Lists, definition lists, block quotes and rules are the design's
+   ([design.lists], Block Text, Definition Term, Definition and Horizontal
+   Rule; T112). */
 
-blockquote {
-    margin-left: 0;
-    padding: .25em 0 .25em 1.25em;
-    border-left: 2px solid var(--w-border);
-    color: var(--w-muted);
-}
+/* The title block's look, its closing rule and the abstract's are the
+   design's (Title to Abstract, [design.title_block]). The authors stand one
+   under another, as in the PDF and Word, each contact line on its own. */
+.author-affiliation, .author-email, .author-id { display: block; }
 
-blockquote > :last-child { margin-bottom: 0; }
-hr { margin: 2em 0; border: 0; border-top: 1px solid var(--w-border); }
-
-.title-block {
-    margin-bottom: 2.5rem;
-    padding-bottom: 2rem;
-    border-bottom: 1px solid var(--w-border);
-    text-align: center;
-}
-
-.title { margin: 0 0 .4em; font-size: 2.4em; letter-spacing: -.025em; }
-.subtitle { margin-bottom: 1.25em; font-size: 1.2em; color: var(--w-muted); }
-.authors {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 1em 2em;
-}
-.author { margin: 0; }
-.author-name { font-weight: bold; }
-.author-affiliation, .author-email, .author-id {
-    display: block;
-    font-size: .9em;
-    color: var(--w-muted);
-}
-.date { margin: 1em 0 0; color: var(--w-muted); }
-.abstract { margin: 2rem auto 0; max-width: 36rem; text-align: left; }
-.abstract-title {
-    font-family: var(--w-font-heading);
-    font-size: .85em;
-    font-weight: bold;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-}
-.abstract > :last-child { margin-bottom: 0; }
-
-.task-list { list-style: none; }
+/* The design puts a task's box where a bullet or a number sits (D25); the
+   list's other items keep theirs. */
+.task-list > .task-list-item { list-style: none; }
 .task-list-item { position: relative; }
 .task-list-item > input, .task-list-item > p > input {
     position: absolute;
-    left: -1.6em;
     margin: .45em 0 0;
     accent-color: var(--w-accent);
 }
 
-table {
-    width: 100%;
-    margin: 1.5em 0;
-    border-collapse: collapse;
-    border-top: 2px solid var(--w-text);
-    border-bottom: 2px solid var(--w-text);
-    font-variant-numeric: tabular-nums;
-}
-thead { border-bottom: 1px solid var(--w-text); }
-tfoot, tbody + tbody { border-top: 1px solid var(--w-border); }
-th, td { padding: .5em .65em; text-align: left; vertical-align: top; }
-th { font-weight: bold; }
+/* A table's width, spaces, rules, insets, alignment and header are the
+   design's ([design.table] and Compact; T114). A cell's last block ends at
+   its padding, and a column keeps the alignment its source gives it. */
 th > :last-child, td > :last-child { margin-bottom: 0; }
 .align-left { text-align: left; }
 .align-center { text-align: center; }
 .align-right { text-align: right; }
 
-figure.figure { margin: 1.75em 0; }
+/* The figure's spaces and the captions' look are the design's (Figure,
+   Caption, Image Caption, Table Caption and [design.caption]). */
+figure.figure { margin-inline: 0; }
 .kind-image, .kind-other { text-align: center; }
 .kind-image > img { display: block; margin: 0 auto; }
 .kind-table, .kind-listing { text-align: left; }
-figcaption { margin: .6em 0; font-size: .9em; color: var(--w-muted); }
-.caption-label { font-weight: bold; }
 
-.hl-code {
-    background-color: var(--w-code-bg);
-    color: var(--w-text);
-}
-pre.hl-code {
-    overflow-x: auto;
-    padding: 1em;
-    border-radius: .25rem;
-    font-family: var(--w-font-mono);
-    font-size: .85em;
-    line-height: 1.5;
-    tab-size: 4;
-}
-pre.hl-code > code { display: block; font: inherit; }
-:not(pre) > code {
-    padding: .1em .3em;
-    border-radius: .2em;
-    background-color: var(--w-code-bg);
-    font-family: var(--w-font-mono);
-    font-size: .9em;
-}
-pre.numbered { counter-reset: line; }
-pre.numbered .line::before {
-    counter-increment: line;
-    content: counter(line);
-    display: inline-block;
-    min-width: 3ch;
-    margin-right: 1.5ch;
-    color: var(--w-muted);
-    text-align: right;
-    user-select: none;
-}
-pre.hl-code .line { display: inline-block; min-width: 100%; }
-.line.highlight, span.highlight { background-color: var(--w-code-highlight); }
+/* The code's look, its line numbers and highlighted lines, inline code,
+   the equations' spaces and the callouts are the design's (Source Code,
+   Verbatim Char, Equation, Callout, Callout Title, [design.code] and
+   [design.callout]; T113). A wide code block scrolls. */
+pre.hl-code { overflow-x: auto; }
+span.highlight { background-color: var(--w-code-highlight); }
 
-.equation { display: flex; align-items: center; gap: 1em; margin: 1.5em 0; }
+.equation { display: flex; align-items: center; gap: 1em; }
+/* A display equation scrolls when it is too wide; its padding keeps the
+   ink of a tall operator from being clipped without adding to its box. */
 .equation > .math.display {
     flex: 1 1 auto;
     min-width: 0;
+    margin-block: -.5em;
     padding-block: .5em;
     overflow-x: auto;
     overflow-y: hidden;
@@ -234,29 +372,11 @@ pre.hl-code .line { display: inline-block; min-width: 100%; }
     font-variant-numeric: tabular-nums;
 }
 .math.inline { white-space: nowrap; }
-.math-source { font-family: var(--w-font-mono); font-size: .9em; }
 .math-error { color: var(--w-error); }
 
 @media (prefers-color-scheme: dark) {
     .math img { filter: invert(1) hue-rotate(180deg); }
 }
-
-.callout {
-    margin: 1.5em 0;
-    padding: .85em 1.15em;
-    border-left: .25em solid var(--w-callout-other);
-}
-.callout-note { border-left-color: var(--w-callout-note); }
-.callout-tip { border-left-color: var(--w-callout-tip); }
-.callout-important { border-left-color: var(--w-callout-important); }
-.callout-warning { border-left-color: var(--w-callout-warning); }
-.callout-caution { border-left-color: var(--w-callout-caution); }
-.callout-title {
-    margin-bottom: .4em;
-    font-family: var(--w-font-heading);
-    font-weight: bold;
-}
-.callout > :last-child { margin-bottom: 0; }
 
 .columns {
     display: grid;
@@ -265,49 +385,24 @@ pre.hl-code .line { display: inline-block; min-width: 100%; }
     gap: 1.5em;
 }
 .column { min-width: 0; }
-div.left { text-align: left; }
-div.center { text-align: center; }
-div.right { text-align: right; }
-.small { font-size: .85em; }
-.large { font-size: 1.25em; }
 span.overline { text-decoration: overline; }
 
-nav.toc {
-    margin: 2em 0;
-    padding: 1.25em 1.5em;
-    border: 1px solid var(--w-border);
-    font-family: var(--w-font-heading);
-    font-size: .9em;
-}
-.toc ol { list-style: none; padding-left: 1.25em; margin: .35em 0 0; }
-.toc > ol { padding-left: 0; }
+/* The contents' title and entries are the design's (TOC Heading, toc N). */
+.toc ol { list-style: none; margin: 0; }
 .toc a { text-decoration: none; }
-.toc-title { margin-bottom: .5em; font-weight: bold; }
-.footnotes { margin-top: 3em; font-size: .9em; }
-.footnote-ref { font-size: .75em; line-height: 0; }
-.footnote-ref a, .footnote-back { text-decoration: none; }
+
+/* The endnotes' size, line height, separator and gaps, the note marks and
+   the bibliography's entries, label column and hanging indent are the
+   design's (Footnote Text, Footnote Reference, Bibliography and
+   [design.footnotes]; T115). A back-link keeps its count on its line, and
+   numbers in references keep one width. */
 .footnote-back { white-space: nowrap; }
 .citation, .ref { font-variant-numeric: tabular-nums; }
-.references { margin-top: 2.5em; }
-.csl-bib-body { font-size: .95em; }
-.references-title { font-size: 1.85em; }
-.csl-entry { margin-bottom: .75em; }
-.csl-entry::after { content: ""; display: block; clear: both; }
-.hanging-indent .csl-entry { padding-left: 2em; text-indent: -2em; }
-.csl-left-margin { float: left; min-width: 2em; }
-.csl-right-inline { margin-left: 2em; text-indent: 0; }
-.hanging-indent .csl-left-margin { margin-left: -2em; text-indent: 0; }
-.hanging-indent .csl-right-inline { margin-left: 0; }
-.unresolved, .unresolved-reference {
-    color: var(--w-error);
-    text-decoration: underline wavy;
-    text-underline-offset: .15em;
-}
-.smallcaps { font-variant: small-caps; }
+/* Not the `font-variant` shorthand, which resets the root's ligatures. */
+.smallcaps { font-variant-caps: small-caps; }
 
 @media (max-width: 40rem) {
     [data-writer-document] { padding: 1.75rem 1rem 3rem; }
-    .title { font-size: 2em; }
     .columns { grid-auto-flow: row; grid-template-columns: 1fr !important; }
 }
 
@@ -315,36 +410,20 @@ nav.toc {
     .page-break { display: none; }
 }
 /* @default/styles/notebook.css */
-.cell { position: relative; margin: 1.75em 0; }
-.cell-input, .output { position: relative; }
-.cell-input > pre { margin-bottom: .5em; }
-.cell-outputs { margin-top: .5em; }
-.output { min-width: 0; margin: .5em 0; }
-.output-display, .output-result { margin: 1em 0; }
-.output-stream { margin: .25em 0; }
-.stdout { color: var(--w-text); }
-.stderr { border-left: 2px solid var(--w-error); }
-.output-text, .output-stream-stdout, .output-stream-stderr, .output-json {
-    font-size: .85em;
-}
-.output-error { border-radius: .25rem; }
-.output.stderr > pre, pre.output-error {
-    background-color: var(--w-error-bg);
-    color: var(--w-text);
-}
-.output > :last-child { margin-bottom: 0; }
+/* A cell's spaces, its prompts' look (Cell Prompt, D29) and its outputs'
+   code and error frames (C23) are the design's (T113), and so is a panel's
+   subcaption (Subcaption, D70). On a wide screen a prompt sits in the
+   margin, left of its input or output. */
+.cell, .cell-input, .output { position: relative; }
+.output { min-width: 0; }
 .cell-prompt {
     position: absolute;
     right: calc(100% + .75rem);
     top: .75rem;
     width: 6rem;
-    font-family: var(--w-font-mono);
-    font-size: .75em;
-    color: var(--w-muted);
     text-align: right;
     white-space: nowrap;
 }
-.subcaption { font-size: .85em; }
 
 .ansi-black-fg { color: #3e424d; }
 .ansi-black-bg { background-color: #3e424d; }
@@ -392,41 +471,23 @@ nav.toc {
     .cell-prompt {
         position: static;
         width: auto;
-        margin-bottom: .25rem;
         text-align: left;
     }
 }
 /* @default/styles/print.css */
-@page { size: A4; margin: 20mm 18mm; @bottom-center { content: counter(page); font: 9pt system-ui; } }
-@page :first { @bottom-center { content: none; } }
 @media print {
-  html { font-size: 11pt; } body, [data-writer-document] { max-width: none; } body { background: #fff; color: #000; }
-  h1, h2, h3 { break-after: avoid; } .page-break { display: block; break-after: page; }
-  figure, table, pre, .callout, .equation, .cell, li { break-inside: avoid; }
-  p { orphans: 3; widows: 3; } a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 85%; }
-  nav.toc, .no-print { display: none; } pre { white-space: pre-wrap; }
+  body, [data-writer-document] { max-width: none; }
+  .page-break { display: block; break-after: page; }
+  figure.kind-image, figure.kind-other, .equation { break-inside: avoid; }
+  .callout-title, .cell-prompt, figcaption:first-child, thead { break-after: avoid; }
+  .no-print { display: none; } pre { white-space: pre-wrap; }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 
 @media print {
     :root {
         color-scheme: light;
-        --w-text: #23262b;
-        --w-bg: #fffefb;
-        --w-muted: #5c626d;
-        --w-accent: #366b76;
-        --w-link: #235c93;
-        --w-border: #c8c9c3;
-        --w-code-bg: #f2f1ec;
-        --w-code-highlight: #fff0b3;
-        --w-callout-note: #326b9a;
-        --w-callout-tip: #2c7758;
-        --w-callout-important: #7954a1;
-        --w-callout-warning: #946118;
-        --w-callout-caution: #b24438;
-        --w-callout-other: #5c626d;
-        --w-error: #cc0000;
-        --w-error-bg: #fcedeb;
+        --w-error-bg: initial;
     }
 
     [data-writer-document] { padding: 0; }
@@ -434,58 +495,96 @@ nav.toc {
     .cell-prompt {
         position: static;
         width: auto;
-        margin-bottom: .25rem;
-        text-align: left;
+        text-align: start;
     }
 
-    pre.hl-code {
-        color: var(--w-text);
-        background-color: var(--w-code-bg);
+    /* A forced break starts the next page without space before, as the
+       PDF and Word do (Chrome keeps a margin after a forced break): the
+       block after the break, or after a div that ends with it, its first
+       block two levels down (a table's or a listing's caption and a
+       definition list's term among them), and the first block of each
+       column of a `.columns` grid. A `.no-print` holder, hidden in print,
+       forces no break. The element list spares a display equation's
+       inner math, whose negative margin pairs with its padding. A theme
+       that keeps `.page-break` from breaking in print overrides this
+       rule too (README, Print). */
+    :is(.page-break, :has(> .page-break:last-child)):not(.no-print) + *,
+    :is(.page-break, :has(> .page-break:last-child)):not(.no-print)
+        + * > :first-child:is(
+            div, section, nav, aside, figure, figcaption, table, ul, ol,
+            li, dl, dt, blockquote, pre, hr, p, h1, h2, h3, h4, h5, h6
+        ),
+    :is(.page-break, :has(> .page-break:last-child)):not(.no-print)
+        + * > :first-child > :first-child:is(
+            div, section, nav, aside, figure, figcaption, table, ul, ol,
+            li, dl, dt, blockquote, pre, hr, p, h1, h2, h3, h4, h5, h6
+        ),
+    :is(.page-break, :has(> .page-break:last-child)):not(.no-print)
+        + .columns > .column > :first-child {
+        margin-top: 0;
     }
 
+    /* Code prints in the design's colours and syntax theme (C16). */
     pre.hl-code .line {
         width: 100%;
         overflow-wrap: anywhere;
     }
-
-    /* Syntax themes load last and may use deeply nested selectors. */
-    pre.hl-code [class*="hl-"] {
-        color: inherit !important;
-        background-color: transparent !important;
-    }
-
-    .output.stderr > pre, pre.output-error {
-        background-color: var(--w-error-bg);
-    }
 }
 /* design: print colors */
-@media print{:root{--w-text:#242424;--w-muted:#575757;--w-accent:#a96d4b;--w-link:#a96d4b}body{color:var(--w-text)}}
+@media print{:root{--w-text:#242424;--w-bg:#ffffff;--w-muted:#575757;--w-accent:#a96d4b;--w-link:#a96d4b;--w-border:#c8c9c3;--w-code-bg:#f2f1ec;--w-code-highlight:#fff0b3;--w-error:#cc0000;--w-callout-note:#326b9a;--w-callout-tip:#2c7758;--w-callout-important:#7954a1;--w-callout-warning:#946118;--w-callout-caution:#b24438;--w-callout-other:#5c626d}body{background:var(--w-bg);color:var(--w-text)}}
 /* design: layout */
+html{font-size:100%}
+@media print{html{font-size:11pt}}
+:where([data-writer-document]) :is(sup,sub){font-size:round(calc(0.65 * var(--_script-base) + 0.001pt),calc(1rem/22))}
+:where([data-writer-document]) sup{vertical-align:round(calc(0.25 * var(--_script-base) + 0.001pt),calc(1rem/22))}
+:where([data-writer-document]) sub{vertical-align:calc(-1 * round(calc(0.15 * var(--_script-base) + 0.001pt),calc(1rem/22)))}
 [data-writer-document]{text-align:start}
-:where([data-writer-document]) p{margin-block:0 10.205pt;text-align:inherit}
+:where([data-writer-document]) p{margin-block:0 0.9277rem;text-align:inherit}
+:where([data-writer-document]) ul,:where([data-writer-document]) ol,:where([data-writer-document]) dl,:where([data-writer-document]) blockquote{margin-block:0 0.9277rem}
+:where([data-writer-document]) :where(div:empty[data-style]){margin-bottom:0.9277rem}
+:where([data-writer-document]) :is(ul,ol):has(>li>p)>li>:is(ul,ol){margin-bottom:0.9277rem}
+:where([data-writer-document]) :is(ul,ol):has(>li>p)>li+li{margin-top:0.9277rem}
+:where([data-writer-document]) dd:where(:has(+dt)){margin-bottom:0.9277rem}
+:where([data-writer-document]) dd:where(:not(:has(+dd)))>p:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),:where([data-writer-document]) dd:where(:not(:has(+dd)))>:is(ul,ol):where(:not(:has(>li>p))):nth-last-child(1 of :where(:not(div:empty:not([data-style])))){margin-bottom:0}
 @page{size:A4;margin:141.732pt 62.362pt 107.717pt 62.362pt}
-[data-style="Closing"]{margin-top:17.008pt;margin-bottom:22.677pt;break-after:avoid}
-[data-style="Closing"]>:first-child{margin-top:0}
-[data-style="Closing"]>:last-child{margin-bottom:0}
-[data-style="Date"]{font-size:10pt;margin-bottom:8.504pt}
-[data-style="Date"]>:last-child{margin-bottom:0}
+[data-style="Closing"]{margin-top:1.5462rem;margin-bottom:2.0616rem;break-inside:avoid;break-after:avoid}
+[data-style="Closing"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Closing"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Closing"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Closing"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Closing"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Closing"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Closing"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Closing"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Closing"]) *,.equation>*)){margin-bottom:0}
+[data-style="Date"]{font-size:0.9091rem;margin-bottom:0.7731rem}
+[data-style="Date"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Date"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Date"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Date"]) *,.equation>*)){margin-bottom:0}
 [data-style="Inside Address"]{break-inside:avoid}
-[data-style="Recipient"]{line-height:12.1pt;margin-bottom:17.008pt;break-inside:avoid}
-[data-style="Recipient"]>:last-child{margin-bottom:0}
-[data-style="Salutation"]{margin-top:17.008pt;margin-bottom:8.504pt}
-[data-style="Salutation"]>:first-child{margin-top:0}
-[data-style="Salutation"]>:last-child{margin-bottom:0}
-[data-style="Signature"]{line-height:12.1pt;margin-top:0pt;margin-bottom:0pt;break-inside:avoid}
-[data-style="Signature"]>:first-child{margin-top:0}
-[data-style="Signature"]>:last-child{margin-bottom:0}
-:where([data-writer-document]) td:empty::before,:where([data-writer-document]) th:empty::before{content:"\200b"}
-:where([data-writer-document]) p.date{font-size:10pt;margin-bottom:8.504pt}
-.w-furniture{display:grid;grid-template-columns:1fr auto;gap:0 1em}
+[data-style="Recipient"]{line-height:1.1rem;margin-bottom:1.5462rem;break-inside:avoid}
+[data-style="Recipient"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Recipient"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Recipient"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Recipient"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Recipient"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Recipient"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Recipient"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Recipient"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Recipient"]) *,.equation>*)){margin-bottom:0}
+[data-style="Salutation"]{margin-top:1.5462rem;margin-bottom:0.7731rem}
+[data-style="Salutation"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Salutation"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Salutation"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Salutation"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Salutation"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Salutation"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Salutation"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Salutation"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Salutation"]) *,.equation>*)){margin-bottom:0}
+[data-style="Signature"]{line-height:1.1rem;margin-top:0;margin-bottom:0;break-inside:avoid}
+[data-style="Signature"]>:nth-child(1 of :where(:not(div:empty:not([data-style]))))>:is(figcaption,dt):first-child{margin-top:0}
+[data-style="Signature"]>:nth-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Signature"] :nth-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Signature"] :not(:nth-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Signature"]) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}
+[data-style="Signature"]>:nth-last-child(1 of :where(:not(div:empty:not([data-style])))),[data-style="Signature"] :nth-last-child(1 of :where(:not(div:empty:not([data-style])))):where(:not([data-style="Signature"] :not(:nth-last-child(1 of :where(:not(div:empty:not([data-style]))))):not([data-style="Signature"]) *,.equation>*)){margin-bottom:0}
+:where([data-writer-document]) pre,:where([data-writer-document]) .cell,:where([data-writer-document]) .cell-prompt{margin-block:0 0.9277rem}
+:where([data-writer-document]) .cell-input+.cell-outputs,:where([data-writer-document]) .output+.output{margin-top:0.9277rem}
+:where([data-writer-document]) .footnote-ref{vertical-align:0.2727rem}
+:where([data-writer-document]) h1:where(:not(.title)) .footnote-ref,:where([data-writer-document]) .references-title .footnote-ref{vertical-align:0.4545rem}
+:where([data-writer-document]) h2 .footnote-ref{vertical-align:0.3636rem}
+:where([data-writer-document]) h3 .footnote-ref{vertical-align:0.3182rem}
+:where([data-writer-document]) .title .footnote-ref{vertical-align:0.5909rem}
+:where([data-writer-document]) p.subtitle .footnote-ref{vertical-align:0.3182rem}
+:where([data-writer-document]) figcaption .footnote-ref{vertical-align:0.2273rem}
+:where([data-writer-document]) .footnotes .footnote-ref{vertical-align:0.2273rem}
+:where([data-writer-document]) p.date{font-size:0.9091rem;margin-bottom:0.7731rem}
+.w-furniture{display:grid;grid-template-columns:1fr auto;gap:0 1em;direction:ltr}
+[dir=rtl] .w-furniture>*{direction:rtl}
 .w-furniture[data-align=left]{text-align:left}
 .w-furniture[data-align=center]{text-align:center}
 .w-furniture[data-align=right]{text-align:right}
 .w-furniture-lines{grid-column:1}
 .w-furniture-right{grid-column:2;text-align:right}
+.w-furniture-lines:has(~.w-furniture-right){text-align:left}
 .w-furniture>.w-furniture-lines:only-of-type{grid-column:1/-1}
 .w-furniture-image,.w-furniture-rule{grid-column:1/-1}
 .w-furniture-image{justify-self:center}
@@ -495,7 +594,7 @@ nav.toc {
 .w-furniture-rule{width:100%;margin:0;border-style:solid none none}
 .w-furniture[data-print-copy]{display:none}
 @media print{.w-furniture{display:none}}
-@page{@top-center{content:"EIT Oxford | Generative Biology Institute";white-space:pre-line;font:600 10pt/1.35 "Source Sans 3",system-ui,sans-serif;color:#a96d4b;text-align:center;vertical-align:top;margin-top:48.189pt}@top-left{content:none}@top-right{content:none}}
-@page :first{@top-center{content:"Generative Biology Institute";white-space:pre-line;background:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNYmesNAAMkAWJSDRCFAAAAAElFTkSuQmCC) no-repeat top center/141.732pt auto;min-width:141.732pt;padding-top:151.937pt;font:600 11pt/1.35 "Source Sans 3",system-ui,sans-serif;color:#a96d4b;text-align:center;vertical-align:top;margin-top:48.189pt}@top-left{content:none}@top-right{content:none}}
-@page{@bottom-left{content:"Ellison Institute of Technology, Oxford Limited\A Registered Office: Winchester House, The Oxford Science Park,\A Heatley Road, Littlemore, Oxford, OX4 4GE, United Kingdom.\A Company No. 13773507 | Registered in England and Wales";white-space:pre-line;font:400 7.5pt/1.35 "Source Sans 3",system-ui,sans-serif;color:#575757;text-align:left;vertical-align:bottom;margin-bottom:28.346pt;border-top:0.709pt solid #a96d4b;padding-top:4pt}@bottom-right{content:"+44 1865 649525\A oxford@eit.org";white-space:pre-line;font:400 7.5pt/1.35 "Source Sans 3",system-ui,sans-serif;color:#575757;text-align:right;vertical-align:bottom;margin-bottom:28.346pt;border-top:0.709pt solid #a96d4b;padding-top:4pt}@bottom-center{content:none}}
-@page :first{@bottom-left{content:"Ellison Institute of Technology, Oxford Limited\A Registered Office: Winchester House, The Oxford Science Park,\A Heatley Road, Littlemore, Oxford, OX4 4GE, United Kingdom.\A Company No. 13773507 | Registered in England and Wales";white-space:pre-line;font:400 7.5pt/1.35 "Source Sans 3",system-ui,sans-serif;color:#575757;text-align:left;vertical-align:bottom;margin-bottom:28.346pt;border-top:0.709pt solid #a96d4b;padding-top:4pt}@bottom-right{content:"+44 1865 649525\A oxford@eit.org";white-space:pre-line;font:400 7.5pt/1.35 "Source Sans 3",system-ui,sans-serif;color:#575757;text-align:right;vertical-align:bottom;margin-bottom:28.346pt;border-top:0.709pt solid #a96d4b;padding-top:4pt}@bottom-center{content:none}}
+@page{@top-center{content:"EIT Oxford | Generative Biology Institute";white-space:pre-line;font:600 10pt/1.35 "Source Sans 3",system-ui,sans-serif;font-kerning:inherit;font-variant-ligatures:inherit;color:#a96d4b;text-align:center;vertical-align:top;margin-top:48.147pt;margin-bottom:79.085pt}@top-left{content:none}@top-right{content:none}}
+@page :first{@top-center{content:"Generative Biology Institute";white-space:pre-line;background:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNYmesNAAMkAWJSDRCFAAAAAElFTkSuQmCC) no-repeat center top -0.179pt/141.732pt auto;min-width:141.732pt;font:600 11pt/1.35 "Source Sans 3",system-ui,sans-serif;font-kerning:inherit;font-variant-ligatures:inherit;color:#a96d4b;text-align:center;vertical-align:top;margin-top:48.368pt;margin-bottom:-74.422pt;padding-top:151.937pt}@top-left{content:none}@top-right{content:none}}
+@page{@bottom-left{content:"Ellison Institute of Technology, Oxford Limited\A Registered Office: Winchester House, The Oxford Science Park,\A Heatley Road, Littlemore, Oxford, OX4 4GE, United Kingdom.\A Company No. 13773507 | Registered in England and Wales";white-space:pre-line;font:400 7.5pt/1.35 "Source Sans 3",system-ui,sans-serif;font-kerning:inherit;font-variant-ligatures:inherit;color:#575757;text-align:left;vertical-align:bottom;margin-top:36.266pt;margin-bottom:27.816pt;border-top:0.709pt solid #a96d4b;padding-top:1.427pt}@bottom-right{content:"+44 1865 649525\A oxford@eit.org";white-space:pre-line;font:400 7.5pt/1.35 "Source Sans 3",system-ui,sans-serif;font-kerning:inherit;font-variant-ligatures:inherit;color:#575757;text-align:right;vertical-align:bottom;margin-top:36.266pt;margin-bottom:27.816pt;border-top:0.709pt solid #a96d4b;padding-top:1.427pt;padding-bottom:20.25pt}@bottom-center{content:none}}
+@page :first{@bottom-left{content:"Ellison Institute of Technology, Oxford Limited\A Registered Office: Winchester House, The Oxford Science Park,\A Heatley Road, Littlemore, Oxford, OX4 4GE, United Kingdom.\A Company No. 13773507 | Registered in England and Wales";white-space:pre-line;font:400 7.5pt/1.35 "Source Sans 3",system-ui,sans-serif;font-kerning:inherit;font-variant-ligatures:inherit;color:#575757;text-align:left;vertical-align:bottom;margin-top:36.266pt;margin-bottom:27.816pt;border-top:0.709pt solid #a96d4b;padding-top:1.427pt}@bottom-right{content:"+44 1865 649525\A oxford@eit.org";white-space:pre-line;font:400 7.5pt/1.35 "Source Sans 3",system-ui,sans-serif;font-kerning:inherit;font-variant-ligatures:inherit;color:#575757;text-align:right;vertical-align:bottom;margin-top:36.266pt;margin-bottom:27.816pt;border-top:0.709pt solid #a96d4b;padding-top:1.427pt;padding-bottom:20.25pt}@bottom-center{content:none}}

@@ -1,0 +1,27 @@
+== case-g
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: GA1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 GA1 EFH → • GB1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.75  ok                 • GB1 EFH → ◦ GC1 EFH (ListItem)
+  20.36   20.35   20.34   20.34   20.25  ok                 ◦ GC1 EFH → ◦ GC2 EFH (ListItem)
+  30.26   30.25   30.25   30.25   30.00  ok                 ◦ GC2 EFH → • GB2 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 • GB2 EFH → ◦ GD1 EFH (ListItem)
+  20.36   20.35   20.34   20.34   21.00  ok                 ◦ GD1 EFH → ◦ GD2 EFH (ListItem)
+  30.26   30.25   30.25   30.25   30.00  ok                 ◦ GD2 EFH → GB3 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 GB3 EFH → • GB4 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.75  ok                 • GB4 EFH → ◦ GE1 EFH (ListItem)
+  20.36   20.35   20.34   20.34   20.25  ok                 ◦ GE1 EFH → ◦ GE2 EFH (ListItem)
+  30.26   30.25   30.25   30.25   30.00  ok                 ◦ GE2 EFH → GF1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 GF1 EFH → • GG1 EFH (FirstParagraph)
+  62.36   62.35   62.34   62.34   62.25  ok                 • GG1 EFH → • GG2 EFH (FirstParagraph)
+  62.36   62.35   62.34   62.34   63.00  ok                 • GG2 EFH → GH1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 GH1 EFH → ☐ GI1 EFH (ListItem)
+  20.36   20.35   20.34   20.34   20.25  ok                 ☐ GI1 EFH → ☒ GI2 EFH (ListItem)
+  20.36   20.35   20.34   20.34   20.25  ok                 ☒ GI2 EFH → 3. GI3 EFH (ListItem)
+  30.26   30.25   30.25   30.25   30.00  ok                 3. GI3 EFH → GJ1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.75  ok                 GJ1 EFH → ☐ GK1 EFH (ListItem)
+  20.36   20.35   20.34   20.34   20.25  ok                 ☐ GK1 EFH → • GK2 EFH (ListItem)
+  20.36   20.35   20.34   20.34   20.25  ok                 • GK2 EFH → ☒ GK3 EFH (ListItem)
+  30.26   30.25   30.25   30.25   30.00  ok                 ☒ GK3 EFH → GL1 EFH (FirstParagraph)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-g: 24 gaps checked, 0 outside tolerance; print: 24 baselines, 0 off the 0.75 pt grid, mean gap after c -0.02 pt against the PDF over 22 gaps ok

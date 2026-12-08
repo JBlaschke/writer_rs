@@ -1,0 +1,61 @@
+== b2
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: PA1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 PA1 EFH → PA2 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.75  ok                 PA2 EFH → PB1 EFH (FirstParagraph)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+  85.15   85.17       -       -   85.50  ok                 p2 top: HA1 EFH (Heading2)
+  25.92   25.93   27.39   25.92   27.75  ok                 HA1 EFH → PC1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 PC1 EFH → PC2 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 PC2 EFH → PD1 EFH (center)
+      -  226.77  226.87       -  226.50  ok                 x: PD1 EFH (middle)
+ 800.44  800.46       -       -  800.25  ok                 p2 at: 2
+  89.18   89.19       -       -   89.25  ok                 p3 top: HB1 EFH (Heading1)
+      -  226.77  226.87       -  226.50  ok                 x: HB1 EFH (middle)
+  30.47   30.46   32.19   30.45   32.25  ok                 HB1 EFH → PE1 EFH (center)
+      -  226.77  226.88       -  226.50  ok                 x: PE1 EFH (middle)
+  30.26   30.25   30.25   30.25   30.00  ok                 PE1 EFH → PE2 EFH (FirstParagraph)
+ 800.44  800.46       -       -  800.25  ok                 p3 at: 3
+  89.18   89.19       -       -   89.25  ok                 p4 top: HC1 EFH (Heading1)
+  30.47   30.46   32.19   30.45   32.25  ok                 HC1 EFH → PF1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 PF1 EFH → PF2 EFH (FirstParagraph)
+ 800.44  800.46       -       -  800.25  ok                 p4 at: 4
+  85.15   85.17       -       -   85.50  ok                 p5 top: HD1 EFH (Heading2)
+  25.92   25.93   27.39   25.92   27.75  ok                 HD1 EFH → PG1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 PG1 EFH → PG2 EFH (FirstParagraph)
+ 800.44  800.46       -       -  800.25  ok                 p5 at: 5
+  82.47   82.49       -       -   82.50  ok                 p6 top: HE1 EFH (Heading3)
+      -  226.77  226.88       -  226.50  ok                 x: HE1 EFH (middle)
+  22.90   22.91   24.69   22.90   24.75  ok                 HE1 EFH → PH1 EFH (center)
+      -  226.77  226.88       -  226.50  ok                 x: PH1 EFH (middle)
+  30.26   30.25   30.25   30.25   30.00  ok                 PH1 EFH → PH2 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.75  ok                 PH2 EFH → PJ1 EFH (FirstParagraph)
+ 800.44  800.46       -       -  800.25  ok                 p6 at: 6
+  89.18   89.19       -       -   89.25  ok                 p7 top: HF1 EFH (Heading1)
+  30.47   30.46   32.19   30.45   32.25  ok                 HF1 EFH → PK1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 PK1 EFH → PK2 EFH (BodyText)
+  67.10   67.09   65.34   67.09   65.25  ok                 PK2 EFH → HG1 EFH (Heading1)
+ 800.44  800.46       -       -  800.25  ok                 p7 at: 7
+  85.15   85.17       -       -   85.50  ok                 p8 top: HH1 EFH (Heading2)
+  25.92   25.93   27.39   25.92   27.75  ok                 HH1 EFH → PL1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 PL1 EFH → PL2 EFH (BodyText)
+ 800.44  800.46       -       -  800.25  ok                 p8 at: 8
+  80.68   90.05       -       -   91.50  Pr-0.72 W-9.37     p9 top: NA1 EFH (CalloutTip)
+  22.01   22.00   22.00   22.00   22.50  ok                 NA1 EFH → NB1 EFH (CalloutTip)
+  43.46   43.45   43.44   43.44   43.50  ok                 NB1 EFH → PM1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 PM1 EFH → PM2 EFH (BodyText)
+ 800.44  800.46       -       -  800.25  ok                 p9 at: 9
+  87.68   87.70       -       -   89.25  Pr-0.62            p10 top: TA1 EFH TA2 EFH (Compact)
+  29.36   29.35   29.34   29.34   29.25  ok                 TA1 EFH TA2 EFH → TB1 EFH TB2 EFH (Compact)
+  41.11   41.10   41.10   41.10   41.25  ok                 TB1 EFH TB2 EFH → PN1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.75  ok                 PN1 EFH → PN2 EFH (BodyText)
+ 800.44  800.46       -       -  800.25  ok                 p10 at: 10
+  89.18   89.19       -       -   89.25  ok                 p11 top: • HJ1 EFH (Heading1)
+  30.47   30.46   32.19   30.45   32.25  ok                 • HJ1 EFH → PP1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 PP1 EFH → PQ1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.75  ok                 PQ1 EFH → PQ2 EFH (BodyText)
+ 800.44  800.46       -       -  800.25  ok                 p11 at: 11
+ 103.43  103.45       -       -  105.00  Pr-0.62            p12 top: PR1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.75  ok                 PR1 EFH → PR2 EFH (BodyText)
+ 800.44  800.46       -       -  800.25  ok                 p12 at: 12
+xfmt result: b2: 58 gaps checked, 3 outside tolerance; print: 53 baselines, 0 off the 0.75 pt grid, mean gap after c +0.05 pt against the PDF over 29 gaps ok

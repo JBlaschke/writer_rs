@@ -1,0 +1,19 @@
+== case-v
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: VA1 EFH EFH EFH EFH E… (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 VA1 EFH EFH EFH EFH E… → VB1 EFH EFH EFH EFH E… (BodyText)
+  30.26   30.25   30.25   30.25   30.75  ok                 VB1 EFH EFH EFH EFH E… → VC1 EFH EFH EFH EFH E… (BodyText)
+  67.10   67.09   65.34   67.09   65.25  ok                 VC1 EFH EFH EFH EFH E… → Bibliography (Heading1)
+  30.02   30.01   32.19   30.00   32.25  ok                 Bibliography → Va, A. (2001). BA1 EF… (Bibliography)
+   0.00    0.00    0.00       -   -0.37  ok                 x: Va, A. (2001). BA1 EF… (start)
+  24.71   24.68   24.66   24.66   24.75  ok                 Va, A. (2001). BA1 EF… → Vb, A. (2002). BB1 EF… (Bibliography)
+   0.00    0.00    0.00       -   -0.37  ok                 x: Vb, A. (2002). BB1 EF… (start)
+  24.71   24.67   24.66   24.66   24.00  ok                 Vb, A. (2002). BB1 EF… → Vc, A. (2003). BC1 EF… (Bibliography)
+   0.00    0.00    0.00       -   -0.37  ok                 x: Vc, A. (2003). BC1 EF… (start)
+  16.81   16.80   16.79   16.79   17.25  ok                 Vc, A. (2003). BC1 EF… → BC2EFHEFHEFHEFHEFHEFH… (Bibliography)
+  21.00   21.00   21.00       -   20.63  ok                 x: BC2EFHEFHEFHEFHEFHEFH… (continuation)
+  24.71   24.68   24.66   24.66   24.75  ok                 BC2EFHEFHEFHEFHEFHEFH… → Vd, A. (2004). BD1 EF… (Bibliography)
+   0.00    0.00    0.00       -   -0.37  ok                 x: Vd, A. (2004). BD1 EF… (start)
+  25.15   25.12   24.66   25.10   24.75  ok                 Vd, A. (2004). BD1 EF… → VZ1 EFH (FirstParagraph)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-v: 16 gaps checked, 0 outside tolerance; print: 11 baselines, 0 off the 0.75 pt grid, mean gap after c +0.02 pt against the PDF over 9 gaps ok

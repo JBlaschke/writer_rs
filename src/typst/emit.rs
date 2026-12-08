@@ -4,7 +4,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
 
+use crate::assets::natural_size::{asset_natural_size, design_dpi};
 use crate::assets::registry::{Asset, AssetData, AssetRegistry, resolve_path};
+use crate::cite::render::{holds_link, item_key};
 use crate::config::{
     Config, EquationNumbering, FigureNumbering, HeadingNumbering,
 };
@@ -12,8 +14,8 @@ use crate::design::Design;
 use crate::error::{Diagnostic, Diagnostics, Error, Result};
 use crate::ir::{
     self, Align, Attrs, Block, Cell, CiteItem, CiteMode, Document, FigureKind,
-    Inline, ListItem, ListKind, MathDialect, RefForm, Row, SourceKind,
-    SourceSpan, TableCell,
+    Inline, ListItem, ListKind, MathDialect, OutputKind, RefForm, Row,
+    SourceKind, SourceSpan, TableCell,
 };
 use crate::markdown::code::CodeAttrs;
 use crate::math::latex_source;
@@ -145,6 +147,10 @@ fn validate_runs(runs: &[IncludeRun], length: usize) -> Result<()> {
 struct Output {
     text: String,
     lines: Vec<Option<SourceSpan>>,
+    /// Where markup that Typst reads as the start of a line begins on the
+    /// current line: after a list or enum marker, a term's colon or a
+    /// content block's `[` that an item's first paragraph follows.
+    markup_start: usize,
 }
 
 impl Output {
@@ -165,10 +171,19 @@ impl Output {
         if had_line && (self.text.is_empty() || self.text.ends_with('\n')) {
             self.lines.pop();
         }
+        self.markup_start = self.markup_start.min(self.text.len());
+    }
+
+    /// Where the current line's markup begins: after its last newline, or
+    /// after a list marker, term colon or `[` that Typst also reads as the
+    /// start of a line (`markup_start`).
+    fn line_begin(&self) -> usize {
+        let newline = self.text.rfind('\n').map_or(0, |at| at + 1);
+        newline.max(self.markup_start)
     }
 
     fn line_start(&self) -> bool {
-        self.text.rsplit('\n').next().unwrap_or_default().trim().is_empty()
+        self.text[self.line_begin()..].trim().is_empty()
     }
 }
 
@@ -202,6 +217,18 @@ struct Emitter<'a> {
     scope: PathBuf,
     diagnostics: Diagnostics,
     assets: BTreeMap<String, String>,
+    /// The links open around the inlines being written.
+    links: usize,
+    /// The bare `_` and `*` delimiters open around the inlines being
+    /// written, innermost last. Typst closes the innermost at the next of
+    /// its kind, so an emphasis or strong nested in one of the same kind
+    /// takes the call form (C92). A content block starts afresh.
+    marks: Vec<char>,
+    /// The indent and kind (ordered or not) of the markup list written
+    /// last, while only blocks that write no Typst block (a label, a div
+    /// that holds nothing) follow it: Typst joins a markup list of the
+    /// same kind there into it, so the next one takes the call form (C144).
+    joinable: Option<(usize, bool)>,
 }
 
 impl<'a> Emitter<'a> {
@@ -223,6 +250,9 @@ impl<'a> Emitter<'a> {
             scope: document.source.path.clone(),
             diagnostics: Diagnostics::new(),
             assets: BTreeMap::new(),
+            links: 0,
+            marks: Vec::new(),
+            joinable: None,
         }
     }
 
@@ -345,10 +375,15 @@ impl<'a> Emitter<'a> {
             &string(effective_lang(self.document, self.opts.config)),
         );
         self.argument("numbering", &numbering(self.opts.config));
-        let paper = if self.opts.design.page.paper.is_some() {
-            "auto".into()
+        // The package draws the design's paper; a `[pdf] paper` that no
+        // design paper overrides names its own (D72, C132).
+        let config_paper = &self.opts.config.pdf.paper;
+        let paper = if self.opts.design.page.paper.is_none()
+            && !config_paper.is_empty()
+        {
+            string(config_paper)
         } else {
-            string(&self.opts.config.pdf.paper)
+            "auto".into()
         };
         self.argument("paper", &paper);
         let paths = self.paths;
@@ -411,8 +446,7 @@ impl<'a> Emitter<'a> {
             }
             Block::Div { attrs, blocks, .. } => {
                 attrs.id.is_some()
-                    || !attrs.classes.is_empty()
-                    || attrs.pairs.contains_key("custom-style")
+                    || named(attrs)
                     || blocks.iter().any(|b| self.renders(b))
             }
             _ => true,
@@ -429,15 +463,30 @@ impl<'a> Emitter<'a> {
                 .clone()
                 .unwrap_or_else(|| self.document.source.path.clone());
         }
+        // A div without a name writes its label and its blocks, which keep
+        // the state themselves, and one that holds nothing and draws
+        // nothing writes no Typst block: a markup list before either stays
+        // joinable (C144).
+        let transparent = match block {
+            Block::Div { attrs, blocks, .. } => {
+                let design = self.opts.design;
+                !named(attrs)
+                    || crate::design::holds_nothing(design, blocks, "typst")
+                        && !crate::design::empty_div_draws(design, attrs)
+            }
+            _ => false,
+        };
         if let Block::Div { attrs, blocks, .. } = block
             && attrs.id.is_none()
-            && attrs.classes.is_empty()
-            && !attrs.pairs.contains_key("custom-style")
+            && !named(attrs)
         {
             self.nested(blocks, indent)?;
         } else {
             self.indent(indent);
             self.block_body(block, indent)?;
+        }
+        if !transparent && !matches!(block, Block::List { .. }) {
+            self.joinable = None;
         }
         if !self.output.text.ends_with('\n') {
             if !matches!(block, Block::Raw { .. }) {
@@ -462,7 +511,7 @@ impl<'a> Emitter<'a> {
                     self.image(alt, url, attrs, true)?;
                     self.label(attrs, false);
                 } else {
-                    self.inlines(inlines, indent, false, false)?;
+                    self.paragraph(inlines, indent)?;
                 }
             }
             Block::BlockQuote { blocks, .. } => {
@@ -523,21 +572,21 @@ impl<'a> Emitter<'a> {
                 if let Some(id) = &attrs.id {
                     self.write(&format!("#metadata(none) <{id}>\n"));
                 }
-                if !attrs.classes.is_empty()
-                    || attrs.pairs.contains_key("custom-style")
-                {
+                if named(attrs) {
                     if attrs.id.is_some() {
                         self.indent(indent);
                     }
-                    let style =
-                        crate::design::style_for(self.opts.design, attrs)
-                            .or_else(|| {
-                                attrs
-                                    .pairs
-                                    .get("custom-style")
-                                    .map(String::as_str)
-                            })
-                            .map_or_else(|| "none".into(), string);
+                    // A div that holds nothing and whose style draws nothing
+                    // keeps its classes, not its style: no space in the PDF,
+                    // as in HTML and Word (C139, C141, C143).
+                    let design = self.opts.design;
+                    let shown =
+                        !crate::design::holds_nothing(design, blocks, "typst")
+                            || crate::design::empty_div_draws(design, attrs);
+                    let style = crate::design::style_for(design, attrs)
+                        .or_else(|| crate::design::custom_style(attrs))
+                        .filter(|_| shown)
+                        .map_or_else(|| "none".into(), string);
                     let classes = array(
                         &attrs
                             .classes
@@ -562,14 +611,14 @@ impl<'a> Emitter<'a> {
                 self.write(&lf(text))
             }
             Block::Raw { .. } => {}
-            Block::ThematicBreak { .. } => self.write("#line(length: 100%)"),
+            Block::ThematicBreak { .. } => self.write("#writer-rule()"),
             Block::PageBreak { .. } => self.write("#pagebreak()"),
             Block::Toc { depth, .. } => {
                 self.write(&format!("#outline(depth: {depth}"));
                 self.title_arg("toc-title");
                 self.write(")");
             }
-            Block::Bibliography { .. } => self.bibliography(),
+            Block::Bibliography { .. } => self.bibliography(indent)?,
             Block::Cell(cell) => self.cell(cell, indent)?,
         }
         Ok(())
@@ -626,11 +675,27 @@ impl<'a> Emitter<'a> {
         Ok(())
     }
 
+    /// A paragraph's inlines, and `#h(0pt)` after a lone link (`only_a_link`).
+    fn paragraph(&mut self, inlines: &[Inline], indent: usize) -> Result<()> {
+        self.inlines(inlines, indent, false, false)?;
+        if only_a_link(inlines) {
+            self.write("#h(0pt)");
+        }
+        Ok(())
+    }
+
     fn first_blocks(&mut self, blocks: &[Block], indent: usize) -> Result<()> {
+        // An item's or a definition's body starts afresh: no list of an
+        // earlier one joins its lists (C144).
+        self.joinable = None;
         if let Some((first, rest)) = blocks.split_first() {
             if let Block::Paragraph { inlines, .. } = first {
                 let old = self.enter(first);
-                self.inlines(inlines, indent, false, false)?;
+                // Typst reads the text after an item's marker, a term's
+                // colon or a call's `[` as a line's start: a `- `, `+ `,
+                // `= `, `/ ` or `1. ` there is escaped, as at a line's.
+                self.output.markup_start = self.output.text.len();
+                self.paragraph(inlines, indent)?;
                 self.write("\n");
                 self.leave(old);
             } else {
@@ -640,7 +705,14 @@ impl<'a> Emitter<'a> {
                 self.block(first, indent)?;
             }
             if !rest.is_empty() {
-                self.separator();
+                // A list right after the item's text follows it on the next
+                // line: Typst keeps its weak, attached space before a tight
+                // list there, which is S (R13 §3.4 M4).
+                let nested_list = matches!(first, Block::Paragraph { .. })
+                    && matches!(rest[0], Block::List { .. });
+                if !nested_list {
+                    self.separator();
+                }
                 self.nested(rest, indent)?;
             }
         }
@@ -651,6 +723,37 @@ impl<'a> Emitter<'a> {
         &mut self, kind: &ListKind, tight: bool, items: &[ListItem],
         indent: usize,
     ) -> Result<()> {
+        // Typst reads a list's tightness from blank lines between its items,
+        // so it takes a list of one item as tight, whatever the item holds.
+        // A loose one (two paragraphs, or a block after a blank line) says
+        // so in a call, which the frontend reads back (typst-dialect.md
+        // §5.4).
+        // Typst joins a markup list into the one of its kind before it when
+        // only blank lines, labels or empty content stand between them,
+        // loose if a blank line parts two items and numbered on: such a
+        // list takes the call form too, every item in brackets (C144).
+        let ordered = matches!(kind, ListKind::Ordered { .. });
+        let joins = self.joinable == Some((indent, ordered));
+        if joins || matches!(items, [_]) && !tight {
+            match kind {
+                ListKind::Bullet => {
+                    self.write(&format!("#list(tight: {tight})"))
+                }
+                ListKind::Ordered { start: 1 } => {
+                    self.write(&format!("#enum(tight: {tight})"))
+                }
+                ListKind::Ordered { start } => self
+                    .write(&format!("#enum(tight: {tight}, start: {start})")),
+            }
+            for item in items {
+                self.write("[");
+                self.item(item, indent + 2)?;
+                self.indent(indent);
+                self.write("]");
+            }
+            self.joinable = None;
+            return Ok(());
+        }
         for (index, item) in items.iter().enumerate() {
             if index > 0 {
                 if !tight {
@@ -665,10 +768,23 @@ impl<'a> Emitter<'a> {
                 }
                 ListKind::Ordered { .. } => self.write("+ "),
             }
-            if let Some(checked) = item.checked {
-                self.write(if checked { "☒ " } else { "☐ " });
-            }
-            self.first_blocks(&item.blocks, indent + 2)?;
+            self.item(item, indent + 2)?;
+        }
+        self.joinable = Some((indent, ordered));
+        Ok(())
+    }
+
+    /// A list item after its marker: its task box, its blocks, and the end
+    /// of its last line, so that the next item starts a line of its own
+    /// even after an item with nothing in it.
+    fn item(&mut self, item: &ListItem, indent: usize) -> Result<()> {
+        if let Some(checked) = item.checked {
+            self.write(if checked { "☒ " } else { "☐ " });
+        }
+        self.first_blocks(&item.blocks, indent)?;
+        if !self.output.text.ends_with('\n') {
+            self.output.trim_generated_space();
+            self.write("\n");
         }
         Ok(())
     }
@@ -721,6 +837,9 @@ impl<'a> Emitter<'a> {
     }
 
     fn raw_block(&mut self, lang: Option<&str>, text: &str, indent: usize) {
+        // HTML's and Word's aliases, so that the PDF finds the same grammar
+        // (`console` is Bash); plain names stay as written.
+        let lang = lang.map(crate::syntax::alias);
         if let Some(lang) = lang.filter(|lang| !typst_syntax::is_ident(lang)) {
             self.write(&format!(
                 "#raw(block: true, lang: {}, {})",
@@ -764,7 +883,12 @@ impl<'a> Emitter<'a> {
             (
                 FigureKind::Table,
                 [Block::Table { columns, head, body, foot, .. }],
-            ) => self.table(columns, head, body, foot, indent + 2, false)?,
+            ) => {
+                self.table(columns, head, body, foot, indent + 2, false)?;
+                // Typst infers a figure's kind from its body, which
+                // `writer-table` lays out in a context of its own.
+                self.write(", kind: table");
+            }
             (
                 FigureKind::Listing,
                 [Block::CodeBlock { lang, text, attrs, .. }],
@@ -787,12 +911,18 @@ impl<'a> Emitter<'a> {
         if let Some(old) = old {
             self.leave(old);
         }
+        let unnumbered = class(attrs, "unnumbered");
         if let Some(caption) = caption {
             self.write(", caption: [");
             self.inlines(caption, indent, false, false)?;
             self.write("]");
+        } else if !unnumbered {
+            // A numbered figure without a caption shows its label in the
+            // caption's style, as in Word and HTML: `writer-doc`'s caption
+            // rule writes the label alone for an empty caption.
+            self.write(", caption: []");
         }
-        if class(attrs, "unnumbered") {
+        if unnumbered {
             self.write(", numbering: none");
         }
         self.write(")");
@@ -800,11 +930,23 @@ impl<'a> Emitter<'a> {
         Ok(())
     }
 
+    /// A table as a call of the package's `writer-table` (C35), which lays
+    /// it out in the design's look: `table`'s arguments after the number of
+    /// head, body and foot rows, the given widths and alignments kept.
     fn table(
         &mut self, columns: &[ir::ColumnSpec], head: &[Row], body: &[Row],
         foot: &[Row], indent: usize, markup: bool,
     ) -> Result<()> {
-        self.write(if markup { "#table(\n" } else { "table(\n" });
+        if markup {
+            self.write("#");
+        }
+        self.write("writer-table(\n");
+        self.indent(indent + 2);
+        self.write(&format!("head: {}, body: {}", head.len(), body.len()));
+        if !foot.is_empty() {
+            self.write(&format!(", foot: {}", foot.len()));
+        }
+        self.write(",\n");
         self.indent(indent + 2);
         let widths: Vec<_> = columns
             .iter()
@@ -847,10 +989,19 @@ impl<'a> Emitter<'a> {
             self.write(wrapper);
             self.write("(\n");
         }
+        // A header cell outside the head rows is bold as theirs are (D31).
+        let marked = wrapper != "table.header";
         for row in rows {
             for cell in &row.cells {
                 self.indent(indent + usize::from(!wrapper.is_empty()) * 2);
+                let th = marked && cell.header;
+                if th {
+                    self.write("writer-th(");
+                }
                 self.table_cell(cell, indent + 2)?;
+                if th {
+                    self.write(")");
+                }
                 self.write(",\n");
             }
         }
@@ -949,11 +1100,16 @@ impl<'a> Emitter<'a> {
         }
     }
 
-    fn bibliography(&mut self) {
-        if self.document.resolved.bibliography.is_none() {
-            return;
-        }
-        self.write("#bibliography(");
+    /// The bibliography as writer's own entries (C46): `writer-bibliography`
+    /// with the sources and style it was rendered from, which only the
+    /// frontend reads back, and one `writer-bib-entry` per entry, labelled
+    /// `ref-KEY` for the citations' links. Its title is the document's
+    /// `reference-section-title`, else the term in the document's language.
+    fn bibliography(&mut self, indent: usize) -> Result<()> {
+        let Some(bibliography) = &self.document.resolved.bibliography else {
+            return Ok(());
+        };
+        self.write("#writer-bibliography(sources: ");
         self.write(&array(
             &self
                 .opts
@@ -962,18 +1118,39 @@ impl<'a> Emitter<'a> {
                 .map(|path| string(path))
                 .collect::<Vec<_>>(),
         ));
-        self.write(&format!(", style: {}", string(&self.opts.style)));
-        if !self.title_arg("reference-section-title")
-            && !self.opts.config.references.locale.is_empty()
-        {
+        self.write(&format!(", style: {}, title: [", string(&self.opts.style)));
+        let title = self
+            .document
+            .meta
+            .vars
+            .get("reference-section-title")
+            .and_then(|value| value.as_str())
+            .map(str::to_string);
+        let title = title.unwrap_or_else(|| {
             let language =
                 LangTag::effective(&self.document.meta, self.opts.config)
                     .unwrap_or(LangTag { lang: "en".into(), region: None });
-            self.write(", title: [");
-            self.text(&term(&language, Term::Bibliography), false);
-            self.write("]");
+            term(&language, Term::Bibliography)
+        });
+        self.text(&title, false);
+        self.write("])[\n");
+        for entry in &bibliography.entries {
+            self.indent(indent + 2);
+            self.write(&format!("#writer-bib-entry({}", string(&entry.key)));
+            if let Some(prefix) = &entry.prefix {
+                self.write(", prefix: [");
+                self.inlines(prefix, indent + 2, true, false)?;
+                self.write("]");
+            } else if bibliography.hanging_indent {
+                self.write(", hanging: true");
+            }
+            self.write(")[");
+            self.inlines(&entry.inlines, indent + 2, true, false)?;
+            self.write("]\n");
         }
-        self.write(")");
+        self.indent(indent);
+        self.write("]");
+        Ok(())
     }
 
     fn cell(&mut self, cell: &Cell, indent: usize) -> Result<()> {
@@ -983,7 +1160,26 @@ impl<'a> Emitter<'a> {
                 .execution_count
                 .map_or_else(|| "none".into(), |count| count.to_string()),
         );
-        self.write(&format!(", lang: {}, input: ", string(&cell.language)));
+        self.write(&format!(", lang: {}", string(&cell.language)));
+        // The prompts (D29) and each output's kind, which the package needs
+        // for the prompt above a result and for an error's frame (C23).
+        if self.opts.config.notebook.show_prompts {
+            self.write(", prompts: true");
+        }
+        if cell.show_output && !cell.outputs.is_empty() {
+            let kinds = cell
+                .outputs
+                .iter()
+                .map(|output| match &output.kind {
+                    OutputKind::Stream { name } => string(name),
+                    OutputKind::Error { .. } => string("error"),
+                    OutputKind::Display => string("display"),
+                    OutputKind::Result => string("result"),
+                })
+                .collect::<Vec<_>>();
+            self.write(&format!(", kinds: {}", array(&kinds)));
+        }
+        self.write(", input: ");
         if cell.show_input {
             self.write("[\n");
             self.indent(indent + 2);
@@ -1058,6 +1254,18 @@ impl<'a> Emitter<'a> {
         Ok(last_expression)
     }
 
+    /// `inlines` inside a content block, where Typst's markup starts
+    /// afresh: no bare `_` or `*` around the block closes inside it.
+    fn content(
+        &mut self, inlines: &[Inline], indent: usize, single_line: bool,
+        definition: bool,
+    ) -> Result<bool> {
+        let marks = std::mem::take(&mut self.marks);
+        let last = self.inlines(inlines, indent, single_line, definition);
+        self.marks = marks;
+        last
+    }
+
     fn inline(
         &mut self, inline: &Inline, indent: usize, single_line: bool,
         definition: bool, previous: Option<char>, next: Option<char>,
@@ -1069,21 +1277,21 @@ impl<'a> Emitter<'a> {
             }
             Inline::Emph { inlines } | Inline::Strong { inlines } => {
                 let emph = matches!(inline, Inline::Emph { .. });
+                let mark = if emph { '_' } else { '*' };
                 let call = previous.is_some_and(char::is_alphanumeric)
-                    || next.is_some_and(char::is_alphanumeric);
+                    || next.is_some_and(char::is_alphanumeric)
+                    || self.marks.last() == Some(&mark);
                 if call {
                     self.write(if emph { "#emph[" } else { "#strong[" });
+                    self.content(inlines, indent, single_line, definition)?;
+                    self.write("]");
                 } else {
-                    self.write(if emph { "_" } else { "*" });
+                    self.write(&mark.to_string());
+                    self.marks.push(mark);
+                    self.inlines(inlines, indent, single_line, definition)?;
+                    self.marks.pop();
+                    self.write(&mark.to_string());
                 }
-                self.inlines(inlines, indent, single_line, definition)?;
-                self.write(if call {
-                    "]"
-                } else if emph {
-                    "_"
-                } else {
-                    "*"
-                });
                 Ok(call)
             }
             Inline::Strikeout { inlines }
@@ -1099,7 +1307,7 @@ impl<'a> Emitter<'a> {
                     _ => "smallcaps",
                 };
                 self.write(&format!("#{name}["));
-                self.inlines(inlines, indent, single_line, definition)?;
+                self.content(inlines, indent, single_line, definition)?;
                 self.write("]");
                 Ok(true)
             }
@@ -1131,7 +1339,9 @@ impl<'a> Emitter<'a> {
                         || self.document.resolved.labels.contains_key(target)
                     {
                         self.write(&format!("#link(<{target}>)["));
-                        self.inlines(inlines, indent, single_line, definition)?;
+                        self.links += 1;
+                        self.content(inlines, indent, single_line, definition)?;
+                        self.links -= 1;
                         self.write("]");
                         self.label(attrs, true);
                         return Ok(attrs.id.is_none());
@@ -1147,7 +1357,9 @@ impl<'a> Emitter<'a> {
                     [Inline::Text { text }] if text == &url
                 ) {
                     self.write("[");
-                    self.inlines(inlines, indent, single_line, definition)?;
+                    self.links += 1;
+                    self.content(inlines, indent, single_line, definition)?;
+                    self.links -= 1;
                     self.write("]");
                 }
                 self.label(attrs, true);
@@ -1166,10 +1378,18 @@ impl<'a> Emitter<'a> {
             }
             Inline::Footnote { blocks, label, .. } => {
                 self.write("#footnote[");
+                // The note's text is laid out at the page foot, outside any
+                // link its marker sits in, so its citations link to their
+                // entries (D34) as in HTML and Word.
+                let links = std::mem::take(&mut self.links);
+                let marks = std::mem::take(&mut self.marks);
                 if let [block @ Block::Paragraph { inlines, .. }] =
                     blocks.as_slice()
                 {
                     let old = self.enter(block);
+                    // A note whose text is one link or citation needs no
+                    // `#h(0pt)` (`only_a_link`): Typst's tagging fails on
+                    // such a paragraph only in the body (C55, measured).
                     self.inlines(inlines, indent, single_line, definition)?;
                     self.leave(old);
                 } else {
@@ -1177,6 +1397,8 @@ impl<'a> Emitter<'a> {
                     self.nested(blocks, indent + 2)?;
                     self.indent(indent);
                 }
+                self.links = links;
+                self.marks = marks;
                 self.write("]");
                 if label.is_some()
                     && let Some(final_label) = self
@@ -1214,24 +1436,28 @@ impl<'a> Emitter<'a> {
                     next,
                     indent,
                 ),
-            Inline::Cite { items, mode, resolved, .. } => {
-                if !self.opts.fragment && resolved.is_none() {
-                    self.text(
-                        &format!(
-                            "[?{}]",
-                            items
-                                .iter()
-                                .map(|i| i.key.as_str())
-                                .collect::<Vec<_>>()
-                                .join("; ")
-                        ),
-                        definition,
-                    );
-                    Ok(false)
-                } else {
-                    self.citation(items, *mode, indent)
+            Inline::Cite { items, mode, resolved, .. } => match resolved {
+                _ if self.opts.fragment => self.citation(items, *mode, indent),
+                None => {
+                    let keys = items
+                        .iter()
+                        .map(|i| i.key.as_str())
+                        .collect::<Vec<_>>()
+                        .join("; ");
+                    self.unresolved(&format!("[?{keys}]"), definition);
+                    Ok(true)
                 }
-            }
+                // writer's rendered text, with the source's form beside it
+                // for the frontend (C46).
+                Some(resolved) => {
+                    self.write("#writer-cite[");
+                    self.citation(items, *mode, indent)?;
+                    self.write("][");
+                    self.inlines(&resolved.inlines, indent, true, definition)?;
+                    self.write("]");
+                    Ok(true)
+                }
+            },
             Inline::LineBreak if single_line => {
                 self.write("#linebreak()");
                 Ok(true)
@@ -1250,20 +1476,53 @@ impl<'a> Emitter<'a> {
                 self.indent(indent);
                 Ok(false)
             }
+            // One cited item of a rendered citation links to its entry in
+            // the text colour (D34, `<writer-plain>`), as in HTML and Word
+            // only to an entry the document writes and neither inside a
+            // link nor around one. Any other is its text alone.
+            Inline::Span { attrs, inlines } if item_key(attrs).is_some() => {
+                let key = item_key(attrs).unwrap_or_default();
+                let listed =
+                    self.document.resolved.bibliography.as_ref().is_some_and(
+                        |bibliography| {
+                            bibliography.entries.iter().any(|e| e.key == key)
+                        },
+                    );
+                if !listed || self.links > 0 || holds_link(inlines) {
+                    return self.inlines(inlines, indent, true, definition);
+                }
+                self.write("#link(label(");
+                self.write(&string(&format!("ref-{key}")));
+                self.write("))[");
+                self.inlines(inlines, indent, true, definition)?;
+                self.write("]<writer-plain>");
+                Ok(false)
+            }
             Inline::Span { attrs, inlines } => {
                 if let Some(id) = &attrs.id {
                     self.write(&format!("#metadata(none)<{id}>"));
                 }
                 let caption = class(attrs, "subcaption");
+                // The resolver's placeholder, `[?label]` (R13 D21).
+                let unresolved =
+                    UNRESOLVED.iter().any(|name| class(attrs, name));
+                // A notebook panel's subcaption, in its character style
+                // (D70).
                 if caption {
-                    self.write("#text(size: 0.85em)[");
+                    self.write("#writer-subcaption[");
+                }
+                if unresolved {
+                    self.write("#writer-unresolved[");
                 }
                 let inner_expression =
                     self.inlines(inlines, indent, single_line, definition)?;
+                if unresolved {
+                    self.write("]");
+                }
                 if caption {
                     self.write("]");
                 }
-                Ok(caption || inner_expression)
+                Ok(caption || unresolved || inner_expression)
             }
             Inline::Raw { format, text } => {
                 if format == "typst" {
@@ -1274,14 +1533,22 @@ impl<'a> Emitter<'a> {
         }
     }
 
+    /// An unresolved reference or citation's text in `writer-unresolved`,
+    /// the error colour (R13 D21).
+    fn unresolved(&mut self, text: &str, definition: bool) {
+        self.write("#writer-unresolved[");
+        self.text(text, definition);
+        self.write("]");
+    }
+
     fn reference(
         &mut self, target: &str, supplement: Option<&[Inline]>, form: RefForm,
         resolved: Option<&ir::ResolvedRef>, next: Option<char>, indent: usize,
     ) -> Result<bool> {
         let info = self.document.resolved.labels.get(target);
         if !self.opts.fragment && info.is_none() {
-            self.text(&format!("[?{target}]"), false);
-            Ok(false)
+            self.unresolved(&format!("[?{target}]"), false);
+            Ok(true)
         } else if form != RefForm::Page
             && info.is_some_and(|i| i.number.is_none())
         {
@@ -1390,8 +1657,35 @@ impl<'a> Emitter<'a> {
             return self.remote_image(alt, url, markup);
         }
         let path = self.asset_url(url)?;
-        self.write(if markup { "#image(" } else { "image(" });
+        // An image without a size has its natural size (design.md §4.5),
+        // at most as wide as the region and, at its aspect, as high: Typst
+        // would otherwise read a raster without a density at 72 dpi.
+        // `std.` because `writer-doc`'s own `layout` shadows Typst's.
+        let natural = ["width", "height"]
+            .iter()
+            .all(|key| !attrs.pairs.contains_key(*key))
+            .then(|| {
+                let id = url.strip_prefix("asset:")?;
+                let id = id.split(['?', '#']).next().unwrap_or(id);
+                let dpi = design_dpi(self.opts.design);
+                asset_natural_size(self.registry, id, dpi)
+            })
+            .flatten();
+        let call = if natural.is_some() {
+            "std.layout(region => image("
+        } else {
+            "image("
+        };
+        self.write(if markup { "#" } else { "" });
+        self.write(call);
         self.write(&string(&path));
+        if let Some(size) = natural {
+            let (width, height) =
+                (decimal(size.width.0), decimal(size.height.0));
+            self.write(&format!(
+                ", width: calc.min({width}pt, region.width, region.height * {width} / {height})"
+            ));
+        }
         for key in ["width", "height"] {
             if let Some(value) = attrs.pairs.get(key) {
                 self.write(&format!(", {key}: {}", dimension(value)));
@@ -1401,7 +1695,7 @@ impl<'a> Emitter<'a> {
         if !alt.is_empty() {
             self.write(&format!(", alt: {}", string(&alt)));
         }
-        self.write(")");
+        self.write(if natural.is_some() { "))" } else { ")" });
         Ok(())
     }
 
@@ -1460,13 +1754,8 @@ impl<'a> Emitter<'a> {
             }
             let next = chars.peek().copied().or(following);
             let start = self.output.line_start();
-            let line = self
-                .output
-                .text
-                .rsplit('\n')
-                .next()
-                .unwrap_or_default()
-                .trim_start();
+            let line =
+                self.output.text[self.output.line_begin()..].trim_start();
             let number_dot = c == '.'
                 && !line.is_empty()
                 && line.chars().all(|c| c.is_ascii_digit());
@@ -1599,8 +1888,20 @@ fn lf(text: &str) -> String {
     text.replace("\r\n", "\n").replace('\r', "\n")
 }
 
+/// The classes of the resolver's placeholders for unresolved references,
+/// citations and footnote references (`src/resolve/mod.rs`), and a span's
+/// own `.unresolved`, which the design's built-in HTML rule styles alike.
+const UNRESOLVED: [&str; 2] = ["unresolved-reference", "unresolved"];
+
 fn class(attrs: &Attrs, name: &str) -> bool {
     attrs.classes.iter().any(|class| class == name)
+}
+
+/// Whether a div names something (a class or a `custom-style`), so that it
+/// is written as a `writer-div`, which keeps the names for the frontend to
+/// read back (§6.4, C143).
+fn named(attrs: &Attrs) -> bool {
+    !attrs.classes.is_empty() || attrs.pairs.contains_key("custom-style")
 }
 
 fn alignment(align: Align) -> &'static str {
@@ -1639,6 +1940,29 @@ fn cite_form(mode: CiteMode) -> &'static str {
 
 fn label_character(c: char) -> bool {
     typst_syntax::is_id_continue(c) || matches!(c, '-' | ':' | '.')
+}
+
+/// Whether a paragraph is one link, citation or cross-reference, alone or in
+/// one wrapper. Typst's tagged PDF export fails on such a paragraph when a
+/// show rule follows paragraphs with a block, as writer-doc's `par-end` does
+/// (design.md §6.2); text after the link avoids it.
+fn only_a_link(inlines: &[Inline]) -> bool {
+    match inlines {
+        [Inline::Link { .. } | Inline::Cite { .. } | Inline::Ref { .. }] => {
+            true
+        }
+        [
+            Inline::Emph { inlines }
+            | Inline::Strong { inlines }
+            | Inline::Strikeout { inlines }
+            | Inline::Subscript { inlines }
+            | Inline::Superscript { inlines }
+            | Inline::Underline { inlines }
+            | Inline::SmallCaps { inlines }
+            | Inline::Span { inlines, .. },
+        ] => only_a_link(inlines),
+        _ => false,
+    }
 }
 
 fn citation_space(inline: &Inline) -> bool {

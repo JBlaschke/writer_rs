@@ -8,6 +8,7 @@ use quick_xml::events::Event;
 use serde_json::{Value, json};
 use writer::assets::registry::AssetRegistry;
 use writer::config::Config;
+use writer::design::{Design, defaults};
 use writer::docx::{
     DocxOptions, DocxOutput, Picture, Renderer, ValidateOptions, validate,
     write,
@@ -20,8 +21,10 @@ const JPEG: &[u8] = include_bytes!("fixtures/docx/images/jfif300.jpg");
 const SVG: &[u8] = include_bytes!("fixtures/docx/images/drawing.svg");
 const GIF: &[u8] = include_bytes!("fixtures/docx/images/anim.gif");
 const WEBP: &[u8] = include_bytes!("fixtures/docx/images/pic.webp");
-const WIDTH: u64 = 9_026 * 635;
-const HEIGHT: u64 = 13_958 * 635;
+// A4 less layer 0's 25 mm margins, 1417 twips a side, in EMU: Word reads
+// layer 0 for an undeclared design (D72).
+const WIDTH: u64 = 9_072 * 635;
+const HEIGHT: u64 = 14_004 * 635;
 
 #[derive(Default)]
 struct FakeRenderer {
@@ -93,12 +96,19 @@ fn register(assets: &mut AssetRegistry, bytes: &[u8], mime: &str) -> String {
 fn emit(
     doc: &Document, assets: &AssetRegistry, renderer: &mut FakeRenderer,
 ) -> DocxOutput {
+    emit_in(doc, assets, renderer, &Default::default())
+}
+
+fn emit_in(
+    doc: &Document, assets: &AssetRegistry, renderer: &mut FakeRenderer,
+    design: &Design,
+) -> DocxOutput {
     let output = write(
         doc,
         assets,
         renderer,
         &DocxOptions {
-            design: &Default::default(),
+            design,
             config: &Config::default(),
             reference: None,
             source_date_epoch: Some("0".into()),
@@ -223,10 +233,13 @@ fn dimensions_support_every_unit_ratio_and_both_axes() {
     );
     let parts = parts(&output);
     let sizes = extents(&xml(&parts, "word/document.xml"));
-    assert_eq!(&sizes[..8], &[(1_828_800, 914_400); 8]);
+    assert_eq!(&sizes[..6], &[(1_828_800, 914_400); 6]);
+    // 12em at the body's 11 pt (D70).
+    assert_eq!(sizes[6], (1_676_400, 838_200));
+    assert_eq!(sizes[7], (1_828_800, 914_400));
     assert_eq!(sizes[8], (1_270_000, 317_500));
-    assert_eq!(sizes[9], (WIDTH / 2, WIDTH / 4 + 1));
-    assert_eq!(sizes[10], (HEIGHT / 2, HEIGHT / 4 + 1));
+    assert_eq!(sizes[9], (WIDTH / 2, WIDTH / 4));
+    assert_eq!(sizes[10], (HEIGHT / 2, HEIGHT / 4));
     assert_eq!(sizes[11], (WIDTH, WIDTH / 2));
     assert_eq!(sizes[12], (1, 1));
     assert_eq!(sizes[13], ((HEIGHT as f64 / 100.0).round() as u64, HEIGHT));
@@ -234,6 +247,29 @@ fn dimensions_support_every_unit_ratio_and_both_axes() {
         parts.keys().filter(|name| name.starts_with("word/media/")).count(),
         1
     );
+}
+
+/// An image's em is the size of the text around it, as in the PDF and
+/// HTML (D70): layer 0's 11 pt body and its 20.5 pt `Heading 1`.
+#[test]
+fn an_images_em_is_the_size_of_the_text_around_it() {
+    let mut assets = AssetRegistry::new();
+    let url = register(&mut assets, PNG, "image/png");
+    let doc = document(vec![
+        json!({
+            "type": "heading", "level": 1, "attrs": {},
+            "inlines": [image(&url, json!({"width": "2em"}))]
+        }),
+        paragraph(vec![image(&url, json!({"width": "2em"}))]),
+    ]);
+    let output = emit_in(
+        &doc,
+        &assets,
+        &mut FakeRenderer::default(),
+        defaults::builtin(),
+    );
+    let sizes = extents(&xml(&parts(&output), "word/document.xml"));
+    assert_eq!(sizes, [(520_700, 260_350), (279_400, 139_700)]);
 }
 
 #[test]
@@ -261,9 +297,11 @@ fn vector_and_converted_formats_use_display_width() {
     let document = xml(&parts, "word/document.xml");
     assert!(document.contains("<asvg:svgBlip"));
     assert_eq!(extents(&document), [(1_828_800, 914_400); 4]);
+    // The SVG's natural size is its own width and height (design.md §4.5);
+    // only the PDF needs the renderer for its size.
     assert_eq!(
         renderer.calls.iter().filter(|(_, width)| width.is_none()).count(),
-        2
+        1
     );
     assert!(
         renderer
@@ -291,9 +329,10 @@ fn svg_fallback_failure_keeps_vector_and_warns_once_at_source() {
     let parts = parts(&output);
     assert_eq!(parts["word/media/w1.svg"], SVG);
     assert!(!parts.contains_key("word/media/w2.png"));
+    // The size comes from the SVG itself, 144 x 72 CSS px, not the renderer.
     assert_eq!(
         extents(&xml(&parts, "word/document.xml")),
-        [(5_486_400, 3_657_600)]
+        [(1_371_600, 685_800)]
     );
     let warnings: Vec<_> = output.diagnostics.iter().collect();
     assert_eq!(warnings.len(), 1);
@@ -327,7 +366,8 @@ fn non_svg_bytes_use_alt_text_while_svg_preambles_keep_the_vector_fallback() {
     let output = emit(&doc, &assets, &mut renderer);
     let parts = parts(&output);
     assert_eq!(parts["word/media/w1.svg"], valid);
-    assert_eq!(renderer.calls.len(), 2);
+    // One fallback render: the SVG's size needs none.
+    assert_eq!(renderer.calls.len(), 1);
     assert_eq!(
         output
             .diagnostics
@@ -446,10 +486,11 @@ fn table_images_use_the_cell_content_width() {
     })]);
     let output = emit(&doc, &assets, &mut FakeRenderer::default());
     let parts = parts(&output);
-    let width = (4_513 - 216) * 635;
+    // Less the Table style's cell margins, inset_x (143 twips) a side.
+    let width = (4_536 - 286) * 635;
     assert_eq!(
         extents(&xml(&parts, "word/document.xml")),
-        [(width, width / 2 + 1)]
+        [(width, width / 2)]
     );
 }
 

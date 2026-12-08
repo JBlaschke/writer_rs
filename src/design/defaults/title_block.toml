@@ -1,0 +1,12 @@
+# Layer 0, the title block's author line and closing rule (R13 §4.3; the
+# owner's two points for T109, 2026-11-23). Group: HEADINGS (T109). em is of
+# text.size.
+
+[design.title_block]
+name_weight       = "bold"
+affiliation_size  = "0.9em"
+affiliation_color = "muted"
+rule_width        = "0.75pt"
+rule_color        = "border"
+rule_gap          = "2em"
+space_after       = "2.5em"

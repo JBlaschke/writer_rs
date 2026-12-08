@@ -8,8 +8,9 @@ use std::collections::BTreeSet;
 use scraper::{Html, Selector};
 use theme_css::*;
 use writer::assets::registry::AssetRegistry;
+use writer::design::{APPLIED, Design, normalise_style_key};
 use writer::html::compile_theme_css;
-use writer::html::emit::MARKUP_CLASSES;
+use writer::html::emit::{FRONTEND_CLASSES, MARKUP_CLASSES, is_markup_class};
 use writer::html::highlight::{builtin_code_theme, code_theme_css};
 use writer::ir::Features;
 
@@ -37,16 +38,40 @@ fn base(rules: &[Rule], selector: &str, name: &str, value: &str) {
     expect(rules, "", selector, name, value);
 }
 
+/// A rule of the built-in design's, scoped to the document (R13 D16).
+fn builtin(rules: &[Rule], selector: &str, name: &str, value: &str) {
+    let selector = format!(":where([data-writer-document]) {selector}");
+    base(rules, &selector, name, value);
+}
+
+/// Classes writer emits as hooks whose look is the built-in design's alone:
+/// every output is a code block in `Source Code` (C13), a stream or error
+/// one in the error frame (C23), whatever its kind; the bibliography's
+/// section holds entries in `Bibliography` (T115); a div class that names
+/// one of its styles takes that style's `[data-style]` rule (T117); an
+/// equation shown as source is its `<code>`, in `Verbatim Char` (D70).
+const HOOKS: &[&str] = &[
+    "output-stream", "stdout", "stderr", "output-display", "output-result",
+    "output-text", "output-stream-stdout", "output-json", "references",
+    "csl-bib-body", "center", "small", "large", "left", "right", "math-source",
+];
+
 #[test]
 fn every_required_class_has_a_selector() {
     let rules = rules(&css());
-    for class in MARKUP_CLASSES.iter().copied().chain([
-        "columns", "column", "center", "small", "large", "overline", "left",
-        "right", "unresolved-reference", "output-text", "output-stream-stdout",
-        "output-stream-stderr", "output-json", "subcaption", "ansi-bold",
-        "ansi-dim", "ansi-italic", "ansi-underline", "ansi-strike",
-        "ansi-hidden", "ansi-default-inverse-fg", "ansi-default-inverse-bg",
-    ]) {
+    let hooks = ["columns", "column"];
+    let ansi = [
+        "ansi-bold", "ansi-dim", "ansi-italic", "ansi-underline",
+        "ansi-strike", "ansi-hidden", "ansi-default-inverse-fg",
+        "ansi-default-inverse-bg",
+    ];
+    let frontend = FRONTEND_CLASSES.iter().copied();
+    for class in
+        MARKUP_CLASSES.iter().copied().chain(frontend).chain(hooks).chain(ansi)
+    {
+        if HOOKS.contains(&class) {
+            continue;
+        }
         assert!(has_class(&rules, class), "unstyled .{class}");
     }
     for name in ANSI_NAMES {
@@ -56,6 +81,32 @@ fn every_required_class_has_a_selector() {
         }
     }
     assert!(!has_class(&rules, "math-err"));
+}
+
+#[test]
+fn every_class_the_theme_selects_is_listed() {
+    // C153: a class the theme, the notebook and print sheets or the
+    // built-in design's CSS select is writer's own markup
+    // (`is_markup_class`), a layer-0 style's name, which a div class
+    // selects (T117), or a hook a user writes on a div.
+    let design = Design::default().view(APPLIED).unwrap();
+    let styles: BTreeSet<String> =
+        design.styles.keys().map(|name| normalise_style_key(name)).collect();
+    let hooks = ["columns", "column", "no-print", "unlisted", "notoc"];
+    let class = regex::Regex::new(r"\.(-?[A-Za-z_][A-Za-z0-9_-]*)").unwrap();
+    let mut unlisted = BTreeSet::new();
+    for rule in rules(&css()) {
+        for found in class.captures_iter(&rule.selector) {
+            let name = &found[1];
+            if !is_markup_class(name)
+                && !styles.contains(name)
+                && !hooks.contains(&name)
+            {
+                unlisted.insert(name.to_owned());
+            }
+        }
+    }
+    assert!(unlisted.is_empty(), "unlisted classes: {unlisted:?}");
 }
 
 #[test]
@@ -88,20 +139,28 @@ fn layout_rules() {
 
 #[test]
 fn tables_are_booktabs_like() {
+    // A table's width, rules, insets, cells' spaces and alignment and header
+    // are the built-in design's ([design.table] and Compact; T114, C33).
     let rules = rules(&css());
-    base(&rules, "table", "border-collapse", "collapse");
+    builtin(&rules, "table", "border-collapse", "collapse");
+    builtin(&rules, "table", "width", "100%");
     for property in ["border-top", "border-bottom"] {
-        assert!(
-            decl(&rules, "", "table", property).is_some(),
-            "table needs {property}"
-        );
+        builtin(&rules, "table", property, "1.5pt solid var(--w-text)");
     }
-    assert!(decl(&rules, "", "thead", "border-bottom").is_some());
+    // The header rule only above rows after the head (C36).
+    let head = "thead:where(:not(:last-child))";
+    builtin(&rules, head, "border-bottom", "0.75pt solid var(--w-text)");
+    for cell in ["th", "td"] {
+        builtin(&rules, cell, "vertical-align", "top");
+        builtin(&rules, cell, "padding-inline", "0.65rem");
+        // Left is the text's start, the right in a right-to-left page (D62).
+        builtin(&rules, cell, "text-align", "start");
+    }
+    builtin(&rules, "th", "font-weight", "700");
     for rule in &rules {
-        if !complex_selectors(&rule.selector)
-            .iter()
-            .any(|selector| ["td", "th"].contains(selector))
-        {
+        if !complex_selectors(&rule.selector).iter().any(|selector| {
+            ["td", "th"].iter().any(|cell| selector.ends_with(cell))
+        }) {
             continue;
         }
         for name in rule.declarations.keys() {
@@ -113,6 +172,36 @@ fn tables_are_booktabs_like() {
             );
         }
     }
+    // The theme sets none of it, no rule above a foot (C36) and no digits
+    // of its own (C34): it keeps a cell's last margin and the breaks, a
+    // head kept with the first body row among them (D45). The forced
+    // break's rule names a table among every block it starts a page with.
+    let comments = regex::Regex::new(r"(?s)/\*.*?\*/").unwrap();
+    let elements = ["table", "thead", "tbody", "tfoot", "tr", "th", "td"];
+    for entry in ENTRIES {
+        let source = comments.replace_all(&read(entry), "").into_owned();
+        for rule in theme_css::rules(&source) {
+            let words: Vec<&str> = rule
+                .selector
+                .split(|c: char| !(c.is_alphanumeric() || c == '-'))
+                .collect();
+            if !words.iter().any(|word| elements.contains(word))
+                || rule.selector.contains(".page-break")
+            {
+                continue;
+            }
+            for name in rule.declarations.keys() {
+                assert!(
+                    ["margin-bottom", "break-inside", "break-after"]
+                        .contains(&name.as_str()),
+                    "{entry}: {} sets {name}",
+                    rule.selector
+                );
+            }
+        }
+    }
+    // A column's alignment is a physical side, as Typst's `left` and
+    // `right` are in the PDF, in right-to-left text too (D62).
     for (class, value) in
         [("left", "left"), ("center", "center"), ("right", "right")]
     {
@@ -122,27 +211,68 @@ fn tables_are_booktabs_like() {
 
 #[test]
 fn code_rules() {
+    // The code's look is the built-in design's (T113, C12, C13, C25):
+    // `Source Code` and `[design.code]` on `pre`, `Verbatim Char` on inline
+    // code; the theme keeps the scrolling alone.
     let rules = rules(&css());
-    base(&rules, ".hl-code", "background-color", "var(--w-code-bg)");
-    base(&rules, ".hl-code", "color", "var(--w-text)");
+    for (name, value) in [
+        ("color", "var(--w-text)"),
+        ("background-color", "var(--w-code-bg)"),
+        ("font-family", "var(--w-font-mono)"),
+        ("font-size", "0.8636rem"),
+        ("line-height", "1.5"),
+        ("padding-top", "0.8636rem"),
+        ("padding-inline-start", "0.8636rem"),
+        ("border-radius", "0.25rem"),
+        ("margin-block", "0 1.15rem"),
+        ("tab-size", "4"),
+        ("text-align", "start"),
+    ] {
+        builtin(&rules, "pre", name, value);
+    }
+    builtin(&rules, "pre>code", "font", "inherit");
     base(&rules, "pre.hl-code", "overflow-x", "auto");
-    base(&rules, "pre.hl-code", "font-family", "var(--w-font-mono)");
-    assert!(decl(&rules, "", "pre.hl-code", "padding").is_some());
-    for property in ["color", "background-color", "background"] {
-        assert!(
-            decl(&rules, "", "pre.hl-code", property).is_none(),
-            "pre.hl-code must not override generated code colours"
-        );
+    for property in [
+        "color", "background-color", "background", "font-family", "font-size",
+        "line-height", "padding", "margin", "border-radius",
+    ] {
+        for selector in ["pre", "pre.hl-code", ".hl-code", ":not(pre) > code"] {
+            assert!(
+                decl(&rules, "", selector, property).is_none(),
+                "the theme's {selector} sets the design's {property}"
+            );
+        }
     }
-    base(&rules, ":not(pre) > code", "background-color", "var(--w-code-bg)");
-    base(&rules, "pre.numbered", "counter-reset", "line");
-    base(&rules, "pre.numbered .line::before", "counter-increment", "line");
-    base(&rules, "pre.numbered .line::before", "content", "counter(line)");
-    base(&rules, "pre.hl-code .line", "display", "inline-block");
-    base(&rules, "pre.hl-code .line", "min-width", "100%");
-    for selector in [".line.highlight", "span.highlight"] {
-        base(&rules, selector, "background-color", "var(--w-code-highlight)");
+    for (name, value) in [
+        ("background-color", "var(--w-code-bg)"),
+        ("font-family", "var(--w-font-mono)"),
+        ("font-size", "0.9091rem"),
+        ("padding", "0.1em 0.3em"),
+        ("border-radius", "0.2em"),
+    ] {
+        builtin(&rules, ":not(pre)>code", name, value);
     }
+    builtin(&rules, "pre.numbered", "counter-reset", "line");
+    let number = "pre.numbered .line::before";
+    builtin(&rules, number, "counter-increment", "line");
+    builtin(&rules, number, "content", "counter(line)");
+    builtin(&rules, number, "min-width", "calc(var(--_line-digits,3)*1ch)");
+    builtin(&rules, number, "margin-right", "1.5ch");
+    builtin(&rules, number, "color", "var(--w-muted)");
+    builtin(&rules, "pre .line", "display", "inline-block");
+    builtin(&rules, "pre .line", "min-width", "100%");
+    // A highlighted line is filled across the box, its padding included.
+    let lit = "pre .line.highlight";
+    builtin(&rules, lit, "background-color", "var(--w-code-highlight)");
+    for side in ["inline-start", "inline-end"] {
+        builtin(&rules, lit, &format!("margin-{side}"), "-0.8636rem");
+        builtin(&rules, lit, &format!("padding-{side}"), "0.8636rem");
+    }
+    base(
+        &rules, "span.highlight", "background-color", "var(--w-code-highlight)",
+    );
+    // A code block under a tight item's text is S below it (C22).
+    builtin(&rules, "li>pre", "margin-top", "0.25rem");
 }
 
 #[test]
@@ -189,61 +319,148 @@ fn math_rules() {
 
 #[test]
 fn callouts_have_an_edge_per_kind() {
+    // The callouts are the built-in design's (T113, C24): `Callout`'s
+    // spaces, `[design.callout]`'s padding and the kind's bar, drawn as a
+    // background so that the text sits exactly the bar and the padding in.
     let rules = rules(&css());
-    base(
-        &rules,
-        ".callout",
-        "border-left",
-        ".25em solid var(--w-callout-other)",
-    );
-    assert!(decl(&rules, "", ".callout", "padding").is_some());
+    for (name, value) in [
+        ("--_callout", "var(--w-callout-other)"),
+        ("margin-top", "1.5rem"),
+        ("margin-bottom", "1.5rem"),
+        ("padding-top", "0.85rem"),
+        ("padding-inline-end", "1.15rem"),
+        ("padding-inline-start", "1.4rem"),
+        (
+            "background-image",
+            "linear-gradient(var(--_callout),var(--_callout))",
+        ),
+        ("background-size", "0.25rem 100%"),
+        ("background-repeat", "no-repeat"),
+    ] {
+        builtin(&rules, ".callout", name, value);
+    }
     for kind in ["note", "tip", "important", "warning", "caution"] {
-        base(
+        builtin(
             &rules,
             &format!(".callout-{kind}"),
-            "border-left-color",
+            "--_callout",
             &format!("var(--w-callout-{kind})"),
         );
     }
-    base(&rules, ".callout-title", "font-weight", "bold");
+    // The bar is at the text's start, the right in a right-to-left page.
+    builtin(&rules, ".callout:dir(rtl)", "background-position-x", "100%");
+    builtin(&rules, ".callout-title", "font-family", "var(--w-font-heading)");
+    builtin(&rules, ".callout-title", "font-weight", "700");
+    builtin(&rules, ".callout-title", "margin-bottom", "0.4rem");
+    // Its last block past empty divs (C145).
+    let last =
+        ":nth-last-child(1 of :where(:not(div:empty:not([data-style]))))";
+    builtin(&rules, &format!(".callout>{last}"), "margin-bottom", "0");
+    // No fill at layer 0, and no edge or spaces of the theme's own.
+    assert!(decl(&rules, "", ".callout", "border-left").is_none());
+    assert!(decl(&rules, "", ".callout", "margin").is_none());
+    let scoped = ":where([data-writer-document]) .callout";
+    assert!(decl(&rules, "", scoped, "background-color").is_none());
 }
 
 #[test]
 fn lists_and_toc_have_no_markers() {
     let rules = rules(&css());
-    for selector in [".task-list", ".toc ol"] {
+    for selector in [".task-list > .task-list-item", ".toc ol"] {
         base(&rules, selector, "list-style", "none");
     }
+    // A task list's other items keep the design's bullets and numbers.
+    assert!(decl(&rules, "", ".task-list", "list-style").is_none());
+    assert!(decl(&rules, "", ".task-list", "list-style-type").is_none());
 }
 
 #[test]
 fn bibliography_hangs_and_aligns() {
+    // The built-in design's Bibliography (T115, C47): its hanging indent,
+    // 2em of 10.5 pt = 21 pt = 1.9091rem of 11 pt, is also the label
+    // column; the theme keeps no literal of its own.
     let rules = rules(&css());
-    base(&rules, ".hanging-indent .csl-entry", "padding-left", "2em");
-    base(&rules, ".hanging-indent .csl-entry", "text-indent", "-2em");
-    base(&rules, ".csl-left-margin", "float", "left");
-    base(&rules, ".csl-left-margin", "min-width", "2em");
-    base(&rules, ".csl-right-inline", "margin-left", "2em");
+    let column = "1.9091rem";
+    // The label column is at the text's start (D62).
+    let entry = ".hanging-indent .csl-entry";
+    builtin(&rules, entry, "padding-inline-start", column);
+    builtin(&rules, entry, "text-indent", "-1.9091rem");
+    builtin(&rules, ".csl-left-margin", "float", "inline-start");
+    builtin(&rules, ".csl-left-margin", "min-width", column);
+    builtin(&rules, ".csl-right-inline", "margin-inline-start", column);
+    builtin(&rules, ".csl-entry", "font-size", "0.9545rem");
+    builtin(&rules, ".csl-entry", "margin-bottom", "0.7159rem");
+    builtin(&rules, ".csl-entry::after", "clear", "both");
+    for selector in [".csl-entry", ".csl-left-margin", ".references"] {
+        assert!(decl(&rules, "", selector, "min-width").is_none());
+        assert!(decl(&rules, "", selector, "margin-bottom").is_none());
+    }
 }
 
 #[test]
 fn bibliography_prefixes_do_not_stack_hanging_indents() {
     let rules = rules(&css());
-    base(&rules, ".hanging-indent .csl-left-margin", "margin-left", "-2em");
-    base(&rules, ".hanging-indent .csl-left-margin", "text-indent", "0");
-    base(&rules, ".hanging-indent .csl-right-inline", "margin-left", "0");
+    let left = ".hanging-indent .csl-left-margin";
+    builtin(&rules, left, "margin-inline-start", "-1.9091rem");
+    builtin(&rules, ".csl-left-margin", "text-indent", "0");
+    builtin(&rules, ".csl-right-inline", "text-indent", "0");
+    let inline = ".hanging-indent .csl-right-inline";
+    builtin(&rules, inline, "margin-inline-start", "0");
 }
 
 #[test]
-fn unresolved_is_marked() {
+fn endnotes_and_marks_come_from_the_design() {
+    // Footnote Text, Footnote Reference and [design.footnotes] (T115, C45,
+    // C51, D33, D36): 10 pt notes 5.5 pt apart under a third-wide 0.5 pt
+    // rule, 7 pt marks raised 3 pt in body text and 0.25 em of the text
+    // around them elsewhere, which grow no line; the theme keeps the
+    // back-link's nowrap alone.
     let rules = rules(&css());
-    for selector in [".unresolved", ".unresolved-reference"] {
-        base(&rules, selector, "color", "var(--w-error)");
-        let decoration = decl(&rules, "", selector, "text-decoration")
-            .or_else(|| decl(&rules, "", selector, "text-decoration-style"))
-            .unwrap();
-        assert!(decoration.contains("wavy"), "{selector}: {decoration}");
+    builtin(&rules, ".footnotes", "font-size", "0.9091rem");
+    builtin(&rules, ".footnote-ref", "font-size", "0.6364rem");
+    builtin(&rules, ".footnote-ref", "vertical-align", "0.2727rem");
+    builtin(&rules, "h2 .footnote-ref", "vertical-align", "0.3636rem");
+    builtin(&rules, "figcaption .footnote-ref", "vertical-align", "0.2273rem");
+    let hr = ".footnotes>hr";
+    builtin(&rules, hr, "width", "33%");
+    builtin(&rules, hr, "border-top", "0.5pt solid var(--w-border)");
+    builtin(&rules, hr, "margin-top", "1rem");
+    builtin(&rules, hr, "margin-bottom", "0.5rem");
+    builtin(&rules, ".footnotes>ol>li+li", "margin-top", "0.5rem");
+    builtin(&rules, ".footnotes>ol>li>:last-child", "margin-bottom", "0");
+    base(&rules, ".footnote-back", "white-space", "nowrap");
+    for selector in [".footnotes", ".footnote-ref"] {
+        assert!(decl(&rules, "", selector, "font-size").is_none());
+        assert!(decl(&rules, "", selector, "margin-top").is_none());
     }
+    assert!(decl(&rules, "", ".footnote-ref", "vertical-align").is_none());
+}
+
+#[test]
+fn links_and_unresolved_marks_come_from_the_design() {
+    // The built-in design's rules (R13 D20, D21): the link and error colours
+    // with a solid, continuous line in the body font's own metrics.
+    let rules = rules(&css());
+    for (selector, colour) in [
+        ("a", "var(--w-link)"),
+        (".unresolved", "var(--w-error)"),
+        (".unresolved-reference", "var(--w-error)"),
+    ] {
+        let selector = format!(":where([data-writer-document]) {selector}");
+        base(&rules, &selector, "color", colour);
+        base(&rules, &selector, "text-decoration-line", "underline");
+        base(&rules, &selector, "text-decoration-style", "solid");
+        base(&rules, &selector, "text-decoration-skip-ink", "none");
+        base(&rules, &selector, "text-decoration-thickness", "0.04em");
+        base(&rules, &selector, "text-underline-offset", "0.058em");
+    }
+    // The theme keeps hover and focus and no geometry of its own, and
+    // colours the links a layout places outside the document (D23).
+    base(&rules, "a", "color", "var(--w-link)");
+    base(&rules, ".toc a", "color", "var(--w-text)");
+    base(&rules, "a:hover", "color", "var(--w-accent)");
+    assert_eq!(decl(&rules, "", "a", "text-underline-offset"), None);
+    assert_eq!(decl(&rules, "", "a", "text-decoration-thickness"), None);
 }
 
 #[test]
@@ -253,20 +470,51 @@ fn typst_frontend_rules() {
     base(
         &rules, "span.highlight", "background-color", "var(--w-code-highlight)",
     );
-    for direction in ["left", "center", "right"] {
-        base(&rules, &format!("div.{direction}"), "text-align", direction);
+    // The div classes are the built-in design's styles (T117): a div's
+    // alignment reaches the paragraphs in it, and the sizes are 9.5 and
+    // 14 pt of the 11 pt root. A span takes none of them (D50).
+    // Left and right are the text's start and end (D62).
+    for (direction, align) in
+        [("left", "start"), ("center", "center"), ("right", "end")]
+    {
+        let style = format!("[data-style=\"{direction}\"]");
+        base(&rules, &style, "text-align", align);
+        base(&rules, &format!("{style} p"), "text-align", "inherit");
+        assert_eq!(
+            decl(&rules, "", &format!("div.{direction}"), "text-align"),
+            None
+        );
     }
-    base(&rules, ".small", "font-size", ".85em");
-    base(&rules, ".large", "font-size", "1.25em");
-    base(&rules, ".smallcaps", "font-variant", "small-caps");
+    base(&rules, "[data-style=\"small\"]", "font-size", "0.8636rem");
+    base(&rules, "[data-style=\"large\"]", "font-size", "1.2727rem");
+    assert_eq!(decl(&rules, "", ".small", "font-size"), None);
+    assert_eq!(decl(&rules, "", ".large", "font-size"), None);
+    // Small caps keep the root's ligatures, which `font-variant` resets.
+    base(&rules, ".smallcaps", "font-variant-caps", "small-caps");
+    assert_eq!(decl(&rules, "", ".smallcaps", "font-variant"), None);
 }
 
 #[test]
 fn notebook_rules() {
     let rules = rules(&css());
-    base(&rules, ".cell-prompt", "font-family", "var(--w-font-mono)");
-    base(&rules, ".cell-prompt", "font-size", ".75em");
-    base(&rules, ".cell-prompt", "color", "var(--w-muted)");
+    // The prompt's look and spaces are `Cell Prompt`'s (D29), the parts of
+    // a cell a paragraph apart (C22) and the error frame C23's.
+    builtin(&rules, ".cell-prompt", "font-family", "var(--w-font-mono)");
+    builtin(&rules, ".cell-prompt", "font-size", "0.7727rem");
+    builtin(&rules, ".cell-prompt", "color", "var(--w-muted)");
+    builtin(&rules, ".cell-prompt", "margin-block", "0 1.15rem");
+    builtin(&rules, ".cell", "margin-block", "0 1.15rem");
+    builtin(&rules, ".cell-input+.cell-outputs", "margin-top", "1.15rem");
+    builtin(&rules, ".output+.output", "margin-top", "1.15rem");
+    builtin(&rules, ".output>:last-child", "margin-bottom", "0");
+    for context in ["", "@media (max-width: 64rem)", "@media print"] {
+        for property in ["font-family", "font-size", "color", "margin-bottom"] {
+            assert!(
+                decl(&rules, context, ".cell-prompt", property).is_none(),
+                "{context} .cell-prompt sets the design's {property}"
+            );
+        }
+    }
     base(&rules, ".cell-prompt", "position", "absolute");
     base(&rules, ".cell-prompt", "text-align", "right");
     assert!(decl(&rules, "", ".cell-prompt", "right").is_some());
@@ -278,11 +526,18 @@ fn notebook_rules() {
         &rules, "@media (max-width: 64rem)", ".cell-prompt", "text-align",
         "left",
     );
-    for selector in [".output.stderr > pre", "pre.output-error"] {
-        base(&rules, selector, "background-color", "var(--w-error-bg)");
-        base(&rules, selector, "color", "var(--w-text)");
+    for selector in ["pre.output-stream-stderr", "pre.output-error"] {
+        builtin(
+            &rules,
+            selector,
+            "background-color",
+            "var(--w-error-bg,color-mix(in srgb,var(--w-error) 7%,var(--w-bg)))",
+        );
+        let rule = "1.5pt solid var(--w-error)";
+        builtin(&rules, selector, "border-inline-start", rule);
     }
-    base(&rules, ".subcaption", "font-size", ".85em");
+    // Subcaption's 0.85em of 11 pt, 9.5 pt (D19, D70).
+    builtin(&rules, ":where(span).subcaption", "font-size", "0.8636rem");
 }
 
 #[test]
@@ -353,10 +608,18 @@ fn print_rules() {
     let css = css();
     let rules = rules(&css);
     let text = normalize(&css);
-    assert!(text.contains("@page { size: A4; margin: 20mm 18mm; @bottom-center { content: counter(page); font: 9pt system-ui; } }"));
+    // The paper and margins are the built-in design's (R13 D5).
     assert!(
-        text.contains("@page :first { @bottom-center { content: none; } }")
+        text.contains(
+            "@page{size:A4;margin:70.866pt 70.866pt 70.866pt 70.866pt}"
+        )
     );
+    // The page number is the built-in design's, on every page (R13 D6),
+    // not the print sheet's.
+    for page in ["@page{@bottom-center{", "@page :first{@bottom-center{"] {
+        assert!(text.contains(&format!("{page}content:counter(page);")));
+    }
+    assert!(!text.contains("content: counter(page)"));
     let print = |selector, name, value| {
         expect(&rules, "@media print", selector, name, value)
     };
@@ -364,30 +627,50 @@ fn print_rules() {
     for selector in ["body", "[data-writer-document]"] {
         print(selector, "max-width", "none");
     }
-    print("body", "background", "#fff");
-    print("body", "color", "#000");
-    for heading in ["h1", "h2", "h3"] {
-        print(heading, "break-after", "avoid");
+    print("body", "background", "var(--w-bg)");
+    print("body", "color", "var(--w-text)");
+    // A heading stays whole and with the next block by the built-in
+    // design's keep (D44), not the print sheet's.
+    for heading in ["h1:where(:not(.title))", "h2", "h3"] {
+        builtin(&rules, heading, "break-inside", "avoid");
+        builtin(&rules, heading, "break-after", "avoid");
+        assert_eq!(decl(&rules, "@media print", heading, "break-after"), None);
     }
-    for selector in
-        ["figure", "table", "pre", ".callout", ".equation", ".cell", "li"]
-    {
+    // Code, callouts, list items, cells, tables and their figures break;
+    // images, other figures and equations do not (D45, D47). A callout's
+    // title, a cell's prompt, a caption above and a table's head stay
+    // with what follows.
+    for selector in ["figure.kind-image", "figure.kind-other", ".equation"] {
         print(selector, "break-inside", "avoid");
     }
-    print("p", "orphans", "3");
-    print("p", "widows", "3");
-    for selector in ["nav.toc", ".no-print"] {
-        print(selector, "display", "none");
+    for selector in ["figure", "table", "pre", ".callout", ".cell", "li"] {
+        assert_eq!(
+            decl(&rules, "@media print", selector, "break-inside"),
+            None
+        );
     }
+    for selector in
+        [".callout-title", ".cell-prompt", "figcaption:first-child", "thead"]
+    {
+        print(selector, "break-after", "avoid");
+    }
+    // Widows and orphans are the design's, on the root (D59, C84).
+    for name in ["orphans", "widows"] {
+        assert_eq!(decl(&rules, "@media print", "p", name), None);
+        base(&rules, "html", name, "2");
+    }
+    print(".no-print", "display", "none");
+    // Printed HTML keeps its contents (D10).
+    assert_eq!(decl(&rules, "@media print", "nav.toc", "display"), None);
     print("pre", "white-space", "pre-wrap");
     print("pre.hl-code .line", "width", "100%");
     print("pre.hl-code .line", "overflow-wrap", "anywhere");
     print("*", "print-color-adjust", "exact");
     print("*", "-webkit-print-color-adjust", "exact");
-    assert!(
-        decl(&rules, "@media print", "a[href^=\"http\"]::after", "content")
-            .unwrap()
-            .contains("attr(href)")
+    // Printed URLs are the design's (`[design.links] print_url`, D11).
+    assert_eq!(
+        decl(&rules, "@media print", "a[href^=\"http\"]::after", "content"),
+        None
     );
     for rule in &rules {
         assert_ne!(
@@ -414,46 +697,80 @@ fn print_resets_dark_scheme_colours_and_gutters() {
     expect(&rules, "@media print", ":root", "color-scheme", "light");
     expect(&rules, "@media print", "[data-writer-document]", "padding", "0");
     expect(&rules, "@media print", ".cell-prompt", "position", "static");
+    // A printed prompt starts where its line does, right to left too.
+    expect(&rules, "@media print", ".cell-prompt", "text-align", "start");
     expect(&rules, "@media print", ".math img", "filter", "none");
 }
 
+/// A forced break starts the next page without space before, as in the
+/// PDF (T119): the block after the break or after a div that ends with it,
+/// unless that holder is `.no-print`, its first blocks two levels down
+/// from a list of block elements (a caption and a term among them), and
+/// each column's first block. No other print rule moves a top margin.
 #[test]
-fn print_syntax_stays_readable_on_highlighted_lines() {
+fn a_forced_break_drops_the_next_blocks_space() {
     let rules = rules(&css());
-    expect(&rules, "@media print", "pre.hl-code", "color", "var(--w-text)");
-    expect(
-        &rules, "@media print", "pre.hl-code", "background-color",
-        "var(--w-code-bg)",
-    );
-    let selector = "pre.hl-code [class*=\"hl-\"]";
-    expect(&rules, "@media print", selector, "color", "inherit !important");
-    expect(
-        &rules, "@media print", selector, "background-color",
-        "transparent !important",
-    );
-    assert!(decl(&rules, "", selector, "color").is_none());
+    let after =
+        ":is(.page-break, :has(> .page-break:last-child)):not(.no-print)";
+    let blocks = "div, section, nav, aside, figure, figcaption, table, ul, \
+                  ol, li, dl, dt, blockquote, pre, hr, p, h1, h2, h3, h4, \
+                  h5, h6";
+    let selectors = [
+        format!("{after} + *"),
+        format!("{after} + * > :first-child:is( {blocks} )"),
+        format!("{after} + * > :first-child > :first-child:is( {blocks} )"),
+        format!("{after} + .columns > .column > :first-child"),
+    ];
+    for selector in &selectors {
+        expect(&rules, "@media print", selector, "margin-top", "0");
+    }
+    let margins =
+        ["margin", "margin-top", "margin-block", "margin-block-start"];
+    for rule in rules.iter().filter(|rule| rule.context == "@media print") {
+        if margins.iter().any(|name| rule.declarations.contains_key(*name)) {
+            assert_eq!(
+                complex_selectors(&rule.selector),
+                selectors,
+                "{rule:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn print_keeps_the_syntax_colours() {
+    // One theme, in colour in print (C16): print takes the design's code
+    // colours and syntax theme, with no monochrome or colour rules of its
+    // own, and the dark syntax theme is the screen's alone.
+    let rules = rules(&css());
+    for rule in rules.iter().filter(|rule| rule.context == "@media print") {
+        for selector in complex_selectors(&rule.selector) {
+            if !selector.contains("hl-") && !selector.contains("output") {
+                continue;
+            }
+            for property in ["color", "background-color", "background"] {
+                assert!(
+                    !rule.declarations.contains_key(property),
+                    "print sets {selector} {{ {property} }}"
+                );
+            }
+        }
+    }
     for name in ["InspiredGitHub", "OneHalfDark"] {
         let generated = code_theme_css(builtin_code_theme(name).unwrap());
         assert!(generated.contains(".hl-code {"));
-        assert!(
-            !generated.contains("!important"),
-            "{name}: print overrides must outrank generated syntax colours"
-        );
+        assert!(!generated.contains("!important"), "{name}");
     }
+    // A highlighted line keeps its fill under the syntax colours.
     let example = Html::parse_fragment(
-        r#"<pre class="hl-code"><code><span class="line highlight"><span class="hl-keyword">let</span><span class="ansi-red-fg">message</span></span></code></pre>"#,
+        r#"<pre class="hl-code"><code><span class="line highlight"><span class="hl-keyword">let</span></span></code></pre>"#,
     );
-    let matched: Vec<_> = example
-        .select(&Selector::parse(selector).unwrap())
-        .map(|element| element.value().attr("class").unwrap())
-        .collect();
-    assert_eq!(matched, ["hl-keyword"], "keep line and ANSI colours");
-    for error in [".output.stderr > pre", "pre.output-error"] {
-        expect(
-            &rules, "@media print", error, "background-color",
-            "var(--w-error-bg)",
-        );
-    }
+    let lit = Selector::parse("pre .line.highlight").unwrap();
+    assert_eq!(example.select(&lit).count(), 1);
+    builtin(
+        &rules, "pre .line.highlight", "background-color",
+        "var(--w-code-highlight)",
+    );
 }
 
 #[test]
@@ -470,10 +787,8 @@ fn theme_toml_matches_the_spec() {
     assert!(!manifest["description"].as_str().unwrap().is_empty());
     assert!(!manifest.contains_key("vars"));
     assert_eq!(stylesheets(), ENTRIES);
-    assert_eq!(
-        manifest["styles"]["code_theme"].as_str(),
-        Some("InspiredGitHub")
-    );
+    // The light code theme is the design's (R13 D16, T113).
+    assert!(!manifest["styles"].as_table().unwrap().contains_key("code_theme"));
     assert_eq!(
         manifest["styles"]["code_theme_dark"].as_str(),
         Some("OneHalfDark")
@@ -604,6 +919,8 @@ Large content.
 :::pagebreak
 :::
 
+The page after the break.
+
 [^one]: A footnote body.
 "#;
 
@@ -640,6 +957,7 @@ fn showcase_builds_and_every_class_is_styled() {
         if class.starts_with("hl-")
             || class.starts_with("language-")
             || class == "callout-remark"
+            || HOOKS.contains(&class)
         {
             continue;
         }
@@ -687,9 +1005,9 @@ fn assert_showcase_constructs(html: &Html) {
         ".callout-caution",
         ".callout-remark",
         ".columns > .column",
-        "div.center",
-        "div.small",
-        "div.large",
+        "div.center[data-style=\"center\"]",
+        "div.small[data-style=\"small\"]",
+        "div.large[data-style=\"large\"]",
         ".page-break",
     ] {
         assert!(

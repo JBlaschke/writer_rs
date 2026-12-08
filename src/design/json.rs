@@ -161,9 +161,36 @@ fn virtual_path(path: &Path, registry: &AssetRegistry) -> String {
 mod tests {
     use super::*;
     use crate::design::{
-        DesignSpec, Layer, Origin, Segment, TEMPLATE_TOML, merge, segments,
+        DesignSpec, Layer, Origin, Segment, TEMPLATE_TOML, defaults, merge,
+        segments,
     };
     use serde_json::json;
+    use std::collections::BTreeSet;
+
+    /// The reference block's `[design]` table, uncommented.
+    fn template_design() -> toml::Value {
+        let uncommented = TEMPLATE_TOML
+            .lines()
+            .filter_map(|line| line.strip_prefix("# "))
+            .filter(|line| !line.starts_with("Cross-format"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let mut root: toml::Table = toml::from_str(&uncommented).unwrap();
+        root.remove("design").unwrap()
+    }
+
+    /// A key's path with a style's name as `*`, cut at the style's key, so
+    /// one example style stands for every style.
+    fn normal(path: &[String]) -> Vec<String> {
+        let mut path = path.to_vec();
+        if path.first().is_some_and(|key| key == "styles") {
+            path.truncate(3);
+            if let Some(name) = path.get_mut(1) {
+                *name = "*".into();
+            }
+        }
+        path
+    }
 
     #[test]
     fn stable_json_has_expected_shapes_and_virtual_images() {
@@ -217,14 +244,7 @@ mod tests {
 
     #[test]
     fn reference_block_parses_and_placeholders_keep_unknown_braces() {
-        let uncommented = TEMPLATE_TOML
-            .lines()
-            .filter_map(|line| line.strip_prefix("# "))
-            .filter(|line| !line.starts_with("Cross-format"))
-            .collect::<Vec<_>>()
-            .join("\n");
-        let root: toml::Table = toml::from_str(&uncommented).unwrap();
-        let _: DesignSpec = root["design"].clone().try_into().unwrap();
+        let _: DesignSpec = template_design().try_into().unwrap();
         assert_eq!(
             segments("Page {page} of {pages}; {other} {pageX}"),
             vec![
@@ -235,5 +255,30 @@ mod tests {
                 Segment::Text("; {other} {pageX}".into())
             ]
         );
+    }
+
+    #[test]
+    fn reference_block_names_every_built_in_key() {
+        let template = serde_json::to_value(template_design()).unwrap();
+        let ends: BTreeSet<_> = defaults::leaves(template.as_object().unwrap())
+            .iter()
+            .map(|path| normal(path))
+            .collect();
+        let named: BTreeSet<_> = ends
+            .iter()
+            .flat_map(|path| (1..=path.len()).map(|end| path[..end].to_vec()))
+            .collect();
+        // A key the block gives as one value, such as `margin = "25mm"`,
+        // names its sides too.
+        let missing: Vec<_> = defaults::leaves(defaults::table())
+            .iter()
+            .map(|path| normal(path))
+            .filter(|path| {
+                !named.contains(path)
+                    && !(2..path.len()).any(|end| ends.contains(&path[..end]))
+            })
+            .map(|path| path.join("."))
+            .collect();
+        assert!(missing.is_empty(), "the reference block lacks {missing:?}");
     }
 }

@@ -503,8 +503,10 @@ fn forced_images_keep_prepared_sources_baselines_svg_png_and_note_relationships(
     assert_eq!(doc.descendants("w:position")[0].attr("w:val"), Some("-6"));
     assert_eq!(doc.descendants("wp:docPr")[0].attr("descr"), Some(source));
     let notes = parse(&math_xml::part(&parts, "word/footnotes.xml"));
+    // Each note's own number is raised (C45); the pictures are the rest.
     assert_eq!(
-        notes.descendants("w:position").len(),
+        notes.descendants("w:position").len()
+            - notes.descendants("w:footnoteRef").len(),
         1,
         "display picture must not be baseline lowered"
     );

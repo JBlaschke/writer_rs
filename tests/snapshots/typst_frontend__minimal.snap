@@ -101,7 +101,8 @@ expression: stable_document(&parsed.document)
   "blocks": [
     {
       "type": "toc",
-      "depth": 2
+      "depth": 2,
+      "native_title": true
     },
     {
       "type": "heading",
@@ -269,7 +270,7 @@ expression: stable_document(&parsed.document)
   ],
   "features": {
     "math": true,
-    "code": false,
+    "code": true,
     "notebook": false,
     "citations": false,
     "footnotes": true

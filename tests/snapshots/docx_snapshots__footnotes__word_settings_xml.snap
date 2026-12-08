@@ -6,13 +6,18 @@ expression: snapshot
 <w:settings xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:sl="http://schemas.openxmlformats.org/schemaLibrary/2006/main" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w10="urn:schemas-microsoft-com:office:word">
     <w:zoom w:percent="100"/>
     <w:defaultTabStop w:val="720"/>
+    <w:autoHyphenation w:val="false"/>
     <w:characterSpacingControl w:val="doNotCompress"/>
     <w:updateFields w:val="true"/>
+    <w:footnotePr>
+        <w:footnote w:id="-1"/>
+        <w:footnote w:id="0"/>
+    </w:footnotePr>
     <w:compat>
         <w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/>
     </w:compat>
     <m:mathPr>
-        <m:mathFont m:val="Cambria Math"/>
+        <m:mathFont m:val="NewComputerModernMath"/>
         <m:brkBin m:val="before"/>
         <m:brkBinSub m:val="--"/>
         <m:smallFrac m:val="off"/>

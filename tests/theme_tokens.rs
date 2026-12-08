@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use regex::Regex;
 use theme_css::*;
-use writer::html::emit::MARKUP_CLASSES;
+use writer::html::emit::{CLASS_PREFIXES, FRONTEND_CLASSES, MARKUP_CLASSES};
 
 const REQUIRED_TOKENS: &[&str] = &[
     "--w-font-body", "--w-font-heading", "--w-font-mono", "--w-font-size",
@@ -87,9 +87,15 @@ fn colour_tokens_are_redefined_for_dark() {
         hex_rgb(value);
     }
     for name in &REQUIRED_TOKENS[6..] {
-        hex_rgb(&light[*name]);
         hex_rgb(&dark[*name]);
     }
+    // The light error background is unset, so the design's error rule
+    // mixes it from the design's colours (D72, C134).
+    let (mixed, plain) = REQUIRED_TOKENS[6..].split_last().unwrap();
+    for name in plain {
+        hex_rgb(&light[*name]);
+    }
+    assert_eq!(light[*mixed], "initial");
 }
 
 #[test]
@@ -214,11 +220,18 @@ fn the_rule_parser_sees_every_rule() {
 #[test]
 fn readme_lists_every_markup_class() {
     let readme = read("README.md");
-    for class in MARKUP_CLASSES {
+    for class in MARKUP_CLASSES.iter().chain(FRONTEND_CLASSES) {
         let pattern = format!(r"(?m)^- `\.{}` — .+$", regex::escape(class));
         assert!(
             Regex::new(&pattern).unwrap().is_match(&readme),
             "no README line for .{class}"
+        );
+    }
+    for prefix in CLASS_PREFIXES {
+        let pattern = format!(r"(?m)^- `\.{}\*` — .+$", regex::escape(prefix));
+        assert!(
+            Regex::new(&pattern).unwrap().is_match(&readme),
+            "no README line for .{prefix}*"
         );
     }
 }

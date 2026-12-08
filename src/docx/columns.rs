@@ -12,9 +12,6 @@ use crate::ir::Block;
 use super::Emitter;
 use super::design::{SectionColumns, section_with, twips};
 
-/// Word's default space between columns, half an inch.
-const DEFAULT_GAP: u32 = 720;
-
 /// Holds a section break: no space before or after, a one-point line and
 /// paragraph mark, as furniture rule paragraphs are built (design.md §9.5).
 const BREAK_PARAGRAPH: &str = concat!(
@@ -39,18 +36,17 @@ pub struct ColumnSections {
 impl ColumnSections {
     /// The sections, when the design asks for more than one column.
     pub(crate) fn new(
-        design: &Design, paper: &str, header_refs: &[(&str, String)],
+        design: &Design, header_refs: &[(&str, String)],
         footer_refs: &[(&str, String)], text_width: u32,
     ) -> Option<Self> {
         let columns =
             design.page.columns.filter(|columns| columns.count > 1)?;
-        let space = columns.gap.map_or(DEFAULT_GAP, twips);
+        let space = twips(columns.gap);
         let count = u32::from(columns.count);
         let gaps = space.saturating_mul(count - 1);
         let xml = |count, continuous| {
             section_with(
                 design,
-                paper,
                 header_refs,
                 footer_refs,
                 Some(SectionColumns { count, space, continuous }),
@@ -201,6 +197,26 @@ impl Emitter<'_> {
             }
             if *end > at {
                 *end += added;
+            }
+        }
+    }
+
+    /// Keeps the recorded paragraph offsets in step with `removed` bytes
+    /// taken out at `at`, as [`Self::body_grew`] does for bytes written
+    /// (a sub-figure group's last space after, `Emitter::set_last_after`).
+    pub(crate) fn body_shrank(&mut self, at: usize, removed: usize) {
+        if self.part != super::Part::Document {
+            return;
+        }
+        if self.section.paragraph_start > at {
+            self.section.paragraph_start -= removed;
+        }
+        if let Some((start, end)) = &mut self.section.paragraph {
+            if *start > at {
+                *start -= removed;
+            }
+            if *end > at {
+                *end -= removed;
             }
         }
     }

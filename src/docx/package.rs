@@ -145,7 +145,6 @@ pub struct Package {
     doc_rels: Rels,
     note_rels: Rels,
     media: Media,
-    footer: Option<(String, String)>,
 }
 
 impl Package {
@@ -153,7 +152,6 @@ impl Package {
     pub(crate) fn new(
         kept_rels: Vec<Relationship>,
         copied: BTreeMap<String, (Vec<u8>, String)>, has_footnotes: bool,
-        builtin_footer: bool,
     ) -> Self {
         let mut doc_rels = Rels::new(kept_rels);
         doc_rels.add(REL_STYLES, "styles.xml", false);
@@ -162,15 +160,6 @@ impl Package {
         if has_footnotes {
             doc_rels.add(REL_FOOTNOTES, "footnotes.xml", false);
         }
-        let footer = builtin_footer.then(|| {
-            let mut number = 1;
-            while copied.contains_key(&format!("word/footer{number}.xml")) {
-                number += 1;
-            }
-            let target = format!("footer{number}.xml");
-            let id = doc_rels.add(REL_FOOTER, &target, false);
-            (format!("word/{target}"), id)
-        });
         Self {
             parts: BTreeMap::new(),
             copied,
@@ -178,13 +167,7 @@ impl Package {
             doc_rels,
             note_rels: Rels::new(Vec::new()),
             media: Media::default(),
-            footer,
         }
-    }
-
-    /// Returns the built-in footer's part path and document relationship id.
-    pub(crate) fn footer(&self) -> Option<(&str, &str)> {
-        self.footer.as_ref().map(|(path, id)| (path.as_str(), id.as_str()))
     }
 
     /// Reserves the smallest free header/footer part and document relation.
@@ -343,11 +326,6 @@ impl Package {
             if let Some((bytes, _)) = self.parts.remove(path) {
                 entries.push((path.into(), bytes));
             }
-        }
-        if let Some((path, _)) = self.footer
-            && let Some((bytes, _)) = self.parts.remove(&path)
-        {
-            entries.push((path, bytes));
         }
         for (path, (bytes, _)) in self.copied.into_iter().chain(self.parts) {
             entries.push((path, bytes));
@@ -600,7 +578,7 @@ mod tests {
     use zip::ZipArchive;
 
     fn package() -> Package {
-        Package::new(Vec::new(), BTreeMap::new(), false, false)
+        Package::new(Vec::new(), BTreeMap::new(), false)
     }
 
     #[test]
@@ -697,7 +675,7 @@ mod tests {
         ]
         .into_iter()
         .collect();
-        let mut package = Package::new(Vec::new(), copied, false, false);
+        let mut package = Package::new(Vec::new(), copied, false);
         package.set_defaults(
             [
                 ("odttf".into(), "font/reference".into()),
@@ -727,11 +705,11 @@ mod tests {
                 external: false,
             })
             .to_vec();
-        let mut package = Package::new(kept, BTreeMap::new(), true, true);
+        let mut package = Package::new(kept, BTreeMap::new(), true);
         assert_eq!(package.doc_rels.entries[2].id, "rId13");
         assert_eq!(package.doc_rels.entries[2].kind, REL_STYLES);
         assert_eq!(package.doc_rels.entries[5].kind, REL_FOOTNOTES);
-        assert_eq!(package.footer(), Some(("word/footer1.xml", "rId17")));
+        assert_eq!(package.reserve_furniture(false), (1, "rId17".into()));
         assert_eq!(
             package.hyperlink_rel(Part::Document, "https://example.com/?a&b"),
             "rId18"
@@ -773,7 +751,7 @@ mod tests {
 
     #[test]
     fn zip_entries() {
-        let mut package = Package::new(Vec::new(), BTreeMap::new(), true, true);
+        let mut package = Package::new(Vec::new(), BTreeMap::new(), true);
         for (path, content_type) in [
             ("word/document.xml", CT_DOCUMENT),
             ("word/styles.xml", CT_STYLES),

@@ -20,7 +20,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="BodyText"/>
-                <w:ind w:left="720" w:firstLine="0"/>
+                <w:ind w:left="605" w:firstLine="0"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">Ordered continuation</w:t>
@@ -28,11 +28,12 @@ expression: snapshot
         </w:p>
         <w:p>
             <w:pPr>
-                <w:pStyle w:val="Compact"/>
+                <w:pStyle w:val="ListItem"/>
                 <w:numPr>
                     <w:ilvl w:val="1"/>
                     <w:numId w:val="1002"/>
                 </w:numPr>
+                <w:spacing w:after="253"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">Nested bullet</w:t>
@@ -50,11 +51,19 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="FirstParagraph"/>
-                <w:ind w:left="720" w:hanging="360"/>
+                <w:tabs>
+                    <w:tab w:val="right" w:pos="440"/>
+                </w:tabs>
+                <w:ind w:left="605" w:hanging="605"/>
             </w:pPr>
+            <w:r>
+                <w:tab/>
+            </w:r>
             <w:r>
                 <w:rPr>
                     <w:rFonts w:ascii="Segoe UI Symbol" w:hAnsi="Segoe UI Symbol"/>
+                    <w:sz w:val="18"/>
+                    <w:szCs w:val="18"/>
                 </w:rPr>
                 <w:t xml:space="preserve">☒</w:t>
             </w:r>
@@ -68,7 +77,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="BodyText"/>
-                <w:ind w:left="720" w:firstLine="0"/>
+                <w:ind w:left="605" w:firstLine="0"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">Task continuation</w:t>
@@ -77,11 +86,19 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="FirstParagraph"/>
-                <w:ind w:left="720" w:hanging="360"/>
+                <w:tabs>
+                    <w:tab w:val="right" w:pos="440"/>
+                </w:tabs>
+                <w:ind w:left="605" w:hanging="605"/>
             </w:pPr>
+            <w:r>
+                <w:tab/>
+            </w:r>
             <w:r>
                 <w:rPr>
                     <w:rFonts w:ascii="Segoe UI Symbol" w:hAnsi="Segoe UI Symbol"/>
+                    <w:sz w:val="18"/>
+                    <w:szCs w:val="18"/>
                 </w:rPr>
                 <w:t xml:space="preserve">☐</w:t>
             </w:r>
@@ -94,7 +111,7 @@ expression: snapshot
         </w:p>
         <w:p>
             <w:pPr>
-                <w:pStyle w:val="Compact"/>
+                <w:pStyle w:val="ListItem"/>
                 <w:numPr>
                     <w:ilvl w:val="0"/>
                     <w:numId w:val="1003"/>
@@ -106,8 +123,9 @@ expression: snapshot
         </w:p>
         <w:p>
             <w:pPr>
-                <w:pStyle w:val="Compact"/>
-                <w:ind w:left="720" w:firstLine="0"/>
+                <w:pStyle w:val="ListItem"/>
+                <w:spacing w:after="253"/>
+                <w:ind w:left="605" w:firstLine="0"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">Tight second</w:t>
@@ -130,7 +148,7 @@ expression: snapshot
         <w:p>
             <w:pPr>
                 <w:pStyle w:val="FirstParagraph"/>
-                <w:ind w:left="720" w:firstLine="0"/>
+                <w:ind w:left="605" w:firstLine="0"/>
             </w:pPr>
             <w:r>
                 <w:t xml:space="preserve">After raw item</w:t>
@@ -174,7 +192,7 @@ expression: snapshot
                 <w:numRestart w:val="eachSect"/>
             </w:footnotePr>
             <w:pgSz w:w="11906" w:h="16838"/>
-            <w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>
+            <w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417" w:header="709" w:footer="709" w:gutter="0"/>
             <w:cols w:space="720"/>
         </w:sectPr>
     </w:body>

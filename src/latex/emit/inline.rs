@@ -171,8 +171,7 @@ impl Emitter<'_> {
                         ));
                     } else {
                         let text = format!("[?{label}]");
-                        self.unicode(&text, UnicodeContext::Text);
-                        output.prose(&text, self.map);
+                        output.append(self.unresolved(&text, context));
                     }
                 }
                 Inline::Ref { target, supplement, form, resolved, span } => {
@@ -224,10 +223,25 @@ impl Emitter<'_> {
                     output.literal(&self.label(attrs.id.as_deref(), false));
                     let sub =
                         attrs.classes.iter().any(|class| class == "subcaption");
+                    // The resolver's placeholder, `[?label]` (R13 D22).
+                    let unresolved = attrs.classes.iter().any(|class| {
+                        matches!(
+                            class.as_str(),
+                            "unresolved-reference" | "unresolved"
+                        )
+                    });
+                    // A notebook panel's subcaption keeps the article
+                    // class's \small (design.md exception 56).
                     if sub {
                         output.literal("{\\small ");
                     }
+                    if unresolved {
+                        output.literal(&self.unresolved_open(context));
+                    }
                     output.append(self.inline_run(inlines, context, sentence));
+                    if unresolved {
+                        output.literal("}");
+                    }
                     if sub {
                         output.literal("}");
                     }
@@ -247,11 +261,7 @@ impl Emitter<'_> {
         resolved: Option<&ResolvedRef>, context: Context, sentence: bool,
     ) -> Output {
         let Some(resolved) = resolved else {
-            let mut output = Output::default();
-            let text = format!("[?{target}]");
-            self.unicode(&text, UnicodeContext::Text);
-            output.prose(&text, self.map);
-            return output;
+            return self.unresolved(&format!("[?{target}]"), context);
         };
         let anchor = crate::resolve::anchor(target);
         let mut output = Output::default();
@@ -312,6 +322,25 @@ impl Emitter<'_> {
             output.literal(&format!("\\{command}{{{anchor}}}"));
         }
         output
+    }
+
+    /// An unresolved reference's `[?label]` in `writererror`, the design's
+    /// error colour; LaTeX takes the colour alone (R13 D22).
+    fn unresolved(&mut self, text: &str, context: Context) -> Output {
+        let mut output = Output::default();
+        output.literal(&self.unresolved_open(context));
+        self.unicode(text, UnicodeContext::Text);
+        output.prose(text, self.map);
+        output.literal("}");
+        output
+    }
+
+    /// Opens the error colour, which needs xcolor and `writererror`.
+    fn unresolved_open(&mut self, context: Context) -> String {
+        self.usage.color = true;
+        self.usage.unresolved = true;
+        let protect = if context.moving { "\\protect" } else { "" };
+        format!("{protect}\\textcolor{{writererror}}{{")
     }
 
     fn citation(

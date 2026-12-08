@@ -1,0 +1,26 @@
+== case-c
+   Word     PDF  screen   scr+c   print  verdict            line
+  94.54   94.56       -       -   95.25  ok                 p1 top: HTitle EFH (Title)
+  31.64   31.65   33.21   31.64   33.00  ok                 HTitle EFH → HSub EFH (Subtitle)
+  35.27   35.27   34.78   35.24   35.25  ok                 HSub EFH → HAuthor EFH (Author)
+  16.71   16.70   16.85   16.71   16.50  ok                 HAuthor EFH → HAff EFH (Author)
+  27.90   27.90   27.73   27.87   27.75  ok                 HAff EFH → HDate EFH (Date)
+  66.52   66.50   66.34   66.50   66.75  ok                 HDate EFH → ABSTRACT (AbstractTitle)
+  29.20   29.20   29.34   29.18   29.25  ok                 ABSTRACT → HAbs EFH (Abstract)
+  67.10   67.09   65.34   67.09   65.25  ok                 HAbs EFH → Contents (TOCHeading)
+  30.47   30.46   32.19   30.45   32.25  ok                 Contents → HB1 EFH (TOC1)
+  20.36   20.35   20.34   20.34   20.25  ok                 HB1 EFH → HD1 EFH (TOC2)
+  20.36   20.35   20.34   20.34   20.25  ok                 HD1 EFH → HF1 EFH (TOC3)
+  20.36   20.35   20.34   20.34   20.25  ok                 HF1 EFH → HH1 EFH (TOC1)
+  20.36   20.35   20.34   20.34   20.25  ok                 HH1 EFH → HA1 EFH (FirstParagraph)
+  67.10   67.09   65.34   67.09   65.25  ok                 HA1 EFH → HB1 EFH (Heading1)
+  30.47   30.46   32.19   30.45   32.25  ok                 HB1 EFH → HC1 EFH (FirstParagraph)
+  54.08   54.07   52.59   54.06   52.50  ok                 HC1 EFH → HD1 EFH (Heading2)
+  25.92   25.93   27.39   25.92   27.75  ok                 HD1 EFH → HE1 EFH (FirstParagraph)
+  45.40   45.38   43.59   45.38   43.50  ok                 HE1 EFH → HF1 EFH (Heading3)
+  22.90   22.92   24.69   22.90   24.75  ok                 HF1 EFH → HG1 EFH (FirstParagraph)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+  89.18   89.19       -       -   89.25  ok                 p2 top: HH1 EFH (Heading1)
+  30.47   30.46   32.19   30.45   32.25  ok                 HH1 EFH → HK1 EFH (FirstParagraph)
+ 800.44  800.46       -       -  800.25  ok                 p2 at: 2
+xfmt result: case-c: 23 gaps checked, 0 outside tolerance; print: 23 baselines, 0 off the 0.75 pt grid, mean gap after c -0.00 pt against the PDF over 19 gaps ok

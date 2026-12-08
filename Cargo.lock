@@ -5383,6 +5383,7 @@ dependencies = [
  "html-escape",
  "imagesize 0.15.0",
  "insta",
+ "kamadak-exif",
  "math-core",
  "mime_guess",
  "minijinja",

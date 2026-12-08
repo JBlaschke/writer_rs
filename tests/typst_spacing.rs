@@ -7,7 +7,7 @@ use typst::utils::PicoStr;
 use typst_layout::PagedDocument;
 use writer::assets::registry::AssetRegistry;
 use writer::config::Config;
-use writer::design::{Design, Layer, Origin, merge};
+use writer::design::{APPLIED, Design, Layer, Origin, merge};
 use writer::typst::compile::compile_document;
 use writer::typst::sourcemap::SourceMap;
 use writer::typst::world::{MainFile, WriterWorld};
@@ -410,11 +410,13 @@ fn line_boxes_follow_the_line_height() {
         ),
         &body,
     );
+    // An unset line height is the built-in design's 1.6 (T108), and so is
+    // an unset paragraph spacing, at its own 11 pt: 12.65 pt.
     assert_probe(
         &document,
         &[
             ("top", 9.834),
-            ("bottom", -4.554),
+            ("bottom", -7.766),
             ("leading", 0.0),
             ("gap", 10.205),
         ],
@@ -422,36 +424,55 @@ fn line_boxes_follow_the_line_height() {
     assert_baselines(
         &document,
         1,
-        &[("LINEONE", 80.700), ("LINETWO", 95.088), ("PARATWO", 119.681)],
+        &[("LINEONE", 80.700), ("LINETWO", 98.3), ("PARATWO", 126.105)],
     );
 
     let document =
-        compile(root, &lines(root, serde_json::json!({"size": "11pt"})), &body);
+        compile(root, &lines(root, serde_json::json!({"size": "12pt"})), &body);
     assert_probe(
         &document,
-        &[("top", 9.834), ("bottom", -4.554), ("leading", 0.0), ("gap", 6.05)],
+        &[
+            ("top", 10.728),
+            ("bottom", -8.472),
+            ("leading", 0.0),
+            ("gap", 12.65),
+        ],
     );
     assert_baselines(
         &document,
         1,
-        &[("LINEONE", 80.700), ("LINETWO", 95.088), ("PARATWO", 115.526)],
+        &[("LINEONE", 81.594), ("LINETWO", 100.794), ("PARATWO", 132.644)],
     );
 }
 
+/// T98's criterion 7, re-specified by T108: a template compiled without
+/// writer's input (here: no `writer-design`) lays its lines out by the
+/// built-in design, as writer's own build of a document without `[design]`
+/// does: Libertinus Serif at 11 pt on a 1.6 pitch, 12.65 pt between
+/// paragraphs, 25 mm margins.
 #[test]
-fn an_undeclared_design_keeps_typsts_layout() {
+fn without_writers_input_the_package_applies_the_built_in_design() {
     let directory = tempfile::tempdir().unwrap();
     let root = directory.path();
     let body = format!("#show: writer-doc\n{LINES}");
-    let document = compile(root, &Design::default(), &body);
-    assert_eq!(probe(&document)["top"], "\"cap-height\"");
-    assert_eq!(probe(&document)["bottom"], "\"baseline\"");
-    assert_probe(&document, &[("leading", 7.15), ("gap", 13.2)]);
-    assert_baselines(
-        &document,
-        1,
-        &[("LINEONE", 78.104), ("LINETWO", 92.492), ("PARATWO", 112.930)],
-    );
+    let builtin = Design::default().view(APPLIED).unwrap();
+    for design in [&Design::default(), &builtin] {
+        let document = compile(root, design, &body);
+        assert_probe(
+            &document,
+            &[
+                ("top", 9.834),
+                ("bottom", -7.766),
+                ("leading", 0.0),
+                ("gap", 12.65),
+            ],
+        );
+        assert_baselines(
+            &document,
+            1,
+            &[("LINEONE", 80.700), ("LINETWO", 98.3), ("PARATWO", 128.55)],
+        );
+    }
 }
 
 #[test]

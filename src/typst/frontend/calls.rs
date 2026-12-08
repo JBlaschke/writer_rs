@@ -8,7 +8,7 @@ use crate::config::Toc;
 use crate::ir::{
     Attrs, Block, Cell, CellOutput, CiteItem, CiteMode, DefinitionItem,
     FigureKind, Inline, Inlines, ListItem, ListKind, MathDialect,
-    OutputCandidate, OutputKind, RefForm, plain_text,
+    OutputCandidate, OutputKind, RefForm, TYPST_BLOCK, plain_text,
 };
 use crate::math::latex_source::{macros_as_newcommands, macros_from_config};
 use crate::notebook::{CellRef, Selection};
@@ -34,7 +34,9 @@ pub(super) fn is_block<'a>(ctx: &Context<'a>, call: ast::FuncCall<'a>) -> bool {
         "figure" | "image" | "table" | "list" | "enum" | "terms" | "align"
         | "block" | "par" | "pagebreak" | "colbreak" | "line" | "outline"
         | "bibliography" | "v" | "heading" | "callout" | "mitex"
-        | "listing" | "code-cell" | "include-notebook" | "writer-div" => true,
+        | "listing" | "code-cell" | "include-notebook" | "writer-div"
+        | "writer-rule" | "writer-table" | "std.layout" => true,
+        "writer-bibliography" | "writer-bib-entry" => true,
         "quote" | "raw" | "math.equation" => call.args().items().any(|arg| {
             matches!(arg, ast::Arg::Named(named)
                 if named.name().as_str() == "block" &&
@@ -61,8 +63,10 @@ pub(super) fn call<'a>(
         | "footnote" | "cite" | "ref" | "bibliography" | "callout" | "mi"
         | "mitex" | "listing" | "include-notebook" | "strong" | "emph"
         | "underline" | "strike" | "smallcaps" | "super" | "sub"
-        | "overline" | "highlight" | "writer-div" => Some(1),
-        "link" => Some(2),
+        | "overline" | "highlight" | "writer-div" | "writer-unresolved"
+        | "writer-subcaption" => Some(1),
+        "writer-bibliography" | "writer-bib-entry" => Some(1),
+        "link" | "writer-cite" => Some(2),
         _ => None,
     };
     if let Some(limit) = limit
@@ -82,9 +86,20 @@ pub(super) fn call<'a>(
                 span: Some(ctx.span(args.node)),
             }])
         }),
-        "table" => tables::table(ctx, &args)
-            .map_or(Nodes::Ignored, |table| Nodes::Blocks(vec![table])),
-        "table.header" | "table.footer" | "table.cell" | "terms.item" => {
+        "std.layout" => {
+            natural_image(ctx, &args).map_or(Nodes::Ignored, |image| {
+                Nodes::Blocks(vec![Block::Paragraph {
+                    inlines: vec![image],
+                    span: Some(ctx.span(args.node)),
+                }])
+            })
+        }
+        "table" | "writer-table" => {
+            tables::table(ctx, &args, name == "writer-table")
+                .map_or(Nodes::Ignored, |table| Nodes::Blocks(vec![table]))
+        }
+        "table.header" | "table.footer" | "table.cell" | "writer-th"
+        | "terms.item" => {
             ctx.error(
                 INVALID,
                 format!("{name} needs its enclosing table or terms call"),
@@ -102,7 +117,8 @@ pub(super) fn call<'a>(
             wrapper(ctx, &args, &name)
         }
         "strong" | "emph" | "underline" | "strike" | "smallcaps" | "super"
-        | "sub" | "overline" | "highlight" => formatting(ctx, &args, &name),
+        | "sub" | "overline" | "highlight" | "writer-unresolved"
+        | "writer-subcaption" => formatting(ctx, &args, &name),
         "raw" => raw(ctx, &args),
         "heading" => heading(ctx, &args),
         "math.equation" => equation(ctx, &args),
@@ -124,7 +140,9 @@ pub(super) fn call<'a>(
             args.check_named(ctx, &[], &[]);
             Nodes::Inlines(vec![Inline::LineBreak])
         }
-        "pagebreak" | "line" | "outline" => separator(ctx, &args, &name),
+        "pagebreak" | "line" | "writer-rule" | "outline" => {
+            separator(ctx, &args, &name)
+        }
         "bibliography" => {
             args.check_named(ctx, &["style"], &["title", "full"]);
             if metadata::bibliography(ctx, &args) {
@@ -135,6 +153,26 @@ pub(super) fn call<'a>(
                 Nodes::Ignored
             }
         }
+        // writer's own citation and bibliography (C46): the citation's
+        // source half and the bibliography's sources and style are read;
+        // the rendered text, the title and the entries are writer's.
+        "writer-cite" => {
+            args.check_named(ctx, &[], &[]);
+            required(ctx, &args, 0, "source")
+                .and_then(|expr| inlines(ctx, expr))
+                .map_or(Nodes::Ignored, Nodes::Inlines)
+        }
+        "writer-bibliography" => {
+            args.check_named(ctx, &["sources", "style"], &["title"]);
+            if metadata::writer_bibliography(ctx, &args) {
+                Nodes::Blocks(vec![Block::Bibliography {
+                    span: Some(ctx.span(args.node)),
+                }])
+            } else {
+                Nodes::Ignored
+            }
+        }
+        "writer-bib-entry" => Nodes::Ignored,
         "callout" => callout(ctx, &args),
         "writer-div" => writer_div(ctx, &args),
         "mi" | "mitex" => latex(ctx, &args, name == "mitex"),
@@ -339,7 +377,10 @@ fn figure<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> Nodes {
     if !figure_shape(kind, &body) {
         kind = FigureKind::Other;
     }
-    let caption = optional_inlines(ctx, args.named("caption"));
+    // An empty caption is writer's numbered figure without one: the label
+    // alone, as the IR's numbered figure without a caption shows it.
+    let caption = optional_inlines(ctx, args.named("caption"))
+        .filter(|caption| !caption.is_empty());
     let mut attrs = Attrs::default();
     unnumbered(ctx, args.named("numbering"), &mut attrs);
     Nodes::Blocks(vec![Block::Figure {
@@ -367,6 +408,39 @@ fn infer_figure(body: &[Block]) -> FigureKind {
 
 fn figure_shape(kind: FigureKind, body: &[Block]) -> bool {
     kind == FigureKind::Other || infer_figure(body) == kind
+}
+
+/// The image in writer's natural-size form, `std.layout(region =>
+/// image(path, width: calc.min(..), ..))` (design.md §4.5): the width that
+/// form computes is the image's natural size, not one the author set.
+fn natural_image<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> Option<Inline> {
+    const SHAPE: &str = "`region => image(..)`";
+    args.check_named(ctx, &[], &[]);
+    let expr = required(ctx, args, 0, "func")?;
+    let ast::Expr::Closure(closure) = expr else {
+        wrong(ctx, expr.to_untyped(), SHAPE);
+        return None;
+    };
+    let ast::Expr::FuncCall(call) = closure.body() else {
+        wrong(ctx, expr.to_untyped(), SHAPE);
+        return None;
+    };
+    if ctx.callee(call.callee()).as_deref() != Some("image") {
+        wrong(ctx, expr.to_untyped(), SHAPE);
+        return None;
+    }
+    let mut image_args = Args::new(ctx, call);
+    if let Some(ast::Expr::FuncCall(min)) = image_args.named("width")
+        && let ast::Expr::FieldAccess(access) = min.callee()
+        && access.field().as_str() == "min"
+        && matches!(
+            access.target(),
+            ast::Expr::Ident(calc) if calc.as_str() == "calc"
+        )
+    {
+        image_args.remove("width");
+    }
+    image(ctx, &image_args)
 }
 
 fn image<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> Option<Inline> {
@@ -594,10 +668,16 @@ fn writer_div<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> Nodes {
 fn wrapper<'a>(ctx: &mut Context<'a>, args: &Args<'a>, name: &str) -> Nodes {
     if name == "box"
         && let Some(ast::Expr::FuncCall(call)) = args.pos(0)
-        && ctx.callee(call.callee()).as_deref() == Some("image")
+        && let Some(callee) = ctx.callee(call.callee())
+        && matches!(callee.as_str(), "image" | "std.layout")
     {
         let image_args = Args::new(ctx, call);
-        return image(ctx, &image_args)
+        let image = if callee == "image" {
+            image(ctx, &image_args)
+        } else {
+            natural_image(ctx, &image_args)
+        };
+        return image
             .map_or(Nodes::Ignored, |image| Nodes::Inlines(vec![image]));
     }
     let index = usize::from(name == "align");
@@ -605,17 +685,27 @@ fn wrapper<'a>(ctx: &mut Context<'a>, args: &Args<'a>, name: &str) -> Nodes {
         return Nodes::Ignored;
     };
     let mut attrs = Attrs::default();
+    // Typst refuses a page break inside a block but not inside `align`
+    // (D67): the mark tells `check::breaks` the two plain divs apart.
+    if name == "block" {
+        attrs.pairs.insert(TYPST_BLOCK.into(), "true".into());
+    }
     if name == "align"
         && let Some(dir) = args.pos(0)
         && let Some(value) = literal(ctx, dir)
     {
-        match tables::alignment(&value) {
+        let rtl = ctx.right_to_left();
+        match tables::alignment(&value, rtl) {
             Some(Some(align)) => {
-                let class = match align {
-                    crate::ir::Align::Left => "left",
-                    crate::ir::Align::Center => "center",
-                    crate::ir::Align::Right => "right",
-                    crate::ir::Align::Default => "",
+                // The classes are the start (`left`) and the end (`right`)
+                // of the text (D62), so a physical side turns with it.
+                let class = match (align, rtl) {
+                    (crate::ir::Align::Left, false) => "left",
+                    (crate::ir::Align::Right, true) => "left",
+                    (crate::ir::Align::Center, _) => "center",
+                    (crate::ir::Align::Right, false) => "right",
+                    (crate::ir::Align::Left, true) => "right",
+                    (crate::ir::Align::Default, _) => "",
                 };
                 if !class.is_empty() {
                     attrs.classes.push(class.into());
@@ -660,6 +750,22 @@ fn formatting<'a>(ctx: &mut Context<'a>, args: &Args<'a>, name: &str) -> Nodes {
         "smallcaps" => Inline::SmallCaps { inlines },
         "super" => Inline::Superscript { inlines },
         "sub" => Inline::Subscript { inlines },
+        // writer's own placeholder for an unresolved reference (D21).
+        "writer-unresolved" => Inline::Span {
+            attrs: Attrs {
+                classes: vec!["unresolved-reference".into()],
+                ..Attrs::default()
+            },
+            inlines,
+        },
+        // writer's own call for a notebook panel's subcaption (D70).
+        "writer-subcaption" => Inline::Span {
+            attrs: Attrs {
+                classes: vec!["subcaption".into()],
+                ..Attrs::default()
+            },
+            inlines,
+        },
         _ => Inline::Span {
             attrs: Attrs { classes: vec![name.into()], ..Attrs::default() },
             inlines,
@@ -906,8 +1012,14 @@ fn separator<'a>(ctx: &mut Context<'a>, args: &Args<'a>, name: &str) -> Nodes {
     );
     let span = Some(ctx.span(args.node));
     let block = match name {
-        "pagebreak" => Block::PageBreak { span },
-        "line" => Block::ThematicBreak { span },
+        // Typst makes no page for a weak break with nothing after it, but a
+        // parity (`to:`) can still add one (design.md C109).
+        "pagebreak" => {
+            let weak = boolean(ctx, args.named("weak"), false);
+            let weak = weak && args.named("to").is_none();
+            Block::PageBreak { span, weak }
+        }
+        "line" | "writer-rule" => Block::ThematicBreak { span },
         _ => {
             let default = match ctx.config.document.toc {
                 Toc::Depth(depth) => u64::from(depth),
@@ -920,7 +1032,11 @@ fn separator<'a>(ctx: &mut Context<'a>, args: &Args<'a>, name: &str) -> Nodes {
                 wrong(ctx, args.node, "outline depth in 1..=6");
                 default
             };
-            Block::Toc { depth: depth as u8, span }
+            // The PDF compiled from the source prints the title of an
+            // outline that lists nothing, unless it is `none` (C112).
+            let title = args.named("title");
+            let native_title = !matches!(title, Some(ast::Expr::None(_)));
+            Block::Toc { depth: depth as u8, span, native_title }
         }
     };
     Nodes::Blocks(vec![block])
@@ -1037,7 +1153,13 @@ fn listing<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> Nodes {
 }
 
 fn code_cell<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> Nodes {
-    args.check_named(ctx, &["index", "count", "lang", "input"], &[]);
+    args.check_named(
+        ctx,
+        &["index", "count", "lang", "input", "prompts", "kinds"],
+        &[],
+    );
+    // The prompts are the configuration's and only checked here.
+    boolean(ctx, args.named("prompts"), false);
     let index = unsigned(ctx, args.named("index"), 0, false);
     let index = match usize::try_from(index) {
         Ok(index) => index,
@@ -1082,18 +1204,28 @@ fn code_cell<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> Nodes {
             _ => wrong(ctx, expr.to_untyped(), "a raw input or none"),
         }
     }
+    let kinds = output_kinds(ctx, args);
     let outputs = args
         .positional
         .iter()
         .filter_map(|expr| blocks(ctx, *expr))
-        .map(|blocks| CellOutput {
-            kind: OutputKind::Display,
-            execution_count: None,
-            candidates: vec![OutputCandidate {
-                mime: "text/x-typst".into(),
-                blocks,
-            }],
-            mimes: vec!["text/x-typst".into()],
+        .enumerate()
+        .map(|(at, mut blocks)| {
+            let kind = kinds.get(at).cloned().unwrap_or(OutputKind::Display);
+            output_class(&kind, &mut blocks);
+            let execution_count = match kind {
+                OutputKind::Result => execution_count,
+                _ => None,
+            };
+            CellOutput {
+                kind,
+                execution_count,
+                candidates: vec![OutputCandidate {
+                    mime: "text/x-typst".into(),
+                    blocks,
+                }],
+                mimes: vec!["text/x-typst".into()],
+            }
         })
         .collect::<Vec<_>>();
     Nodes::Blocks(vec![Block::Cell(Cell {
@@ -1107,6 +1239,63 @@ fn code_cell<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> Nodes {
         span: Some(ctx.span(args.node)),
         ..Cell::default()
     })])
+}
+
+/// Reads `kinds:`, one output kind per positional output, as the emitter
+/// writes it: a stream's name, `"error"`, `"display"` or `"result"`. An
+/// error's name and value are not in the Typst source and come back empty.
+fn output_kinds<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> Vec<OutputKind> {
+    let Some(expr) = args.named("kinds") else {
+        return Vec::new();
+    };
+    let items = match literal(ctx, expr) {
+        Some(Literal::Array(items)) => items,
+        Some(_) => {
+            wrong(ctx, expr.to_untyped(), "an array of output kinds");
+            return Vec::new();
+        }
+        None => return Vec::new(),
+    };
+    let mut kinds = Vec::with_capacity(items.len());
+    for item in items {
+        let kind = match item {
+            Literal::Str(name) if name == "stdout" || name == "stderr" => {
+                OutputKind::Stream { name }
+            }
+            Literal::Str(name) if name == "error" => OutputKind::Error {
+                ename: String::new(),
+                evalue: String::new(),
+            },
+            Literal::Str(name) if name == "display" => OutputKind::Display,
+            Literal::Str(name) if name == "result" => OutputKind::Result,
+            _ => {
+                wrong(ctx, expr.to_untyped(), "an array of output kinds");
+                OutputKind::Display
+            }
+        };
+        kinds.push(kind);
+    }
+    kinds
+}
+
+/// Gives an output's one plain code block the class the notebook reader
+/// sets for its kind (`notebook::outputs`), so that Word, HTML and LaTeX
+/// pick the box the package picks from `kinds:` (C23's error frame). A
+/// block with a language or a class of its own, or an output of other
+/// blocks, is left as written.
+fn output_class(kind: &OutputKind, blocks: &mut [Block]) {
+    let [Block::CodeBlock { lang: None, attrs, .. }] = blocks else {
+        return;
+    };
+    if !attrs.classes.is_empty() {
+        return;
+    }
+    let class = match kind {
+        OutputKind::Stream { name } => format!("output-stream-{name}"),
+        OutputKind::Error { .. } => "output-error".into(),
+        OutputKind::Display | OutputKind::Result => "output-text".into(),
+    };
+    attrs.classes.push(class);
 }
 
 fn include_notebook<'a>(ctx: &mut Context<'a>, args: &Args<'a>) -> Nodes {

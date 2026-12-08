@@ -17,11 +17,12 @@ const STYLE: &[&str] = &[
 ];
 const TOP: &[&str] = &[
     "fonts", "text", "colors", "page", "styles", "lists", "table", "code",
-    "callout", "image", "footnotes", "links",
+    "callout", "image", "footnotes", "links", "title_block", "caption",
 ];
 const TEXT: &[&str] = &[
     "size", "line_height", "paragraph_spacing", "justify", "hyphenate",
     "widows", "orphans", "kerning", "ligatures", "measure", "screen_scale",
+    "script_size", "superscript_raise", "subscript_lower",
 ];
 
 /// Resolves a merged table; em lengths are of the style's size inside a
@@ -40,9 +41,6 @@ pub(crate) fn resolve(table: &Map<String, Value>) -> Result<Design> {
     let body = design.text.size.unwrap_or_else(defaults::text_size);
     if let Some(value) = table.get("colors") {
         design.colors = colors(value)?;
-    }
-    if let Some(value) = table.get("page") {
-        design.page = page(value, &design, body)?;
     }
     if let Some(value) = table.get("styles") {
         let map = object(value, "design.styles")?;
@@ -63,6 +61,11 @@ pub(crate) fn resolve(table: &Map<String, Value>) -> Result<Design> {
             let style = style(name, value, &design.colors, body)?;
             design.styles.insert(name.clone(), style);
         }
+    }
+    // After the styles: a header's or footer's lines take the `Header` or
+    // `Footer` style's size and colour (D70).
+    if let Some(value) = table.get("page") {
+        design.page = page(value, &design, body)?;
     }
     super::elements::resolve(table, &mut design, body)?;
     Ok(design)
@@ -99,21 +102,25 @@ fn text_table(value: &Value) -> Result<Text> {
             ),
         );
     }
-    let size = length(map, "size", path, Pt(0.0))?;
+    let size = font_size(map, "size", path, Pt(0.0))?;
     let em = size.unwrap_or_else(defaults::text_size);
+    // Typst's widow and orphan costs are on or off and Word has one switch
+    // that keeps two lines, so only 1 and 2 behave alike everywhere (D59).
     let lines = |key: &str| {
         optional(map, key, path, |value| {
             value
                 .as_u64()
-                .filter(|lines| *lines >= 1)
+                .filter(|lines| (1..=2).contains(lines))
                 .and_then(|lines| u8::try_from(lines).ok())
                 .ok_or_else(|| {
-                    Error::Config(format!(
-                        "expected a number of lines from 1 to 255, got {value}"
-                    ))
+                    Error::Config(
+                        "expected 1 or 2 lines: the PDF and Word keep at most two"
+                            .into(),
+                    )
                 })
         })
     };
+    let script = |key: &str| optional(map, key, path, super::elements::raise);
     Ok(Text {
         size,
         line_height: optional(map, "line_height", path, |value| {
@@ -128,6 +135,9 @@ fn text_table(value: &Value) -> Result<Text> {
         ligatures: boolean(map, "ligatures", path)?,
         measure: length(map, "measure", path, em)?,
         screen_scale: super::elements::positive(map, "screen_scale", path)?,
+        script_size: script("script_size")?,
+        superscript_raise: script("superscript_raise")?,
+        subscript_lower: script("subscript_lower")?,
     })
 }
 
@@ -235,7 +245,7 @@ fn style(
             "mono" => FontRef::Mono,
             _ => FontRef::Family(family),
         });
-    let size = length(map, "size", &path, body)?;
+    let size = font_size(map, "size", &path, body)?;
     let em = size.unwrap_or(body);
     let case = match string(map, "case", &path)?.as_deref() {
         None => None,
@@ -284,18 +294,30 @@ fn style(
     })
 }
 
-/// One length for both sides, or a table with `left` and `right`.
+/// One length for both sides, or a table with `left`, `right`, `first_line`
+/// and `hanging`. A paragraph cannot have both a first-line and a hanging
+/// indent, since Word holds one of them.
 fn indent(value: &Value, path: &str, em: Pt) -> Result<Indent> {
     if let Value::String(text) = value {
         let both = Some(context(parse::parse_length_em(text, em), path)?);
-        return Ok(Indent { left: both, right: both });
+        return Ok(Indent { left: both, right: both, ..Indent::default() });
     }
     let map = object(value, path)?;
-    keys(map, path, &["left", "right"])?;
-    Ok(Indent {
+    keys(map, path, &["left", "right", "first_line", "hanging"])?;
+    let indent = Indent {
         left: length(map, "left", path, em)?,
         right: length(map, "right", path, em)?,
-    })
+        first_line: length(map, "first_line", path, em)?,
+        hanging: length(map, "hanging", path, em)?,
+    };
+    let set = |length: Option<Pt>| length.is_some_and(|length| length.0 > 0.0);
+    if set(indent.first_line) && set(indent.hanging) {
+        return bad(
+            path,
+            "first_line and hanging cannot both be set; set one to \"0pt\"",
+        );
+    }
+    Ok(indent)
 }
 
 fn border(
@@ -404,13 +426,14 @@ pub(super) fn sides(value: &Value, path: &str, em: Pt) -> Result<Margin> {
     })
 }
 
-/// A bare count keeps the default gap and starts at the body.
+/// A bare count keeps the default gap ([`COLUMN_GAP`]) and starts at the
+/// body.
 fn columns(value: &Value, em: Pt) -> Result<Columns> {
     let path = "design.page.columns";
     if !value.is_object() {
         return Ok(Columns {
             count: column_count(value, path)?,
-            gap: None,
+            gap: COLUMN_GAP,
             start: ColumnStart::Body,
         });
     }
@@ -432,7 +455,8 @@ fn columns(value: &Value, em: Pt) -> Result<Columns> {
             );
         }
     };
-    Ok(Columns { count, gap: length(map, "gap", path, em)?, start })
+    let gap = length(map, "gap", path, em)?.unwrap_or(COLUMN_GAP);
+    Ok(Columns { count, gap, start })
 }
 
 fn frame(value: &Value, name: &str, path: &str, em: Pt) -> Result<Frame> {
@@ -525,18 +549,13 @@ fn furniture(
     } else {
         Align::Left
     });
-    let size = length(map, "size", path, em)?.or_else(|| {
-        design.text.size.map(
-            |size| {
-                if header { size } else { Pt(size.0 * 0.75) }
-            },
-        )
-    });
-    let color = color(map, "color", path, &design.colors)?.or(if header {
-        design.colors.text
-    } else {
-        design.colors.muted.or(design.colors.text)
-    });
+    // The slot's own size and colour, else its `Header` or `Footer` style's
+    // (D70), else the text's around it in each backend.
+    let style = furniture_style(design, header);
+    let size = font_size(map, "size", path, em)?
+        .or_else(|| style.and_then(|style| style.size));
+    let color = color(map, "color", path, &design.colors)?
+        .or_else(|| style.and_then(|style| style.color));
     let weight =
         optional(map, "weight", path, parse_weight)?.unwrap_or(Weight(400));
     let italic = boolean(map, "italic", path)?.unwrap_or(false);
@@ -725,7 +744,7 @@ fn lines(
                 text,
                 weight: optional(map, "weight", &path, parse_weight)?,
                 italic: boolean(map, "italic", &path)?,
-                size: length(map, "size", &path, em)?,
+                size: font_size(map, "size", &path, em)?,
                 color: color(map, "color", &path, colors)?,
             })
         })
@@ -838,6 +857,23 @@ pub(super) fn length(
         Some(value) => parse::parse_length_em(value, em),
         None => Err(Error::Config(format!("{}, got {value}", parse::LENGTH))),
     })
+}
+
+/// A font size: a length rounded to 0.5 pt for every backend (D19), since
+/// Word holds sizes in half points. A positive size stays positive.
+pub(super) fn font_size(
+    map: &Map<String, Value>, key: &str, path: &str, em: Pt,
+) -> Result<Option<Pt>> {
+    Ok(length(map, key, path, em)?.map(round_size))
+}
+
+/// Rounds a font size to the nearest 0.5 pt, at least 0.5 pt if positive.
+pub(crate) fn round_size(size: Pt) -> Pt {
+    if size.0 <= 0.0 {
+        return size;
+    }
+    let step = super::CONSTANTS.size_step.0;
+    Pt(((size.0 / step).round() * step).max(step))
 }
 
 /// A length that may be negative; `em` is what one em is.

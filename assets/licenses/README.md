@@ -9,9 +9,10 @@ only the code's MIT notice, so the fonts' notice is supplied separately.
 
 morphdom 2.7.8 is MIT licensed; see vendor/morphdom/LICENSE.
 
-Latin Modern Math 1.959 is under the GUST Font License. See
-vendor/latin-modern-math/GUST-FONT-LICENSE.txt, README-Latin-Modern-Math.txt
-and MANIFEST-Latin-Modern-Math.txt in the same directory.
+New Computer Modern Math Book 8.1, re-encoded as WOFF2 for HTML's MathML,
+is under the GUST Font License. See
+vendor/new-computer-modern-math/GUST-FONT-LICENSE.txt and
+README-New-Computer-Modern-Math.txt in the same directory.
 
 The complete @preview/mitex:0.2.7 package, including mitex.wasm, is shipped
 as published by Typst Universe under Apache-2.0. Its notice is
@@ -35,6 +36,10 @@ two-face 0.5.2+bat-0.26.1 supplies writer's syntax definitions and themes;
 licenses/two-face.md contains its generated acknowledgements. typst links
 two-face 0.4.5 for its own syntax definitions; licenses/two-face-0.4.md
 contains that version's generated acknowledgements.
+
+writer's syntax theme, typst/writer-doc/writer.tmTheme, is InspiredGitHub
+by Seth Lopez under the MIT License; licenses/inspired-github.txt and the
+file's own header carry its notice.
 
 hayagriva 0.10.1 embeds CSL styles and locales, primarily under Creative
 Commons Attribution-ShareAlike 3.0. licenses/hayagriva-styles.md names all

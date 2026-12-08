@@ -1,0 +1,30 @@
+== t2
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: P1A1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 P1A1 EFH → Term D1A1 (DefinitionTerm)
+  20.36   20.35   20.34   20.34   20.25  ok                 Term D1A1 → D1A2 EFH (Definition)
+  21.61   30.25   30.25   30.25   30.75  W-8.64             D1A2 EFH → D1A3 EFH (Definition)
+  21.61   21.60   21.60   21.60   21.75  ok                 D1A3 EFH → Term D1B1 (DefinitionTerm)
+  20.36   20.35   20.34   20.34   20.25  ok                 Term D1B1 → D1B2 EFH (Definition)
+  21.61   30.25   30.25   30.25   30.00  W-8.64             D1B2 EFH → P1B3 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 P1B3 EFH → Term D1C1 (DefinitionTerm)
+  20.36   20.35   20.34   20.34   20.25  ok                 Term D1C1 → D1C2 EFH (Definition)
+  21.61   30.25   30.25   30.25   30.75  W-8.64             D1C2 EFH → D1C3 EFH (Definition)
+  21.61   21.60   21.60   21.60   21.75  ok                 D1C3 EFH → Term D1D1 (DefinitionTerm)
+  20.36   20.35   20.34   20.34   20.25  ok                 Term D1D1 → D1D2 EFH (Definition)
+  21.61   30.25   30.25   30.25   30.00  W-8.64             D1D2 EFH → P1D3 EFH1 (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 P1D3 EFH1 → P1E1 EFH2 (BodyText)
+ 647.85  649.02       -       -       -  W-1.17             p1 rule: y (PDF 0.50 #c8c9c3, Word 0.50 C8C9C3)
+ 149.70  149.67       -       -       -  ok                 p1 rule: length
+ 280.00  246.41       -       -       -  W+33.59            P1E1 EFH2 → 1N1A1 EFH (FootnoteText)
+  10.00   10.00       -       -       -  ok                 x: 1N1A1 EFH (number)
+  13.77   13.75       -       -       -  ok                 x: 1N1A1 EFH (text)
+  16.90   21.50       -       -       -  W-4.60             1N1A1 EFH → Term N1A2 (DefinitionTerm)
+  20.36   18.75   18.73   18.73   18.75  W+1.61             Term N1A2 → N1A3 EFH (Definition)
+  21.61   20.00   19.98   19.98   19.50  W+1.61             N1A3 EFH → Term N1A4 (DefinitionTerm)
+  20.36   18.75   18.73   18.73   18.75  W+1.61             Term N1A4 → N1A5 EFH (Definition)
+  22.21   21.50       -       -       -  W+0.71             N1A5 EFH → 2N1B1 EFH (FootnoteText)
+  10.00   10.00       -       -       -  ok                 x: 2N1B1 EFH (number)
+  13.77   13.75       -       -       -  ok                 x: 2N1B1 EFH (text)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: t2: 27 gaps checked, 11 outside tolerance; print: 21 baselines, 0 off the 0.75 pt grid, mean gap after c -0.05 pt against the PDF over 16 gaps ok

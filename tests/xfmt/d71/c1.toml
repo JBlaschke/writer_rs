@@ -1,0 +1,48 @@
+# D71's probe c1 (tests/xfmt/d71): the last block of a quote, a callout or
+# a spaced design div (design.md §0.3, C127–C129). The container's own
+# space after holds below it and its last block's space after gives way,
+# at any depth: a captioned table's, a loose list's or a definition
+# list's last paragraph's, an image figure's and a callout's. `ten` and
+# `forty` set both spaces, `pre` a space before only, whose unset space
+# after is the body's. D73's review (pages 8 and on, C141–C152): what a
+# definition or a loose item ends with before the next term or item, empty
+# divs at a container's edge and between blocks, Word's spaces at a spaced
+# div's edges, and lists around an empty div. `bar` draws a rule on its
+# left with padding above, so an empty `bar` div still draws (C142).
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[math]
+html = "mathml"
+
+[design.styles.ten]
+space_before = "10pt"
+space_after = "10pt"
+
+[design.styles.forty]
+space_before = "40pt"
+space_after = "40pt"
+
+[design.styles.pre]
+space_before = "10pt"
+
+[design.styles.bar]
+border = { side = "left", width = "2pt" }
+padding = { top = "6pt" }

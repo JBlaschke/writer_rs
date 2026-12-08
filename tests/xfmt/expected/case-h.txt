@@ -1,0 +1,19 @@
+== case-h
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: HA1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 HA1 EFH → • HB1 EFH (ListItem)
+  20.36   20.35   20.34   20.34   20.25  ok                 • HB1 EFH → ◦ HC1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.75  ok                 ◦ HC1 EFH → ◦ HC2 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 ◦ HC2 EFH → • HB2 EFH (ListItem)
+  30.26   30.25   30.25   30.25   30.00  ok                 • HB2 EFH → HD1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.75  ok                 HD1 EFH → • HE1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 • HE1 EFH → HE2 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.00  ok                 HE2 EFH → HF1 EFH (FirstParagraph)
+  89.85   89.84   88.09   89.83   88.50  ok                 HF1 EFH → HG1 EFH (Heading1)
+  30.47   30.46   32.19   30.45   32.25  ok                 HG1 EFH → • HH1 EFH (FirstParagraph)
+  89.85   89.84   88.09   89.83   87.75  ok                 • HH1 EFH → HI1 EFH (Heading1)
+  61.87   61.89   63.61   61.87   63.75  ok                 HI1 EFH → HJ1 EFH (BlockText)
+  62.36   62.35   62.34   62.34   62.25  ok                 HJ1 EFH → • HK1 EFH (ListItem)
+  20.36   20.35   20.34   20.34   20.25  ok                 • HK1 EFH → • HK2 EFH (ListItem)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-h: 16 gaps checked, 0 outside tolerance; print: 16 baselines, 0 off the 0.75 pt grid, mean gap after c -0.02 pt against the PDF over 14 gaps ok

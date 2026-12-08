@@ -41,9 +41,10 @@ config = "r12/writer.toml"
 source = "r12/p7.md"
 config = "r12/writer.toml"
 
-# The title block and the contents list: print media hides the contents
-# (print.css), so the screen layout is read with screen media, as R12 did.
-# The printed PDF has print media and no contents.
+# The title block and the contents list. Until T109 print media hid the
+# contents (print.css), so the screen layout is read with screen media, as
+# R12 did; the printed PDF has print media and, since T109 (D10), the
+# contents without page numbers.
 [[doc]]
 source = "r12-vocab/p10.md"
 config = "r12-vocab/writer.toml"
@@ -54,3 +55,461 @@ media = "screen"
 html = "r13/residual.html"
 root = "#doc"
 width = 600
+
+# R13's probes (a) and (b) (T108): writer's built-in design, and a design
+# that sets the fonts, the text keys and the colours over it.
+[[doc]]
+source = "case-a.md"
+config = "case-a.toml"
+
+[[doc]]
+source = "case-b.md"
+config = "case-b.toml"
+
+# T109's probe (c): the built-in title block, abstract, contents and
+# headings. Print media, as for (a) and (b): screen media sets the text at
+# 12pt (D8), and printed HTML shows the contents (D10). The viewport is a
+# desktop's: at the DOCX's text width (605 px) the default theme's narrow
+# screen rule (max-width 40rem) set the title at 2em until D70 removed it;
+# no line of the probe wraps at either width.
+[[doc]]
+source = "case-c.md"
+config = "case-c.toml"
+width = 800
+
+# T110's probe (d): the built-in captions (Image Caption, Table Caption,
+# Caption) and the natural size of three images (case-d/): 200 x 100 px
+# untagged, 300 x 150 px with pHYs at 300 dpi, and 2000 x 100 px, wider
+# than the text. The images come first and the table and listing last, so
+# that the whole probe fits one page in every format, the table's and the
+# code block's own differences (T113, T114) included. Print media, as for
+# (a) to (c). The viewport is the DOCX's text width (the default): the
+# probe has no title, and print media drops the narrow rule's padding, so
+# the column is the PDF's.
+[[doc]]
+source = "case-d.md"
+config = "case-d.toml"
+
+# T112's probes (e) and (f): the built-in lists and task lists (e), and the
+# built-in definition lists, block quotes and rule (f). Print media, as for
+# (a) to (d); the DOCX's text width.
+[[doc]]
+source = "case-e.md"
+config = "case-e.toml"
+
+[[doc]]
+source = "case-f.md"
+config = "case-f.toml"
+
+# T112's review probe (g): lists whose items end in a block, a tight list
+# in a loose item before the next item, a continuation paragraph and what
+# follows the list, a rule at the end of an item, an ordered task list and
+# a task list with a plain item. A probe of its own, as (e) nearly fills
+# its page. Print media, as for (a) to (f); the DOCX's text width.
+[[doc]]
+source = "case-g.md"
+config = "case-g.toml"
+
+# T112's second review probe (h): a loose list nested in a tight item and
+# the next outer item, a loose list of one item, a rule before a heading at
+# the top level and at the end of an item, a heading before a rule, and a
+# rule between a quote and a list. A probe of its own, as (f) and (g) nearly
+# fill their pages and two rows before a heading take 90 pt each. Print
+# media, as for (a) to (g); the DOCX's text width.
+[[doc]]
+source = "case-h.md"
+config = "case-h.toml"
+
+# T112's third review probes: block quotes that start or end with a rule
+# or a heading (i), list items that start with a heading or a rule (j), and
+# a rule before a quote and a design div whose space before (30 pt) is
+# larger than the rule's space after, and inside such a div (k, with a
+# [design]). Documents of their own, as (h) fills its page. Print media, as
+# for (a) to (h); the DOCX's text width.
+[[doc]]
+source = "case-i.md"
+config = "case-i.toml"
+
+[[doc]]
+source = "case-j.md"
+config = "case-j.toml"
+
+[[doc]]
+source = "case-k.md"
+config = "case-k.toml"
+
+# T113's probes: code blocks, plain, numbered and highlighted, inline code,
+# and code in a tight list item and in a block quote (l); display equations,
+# a labelled one and inline math, as MathML in HTML (m: KaTeX sets text as
+# spaced lines, which breaks a line's key; Word's equations are not modelled
+# yet, so its column is empty); two callout kinds with a title and two
+# paragraphs, and a callout after a rule (n); callouts beside a callout, a
+# heading, a figure and a code block (n2); a notebook cell between
+# paragraphs, without prompts, its input, stream and result each a block
+# (o, with case-o/cell.ipynb); two code blocks in a row and a cell with its
+# prompts and a stderr and an error output (o2, with case-o2/cell.ipynb).
+# Print media, as for (a) to (k); the DOCX's text width.
+[[doc]]
+source = "case-l.md"
+config = "case-l.toml"
+
+[[doc]]
+source = "case-m.md"
+config = "case-m.toml"
+
+[[doc]]
+source = "case-n.md"
+config = "case-n.toml"
+
+[[doc]]
+source = "case-n2.md"
+config = "case-n2.toml"
+
+[[doc]]
+source = "case-o.md"
+config = "case-o.toml"
+
+[[doc]]
+source = "case-o2.md"
+config = "case-o2.toml"
+
+# T114's probes: tables in the body flow (p): a paragraph before and after
+# a table of three rows, two tables in a row, a heading before a table, a
+# captioned table and a table that ends the document; tables in containers
+# (q): a loose list item's text then a table, a block quote that is only a
+# table, a callout whose text a table follows and ends, a div, and, after a
+# forced page break, a table between two callouts; tables that are
+# notebook outputs (r, with case-r/cell.ipynb, no prompts): one without a
+# head row whose middle row has a cell of two lines (the row's last cell,
+# so that its second line keys alike in every format), and one with row
+# headers and an empty first head cell, between paragraphs, and a Markdown
+# output of two tables with a paragraph between them (only the outer edges
+# take the cell's spaces). Print media, as for (a) to (o2); the DOCX's text
+# width.
+[[doc]]
+source = "case-p.md"
+config = "case-p.toml"
+
+[[doc]]
+source = "case-q.md"
+config = "case-q.toml"
+
+[[doc]]
+source = "case-r.md"
+config = "case-r.toml"
+
+# T114's review (s): a table that opens the document, whose space before a
+# separator paragraph holds in Word (design.md §0.3, "Page tops"), and a
+# table that is all of a design div with spaces and an indent (Word's
+# w:tblInd); its config declares the div's style.
+[[doc]]
+source = "case-s.md"
+config = "case-s.toml"
+
+# T115's probes. (t): footnotes at the page foot: one-line notes, a note
+# of two lines (a line break), a note of two paragraphs, an inline note
+# and a note that holds a quote; HTML's endnotes follow the body
+# (exception 1), so only their lines among themselves are compared.
+[[doc]]
+source = "case-t.md"
+config = "case-t.toml"
+
+# (t2): lists in footnotes (D33): a tight list with a nested item between
+# two paragraphs of a note, its items S apart and the paragraphs the note
+# gap from it, and a loose ordered list, whose items are the gap apart.
+[[doc]]
+source = "case-t2.md"
+config = "case-t2.toml"
+
+# (u): an IEEE bibliography of eleven entries, so that labels reach [10],
+# one of them two lines long; cited as a group, with a prefix and a
+# locator, and bare. The x rows compare the label's and the text's start
+# and the second line's.
+[[doc]]
+source = "case-u.md"
+config = "case-u.toml"
+
+# (v): an APA bibliography: an author-date style, with a hanging indent
+# and no label; one entry is two lines long.
+[[doc]]
+source = "case-v.md"
+config = "case-v.toml"
+
+# T116's probes: the page furniture under the built-in design, whose
+# offsets are half the margins (D37). (w): two pages, no [design]: the
+# page number on both (acceptance 1). (x): three pages, a 12 mm header on
+# pages 2 and 3 (acceptance 2) and a two-line 10 mm footer with the page
+# number (R13 rows 5.20, 5.21). (x2): a header rule under a 40 mm top
+# margin (5.28); the PDF's stroke against Word's border, a row after the
+# lines. (x3): a header image with a 3 mm gap (5.31). (z): a 1 cm bottom
+# margin, p10's, under the built-in footer. Print media; the DOCX's text
+# width.
+[[doc]]
+source = "case-w.md"
+config = "case-w.toml"
+
+[[doc]]
+source = "case-x.md"
+config = "case-x.toml"
+
+[[doc]]
+source = "case-x2.md"
+config = "case-x2.toml"
+
+[[doc]]
+source = "case-x3.md"
+config = "case-x3.toml"
+
+[[doc]]
+source = "case-x4.md"
+config = "case-x4.toml"
+
+[[doc]]
+source = "case-z.md"
+config = "case-z.toml"
+
+# T117's probes: the built-in design's div classes (D49). (y): center,
+# right, left, small and large around paragraphs, and centred divs around
+# a heading and a rule, a callout and a table, and code. (y2): a spaced
+# div whose edges are a heading, a rule or code (C74); the classes nested,
+# combined in one div (only the first applies) and in a note (C69, C75);
+# a table among paragraphs in a spaced div and one opening it, and a
+# bordered div around a table (from T114). The x rows compare a centred
+# line's middle, a right-aligned line's end and the start of code in a
+# centred div.
+[[doc]]
+source = "case-y.md"
+config = "case-y.toml"
+
+[[doc]]
+source = "case-y2.md"
+config = "case-y2.toml"
+
+# T117's keep probes (keep/, D44 to D47, C70 to C72, C80): each fills page
+# 1 with F lines and ends it with the block it probes. (k1) a div kept
+# together that the page end would split and (k2) one kept with the next
+# that fits but the next does not (rows 5.9, 5.8) go to page 2 whole, so
+# does (k2b) one kept with the next that the page end would split; (k3,
+# k3d) code breaks with its lines; (k4) a callout breaks; (k5) a table
+# breaks between rows, its head repeated, (k5b) a short one too, and
+# (k5c) a row of many lines splits (D47); (k6) a list item breaks;
+# (k8) a callout at a page top (exception 23); (k9) a div kept together
+# taller than a page breaks (C71); (k12, k12b) a table figure breaks, its
+# caption kept with the head; (k12d, k12e) a listing figure breaks, its
+# caption kept with the code; (k15) a term stays with its description
+# (C72); (k16) a div kept together around a list, code and a table.
+
+[[doc]]
+source = "keep/k1.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k2.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k2b.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k3.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k3d.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k4.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k5.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k5b.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k5c.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k6.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k8.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k9.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k12.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k12b.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k12d.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k12e.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k15.md"
+config = "keep/writer.toml"
+
+[[doc]]
+source = "keep/k16.md"
+config = "keep/writer.toml"
+
+# T118's probes (t118/, C90), the built-in design in German (de-DE).
+# (l1) long compounds in three paragraphs, a tight list, a quote, a table
+# and a note: hyphenation is off by default (D60), so every format breaks
+# the lines at the same spaces and a hyphen anywhere would leave rows
+# unmatched. (l2) superscripts and subscripts (D54) in body lines, both
+# headings, a quote, a table cell and a note, each between plain lines:
+# no line grows. (l3) a paragraph of six lines at page 1's foot, two of
+# which fit, and after a forced break one at page 3's foot, four of which
+# fit: widows and orphans of two lines (D59) leave those breaks alone.
+# (l3b) widows and orphans of one line (l3b.toml), with one line's room at
+# page 1's foot and five at page 3's: one line stays alone, and one goes
+# on alone. The text has no f, whose ligatures Ghostscript garbles.
+[[doc]]
+source = "t118/l1.md"
+config = "t118/t118.toml"
+
+[[doc]]
+source = "t118/l2.md"
+config = "t118/t118.toml"
+
+[[doc]]
+source = "t118/l3.md"
+config = "t118/t118.toml"
+
+[[doc]]
+source = "t118/l3b.md"
+config = "t118/l3b.toml"
+
+# (j1) justified text with hyphenation off (j1.toml): wrapped headings of
+# levels 1 and 2, headings in a centred and a right-aligned div with their
+# x rows, and one in a div whose style is aligned `justify`. Headings are
+# never justified (D64), so each line of a heading breaks where the PDF's
+# does and keeps the div's alignment, never its justification. Recorded
+# again with D71: a PDF span ends at its last glyph that is not a space
+# (C130), so the first lines of the centred and right-aligned headings
+# meet HTML's, where Typst's trailing space put them 1.90 and 3.04 pt
+# right of HTML's.
+[[doc]]
+source = "t118/j1.md"
+config = "t118/j1.toml"
+
+# T119's probes (t119/): forced page breaks (`::: pagebreak`) under the
+# built-in design, each followed by two body lines. (b1) a break before a
+# paragraph, each heading level, both lists, a quote, a table without and
+# with a caption, code, a callout, an image figure, a listing, a display
+# equation, a div with spaces of its own (`spaced`), a definition and a
+# notebook cell; (b2) a break inside a plain div (`box`, `center`) before a
+# heading, a break before such divs that start with a heading, a callout
+# or a table, a break that ends a div, a heading before a break, a heading
+# that starts a list item, and a rule. Printed HTML drops the space before
+# the block after each break, as the PDF does: each page top is the PDF's
+# plus c within 0.5 pt, or within design.md exception 50.
+[[doc]]
+source = "t119/b1.md"
+config = "t119/t119.toml"
+
+[[doc]]
+source = "t119/b2.md"
+config = "t119/t119.toml"
+
+# (b3) b1's captioned table, listing and definition under a design that
+# gives `Table Caption`, `Caption` and `Definition Term` a space before:
+# after a forced break printed HTML drops it, as the PDF does.
+[[doc]]
+source = "t119/b3.md"
+config = "t119/b3.toml"
+
+# (b4) b3's captioned table, listing and three definition terms under
+# b3.toml, with no break: the PDF sets the larger of Figure's space and
+# the caption's or the term's own above it, as HTML and Word do (C97).
+# (b5) under b5.toml, which adds a space after an image's caption: an
+# image figure at the top level and at the end of a list item (C105), a
+# table caption that opens a quote, and a term and a captioned table that
+# open a centred div. HTML drops a quote's opening caption's space as the
+# PDF does (C106), and since D73 Word does too (C147; exception 52, which
+# was `W+17.35` here, is retired). Recorded again with D71: the table that
+# ends the quote no longer lets its space after out in HTML (C127), which
+# was `H+3.85` and put the printed mean outside.
+[[doc]]
+source = "t119/b4.md"
+config = "t119/b3.toml"
+
+[[doc]]
+source = "t119/b5.md"
+config = "t119/b5.toml"
+
+# D71 (design.md §0.3, C127–C129): the last block of a quote, a callout
+# or a spaced design div gives way to the container's space after, at any
+# depth. (c1) a captioned table, a loose list, a definition list, a
+# callout, a display equation and an image figure that end a div spaced
+# 10 pt; a definition list that ends one spaced 40 pt; a loose list and a
+# captioned table that end a callout; a captioned table that ends a div
+# that sets only its space before, whose space after is the body's
+# (C128); an image figure that ends a quote; and exception 57's case, a
+# quote in a non-last list item of a quote, ending in a captioned table,
+# whose table's space after HTML lets out (`H+3.85`). The review's cases
+# (C136–C139): non-last loose items and a definition that end in a div
+# spaced 10 pt, a rule that ends a quote's last item or definition, a
+# callout between paragraphs in a div spaced 40 pt and 10 pt, and empty
+# divs. D73's review (pages 8 to 15, C141–C152): non-last definitions
+# that end in a callout, a captioned or an uncaptioned table, an image, a
+# rule or a div spaced 40 pt, one that starts with that div, and a
+# definition list that ends a non-last loose item (C148, C151); non-last
+# loose items that end in a div spaced 10 pt ending in a callout or a
+# captioned table, loose lists with a heading-only and a code-only item
+# (exception 58) and a term with two definitions (C149, C150); empty divs
+# at a quote's top, last in a spaced div, holding only a LaTeX block,
+# nested at a quote's top (exception 59) and one that draws (exception
+# 61); Word's spaces at a spaced div's edges (C152); and lists around an
+# empty div (C144).
+[[doc]]
+source = "d71/c1.md"
+config = "d71/c1.toml"
+
+# D73 (design.md §0.3, C146, C147): the top of a container. (t1) a
+# heading, a captioned table, an image figure, an uncaptioned table, a
+# callout, a display equation, a listing, a definition list, a paragraph,
+# a tight and a loose list and code that open a div spaced below only,
+# whose top is the body's; a captioned table and a term that open a div
+# spaced 10 pt and 40 pt (exception 52's cases, retired); a callout that
+# opens a quote and a div spaced 40 pt; a heading that opens a div spaced
+# below only after a heading; such divs nested in one another, in a div
+# spaced 10 pt, in a quote and around a centred div; and divs spaced 10 pt
+# and 40 pt nested in each other, where Word takes the inner div's space
+# (exception 60). D73's second review (C158, C160): nested lists and code
+# under a tight item's text in a quote and in spaced divs, which keep
+# their space; a table that starts a list item (exception 28) and a
+# captioned table that opens one in a div (open point 33); descriptions
+# that open with a block other than a paragraph, which stand the larger of
+# `Definition`'s space before and the block's own; and a note's quote that
+# opens with a list (open point 33). (t2) open point 32: `Definition`'s space after below P
+# between a definition's paragraphs, before a paragraph and between two
+# definitions of one term (`W-8.64`), and a footnote's definition list,
+# whose last definition gives way in HTML (C149) and whose Word lines are
+# the body's size (open point 32).
+[[doc]]
+source = "d73/t1.md"
+config = "d73/t1.toml"
+
+[[doc]]
+source = "d73/t2.md"
+config = "d73/t2.toml"

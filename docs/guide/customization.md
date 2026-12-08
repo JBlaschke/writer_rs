@@ -8,8 +8,11 @@ documents and LaTeX templates provide further control over their outputs.
 
 Put `[design]` in an HTML theme's `theme.toml`, in `writer.toml`, or in
 front matter under `design:`. One definition supplies typography, paragraph
-styles and page furniture to HTML, Typst PDF and Word. LaTeX keeps its own
-template settings. With no design, every backend keeps its existing defaults.
+styles and page furniture to HTML, Typst PDF and Word, over writer's
+[built-in design](built-in-design.md): a key you leave unset keeps its
+built-in value in every output. The sample LaTeX template takes the design's
+text size, line height, paragraph spacing, fonts, paper, margins and colors,
+and keeps its own look for the rest.
 
 Typography and geometry use lengths with `pt`, `mm`, `cm`, `in` or `em`,
 where one em is the text size, or a named style's own size inside that style.
@@ -36,6 +39,24 @@ paper = "a4"
 margin = { top = "50mm", right = "22mm", bottom = "38mm", left = "22mm" }
 ```
 
+The color table is the whole palette: besides the text, accent, muted, link
+and background colors it holds `border`, `code_bg`, `highlight`, `error` and
+one `callout.<kind>` edge per callout kind, and no output names a color of its
+own for these elements. Links and resolved cross-references take `link` with
+the body font's own underline in Word, HTML and the PDF; unresolved
+references take `error`. `[design.links]` drops the underline or prints
+external addresses in printed HTML:
+
+```toml
+[design.colors]
+error = "#b00020"
+callout = { warning = "#8a5a00" }
+
+[design.links]
+underline = false
+print_url = true
+```
+
 Named paragraph styles select document divs by `custom-style` first, then by
 class. Matching ignores case and punctuation: `Inside Address` also matches
 `:::inside-address`. When `custom-style` does not name a design style, the
@@ -57,11 +78,17 @@ Example Institute
 
 HTML writes `data-style="Recipient"`, generated Typst writes
 `writer-div(style: "Recipient", ...)`, and Word selects the corresponding
-paragraph style. A surrounding div's style applies until an inner div selects
-another style. `keep_together` keeps a block together in HTML and PDF; Word
-uses paragraph keep-lines, which prevents splitting each paragraph but can
-still split a div containing several paragraphs. `keep_with_next` keeps the
-block with the following content where the output supports that behavior.
+paragraph style. A div takes one style, the first name that selects one, and
+`writer check` warns about a div whose names select two, and about a class
+that writer's HTML uses for its own markup, such as `equation` or `callout`
+(`design-class-reserved`; [named paragraph
+styles](configuration.md#named-paragraph-styles)). To combine looks,
+nest the divs: an inner div's paragraphs take the outer div's text keys where
+their own style leaves them unset (in Word, its alignment and size). The
+built-in design already declares `center`, `left`, `right`, `small` and
+`large`, so `::: center` and `::: small` look alike in every output.
+`keep_together` keeps the whole div on one page, and `keep_with_next` keeps it
+whole and with the block that follows, in HTML, the PDF and Word alike.
 
 A style named after one of writer's built-in Word styles, such as `Title`,
 `Heading 1`, `TOC Heading`, `toc 2`, `Caption` or `footer`, restyles that Word
@@ -86,8 +113,10 @@ declares one of these styles can delete the CSS that restated it.
 
 Furniture slots can contain an image, lines, a right column and a rule. Text
 is plain text. `{page}` and `{pages}` become page counters in printed output;
-screen HTML displays `1`. A `first` or `rest` table replaces the base slot for
-that page class; it does not inherit the base slot's contents.
+screen HTML displays `1`. `{title}`, `{subtitle}`, `{author}`, `{date}` and
+`{meta.KEY}` take the document's front matter in every output. A `first` or
+`rest` table replaces the base slot for that page class; it does not inherit
+the base slot's contents.
 
 ```toml
 [design.page]
@@ -108,9 +137,11 @@ rule = true
 lines = ["Page {page} of {pages}"]
 ```
 
-An empty furniture table explicitly clears an inherited slot. An undeclared
-slot keeps the backend's own furniture, except that Typst disables its built-in
-page numbering whenever either furniture slot is declared. HTML prints through
+Without a footer of your own, every output prints the page number, small and
+centred, at the foot of each page; the HTML page on screen, being one long
+page, shows none. A footer you declare replaces it whole, and
+an empty furniture table clears an inherited slot. An unset `header_offset` or
+`footer_offset` is half of that side's margin. HTML prints through
 page margin boxes by default; `design.page.print = "fixed"` selects repeated fixed furniture.
 Margin boxes flatten per-line styling to the slot's styling; screen HTML,
 Typst and Word support per-line weight, italic, size and color.
@@ -118,21 +149,26 @@ Typst and Word support per-line weight, italic, size and color.
 one, or of every page with `pages = "all"`, in all three outputs; the
 [configuration reference](configuration.md#page-background) lists its keys.
 
-Design sources merge parent theme first, then child theme, project settings
-and document front matter. Tables merge by key; lists replace. Resource paths
-are relative to the file declaring them, before merging. Theme resources must
-stay inside their theme. Font and image changes rebuild every affected output.
+Design sources merge over the built-in design: parent theme first, then child
+theme, project settings and document front matter. Tables merge by key; lists
+replace. Resource paths are relative to the file declaring them, before
+merging. Theme resources must stay inside their theme. Font and image changes
+rebuild every affected output.
 
 | Existing customization | How it interacts with design |
 |---|---|
-| HTML theme CSS | Token overrides win, and so does a theme rule more specific than the design's rule for the same element; dark-mode theme rules still apply. |
+| HTML theme CSS | Token overrides win, and theme rules win over values only the built-in design sets. A value your `[design]` declares wins over a plain theme rule for the same element, and a more specific theme rule wins over it; dark-mode theme rules still apply. |
 | Typst PDF template | A template delegating to `writer-doc` receives design defaults; explicit arguments and later rules win. |
 | Word reference document | Existing styles and the body section, including referenced headers and footers, win. Missing styles can use generated definitions. |
 
 A font family can be a string or a table with `family` and `files`. HTML emits
 font-face rules and copies or embeds the files. PDF loads those files into its
 font book. Word selects fonts by family name and does not embed the files, so
-readers need the fonts installed. An unset role keeps that backend's default.
+readers need the fonts installed. When writer can read the family's files, a
+style's `weight` gives Word the face of that weight by its own name, such as
+`Source Sans 3 SemiBold`, which readers need installed too; otherwise Word
+uses bold from weight 600 up. A role you leave unset keeps the built-in
+family, and `heading` follows your `body` until you set it.
 
 Inspect, validate and package a design with:
 
@@ -142,15 +178,15 @@ writer check letter.md --target html,pdf,docx
 writer eject theme portable-theme --design letter.md
 ```
 
-`dump --design` prints resolved points, colors and absolute paths, or `null`
-when no design is declared. Ejection copies referenced resources under
-`assets/design/` and rewrites paths. `check` reports missing font files and
-images. For Markdown and notebooks, it also reports unavailable PDF font
-families, unused styles and reference documents or templates that shadow the
-design. An unavailable theme produces a warning when HTML is not requested.
-Native Typst keeps its own styling authority and receives only design resource
-checks.
-Missing resources and malformed design values fail a build.
+`dump --design` prints resolved points, colors and absolute paths, built-in
+values included; `dump --design --defaults` also says where each value comes
+from. Ejection copies referenced resources under `assets/design/` and rewrites
+paths. `check` reports missing font files and images. For Markdown and
+notebooks, it also reports unavailable PDF font families, unused styles, divs
+whose names select more than one style, and reference documents or templates
+that shadow the design. An unavailable theme produces a warning when HTML is not
+requested. Native Typst keeps its own styling authority and receives only design
+resource checks. Missing resources and malformed design values fail a build.
 
 See the [configuration reference](configuration.md#design) for all keys and
 the [letter example](../../examples/letter/README.md) for a complete project.
@@ -173,16 +209,15 @@ extends = "default"
 
 [styles]
 entries = ["styles/custom.css"]
+
+[design.colors]
+link = "#275b4c"
 ```
 
-In `theme/styles/custom.css`:
+The theme's `[design]` reaches every format. Keep CSS for what only the web
+page has, such as the dark color scheme. In `theme/styles/custom.css`:
 
 ```css
-:root {
-    --w-measure: 46rem;
-    --w-link: #275b4c;
-}
-
 @media (prefers-color-scheme: dark) {
     :root { --w-link: #9bd2bd; }
 }
@@ -223,7 +258,10 @@ writer build document.md --theme full-theme
 ```
 
 The copied theme keeps its original root-theme name and files. The destination
-must not already exist, even as an empty directory.
+must not already exist, even as an empty directory. Its `theme.toml` ends with
+every `[design]` setting as a comment, each with an example and what it
+changes; uncomment the ones you need. `writer dump --design --defaults
+document.md` lists the built-in value of each.
 
 ## Generated Typst PDF template
 
@@ -243,7 +281,7 @@ comes from `[design]`; the template holds what the design has no key for, and
 overrides for the PDF alone. The exported file is the smallest such template:
 
 ```typst
-#import "@writer/doc:0.6.0" as base
+#import "@writer/doc:0.7.0" as base
 
 #let writer-doc(..args, body) = {
     let theme = base.design-tokens(..args)
@@ -275,7 +313,7 @@ header row in the accent colour and sets second-level headings in italics in
 the PDF only:
 
 ```typst
-#import "@writer/doc:0.6.0" as base
+#import "@writer/doc:0.7.0" as base
 
 #let cover(meta, theme) = {
     let face(name) = base.style-tokens(theme, name).text
@@ -300,15 +338,16 @@ the PDF only:
 ```
 
 If your theme was tuned in Word and an older template carried the PDF's look,
-three things follow the theme once it declares the styles: the space around
-headings and contents entries, the text and padding of table cells (`Compact`)
-and the line height of header and footer lines (`Header`, `footer`). To keep a
-value for the PDF alone, write the rule after the `writer-doc` line, for
-example `show heading.where(level: 1): set block(above: 2em, below: 1em)`.
+three things follow the design's named styles, which the built-in design always
+declares: the space around headings and contents entries, the text and padding
+of table cells (`Compact`) and the line height of header and footer lines
+(`Header`, `Footer`). To keep a value for the PDF alone, write the rule after
+the `writer-doc` line, for example
+`show heading.where(level: 1): set block(above: 2em, below: 1em)`.
 
-With a `[design]`, `writer-doc` builds lines and spaces as Word does ([body
-text](configuration.md#body-text)), and a template's own rules meet that
-layout:
+`writer-doc` builds lines and spaces as Word does ([body
+text](configuration.md#body-text)), from the built-in design when nothing else
+is given, and a template's own rules meet that layout:
 
 - A line's top edge is the font's ascent instead of its cap height. Text that
   a template places against the top of a line or of the page sits lower by
@@ -335,6 +374,15 @@ layout:
   block that carries its spacing.
 - The first block of the document keeps its `space_before` at the top of the
   first page. A template that added a `v(..)` there for that removes it.
+- Lists follow `[design.lists]` ([lists](configuration.md#lists)): the
+  package sets `list.marker` to the design's bullets, each right-aligned in a
+  box `indent - marker_gap` wide, and `enum.numbering` to a function that
+  sets the number the same way. A template's own `set enum(numbering: "a)")`
+  after the `writer-doc` line replaces that function, so its numbers start
+  at the list's edge instead of ending `marker_gap` before the text. A
+  `set list(marker: ..)` of its own replaces the design's bullets, and Typst
+  cycles it by the depth of bulleted lists alone. A task list (items that
+  start with `☐` or `☒`) is shown as an `enum` whose numbers are the boxes.
 
 A native Typst document applies its own show rule in source and ignores this
 setting with a warning.
@@ -352,7 +400,7 @@ copies embedded; ejection is useful for external source compilation.
 
 An exported source tree (`writer build document.md --to typst`) imports the
 package version it was generated with, so eject the packages with the same
-Writer. A project with a `[design]` also ships its font files in the export's
+Writer. A design that declares font files also ships them in the export's
 `fonts/` directory, which Typst only reads through `--font-path`:
 
 ```sh
@@ -415,7 +463,27 @@ template like the one above with citations, select `cite = "plain"` and
 packages and bibliography command yourself. Avoid printing the bibliography
 twice when combining template and body settings.
 
-Title and author fields are already escaped for LaTeX. Escape custom text
+The sample reads the design through `\VAR{design...}`: `design.geometry` for
+the geometry package (paper and margins in `mm`); `design.size` and
+`design.baselineskip`, bare numbers the sample follows with `bp` (the
+design's points), and `design.parskip`, which already ends in `bp`, for the
+body text; `design.fonts` for the families, `design.font_files` for
+loading the built-in fonts from TeX Live's files when XeLaTeX cannot find
+them by name, and `design.colors` and `design.callouts` as hex values for
+xcolor. The sample defines them as `writertext`, `writermuted`,
+`writeraccent`, `writerlink`, `writerborder`, `writererror` and
+`writercallout<kind>`; hyperref's links take `writerlink`, while contents
+entries and footnote marks keep `writertext`, and an unresolved reference is
+set in `writererror`, which falls back to the text's color in a template that
+does not define it. `labels` holds the caption, contents, abstract and
+bibliography names for the document's language; the sample sets them when
+the document begins, so rename a caption in that `\AtBeginDocument` block
+rather than earlier in the preamble. `description` holds the front matter's
+description, and `pdf` the title, author names, description and keywords
+for the PDF's metadata. A template that ignores them keeps its own look.
+
+Title, author, `description`, `labels`, `pdf` and `design.fonts` are already
+escaped for LaTeX; do not pass them through `tex`. Escape custom text
 variables with `tex`, such as `\VAR{vars.venue | tex}`; raw template text is
 your responsibility. `[latex] engine` chooses source-generation and Unicode
 rules, so compile using the matching TeX engine. Writer never invokes it.

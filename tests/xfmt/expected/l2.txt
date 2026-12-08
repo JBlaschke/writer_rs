@@ -1,0 +1,29 @@
+== l2
+   Word     PDF  screen   scr+c   print  verdict            line
+ 130.18  130.19       -       -  130.50  ok                 p1 top: SH1 EFH x2 H2O (Heading1)
+  31.74   30.46   32.19   30.45   32.25  W+1.28             SH1 EFH x2 H2O → PA1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 PA1 EFH → SA1 EFH x2 H2O EFH (BodyText)
+  30.77   30.25   30.25   30.25   30.00  W+0.52             SA1 EFH x2 H2O EFH → PA2 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.75  ok                 PA2 EFH → SA2 EFH x2 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.00  ok                 SA2 EFH x2 EFH → SA3 EFH H2O EFH (BodyText)
+  30.77   30.25   30.25   30.25   30.00  W+0.52             SA3 EFH H2O EFH → PA3 EFH (BodyText)
+  54.08   54.07   52.59   54.06   52.50  ok                 PA3 EFH → SH2 EFH x2 H2O (Heading2)
+  27.06   25.93   27.39   25.92   27.75  W+1.14             SH2 EFH x2 H2O → PA4 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 PA4 EFH → QA1 EFH (BlockText)
+  30.26   30.25   30.25   30.25   30.75  ok                 QA1 EFH → SQ1 EFH x2 H2O (BlockText)
+  30.77   30.25   30.25   30.25   30.00  W+0.52             SQ1 EFH x2 H2O → QA2 EFH (BlockText)
+  30.26   30.25   30.25   30.25   30.00  ok                 QA2 EFH → PA5 EFH (FirstParagraph)
+  41.11   41.10   41.10   41.10   41.25  ok                 PA5 EFH → CA1 EFH (Compact)
+  29.36   29.35   29.34   29.34   29.25  ok                 CA1 EFH → CB1 EFH (Compact)
+  28.61   28.60   28.59   28.59   28.50  ok                 CB1 EFH → SC1 EFH x2 H2O (Compact)
+  29.12   28.60   28.59   28.59   28.50  W+0.52             SC1 EFH x2 H2O → CC1 EFH (Compact)
+  41.11   41.10   41.10   41.10   41.25  ok                 CC1 EFH → PA6 EFH1 (FirstParagraph)
+ 705.64  706.52       -       -       -  W-0.89             p1 rule: y (PDF 0.50 #c8c9c3, Word 0.50 C8C9C3)
+ 149.70  149.67       -       -       -  ok                 p1 rule: length
+  34.08   39.31       -       -       -  W-5.23             PA6 EFH1 → 1NA1 EFH (FootnoteText)
+  10.00   10.00       -       -       -  ok                 x: 1NA1 EFH (number)
+  13.77   13.75       -       -       -  ok                 x: 1NA1 EFH (text)
+  21.51   21.50   21.48   21.48   21.00  ok                 1NA1 EFH → SN1 EFH x2 H2O (FootnoteText)
+  22.15   21.50   21.48   21.48   21.75  W+0.65             SN1 EFH x2 H2O → NA2 EFH (FootnoteText)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: l2: 26 gaps checked, 9 outside tolerance; print: 22 baselines, 0 off the 0.75 pt grid, mean gap after c -0.04 pt against the PDF over 19 gaps ok

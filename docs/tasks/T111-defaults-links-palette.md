@@ -1,7 +1,42 @@
 # T111 — Links and the colour palette
 
-**Status: brief, not ready for hand-off.** Decision D11 and the list of colour literals with
-their tokens come first (see "Before hand-off").
+**Status: done (branch `claude/m9-defaults`, 2026-11-26).** Decided by the owner (R13 D20–D23,
+signed 2026-11-26) and the coordinator: `PALETTE` and `LINKS` are in `APPLIED`; with `[design.links]
+underline` links and resolved cross-references are in `colors.link` with a solid, continuous
+underline at the font's post-table thickness and position, and unresolved references and citations
+in `colors.error` with the same line, in Word, HTML (screen and print) and the PDF; contents entries
+keep the text colour without a line, as do links and references a heading repeats in the contents (a
+`writer-in-contents` state in the package, `.toc .unresolved` in HTML); footnote markers, the title
+block's email and furniture links keep their look; code in a Word link keeps the link's colour and
+line as run properties; LaTeX takes the colours only (`writererror`, hyperref's `filecolor` and
+`runcolor`, the callout colours, no literal `\colorlet`; contents entries and footnote marks in
+`writertext`); `print_url` (D11) writes no rule when false. HTML's link colours and exceptions are
+always built-in rules, only the line following the layer of `links.underline`, and the theme keeps
+colour-only `a` and `.toc a` fallbacks for links outside the document. Word's `styles.xml` names no
+palette colour: a (style, path, attribute) → token table in `src/docx/design.rs` writes them,
+borders always, an undeclared design's styles taking layer 0's. Typst gains `writer-unresolved`,
+which the frontend reads back as the placeholder `Span`. Measured at 11 pt Libertinus Serif: the
+PDF's underline is 0.44 pt thick, top 0.638 pt and centre 0.858 pt below the baseline; Chrome 158's
+printed line is 0.75 pt thick, top 0.75 pt and centre 1.125 pt below it (+0.31 pt thickness, +0.27
+pt centre), so HTML writes em values from the post metrics rather than `from-font` (design.md §0.4
+exception 17); Word's placement is unmeasured. Two edge cases stay: Word draws math inside a link in
+the text colour (OMML or a rendition) where the PDF fills it in the link colour, and LaTeX's
+footnote mark is always `writertext` where HTML and the PDF inherit the colour around it.
+`colors.accent` has no layer-0 carrier outside HTML's hover and focus rules. Tests:
+`tests/design_links.rs` (case-b colours, links and references, unresolved marks, LaTeX colours,
+contents entries with links and references in headings, the email under a user's `underline`, code
+links, math renditions' text colour, callout and listing colours, `underline = false`, `print_url`),
+`tests/typst_math_pipeline.rs` (renditions' fill) and `tests/palette_literals.rs` (the hex scan with
+its allowlist).
+
+**Stay list** (design.md §0.4, "Colour literals that stay"): the syntax token styles (T113); the
+callout fills and titles (Word's `Callout*` `w:fill`; `callout.typ`'s `lighten(94%)` tint and
+kind-coloured title; LaTeX's `!5!white` back colour and `coltitle=white`; T113); the 16 ANSI
+colours; HTML's dark-mode tokens; serve mode's UI colours; KaTeX's `currentColor`; `currentColor`
+and Word's `auto` as fallbacks; `resolve.rs`'s black furniture-rule fallback (T116); `print.css`'s
+`transparent` (T113); `template.typ:36`. Handed on: Typst's thematic break stroke (T112), Typst's
+table strokes (T114), footnote separator lines (T115), the callout title's colour and the PDF's code
+block fill (T113).
 
 | | |
 |---|---|
@@ -9,7 +44,7 @@ their tokens come first (see "Before hand-off").
 | Size | M |
 | Depends on | T110 (and decision D11) |
 | Parallel-safe with | nothing: the only task of wave 31 |
-| Files you own | the colour additions in `src/design/defaults/colors.toml` and `src/design/defaults/links.toml`, with their bits in `APPLIED`; the colour literals of `assets/docx/styles.xml` outside the syntax token styles; `lib.typ`'s link, reference and footnote-marker rules and its colour literals; `assets/typst/writer-doc/callout.typ:24-29` (the palette only); `assets/themes/default/styles/theme.css:14-24` (the palette tokens, after T108), :87-94 and :292-296; `print.css:7` and :20-30 (the print palette tokens, after T108); the snapshots that change |
+| Files you own | `src/design/defaults/mod.rs` (`APPLIED`), `assets/typst/writer-doc/writer-defaults.json`, `src/design/metrics.toml` and `metrics.rs` (underline metrics), `assets/docx/styles.xml`, `src/docx/{design,body,inline}.rs`, `src/docx/validate.rs` (`XmlNode` derives `PartialEq` for `design.rs`'s `preserved`), `src/html/{design,styles}.rs`, `assets/themes/default/styles/{theme,print}.css` and `README.md`, `assets/typst/writer-doc/{callout,design,lib}.typ`, `src/typst/{emit,render}.rs`, `src/typst/frontend/{calls,literals}.rs`, `assets/latex/writer-template.tex`, `src/latex/{design,preamble,emit}.rs`, `src/latex/emit/{block,inline}.rs`, `tests/{design_links,palette_literals}.rs` (new), `tests/{default_theme,docx_snapshots,guide,html_design,latex_snapshots,theme_tokens,typst_math_pipeline}.rs`, the snapshots that change, and the docs (design.md, R13, the guide, html/docx/typst/latex specs) |
 
 ## Goal
 Every element names a colour token of one palette: text, muted, accent, link, border, code_bg,

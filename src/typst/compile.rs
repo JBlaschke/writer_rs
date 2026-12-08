@@ -111,13 +111,21 @@ pub fn compile_document(world: &mut WriterWorld) -> Compiled<PagedDocument> {
     Compiled { output, diagnostics }
 }
 
+/// The internal error Typst's tagged export raises for a paragraph that is
+/// only a link when a show rule follows paragraphs with a block, as
+/// writer-doc's `par-end` does (typst-dialect.md §8.1).
+const UNTAGGABLE_LINK: &str = "expected link ancestor in logical tree";
+
 /// Compiles the world's current main source and exports a tagged PDF.
+///
+/// When Typst cannot tag a paragraph that is only a link, the PDF is
+/// exported untagged with a `pdf-untagged` warning.
 pub fn compile_pdf(
     world: &mut WriterWorld, opts: &PdfOptions,
 ) -> Compiled<Pdf> {
     let Compiled { output, mut diagnostics } = compile_document(world);
     let output = output.and_then(|document| {
-        let options = typst_pdf::PdfOptions {
+        let mut options = typst_pdf::PdfOptions {
             ident: opts.ident.clone().map_or(Smart::Auto, Smart::Custom),
             creator: Smart::Custom(Some(format!(
                 "writer {}",
@@ -129,7 +137,22 @@ pub fn compile_pdf(
             tagged: true,
             pretty: false,
         };
-        match typst_pdf::pdf(&document, &options) {
+        let mut exported = typst_pdf::pdf(&document, &options);
+        if let Err(errors) = &exported
+            && errors.iter().any(|e| e.message.contains(UNTAGGABLE_LINK))
+        {
+            options.tagged = false;
+            exported = typst_pdf::pdf(&document, &options);
+            if exported.is_ok() {
+                diagnostics.push(Diagnostic::warning(
+                    "pdf-untagged",
+                    "the PDF has no accessibility tags: Typst cannot tag a \
+                     paragraph that is only a link, citation or reference\n  \
+                     hint: write text after the link, or `#h(0pt)` in Typst",
+                ));
+            }
+        }
+        match exported {
             Ok(bytes) => Some(Pdf { bytes, pages: document.pages().len() }),
             Err(errors) => {
                 diagnostics.extend(

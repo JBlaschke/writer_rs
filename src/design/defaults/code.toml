@@ -1,6 +1,7 @@
-# Layer 0, code blocks (R13 §4.3). Group: CODE (T113), with the Source Code
-# style. em is of text.size: 0.85em is 1em of the code's own size. The
-# padding names each side, as page.margin does.
+# Layer 0, code blocks (R13 §4.3). Group: CODE (T113), with the Source Code,
+# Verbatim Char and Cell Prompt styles. The padding's em is of Source Code's
+# size, the code's own (C12: 1em of 9.5 pt); the radius's is of text.size.
+# The padding names each side, as page.margin does.
 
 [design.code]
 background  = "code_bg"
@@ -9,7 +10,7 @@ line_height = 1.5
 theme       = "InspiredGitHub"
 
 [design.code.padding]
-top    = "0.85em"
-right  = "0.85em"
-bottom = "0.85em"
-left   = "0.85em"
+top    = "1em"
+right  = "1em"
+bottom = "1em"
+left   = "1em"

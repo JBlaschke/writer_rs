@@ -1,0 +1,29 @@
+# D73's probe t2 (tests/xfmt/d73): a definition's space after below the
+# paragraph spacing (design.md open point 32). Word applies `Definition`'s
+# spaces to each paragraph of a definition, the PDF stands its space after
+# between items alone (the terms' spacing) and P at the list's end, and
+# HTML gives each definition its margins; a footnote's definition list,
+# whose last definition gives way to the list's space (C149). Only what
+# the harness needs, and the definition's space after.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[design.styles.Definition]
+space_after = "4pt"

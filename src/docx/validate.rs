@@ -31,7 +31,7 @@ pub struct ValidateOptions {
 }
 
 /// Small XML tree shared with reference/style readers; ranges preserve raw XML.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct XmlNode {
     pub(crate) name: String,
     pub(crate) attrs: BTreeMap<String, String>,
@@ -40,6 +40,20 @@ pub(crate) struct XmlNode {
     pub(crate) range: Range<usize>,
     pub(crate) open_end: usize,
     pub(crate) close_start: usize,
+}
+
+/// The one form of note properties settings.xml may hold (V19): the ids
+/// of footnotes.xml's separator and continuation separator, -1 and 0, which
+/// Word needs to draw them (T115).
+fn separator_ids(node: &XmlNode) -> bool {
+    node.attrs.is_empty()
+        && node.children.len() == 2
+        && node.children.iter().zip(["-1", "0"]).all(|(child, id)| {
+            child.name == "w:footnote"
+                && child.children.is_empty()
+                && child.attrs.len() == 1
+                && child.attr("w:id") == Some(id)
+        })
 }
 
 impl XmlNode {
@@ -795,17 +809,14 @@ impl Validation {
                     errors.push("invalid or duplicate footnote id".into());
                 }
             }
-            for (id, kind, child) in [
-                (-1, "separator", "w:separator"),
-                (0, "continuationSeparator", "w:continuationSeparator"),
-            ] {
-                if !definitions.get(&Some(id)).is_some_and(|node| {
-                    node.attr("w:type") == Some(kind)
-                        && node
-                            .descendants()
-                            .iter()
-                            .any(|node| node.name == child)
-                }) {
+            // Writer's separators are a paragraph of their own (C49), so
+            // the type and id tell them, not a w:separator run.
+            for (id, kind) in [(-1, "separator"), (0, "continuationSeparator")]
+            {
+                if !definitions
+                    .get(&Some(id))
+                    .is_some_and(|node| node.attr("w:type") == Some(kind))
+                {
                     errors.push(format!("footnote {id} must be {kind}"));
                 }
             }
@@ -1051,14 +1062,27 @@ impl Validation {
 
     fn settings_and_dates(&mut self) {
         if self.trees.get("word/settings.xml").is_some_and(|tree| {
-            tree.descendants().iter().any(|node| {
-                matches!(node.name.as_str(), "w:footnotePr" | "w:endnotePr")
-            })
+            let notes = tree
+                .descendants()
+                .into_iter()
+                .filter(|node| {
+                    matches!(node.name.as_str(), "w:footnotePr" | "w:endnotePr")
+                })
+                .collect::<Vec<_>>();
+            let named = tree
+                .children
+                .iter()
+                .filter(|node| node.name == "w:footnotePr")
+                .collect::<Vec<_>>();
+            !notes.is_empty()
+                && !(notes.len() == 1
+                    && named.len() == 1
+                    && separator_ids(named[0]))
         }) {
             self.fail(
                 "V19",
                 "word/settings.xml",
-                "settings must not contain note properties",
+                "settings may hold no note properties but the separators' ids",
             );
         }
         if let Some(tree) = self.trees.get("docProps/core.xml") {
@@ -1438,10 +1462,13 @@ mod tests {
         let notes = root(
             "w:footnotes",
             concat!(
-                "<w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/>",
-                "</w:r></w:p></w:footnote>",
-                "<w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:r>",
-                "<w:continuationSeparator/></w:r></w:p></w:footnote>",
+                "<w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:pPr><w:pBdr>",
+                "<w:bottom w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"C8C9C3\"/>",
+                "</w:pBdr><w:spacing w:before=\"196\" w:after=\"110\" w:line=\"14\" ",
+                "w:lineRule=\"exact\"/><w:ind w:right=\"6078\"/></w:pPr></w:p></w:footnote>",
+                "<w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:pPr>",
+                "<w:spacing w:before=\"196\" w:after=\"110\" w:line=\"14\" ",
+                "w:lineRule=\"exact\"/></w:pPr></w:p></w:footnote>",
                 "<w:footnote w:id=\"1\"><w:p><w:r><w:t>Note</w:t></w:r></w:p></w:footnote>"
             ),
         );
@@ -1897,6 +1924,12 @@ mod tests {
         );
         fails(
             "V12",
+            "word/footnotes.xml",
+            "w:type=\"continuationSeparator\" w:id=\"0\"",
+            "w:type=\"continuationSeparator\" w:id=\"2\"",
+        );
+        fails(
+            "V12",
             "word/document.xml",
             "<w:footnoteReference w:id=\"1\"/>",
             "<w:footnoteReference w:id=\"2\"/>",
@@ -2044,6 +2077,45 @@ mod tests {
         fails(
             "V19", "word/settings.xml", "</w:settings>",
             "<w:endnotePr/></w:settings>",
+        );
+        let ids = r#"<w:footnote w:id="-1"/><w:footnote w:id="0"/>"#;
+        for wrong in [
+            format!("<w:footnotePr>{ids}<w:numFmt w:val=\"decimal\"/>"),
+            r#"<w:footnotePr><w:footnote w:id="0"/><w:footnote w:id="-1"/>"#
+                .to_owned(),
+            r#"<w:footnotePr><w:footnote w:id="-1"/>"#.to_owned(),
+            format!("<w:footnotePr><w:pos w:val=\"beneathText\"/>{ids}"),
+        ] {
+            fails(
+                "V19",
+                "word/settings.xml",
+                "</w:settings>",
+                &format!("{wrong}</w:footnotePr></w:settings>"),
+            );
+        }
+        fails(
+            "V19",
+            "word/settings.xml",
+            "</w:settings>",
+            &format!(
+                "<w:footnotePr>{ids}</w:footnotePr><w:endnotePr/></w:settings>"
+            ),
+        );
+        // The separators' ids alone pass.
+        let mut parts = valid_parts();
+        replace(
+            &mut parts,
+            "word/settings.xml",
+            "</w:settings>",
+            &format!("<w:footnotePr>{ids}</w:footnotePr></w:settings>"),
+        );
+        let violations = validate(
+            &zip_parts(&parts),
+            &ValidateOptions { builtin_styles: true },
+        );
+        assert!(
+            violations.iter().all(|violation| violation.rule != "V19"),
+            "{violations:#?}"
         );
     }
 

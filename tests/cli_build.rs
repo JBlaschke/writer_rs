@@ -187,6 +187,57 @@ fn latex_builds_while_chrome_pdf_remains_pending() {
     assert!(writer::pipeline::pdf::page_count(&pdf).is_some_and(|n| n > 0));
 }
 
+/// D68: a contents that lists nothing is left out of every output, which
+/// then match a document's that turns the contents off, and a build of
+/// every target warns once.
+#[test]
+fn an_empty_contents_is_left_out_of_every_output() {
+    let config = "[pdf]\nsystem_fonts = false\n";
+    let dir = project(&[
+        ("toc/doc.md", "---\ntoc: true\n---\n\nPara.\n"),
+        ("toc/writer.toml", config),
+        ("plain/doc.md", "Para.\n"),
+        ("plain/writer.toml", config),
+    ]);
+    let mut outputs = Vec::new();
+    for name in ["toc", "plain"] {
+        let project = dir.path().join(name);
+        let output = writer()
+            .current_dir(&project)
+            .args(["build", "doc.md", "--to", "html,docx,latex,pdf"])
+            .args(["-o", "out"])
+            .assert()
+            .success()
+            .get_output()
+            .clone();
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        let out = project.join("out");
+        let read = |file: &str| std::fs::read_to_string(out.join(file));
+        let docx = std::fs::File::open(out.join("doc.docx")).unwrap();
+        let mut archive = zip::ZipArchive::new(docx).unwrap();
+        let mut body = String::new();
+        std::io::Read::read_to_string(
+            &mut archive.by_name("word/document.xml").unwrap(),
+            &mut body,
+        )
+        .unwrap();
+        assert!(out.join("doc.pdf").is_file());
+        outputs.push((
+            stderr.matches("has no entries").count(),
+            read("doc.html").unwrap(),
+            read("doc.tex").unwrap(),
+            body,
+        ));
+    }
+    assert_eq!((outputs[0].0, outputs[1].0), (1, 0));
+    assert!(!outputs[0].1.contains("<nav class=\"toc\""));
+    assert!(!outputs[0].2.contains("tocdepth"));
+    assert!(!outputs[0].3.contains("<w:sdt>"));
+    assert_eq!(outputs[0].1, outputs[1].1, "HTML");
+    assert_eq!(outputs[0].2, outputs[1].2, "LaTeX");
+    assert_eq!(outputs[0].3, outputs[1].3, "Word");
+}
+
 #[test]
 fn typst_target_on_typ_input_exits_2() {
     let dir = project(&[("document.typ", "Hello\n")]);

@@ -1,15 +1,22 @@
-//! Design header/footer parts, the page background picture, and shared
-//! first-page section references.
+//! Design header/footer parts, the page background picture and colour, and
+//! shared first-page section references.
 
+use std::io::Write as _;
 use std::path::Path;
 
+use flate2::Compression;
+use flate2::write::ZlibEncoder;
+
+use crate::assets::natural_size::{design_dpi, natural_size};
 use crate::design::{
-    Align, Background, BackgroundPages, Color, Design, Fit, Furniture, Line,
-    Pt, Rule, RulePosition, Segment, Slot, VerticalAlign, segments,
+    Align, Background, BackgroundPages, CONSTANTS, Color, Design, Fit, FontRef,
+    Furniture, Line, Pt, Rule, RulePosition, Segment, Slot, VerticalAlign,
+    normalise_style_key, segments,
 };
 use crate::error::{Error, Result};
 
-use super::images::{InlineDrawing, normal_scale, picture_graphic};
+use super::images::{InlineDrawing, normal_size, picture_graphic};
+use super::lines::WordLines;
 use super::package::Relationship;
 use super::reference::Reference;
 use super::validate::parse_xml;
@@ -35,25 +42,30 @@ pub(crate) struct PartContext<'a> {
     /// The document defaults' space after a paragraph, in twips.
     default_after: u32,
     page_size: (u32, u32),
+    /// A right-to-left document: Word mirrors `w:jc` and the tab's sides
+    /// in its `w:bidi` paragraphs, so the furniture is written mirrored to
+    /// stay where the PDF puts it (D38, T118's Word record).
+    rtl: bool,
 }
 
-/// Generates all declared furniture and the page background picture when the
-/// reference has no body section.
+/// Generates all declared furniture, the page background picture and the
+/// page colour when the reference has no body section.
 pub(crate) fn generate(
     emitter: &mut Emitter<'_>, reference: Option<&Reference>,
 ) -> Result<()> {
     let design = emitter.design;
-    if !design.declared
-        || reference.is_some_and(|reference| reference.sect_pr.is_some())
+    let colour = page_colour(design);
+    if reference.is_some_and(|reference| reference.sect_pr.is_some())
         || (design.page.header.is_none()
             && design.page.footer.is_none()
-            && design.page.background.is_none())
+            && design.page.background.is_none()
+            && colour.is_none())
     {
         return Ok(());
     }
     let first_page = super::design::first_page(design);
     let styles_xml = emitter.styles.to_xml();
-    let body_size = Pt(11.0 * normal_scale(&styles_xml));
+    let body_size = Pt(normal_size(&styles_xml));
     let mut context = PartContext {
         design,
         styles: &mut emitter.styles,
@@ -62,7 +74,8 @@ pub(crate) fn generate(
         text_width: emitter.layout.text_width_twips,
         body_size,
         default_after: default_after(&styles_xml),
-        page_size: super::design::page_size(design, &emitter.config.pdf.paper),
+        page_size: super::design::page_size(design),
+        rtl: emitter.lang.is_rtl(),
     };
     let background = design.page.background.as_ref();
     let first_only = background
@@ -75,9 +88,13 @@ pub(crate) fn generate(
     ] {
         let plan = match slot {
             Some(slot) => plan_slot(slot, first_page, header && first_only),
-            // The background picture needs a header part of its own when no
-            // header slot is declared.
-            None if header && background.is_some() => {
+            // The background picture and the page colour need a header part
+            // of their own when no header slot is declared. A picture on
+            // page one only leaves the other pages the colour alone.
+            None if header && first_only && colour.is_some() => {
+                vec![(vec!["first"], None), (vec!["default"], None)]
+            }
+            None if header && (background.is_some() || colour.is_some()) => {
                 let pages = if first_only {
                     vec!["first"]
                 } else if first_page {
@@ -94,7 +111,8 @@ pub(crate) fn generate(
             let part = if header {
                 let picture = background
                     .filter(|_| !first_only || pages.contains(&"first"));
-                header_part(furniture, picture, number, &mut context)?
+                let fill = Fill { picture, colour };
+                header_part(furniture, fill, number, &mut context)?
             } else {
                 footer_part(furniture, number, &mut context)?
             };
@@ -103,16 +121,6 @@ pub(crate) fn generate(
                 references.push((page, id.clone()));
             }
         }
-    }
-    // titlePg affects both slots. Alias the built-in footer on page one when
-    // only the header differs, so it does not disappear on the first page.
-    if design.page.footer.is_none()
-        && let Some((_, id)) = emitter.package.footer()
-    {
-        if first_page {
-            footers.push(("first", id.into()));
-        }
-        footers.push(("default", id.into()));
     }
     // The reference settings still apply without a reference section. Give
     // even pages the rest furniture when Word enables separate even headers.
@@ -127,11 +135,9 @@ pub(crate) fn generate(
             }
         }
     }
-    let paper = &emitter.config.pdf.paper;
-    emitter.layout.sect_pr =
-        super::design::section(design, paper, &headers, &footers);
+    emitter.layout.sect_pr = super::design::section(design, &headers, &footers);
     emitter.layout.columns = super::ColumnSections::new(
-        design, paper, &headers, &footers, emitter.layout.text_width_twips,
+        design, &headers, &footers, emitter.layout.text_width_twips,
     );
     Ok(())
 }
@@ -156,22 +162,36 @@ fn plan_slot(
     }
 }
 
+/// What a header part paints behind the page: the `[page.background]`
+/// picture and the page colour (`colors.background`), each when present.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Fill<'a> {
+    picture: Option<&'a Background>,
+    colour: Option<Color>,
+}
+
+/// The page colour Word paints: `colors.background` unless it is white, the
+/// colour of the paper and of layer 0, which needs no picture (C61).
+fn page_colour(design: &Design) -> Option<Color> {
+    design.colors.background.filter(|colour| *colour != Color([255; 3]))
+}
+
 pub(crate) fn header_part(
-    furniture: Option<&Furniture>, background: Option<&Background>,
-    number: usize, context: &mut PartContext<'_>,
+    furniture: Option<&Furniture>, fill: Fill<'_>, number: usize,
+    context: &mut PartContext<'_>,
 ) -> Result<FurniturePart> {
-    furniture_part(furniture, background, true, number, context)
+    furniture_part(furniture, fill, true, number, context)
 }
 
 pub(crate) fn footer_part(
     furniture: Option<&Furniture>, number: usize, context: &mut PartContext<'_>,
 ) -> Result<FurniturePart> {
-    furniture_part(furniture, None, false, number, context)
+    furniture_part(furniture, Fill::default(), false, number, context)
 }
 
 fn furniture_part(
-    furniture: Option<&Furniture>, background: Option<&Background>,
-    header: bool, number: usize, context: &mut PartContext<'_>,
+    furniture: Option<&Furniture>, fill: Fill<'_>, header: bool, number: usize,
+    context: &mut PartContext<'_>,
 ) -> Result<FurniturePart> {
     let name = if header { "header" } else { "footer" };
     let tag = if header { "hdr" } else { "ftr" };
@@ -182,19 +202,35 @@ fn furniture_part(
         media: Vec::new(),
     };
     // The furniture comes first so its relationships and drawing ids do not
-    // depend on whether a background is declared.
+    // depend on whether a background is declared, and the picture before
+    // the colour for the same reason.
     let body = furniture
         .map(|furniture| {
             furniture_paragraphs(furniture, header, context, &mut part)
         })
         .transpose()?
         .unwrap_or_else(|| "<w:p/>".into());
-    let picture = background
+    let body = if context.rtl {
+        super::bidi::Directions::new(context.styles).mark(&body)
+    } else {
+        body
+    };
+    let picture = fill
+        .picture
         .map(|background| background_run(background, context, &mut part))
         .transpose()?;
-    let body = match picture {
-        Some(run) => with_anchor(&body, &run),
-        None => body,
+    let colour =
+        fill.colour.map(|colour| colour_run(colour, context, &mut part));
+    // The colour's run comes first, under the picture's.
+    let runs = format!(
+        "{}{}",
+        colour.unwrap_or_default(),
+        picture.unwrap_or_default()
+    );
+    let body = if runs.is_empty() {
+        body
+    } else {
+        with_anchor(&body, &runs)
     };
     part.xml = format!(
         "{}<w:{tag} xmlns:w=\"{}\" xmlns:r=\"{}\" xmlns:a=\"{}\" xmlns:pic=\"{}\" xmlns:wp=\"{}\">{body}</w:{tag}>",
@@ -219,28 +255,60 @@ fn furniture_paragraphs(
         "Footer"
     };
     let style = context.styles.ensure(name, StyleKind::Paragraph);
+    let size = furniture.size.unwrap_or(context.body_size);
     if let Some(rule) =
         furniture.rule.filter(|rule| rule.position == RulePosition::Above)
     {
-        xml.push_str(&rule_paragraph(rule, &style));
+        xml.push_str(&rule_paragraph(rule, &style, size));
     }
     if furniture.image.is_some() {
         xml.push_str(&image_paragraph(furniture, &style, context, part)?);
     }
-    let size = furniture
-        .size
-        .unwrap_or(Pt(context.body_size.0 * if header { 1.0 } else { 0.75 }));
+    let family = slot_family(context.design, name);
+    // With a right column the lines are a left column whatever `align`
+    // says, as in the PDF and HTML (design.md §9.1): a line without a right
+    // partner would otherwise take the slot's alignment (T116's Word
+    // record: case-x4's second header line, centred).
+    let align = if furniture.right_lines.is_empty() {
+        furniture.align
+    } else {
+        Align::Left
+    };
     for index in 0..furniture.lines.len().max(furniture.right_lines.len()) {
+        let left = furniture.lines.get(index);
+        let right = furniture.right_lines.get(index);
         let mut props = Props::new("w:pPr", PPR);
         props
             .set("w:pStyle", property("w:pStyle", &[("w:val", style.clone())]));
-        props.set(
-            "w:jc",
-            property("w:jc", &[("w:val", alignment(furniture.align).into())]),
-        );
+        // A line with a tab keeps its start alignment: right to left, the
+        // right column comes first and the tab takes the line to the left.
+        let tabbed = context.rtl && right.is_some();
+        let jc = if tabbed {
+            alignment(align)
+        } else {
+            physical(align, context.rtl)
+        };
+        props.set("w:jc", property("w:jc", &[("w:val", jc.into())]));
+        // The paragraph mark and the tab between the columns share the
+        // line, so they take the line's size and font: the style's (the
+        // footer's 8.5 pt) would set the pitch of lines in another size
+        // (C63).
+        let mark = [left, right]
+            .into_iter()
+            .flatten()
+            .map(|line| line.size.unwrap_or(size).0)
+            .fold(0.0, f64::max);
+        let mark = font_props(family.as_deref(), Pt(mark)).to_xml();
+        props.set("w:rPr", mark.clone());
         let mut runs = String::new();
-        if let Some(line) = furniture.lines.get(index) {
-            runs.push_str(&line_runs(line, furniture, size, context.design));
+        let mut left_runs = String::new();
+        if let Some(line) = left {
+            let lines = context.styles.lines();
+            left_runs =
+                line_runs(line, furniture, size, family.as_deref(), lines);
+        }
+        if !tabbed {
+            runs.push_str(&left_runs);
         }
         if !furniture.right_lines.is_empty() {
             props.set(
@@ -250,11 +318,23 @@ fn furniture_paragraphs(
                     context.text_width,
                 ),
             );
-            if let Some(line) = furniture.right_lines.get(index) {
-                runs.push_str("<w:r><w:tab/></w:r>");
-                runs.push_str(&line_runs(
-                    line, furniture, size, context.design,
-                ));
+            if let Some(line) = right {
+                let right_runs = line_runs(
+                    line,
+                    furniture,
+                    size,
+                    family.as_deref(),
+                    context.styles.lines(),
+                );
+                let tab = format!("<w:r>{mark}<w:tab/></w:r>");
+                if tabbed {
+                    runs.push_str(&right_runs);
+                    runs.push_str(&tab);
+                    runs.push_str(&left_runs);
+                } else {
+                    runs.push_str(&tab);
+                    runs.push_str(&right_runs);
+                }
             }
         }
         xml.push_str(&format!("<w:p>{}{runs}</w:p>", props.to_xml()));
@@ -262,30 +342,66 @@ fn furniture_paragraphs(
     if let Some(rule) =
         furniture.rule.filter(|rule| rule.position == RulePosition::Below)
     {
-        xml.push_str(&rule_paragraph(rule, &style));
+        xml.push_str(&rule_paragraph(rule, &style, size));
     }
     Ok(if xml.is_empty() { "<w:p/>".into() } else { xml })
 }
 
-fn line_runs(
-    line: &Line, furniture: &Furniture, size: Pt, design: &Design,
-) -> String {
+/// The family of a slot's lines: its style's font (`Header`, `footer`),
+/// else the body's, as the PDF's and printed HTML's lines take it (C63).
+fn slot_family(design: &Design, style: &str) -> Option<String> {
+    let key = normalise_style_key(style);
+    let font = design
+        .styles
+        .iter()
+        .find(|(name, _)| normalise_style_key(name) == key)
+        .and_then(|(_, style)| style.font.as_ref());
+    let body = design.fonts.body.as_ref();
+    let font = match font {
+        Some(FontRef::Family(family)) => return Some(family.clone()),
+        Some(role) => design.font_for(role).or(body),
+        None => body,
+    };
+    font.map(|font| font.family.clone())
+}
+
+/// Run properties with the family (when known) and the size: a line
+/// paragraph's mark, and the start of each of its runs.
+fn font_props(family: Option<&str>, size: Pt) -> Props {
     let mut props = Props::new("w:rPr", RPR);
-    if let Some(font) = &design.fonts.body {
+    if let Some(family) = family {
         props.set(
             "w:rFonts",
             property(
                 "w:rFonts",
                 &[
-                    ("w:ascii", font.family.clone()),
-                    ("w:hAnsi", font.family.clone()),
-                    ("w:cs", font.family.clone()),
+                    ("w:ascii", family.into()),
+                    ("w:hAnsi", family.into()),
+                    ("w:cs", family.into()),
                 ],
             ),
         );
     }
-    let bold = line.weight.unwrap_or(furniture.weight).0 >= 600;
+    let size = super::design::half_points(size).to_string();
+    props.set("w:sz", property("w:sz", &[("w:val", size.clone())]));
+    props.set("w:szCs", property("w:szCs", &[("w:val", size)]));
+    props
+}
+
+fn line_runs(
+    line: &Line, furniture: &Furniture, size: Pt, family: Option<&str>,
+    lines: &WordLines,
+) -> String {
+    let weight = line.weight.unwrap_or(furniture.weight);
     let italic = line.italic.unwrap_or(furniture.italic);
+    // The face the PDF sets the line in, by the name and the bits Word
+    // reaches it by (C77); without a readable file, `w:b` from 600 up (D52).
+    let face = family.and_then(|family| lines.face(family, weight, italic));
+    let (name, bold, italic) = match &face {
+        Some(face) => (Some(face.name.as_str()), face.bold, face.italic),
+        None => (family, weight.0 >= 600, italic),
+    };
+    let mut props = font_props(name, line.size.unwrap_or(size));
     for (tag, enabled) in
         [("w:b", bold), ("w:bCs", bold), ("w:i", italic), ("w:iCs", italic)]
     {
@@ -301,10 +417,6 @@ fn line_runs(
     if let Some(color) = line.color.or(furniture.color) {
         props.set("w:color", property("w:color", &[("w:val", hex(color))]));
     }
-    let size =
-        super::design::half_points(line.size.unwrap_or(size)).to_string();
-    props.set("w:sz", property("w:sz", &[("w:val", size.clone())]));
-    props.set("w:szCs", property("w:szCs", &[("w:val", size)]));
     let props = props.to_xml();
     segments(&line.text)
         .into_iter()
@@ -362,15 +474,20 @@ fn furniture_props(style: &str, after: u32, line: (u32, &str)) -> Props {
 }
 
 /// The rule is the border of an empty paragraph one point high (the
-/// reference document's own construction), so it sits `w:space` (1 pt) from
-/// the adjacent line as in the PDF and HTML.
-fn rule_paragraph(rule: Rule, style: &str) -> String {
+/// reference document's own construction). Its `w:space`, whole points from
+/// 0 to 31, is what puts the stroke's centre 0.3 em of the lines' `size`
+/// from their line box, as in the PDF and HTML: the paragraph's own point
+/// and half the stroke make up the rest (C62).
+fn rule_paragraph(rule: Rule, style: &str, size: Pt) -> String {
     let side = match rule.position {
         RulePosition::Above => "top",
         RulePosition::Below => "bottom",
     };
+    let gap = CONSTANTS.furniture_rule_gap * size.0;
+    let space =
+        (gap - 1.0 - rule.width.0 / 2.0).round().clamp(0.0, 31.0) as u32;
     let border = format!(
-        "<w:pBdr><w:{side} w:val=\"single\" w:sz=\"{}\" w:space=\"1\" w:color=\"{}\"/></w:pBdr>",
+        "<w:pBdr><w:{side} w:val=\"single\" w:sz=\"{}\" w:space=\"{space}\" w:color=\"{}\"/></w:pBdr>",
         super::design::eighths(rule.width),
         hex(rule.color),
     );
@@ -396,31 +513,38 @@ fn load_picture(
 ) -> Result<Picture> {
     let bytes = std::fs::read(path)?;
     let mime = mime_guess::from_path(path).first_or_octet_stream();
-    let (raster, svg, natural_width, natural_height) = match mime.essence_str()
-    {
+    let essence = mime.essence_str();
+    // The natural size every format gives an image without a width
+    // (design.md §4.5), of the stored pixels as in the body (images.rs); a
+    // PDF has none, and its rendition sets it.
+    let natural = natural_size(&bytes, essence, design_dpi(context.design))
+        .map(|size| size.stored());
+    let (raster, svg, natural_width, natural_height) = match essence {
         "image/png" | "image/jpeg" => {
-            let size = imagesize::blob_size(&bytes).map_err(|error| {
+            let size = natural.ok_or_else(|| {
                 Error::Config(format!(
-                    "invalid design image {}: {error}",
+                    "invalid design image {}",
                     path.display()
                 ))
             })?;
-            let ext = if mime.essence_str() == "image/png" {
+            let ext = if essence == "image/png" {
                 "png"
             } else {
                 "jpeg"
             };
-            (
-                (ext, bytes),
-                None,
-                size.width as f64 * 0.75,
-                size.height as f64 * 0.75,
-            )
+            ((ext, bytes), None, size.width.0, size.height.0)
         }
         other => {
+            // Word cannot embed this type: the renderer rasterises it at
+            // the size it is shown.
+            let width = width.or(natural.map(|size| size.width.0));
             let rendered = context.renderer.image(&bytes, other, width)?;
             let svg = (other == "image/svg+xml").then_some(bytes);
-            (("png", rendered.png), svg, rendered.width_pt, rendered.height_pt)
+            let (w, h) = natural
+                .map_or((rendered.width_pt, rendered.height_pt), |size| {
+                    (size.width.0, size.height.0)
+                });
+            (("png", rendered.png), svg, w, h)
         }
     };
     if natural_width <= 0.0 || natural_height <= 0.0 {
@@ -451,7 +575,10 @@ fn image_paragraph(
     let image = furniture.image.as_ref().expect("image is present");
     let picture =
         load_picture(&image.path, image.width.map(|pt| pt.0), context, part)?;
-    let width = image.width.map_or(picture.width, |pt| pt.0);
+    // An image without a width has its natural size, as wide as the text
+    // at most, as in HTML and the PDF.
+    let text_width = f64::from(context.text_width) / 20.0;
+    let width = image.width.map_or(picture.width.min(text_width), |pt| pt.0);
     let height = width * picture.height / picture.width;
     let id = context.ids.doc_pr;
     context.ids.doc_pr += 1;
@@ -472,16 +599,8 @@ fn image_paragraph(
     // Word's own paragraph spacing.
     let after = image.gap.map_or(context.default_after, super::design::twips);
     let mut props = furniture_props(style, after, (240, "auto"));
-    props.set(
-        "w:jc",
-        property(
-            "w:jc",
-            &[(
-                "w:val",
-                alignment(image.align.unwrap_or(furniture.align)).into(),
-            )],
-        ),
-    );
+    let jc = physical(image.align.unwrap_or(furniture.align), context.rtl);
+    props.set("w:jc", property("w:jc", &[("w:val", jc.into())]));
     Ok(format!("<w:p>{}{drawing}</w:p>", props.to_xml()))
 }
 
@@ -571,8 +690,64 @@ fn background_run(
         name: &picture.name,
         rel: &picture.rel,
         source_rect: &source_rect,
+        // Above the page colour.
+        layer: 1,
+        decorative: false,
     }
     .to_xml())
+}
+
+/// The page colour as Word paints it on paper: a one-pixel picture of the
+/// colour stretched over the whole page behind the text, under a
+/// `[page.background]` picture (C61). Word's own page colour
+/// (`w:background`) is not printed by default.
+fn colour_run(
+    colour: Color, context: &mut PartContext<'_>, part: &mut FurniturePart,
+) -> String {
+    let (rel, name) = image_rel(part, "png", solid_png(colour));
+    let (page_width, page_height) = context.page_size;
+    let id = context.ids.doc_pr;
+    context.ids.doc_pr += 1;
+    AnchoredDrawing {
+        width: u64::from(page_width) * 635,
+        height: u64::from(page_height) * 635,
+        x: 0,
+        y: 0,
+        id,
+        svg: "",
+        name: &name,
+        rel: &rel,
+        source_rect: "",
+        layer: 0,
+        decorative: true,
+    }
+    .to_xml()
+}
+
+/// A one-pixel PNG of `colour`, tagged sRGB as the design's colours are.
+fn solid_png(Color([red, green, blue]): Color) -> Vec<u8> {
+    fn chunk(png: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {
+        let length = u32::try_from(data.len()).expect("a small PNG chunk");
+        png.extend(length.to_be_bytes());
+        let mut crc = flate2::Crc::new();
+        crc.update(kind);
+        crc.update(data);
+        png.extend(kind);
+        png.extend(data);
+        png.extend(crc.sum().to_be_bytes());
+    }
+    // One scanline: no filter, then the pixel.
+    let mut pixels = ZlibEncoder::new(Vec::new(), Compression::best());
+    pixels.write_all(&[0, red, green, blue]).expect("compressing into memory");
+    let pixels = pixels.finish().expect("compressing into memory");
+    let mut png = b"\x89PNG\r\n\x1a\n".to_vec();
+    // 1 x 1, 8 bits per sample, RGB, no interlacing.
+    chunk(&mut png, b"IHDR", &[0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0]);
+    // Perceptual rendering intent.
+    chunk(&mut png, b"sRGB", &[0]);
+    chunk(&mut png, b"IDAT", &pixels);
+    chunk(&mut png, b"IEND", &[]);
+    png
 }
 
 /// Opens the part's first paragraph, after its properties, with the anchored
@@ -616,28 +791,56 @@ struct AnchoredDrawing<'a> {
     name: &'a str,
     rel: &'a str,
     source_rect: &'a str,
+    /// The `relativeHeight`: a higher layer is drawn over a lower one.
+    layer: u32,
+    /// Marked decorative, so accessibility checkers ask for no alt text.
+    decorative: bool,
 }
+
+/// The Office extension that marks a drawing decorative.
+const DECORATIVE: &str = "<a:extLst><a:ext uri=\"{C183D7F6-B498-43B3-948B-1728B52AA6E4}\"><adec:decorative xmlns:adec=\"http://schemas.microsoft.com/office/drawing/2017/decorative\" val=\"1\"/></a:ext></a:extLst>";
 
 impl AnchoredDrawing<'_> {
     fn to_xml(&self) -> String {
-        let Self { width, height, x, y, id, svg, name, rel, source_rect } =
-            self;
+        let Self {
+            width,
+            height,
+            x,
+            y,
+            id,
+            svg,
+            name,
+            rel,
+            source_rect,
+            layer,
+            decorative,
+        } = self;
+        let doc_pr = if *decorative {
+            format!(
+                "<wp:docPr id=\"{id}\" name=\"Background {id}\" descr=\"\">{DECORATIVE}</wp:docPr>"
+            )
+        } else {
+            format!(
+                "<wp:docPr id=\"{id}\" name=\"Background {id}\" descr=\"\"/>"
+            )
+        };
         format!(
             concat!(
-                "<w:r><w:drawing><wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"0\" behindDoc=\"1\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">",
+                "<w:r><w:drawing><wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"{layer}\" behindDoc=\"1\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">",
                 "<wp:simplePos x=\"0\" y=\"0\"/>",
                 "<wp:positionH relativeFrom=\"page\"><wp:posOffset>{x}</wp:posOffset></wp:positionH>",
                 "<wp:positionV relativeFrom=\"page\"><wp:posOffset>{y}</wp:posOffset></wp:positionV>",
                 "<wp:extent cx=\"{width}\" cy=\"{height}\"/><wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapNone/>",
-                "<wp:docPr id=\"{id}\" name=\"Background {id}\" descr=\"\"/>",
+                "{doc_pr}",
                 "<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect=\"1\"/></wp:cNvGraphicFramePr>",
                 "{graphic}</wp:anchor></w:drawing></w:r>",
             ),
+            layer = layer,
             x = x,
             y = y,
             width = width,
             height = height,
-            id = id,
+            doc_pr = doc_pr,
             graphic =
                 picture_graphic(name, rel, svg, *width, *height, source_rect),
         )
@@ -666,6 +869,16 @@ fn alignment(align: Align) -> &'static str {
         Align::Center => "center",
         Align::Right => "right",
         Align::Justify => "both",
+    }
+}
+
+/// The `w:jc` that puts a line on `align`'s physical side: Word reads
+/// left and right as start and end in a right-to-left paragraph.
+fn physical(align: Align, rtl: bool) -> &'static str {
+    match (align, rtl) {
+        (Align::Left, true) => "right",
+        (Align::Right, true) => "left",
+        _ => alignment(align),
     }
 }
 

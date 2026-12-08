@@ -20,19 +20,37 @@ Paths are relative to `assets/` unless they start with a repository directory; f
 |---|---|---|---|---|---|
 | `katex` | 0.19.1 | MIT (code); OFL-1.1 (the 20 fonts, per their `name` tables, §3.6) | `web` | `https://registry.npmjs.org/katex/-/katex-0.19.1.tgz` (1,499,956 B) | `24da5a599eb2fcede2e270b99a6ff48bca816beecc95feeb84e8cccbd1bb34fd` |
 | `morphdom` | 2.7.8 | MIT | `web` | `https://registry.npmjs.org/morphdom/-/morphdom-2.7.8.tgz` (34,307 B) | `06bfcd3edc6dcb0fcaa4e6f2aab28656830fd29816bfc96553c6d221bfab4bf3` |
-| `latin-modern-math` | 1.959 | GUST Font License (LPPL-1.3c instance) | `font` | `https://raw.githubusercontent.com/fred-wang/MathFonts/9182b146cb64ac1a5e9cb92a09cd79612ca95d1c/LatinModern/<file>`, four files (below) | per file (below) |
+| `new-computer-modern-math` | 8.1 | GUST Font License 1.0 | `font` | built from the `typst-assets` crate below (§1.1) | the crate's |
 | `mitex` (typst package) | 0.2.7 | Apache-2.0 | `typst-package` | `https://packages.typst.org/preview/mitex-0.2.7.tar.gz` (111,899 B) | `0159e214845e49cbdc332d9d572da112dae5ad248072e0a7680d38c8307c2e15` |
 | `typst-assets` (crate) | 0.15.1 | Apache-2.0 + NOTICE | `license-only` | `https://static.crates.io/crates/typst-assets/typst-assets-0.15.1.crate` (6,671,805 B) | `bcee505dac6702dd1c5e65aa2e94a6179d19ee09e2e5637d7313db91765dc4e0` |
 | `tylax` (crate) | 0.3.8 | Apache-2.0 | `license-only` | `https://static.crates.io/crates/tylax/tylax-0.3.8.crate` (487,995 B) | `145d65de1d49c044ae64c664edf034f4956c17dbddaa0cf2fad3afea85400672` |
 
-Latin Modern Math files (fred-wang/MathFonts `gh-pages` at commit `9182b146…`, 2024-12-14):
+> **Contract change (T113, R13 D28, 2026-11-27):** New Computer Modern Math replaces Latin Modern
+> Math 1.959 (fred-wang/MathFonts at `9182b146…`, four files, 396,442 B) as HTML's MathML font
+> under `[math] mathml_font = "embed"`, so that MathML follows `fonts.math` and layer 0's math font
+> is the PDF's. It has no download of its own: §1.1.
 
-| file | bytes | SHA-256 |
-|---|---|---|
-| `latinmodern-math.woff2` | 388,212 | `811ec18a1f3dca9e118c4f26bd3d39a677bcc73e009b83c10f940c950b170c13` |
-| `GUST-FONT-LICENSE.txt` | 1,456 | `2bd69affc3da00715116f713f57eab9707e96daf3562ad0215987b15b9c16f73` |
-| `README-Latin-Modern-Math.txt` | 4,588 | `e6fdd5fb44b656146fa988d191f58901c09a347d3f4fbaa3b45b24a6ad7ec30b` |
-| `MANIFEST-Latin-Modern-Math.txt` | 2,186 | `1daa729f7922c42ba5ce8da7dfe4ecdc9e5c878ad86217fd6f32c4671505b007` |
+### 1.1 New Computer Modern Math (T113)
+`vendor.sh` builds `new-computer-modern-math/` from the `typst-assets` crate it already downloads
+(`build_ncm`), so the font is the one writer's PDFs embed:
+
+| file | bytes | SHA-256 | from |
+|---|---|---|---|
+| `NewCMMath-Book.woff2` | 760,576 | `48b4860d277f4cd4028bedc208811cb31322c3ed6fd4d38130c235a3ecd0d294` | `files/fonts/NewCMMath-Book.otf` (SHA-256 `2ea09ebc9167b1e1a66f31390dc917f2d4004ecfca72d51b28010e4ad6becd95`), re-encoded |
+| `GUST-FONT-LICENSE.txt` | 1,377 | `49ea6cb9257bbee0a3979c48a774cd221550ac1c20c95549efe45fc99cc18050` | the GUST Font License 1.0 section of the crate's `NOTICE` (28 lines) |
+| `README-New-Computer-Modern-Math.txt` | 1,144 | `2bdbac5231bf16f7629fb6e9c1475ceaf98eff41bc740d1d8150ad127066c64f` | written by `vendor.sh`: provenance, both hashes, the encoder |
+
+- **The encoder.** fontTools 4.69.1 with brotli 1.2.1, run as `"${PYTHON:-python3}" -I`:
+  `TTFont(otf, recalcTimestamp=False)`, `font["name"]` (decompiled, so the name table is
+  re-serialised as the owner's build did), `head.modified = 3878612137` (`NCM_MODIFIED`, the
+  owner's 2026-11-27 build), `flavor = "woff2"`, save. Only the container and `head.modified`
+  differ from the OTF; glyphs, metrics and names are the OTF's. `vendor.sh` checks the OTF's and
+  the result's SHA-256 and aborts on a mismatch, as for a download; another fontTools or brotli may
+  encode other bytes. The version is the OTF's `head.fontRevision`, 8.1; its name table says 4.0.
+- **Why the Book face.** `@writer/doc` sets equations in New Computer Modern Math Book (typst-assets'
+  default math font); Regular and Bold stay in the binary for Typst only (§3.1).
+- **Size.** 760,576 B against Latin Modern Math's 388,212: about 1.01 MB per page as a base64 data
+  URI under `mathml_font = "embed"` (§6), against 0.52 MB.
 
 **SHA-256 policy.** `scripts/vendor.sh` hard-codes the full URL and SHA-256 of every download (the
 values above), verifies each before extracting, and aborts with `error: SHA-256 mismatch for <url>`
@@ -59,11 +77,12 @@ url = "https://registry.npmjs.org/katex/-/katex-0.19.1.tgz"
 sha256 = "24da5a599eb2fcede2e270b99a6ff48bca816beecc95feeb84e8cccbd1bb34fd"
 ```
 
-Packages appear in the order of the table in §1; `latin-modern-math` has four `[[package.source]]`
-entries (one per file, in the order of the file table); `license-only` packages add `note = "…"`
+Packages appear in the order of the table in §1; `new-computer-modern-math` has `date =
+NCM_DATE` ("2026-11-27"), one `[[package.source]]`, the `typst-assets` crate's URL and SHA-256,
+and a `note` naming the OTF, the encoder and both hashes; `license-only` packages add `note = "…"`
 (`typst-assets`: "fonts embedded deflated by writer's build.rs; only LICENSE and NOTICE are copied";
 `tylax`: "assets/math/unicode-latex.toml is derived from it; only LICENSE is copied"). Paths:
-`katex`, `morphdom`, `latin-modern-math`, `typst-packages/preview/mitex/0.2.7`, `crates/typst-assets`,
+`katex`, `morphdom`, `new-computer-modern-math`, `typst-packages/preview/mitex/0.2.7`, `crates/typst-assets`,
 `crates/tylax`.
 
 ## 2. Files copied, and nothing else — T00
@@ -79,21 +98,21 @@ with mode 0644. `tests/vendor_smoke.rs` asserts the list (§5.4).
 | `katex/fonts/KaTeX_<face>.woff2` × 20 | `package/dist/fonts/*.woff2` | 259,792 total |
 | `morphdom/LICENSE` | `package/LICENSE` | 1,117 |
 | `morphdom/morphdom-umd.min.js` | `package/dist/morphdom-umd.min.js` | 12,396 |
-| `latin-modern-math/` the four files of §1 | as downloaded | 396,442 total |
+| `new-computer-modern-math/` the three files of §1.1 | built from `typst-assets-0.15.1/` (§1.1) | 763,097 total |
 | `typst-packages/preview/mitex/0.2.7/` **the whole package**: `typst.toml`, `lib.typ`, `mitex.typ`, `mitex.wasm` (280,797), `LICENSE`, `README.md`, `CHANGELOG.md`, `specs/README.md`, `specs/mod.typ`, `specs/prelude.typ`, `specs/latex/standard.typ` (11 files) | the tarball root (it has no top directory) | 359,535 total |
 | `crates/typst-assets/LICENSE`, `crates/typst-assets/NOTICE` | `typst-assets-0.15.1/LICENSE`, `…/NOTICE` | 9,723 + 76,850 |
 | `crates/tylax/LICENSE` | `tylax-0.3.8/LICENSE` | 10,768 |
 
 The 20 KaTeX faces: AMS-Regular, Caligraphic-{Bold,Regular}, Fraktur-{Bold,Regular},
 Main-{Bold,BoldItalic,Italic,Regular}, Math-{BoldItalic,Italic}, SansSerif-{Bold,Italic,Regular},
-Script-Regular, Size{1,2,3,4}-Regular, Typewriter-Regular. Total under `vendor/`: 1,425,604 B plus
-VERSIONS.toml.
+Script-Regular, Size{1,2,3,4}-Regular, Typewriter-Regular. Total under `vendor/`: 1,792,259 B plus
+VERSIONS.toml (1,425,604 B with Latin Modern Math before T113).
 
 **Not copied:** KaTeX `dist/contrib/**` (auto-render, mhchem, copy-tex: writer's `math.js` renders the
 math elements itself, math.md §4.2), `dist/fonts/*.woff`/`*.ttf`, `katex.js`/`*.mjs`, `src/`, `cli.js`,
 `types/`, source maps; morphdom `dist/morphdom.js`, `-esm.js`, `-factory.js`, `-umd.js`, `src/`,
-`docs/`, `index.d.ts`; MathFonts' `.woff`, LMRoman12 text fonts, `mathfonts.css`, test pages; every
-other file of the two crates.
+`docs/`, `index.d.ts`; every other file of the two crates (typst-assets' fonts reach the binary
+through `build.rs`, §3.1; `NewCMMath-Book.otf` only as §1.1's WOFF2).
 
 ### 2.1 Rules for the consumers
 - `katex.min.css` references `fonts/KaTeX_*.woff2` first and `.woff`/`.ttf` fallbacks, which stay in
@@ -101,9 +120,12 @@ other file of the two crates.
   `UrlRules::for_style(..).is_lenient()`, lifted) leaves an unresolvable `url()` in a stylesheet
   under `vendor/` unchanged, without error; in theme-chain stylesheets it is `Error::Style`.
 - A standalone HTML file inlines by `Emitted.math` (`MathUsage`, html-output.md §4.3): KaTeX (js +
-  css + fonts) only when `katex` (a LaTeX equation took the `katex` route); `latinmodern-math.woff2`
-  when (`mathml` or `typst_mathml`) and `[math] mathml_font = "embed"`, which includes typst-dialect
-  equations under the default `html = "katex"` (the CSS rule is math.md §4.3's).
+  css + fonts) only when `katex` (a LaTeX equation took the `katex` route); `NewCMMath-Book.woff2`
+  when (`mathml` or `typst_mathml`) and `[math] mathml_font = "embed"` and the design's
+  `fonts.math` is New Computer Modern Math without files (layer 0's), which includes
+  typst-dialect equations under the default `html = "katex"` (the CSS rule is math.md §4.3's). A
+  `fonts.math` with files embeds those instead, and another family without files nothing (T113,
+  R13 D28).
 - morphdom is served by `writer serve` only (live-reload.md), never in a build output. The UMD file
   defines `window.morphdom` (`global.morphdom=factory()`).
 - mitex is served to the compiler only (§5.3) and written out by `eject typst-package`; emitted `.typ`
@@ -188,6 +210,9 @@ npm package ships only an MIT `LICENSE`), so it holds "Copyright (c) 2009-2010, 
 (<www.mathjax.org>)", "Copyright (c) 2014-2018 Khan Academy (<www.khanacademy.org>)", the Reserved
 Font Names `KaTeX_AMS`, `_Caligraphic`, `_Fraktur`, `_Main`, `_Math`, `_SansSerif`, `_Script`,
 `_Size1`–`_Size4`, `_Typewriter`, then the OFL 1.1 text from `vendor/crates/typst-assets/NOTICE`.
+**`assets/licenses/inspired-github.txt`** (T113): `assets/typst/writer-doc/writer.tmTheme`, writer's
+syntax theme, is two-face's InspiredGitHub theme unmodified, so it carries that theme's MIT notice
+(Seth Lopez; the theme file repeats it in a comment after its DOCTYPE).
 
 ### 3.7 The Unicode→LaTeX table (`scripts/gen-unicode-latex.py`, T51)
 `assets/math/unicode-latex.toml` is derived from tylax 0.3.8 (Apache-2.0; tylax states its maps
@@ -300,6 +325,7 @@ typst-syntax 0.14).
 | `l10n/<lang>[-<REGION>].toml` | T01 (creates `en.toml`, with `src/resolve/l10n.rs`; html-output.md Deviations) | writer-only UI strings that typst's translations lack: `abstract`, `note`, `tip`, `important`, `warning`, `caution`; flat `key = "string"`; lookup `<lang>-<REGION>`, then `<lang>`, then `en` (references.md §4.5) |
 | `scaffold/**` | T72 | `writer init` files (dotfiles included) |
 | `licenses/{README.md, katex-fonts-OFL.txt, two-face.md, two-face-0.4.md, hayagriva-styles.md}` | T00 | §3.2, §3.4, §3.6 |
+| `licenses/inspired-github.txt` | T113 | §3.6 (`typst/writer-doc/writer.tmTheme`'s notice) |
 | `vendor/**` | T00 (`scripts/vendor.sh` only) | §1–§2 |
 
 Supplement words typst has (`figure`, `table`, `equation`, `heading`, `raw`, `bibliography`, `outline`,
@@ -398,14 +424,16 @@ wired by T72) writes `DIR/preview/mitex/0.2.7/<p>` for every `p` in
 > trailing spaces, CRLF, and final blank lines must survive byte for byte rather
 > than being edited to satisfy Git's whitespace diagnostics.
 
-- CI job `vendor-drift` (ubuntu): `scripts/vendor.sh`, then `python3 -I scripts/gen-unicode-latex.py
+- CI job `vendor-drift` (ubuntu): a venv with fontTools 4.69.1 and brotli 1.2.1 (T113, §1.1), then
+  `PYTHON=<venv>/bin/python scripts/vendor.sh`, then `python3 -I scripts/gen-unicode-latex.py
   --check` when that script exists, then `git diff --exit-code` and an empty `git status --porcelain`.
 - `scripts/vendor.sh` (lift presenter's structure; bash, curl, tar, awk, `sha256sum` or `shasum -a
   256`): pins at the top (`*_VERSION`, `*_URL`, `*_SHA256`, `PINNED_DATE="2026-10-25"`), `fetch`
   (download + verify + extract npm `package/`, crate `<name>-<version>/`, typst package root),
-  `fetch_file` (single raw file + verify), `copy` (explicit list, fails on a missing file), `copy_found`
-  (mitex whole tree), staging dir, swap into `assets/vendor/` only after every step succeeded.
-  Rerunning produces no diff.
+  `copy` (explicit list, fails on a missing file), `copy_found` (mitex whole tree), `build_ncm` (§1.1;
+  `fetch_file`, single raw file + verify, went with Latin Modern Math in T113), staging dir, swap into
+  `assets/vendor/` only after every step succeeded. Rerunning produces no diff. Sourced rather than run,
+  it defines its steps without running `main` (§9's offline check).
 
 ## 6. Size budget — T00 measures, T32/T75 re-measure
 
@@ -413,7 +441,7 @@ wired by T72) writes `DIR/preview/mitex/0.2.7/<p>` for every `p` in
 |---|---|---|
 | typst embedding (typst + kit + pdf/svg/render/html + typst-assets fonts), R1 | 47,355,536 B (45.2 MiB; fonts +9,773,744 B as typst-kit linked them, about 3.1 MiB less deflated, §3.1; incl. typst's two-face 0.4.5 syntaxes, 920,515 B) | always |
 | two-face 0.5.2 syntaxes + themes | ≈ +1.0 MiB (measured +1,073,456 B with syntect's dumps also linked) | always |
-| `assets/vendor/**` | 1,425,604 B | always (embedded) |
+| `assets/vendor/**` | 1,792,259 B (T113; 1,425,604 B before) | always (embedded) |
 | `assets/licenses/**` | ≈ 385 KB (two-face.md 200,481 B, two-face-0.4.md 143,398 B) | always |
 | **whole release binary** (`dist` profile, fat LTO) | 48.7–60.8 MiB per target (dry run 43445630875, 2026-11-13, Rust 1.100.0, fonts deflated; v0.1.1 built 51.9–63.9 MiB; thin LTO on 2026-11-04 built 54.9–65.8 MiB); x86_64 Windows is 63,788,544 B, 3,320,320 B under the ceiling (v0.1.1: 67,048,960 B, 59,904 B under); **ceiling 64 MiB** (67,108,864 B) | T75 fails a release build above it |
 
@@ -423,7 +451,7 @@ rows add up, e.g. LaTeX and typst equations under the defaults get the first two
 | `Emitted.math` (§2.1) | added vendored bytes |
 |---|---|
 | `katex` | 644,746 B: `katex.min.js` 273,081 + `katex.min.css` 24,793 + 20 woff2 as data URIs 346,872 |
-| `mathml` or `typst_mathml`, `mathml_font = "embed"` | 517,639 B (Latin Modern Math data URI) + the `math` font rule |
+| `mathml` or `typst_mathml`, `mathml_font = "embed"` | 1,014,127 B (New Computer Modern Math data URI, T113; Latin Modern Math's was 517,639 B) + the `math` font rule |
 | `mathml` or `typst_mathml`, `mathml_font = "system"` | 0 (the font rule only) |
 | `image` | 0 (2.6–12.7 KB SVG per equation, R4) |
 
@@ -518,11 +546,15 @@ off), `similar`, `sha1` (references.md uses `sha1_smol`). Majors left behind on 
 `vendor::license_paths()` = every embedded path under `licenses/`, plus `vendor/VERSIONS.toml`,
 plus every embedded path under `vendor/` whose lowercase file name contains `licen`, `notice` or
 `copying`, or starts with `manifest-` or `readme-`; byte-order sorted. Today (15 paths):
-`licenses/README.md`, `licenses/hayagriva-styles.md`, `licenses/katex-fonts-OFL.txt`,
+`licenses/README.md`, `licenses/hayagriva-styles.md`, `licenses/inspired-github.txt`,
+`licenses/katex-fonts-OFL.txt`,
 `licenses/two-face-0.4.md`, `licenses/two-face.md`, `vendor/VERSIONS.toml`,
 `vendor/crates/tylax/LICENSE`, `vendor/crates/typst-assets/{LICENSE,NOTICE}`, `vendor/katex/LICENSE`,
-`vendor/latin-modern-math/{GUST-FONT-LICENSE,MANIFEST-Latin-Modern-Math,README-Latin-Modern-Math}.txt`,
-`vendor/morphdom/LICENSE`, `vendor/typst-packages/preview/mitex/0.2.7/LICENSE` (vendor_smoke pins it).
+`vendor/morphdom/LICENSE`,
+`vendor/new-computer-modern-math/{GUST-FONT-LICENSE,README-New-Computer-Modern-Math}.txt`,
+`vendor/typst-packages/preview/mitex/0.2.7/LICENSE` (vendor_smoke pins it). T113 added
+`licenses/inspired-github.txt` (§3.6) and replaced Latin Modern Math's three notices with New
+Computer Modern Math's two.
 
 ### 8.2 `writer --licenses` (T00 writes `licenses()`, T16 wires the flag)
 A top-level flag like `--version`: prints `vendor::licenses()` to stdout and exits 0. The text
@@ -618,7 +650,15 @@ Each upgrade ends with `cargo test`, `cargo test --release` and a contract-chang
 2. **mitex package:** read `https://packages.typst.org/preview/index.json` (`name == "mitex"`);
    download, list and hash the tarball; update the pin, `MITEX_VERSION`, §2 and the vendor_smoke
    list; compile the T03 mitex test and T33's corpus; check for a newer `mitex` crate (§10).
-3. **Latin Modern Math:** pin a new MathFonts `gh-pages` commit only if the woff2 changes; hash all 4.
+3. **New Computer Modern Math:** follows the `typst-assets` pin (step 4). When the crate's
+   `NewCMMath-Book.otf` changes, update `NCM_OTF_SHA256`, `NCM_VERSION` (its `head.fontRevision`)
+   and `NCM_DATE`, run `vendor.sh` with the pinned fontTools and brotli and a new `NCM_MODIFIED`
+   if wanted, and pin the new `NCM_WOFF2_SHA256`; check the GUST section of the NOTICE. A new
+   encoder version is also a new `NCM_WOFF2_SHA256`. **Offline check** of the build step: source
+   `vendor.sh` (it then runs nothing), point `build_ncm` at the crate as `cargo vendor` keeps
+   it (`vendor/typst-assets`, linked as `${WORK}/typst-assets/typst-assets-<version>`) and compare
+   its three files and `write_versions`' output with the committed ones (T113 did, 2026-11-27:
+   identical).
 4. **typst family:** bump all seven crates and typst-kit together, then hayagriva and codex to the
    versions the new typst-library requires; re-inventory `typst-assets` (`src/lib.rs` `fonts()`,
    `files/`, `NOTICE`) into §3.1; update its pin in vendor.sh; move `two-face-04` to the two-face
@@ -681,6 +721,7 @@ LaTeX math corpus.
 - KaTeX's fonts carry OFL-1.1 in their `name` tables although the npm package ships only an MIT
   `LICENSE` and PLAN §1 says "KaTeX 0.19.1 (MIT)"; writer records `MIT AND OFL-1.1` and ships the
   OFL notice in `licenses/katex-fonts-OFL.txt` (§3.6).
-- `scripts/vendor.sh` also fetches Latin Modern Math 1.959 (four files, GUST FL; for config.md's
-  `mathml_font = "embed"`, math.md asks for it) and, `license-only`, the typst-assets 0.15.1 and tylax
-  0.3.8 crates for their LICENSE/NOTICE; PLAN §1 and T00 name only KaTeX, morphdom and mitex.
+- `scripts/vendor.sh` also builds New Computer Modern Math's WOFF2 (GUST FL; for config.md's
+  `mathml_font = "embed"`; Latin Modern Math 1.959 until T113) and fetches, `license-only`, the
+  typst-assets 0.15.1 and tylax 0.3.8 crates for their LICENSE/NOTICE; PLAN §1 and T00 name only
+  KaTeX, morphdom and mitex.

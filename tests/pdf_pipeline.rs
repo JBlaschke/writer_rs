@@ -5,10 +5,13 @@ use std::path::Path;
 
 use assert_cmd::Command;
 use typst::foundations::Datetime;
+use typst::layout::{Frame, FrameItem};
 use writer::config::Target;
 use writer::error::Level;
 use writer::ir::{Attrs, Block, Inline, SourceSpan};
-use writer::pipeline::{self, BuildOptions, Prepared, WorldSlot, pdf};
+use writer::pipeline::{
+    self, BuildOptions, InputRole, Prepared, WorldSlot, pdf,
+};
 use writer::typst::compile::{PdfOptions, compile_document, compile_pdf};
 
 const CONFIG: &str = "[build]\nout_dir='out'\n[pdf]\nsystem_fonts=false\ntimestamp='2026-10-24T12:30:00Z'\n";
@@ -65,6 +68,115 @@ fn markdown_pdf_is_real_and_matches_the_compiler_page_count() {
     );
     assert!(!compiled.diagnostics.has_errors(), "{:?}", compiled.diagnostics);
     assert_eq!(pdf::page_count(&bytes), Some(compiled.output.unwrap().pages));
+}
+
+/// D67: writer reports a break inside a list item and drops it, so the PDF
+/// is written without Typst's own error; D66: a break that ends the
+/// document makes no page.
+#[test]
+fn page_breaks_that_make_no_page_leave_the_pdf_whole() {
+    let dir = project("Para.\n\n- Item.\n\n  :::pagebreak\n  :::\n\n  More.\n");
+    let report = build_pdf(dir.path(), &mut WorldSlot::new());
+    let target = &report.targets[0];
+    let bytes = fs::read(&target.written.as_ref().unwrap()[0]).unwrap();
+    assert_eq!(pdf::page_count(&bytes), Some(1));
+    let errors: Vec<_> = report
+        .diagnostics
+        .iter()
+        .filter(|finding| finding.level == Level::Error)
+        .collect();
+    assert_eq!(errors.len(), 1, "{:?}", report.diagnostics);
+    assert_eq!(errors[0].code, "page-break-in-container");
+    assert_eq!(errors[0].span.as_ref().unwrap().start_line, 5);
+    let body = "# One\n\nText.\n\n:::pagebreak\n:::\n\n# Two\n\nText.\n";
+    let mut results = Vec::new();
+    for text in [body.to_string(), format!("{body}\n:::pagebreak\n:::\n")] {
+        let dir = project(&text);
+        let report = build_pdf(dir.path(), &mut WorldSlot::new());
+        let pages = pdf::page_count(&successful_pdf(&report));
+        let trailing = report
+            .diagnostics
+            .iter()
+            .filter(|finding| finding.code == "page-break-trailing")
+            .count();
+        results.push((pages, trailing));
+    }
+    assert_eq!(results, [(Some(2), 0), (Some(2), 1)]);
+}
+
+/// D68: a contents that lists nothing is left out of the PDF, title and
+/// all, and a break before it then ends the document and makes no page
+/// (D66).
+#[test]
+fn an_empty_contents_is_left_out_of_the_pdf() {
+    let mut results = Vec::new();
+    for text in [
+        "---\ntoc: true\n---\n\nPara.\n",
+        "Para.\n\n:::pagebreak\n:::\n\n:::toc\n:::\n",
+    ] {
+        let dir = project(text);
+        let opts = options(dir.path());
+        let mut worlds = WorldSlot::new();
+        let report =
+            pipeline::build_targets(&opts, &[Target::Pdf], &mut worlds);
+        let pages = pdf::page_count(&successful_pdf(&report));
+        let codes: Vec<_> =
+            report.diagnostics.iter().map(|finding| finding.code).collect();
+        let prepared = report.prepared.as_ref().unwrap();
+        let world = worlds.get(Some(prepared), &opts).unwrap();
+        world.reset();
+        pipeline::load_typst_main(prepared, &opts, world).unwrap();
+        let (document, _) = compile_document(world).into_result().unwrap();
+        let mut printed = String::new();
+        for page in document.pages() {
+            printed_text(&page.frame, &mut printed);
+        }
+        results.push((pages, codes, printed.contains("Contents")));
+    }
+    assert_eq!(
+        results,
+        [
+            (Some(1), vec!["toc-empty"], false),
+            (Some(1), vec!["page-break-trailing", "toc-empty"], false),
+        ]
+    );
+}
+
+/// The text a frame prints, in order.
+fn printed_text(frame: &Frame, text: &mut String) {
+    for (_, item) in frame.items() {
+        match item {
+            FrameItem::Text(run) => text.push_str(&run.text),
+            FrameItem::Group(group) => printed_text(&group.frame, text),
+            _ => {}
+        }
+    }
+}
+
+/// D66: a break that ends the last cell's Markdown output makes no page.
+#[test]
+fn a_break_ending_the_last_cells_output_makes_no_page() {
+    let notebook = r#"{"nbformat": 4, "nbformat_minor": 5,
+ "metadata": {"kernelspec": {"name": "python3", "display_name": "Python 3",
+  "language": "python"}, "language_info": {"name": "python"}},
+ "cells": [
+  {"cell_type": "markdown", "id": "a", "metadata": {}, "source": ["Para.\n"]},
+  {"cell_type": "code", "id": "b", "metadata": {}, "execution_count": 1,
+   "source": ["x = 1"], "outputs": [
+   {"output_type": "display_data", "metadata": {}, "data": {
+    "text/markdown": ["Out one.\n", "\n", "::: pagebreak\n", ":::\n"],
+    "text/plain": ["<IPython.core.display.Markdown object>"]}}]}
+ ]}"#;
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("document.ipynb"), notebook).unwrap();
+    fs::write(dir.path().join("writer.toml"), CONFIG).unwrap();
+    let opts = BuildOptions::new(dir.path().join("document.ipynb"));
+    let report =
+        pipeline::build_targets(&opts, &[Target::Pdf], &mut WorldSlot::new());
+    let pages = pdf::page_count(&successful_pdf(&report));
+    let codes: Vec<_> =
+        report.diagnostics.iter().map(|finding| finding.code).collect();
+    assert_eq!((pages, codes), (Some(1), vec!["page-break-trailing"]));
 }
 
 #[test]
@@ -246,7 +358,7 @@ fn custom_template_resolves_relative_imports_and_retained_world_replacement() {
         .unwrap();
         fs::write(
             root.join("template.typ"),
-            "#import \"helper.typ\": marker\n#import \"@writer/doc:0.6.0\": writer-doc as base\n#let writer-doc(..args) = base(..args)\n"
+            "#import \"helper.typ\": marker\n#import \"@writer/doc:0.7.0\": writer-doc as base\n#let writer-doc(..args) = base(..args)\n"
         )
         .unwrap();
     }
@@ -298,11 +410,12 @@ fn bibliography_pdf(
     (opts, prepared)
 }
 
+/// The PDF's bibliography is writer's own content (T115, C46): Typst reads
+/// no bibliography file, but `writer-bibliography`'s `sources:` names each
+/// through its own mount, and both stay watched.
 #[test]
 fn bibliography_mounts_keep_identical_basenames_separate() {
-    let dir = project(
-        "# References\n\n[@alpha; @beta].\n\n```{=typst}\n#cite(<alpha>) #cite(<beta>)\n```\n",
-    );
+    let dir = project("# References\n\n[@alpha; @beta].\n");
     for (name, key) in [("first", "alpha"), ("second", "beta")] {
         let root = dir.path().join(name);
         fs::create_dir(&root).unwrap();
@@ -319,11 +432,10 @@ fn bibliography_mounts_keep_identical_basenames_separate() {
     .unwrap();
     let mut worlds = WorldSlot::new();
     let (opts, prepared) = bibliography_pdf(dir.path(), &mut worlds);
-    let world = worlds.get(Some(&prepared), &opts).unwrap();
+    let inputs = pipeline::watch_inputs(&prepared);
     for name in ["first", "second"] {
-        assert!(world.accessed().contains(
-            &fs::canonicalize(dir.path().join(name).join("refs.bib")).unwrap()
-        ));
+        let path = dir.path().join(name).join("refs.bib");
+        assert!(inputs.contains(&(path, InputRole::Bibliography)));
     }
     let (source, diagnostics) = pdf::dump(&prepared, &opts).unwrap();
     assert!(!diagnostics.has_errors());
@@ -426,10 +538,7 @@ const CSL: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 
 #[test]
 fn csl_path_mount_is_distinct_from_a_named_style_and_is_watched() {
-    // Keep the native raw call while resolving a real source Cite as well.
-    let dir = project(
-        "# CSL resource\n\n@alpha.\n\n```{=typst}\n#cite(<alpha>)\n```\n",
-    );
+    let dir = project("# CSL resource\n\n@alpha.\n");
     fs::write(
         dir.path().join("refs.bib"),
         "@book{alpha, author={Writer, A.}, title={CSL resource}, year={2026}}\n"
@@ -447,8 +556,12 @@ fn csl_path_mount_is_distinct_from_a_named_style_and_is_watched() {
     let (opts, prepared) = bibliography_pdf(dir.path(), &mut worlds);
     let (source, _) = pdf::dump(&prepared, &opts).unwrap();
     assert!(source.contains("/__writer/csl/local.csl"));
-    let world = worlds.get(Some(&prepared), &opts).unwrap();
-    assert!(world.accessed().contains(&fs::canonicalize(&csl).unwrap()));
+    // Typst reads no style (T115, C46); writer's own watch list has it.
+    let watched = |prepared: &Prepared| {
+        pipeline::watch_inputs(prepared)
+            .contains(&(csl.clone(), InputRole::Bibliography))
+    };
+    assert!(watched(&prepared));
     fs::write(
         dir.path().join("writer.toml"),
         format!(
@@ -460,13 +573,45 @@ fn csl_path_mount_is_distinct_from_a_named_style_and_is_watched() {
     let (source, _) = pdf::dump(&prepared, &opts).unwrap();
     assert!(!source.contains("/__writer/csl/"));
     assert!(source.contains("ieee"));
-    assert!(
-        !worlds
-            .get(Some(&prepared), &opts)
-            .unwrap()
-            .accessed()
-            .contains(&fs::canonicalize(csl).unwrap())
-    );
+    assert!(!watched(&prepared));
+}
+
+/// Typst's tagged export fails on a paragraph that is one link once
+/// writer-doc follows every paragraph with a block (T108): writer's own
+/// output writes `#h(0pt)` after such a link, and a raw Typst one gets an
+/// untagged PDF and a warning.
+#[test]
+fn a_paragraph_that_is_only_a_link_still_builds() {
+    let dir = project(concat!(
+        "# Links {#sec-top}\n\n<https://example.com>\n\n**[Top](#sec-top)**\n\n",
+        "@sec-top\n\n@alpha\n\n- one\n\n- [Top](#sec-top)\n",
+    ));
+    fs::write(
+        dir.path().join("refs.bib"),
+        "@book{alpha, author={Writer, A.}, title={Links}, year={2026}}\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.path().join("writer.toml"),
+        format!("{CONFIG}[references]\nbibliography=['refs.bib']\n"),
+    )
+    .unwrap();
+    let mut worlds = WorldSlot::new();
+    let untagged = |report: &pipeline::BuildReport| {
+        report.diagnostics.iter().filter(|d| d.code == "pdf-untagged").count()
+    };
+    let report = build_pdf(dir.path(), &mut worlds);
+    successful_pdf(&report);
+    assert_eq!(untagged(&report), 0, "{:?}", report.diagnostics);
+
+    fs::write(
+        dir.path().join("document.md"),
+        "# Raw {#sec-top}\n\n```{=typst}\n#link(<sec-top>)[Top]\n```\n",
+    )
+    .unwrap();
+    let report = build_pdf(dir.path(), &mut worlds);
+    successful_pdf(&report);
+    assert_eq!(untagged(&report), 1, "{:?}", report.diagnostics);
 }
 
 #[test]

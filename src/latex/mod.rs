@@ -8,13 +8,16 @@ use serde_json::{Value, json};
 
 use crate::assets::registry::AssetRegistry;
 use crate::config::{Config, LatexCite, LatexEngine, LatexUnicode};
+use crate::design::Design;
 use crate::error::{
     Diagnostic, Diagnostics, Error, Level, Result, template_error,
 };
 use crate::ir::{DocMeta, Document};
 use crate::math::latex_source::macros_from_config;
+use crate::resolve::l10n::{LangTag, Term, term};
 
 pub mod assets;
+pub mod design;
 pub mod emit;
 pub mod escape;
 pub mod preamble;
@@ -60,11 +63,13 @@ pub struct LatexOutput {
 ///
 /// Only the selected template is read. Missing required slots are diagnostics;
 /// unreadable, invalid or failing templates return their located template
-/// error.
+/// error. `design` is the resolved design (`Prepared.design`); an undeclared
+/// one stands for writer's built-in design (§2.2's `design`).
 pub fn render(
-    document: &Document, registry: &AssetRegistry, config: &Config, stem: &str,
+    document: &Document, registry: &AssetRegistry, config: &Config,
+    design: &Design, stem: &str,
 ) -> Result<LatexOutput> {
-    render_detailed(document, registry, config, stem)
+    render_detailed(document, registry, config, design, stem)
         .map_err(|failure| *failure.error)
 }
 
@@ -83,7 +88,8 @@ impl From<Error> for RenderFailure {
 }
 
 pub(crate) fn render_detailed(
-    document: &Document, registry: &AssetRegistry, config: &Config, stem: &str,
+    document: &Document, registry: &AssetRegistry, config: &Config,
+    design: &Design, stem: &str,
 ) -> std::result::Result<LatexOutput, RenderFailure> {
     let (path, source) = if config.latex.template.as_os_str().is_empty() {
         (PathBuf::from("writer-template.tex"), template::SAMPLE.to_owned())
@@ -129,9 +135,17 @@ pub(crate) fn render_detailed(
         });
     }
 
+    let design = crate::design::defaults::effective(design, config);
+    let dpi = crate::assets::natural_size::design_dpi(&design);
     let (mut emitted, mut unicode) =
-        emit::emit_with_unicode(document, registry, config, stem);
-    if map && !emitted.usage.math && metadata_has_mapping(&document.meta) {
+        emit::emit_with_unicode(document, registry, config, stem, dpi);
+    if map
+        && !emitted.usage.math
+        && (metadata_has_mapping(&document.meta)
+            || labels(document, config)
+                .iter()
+                .any(|(_, label)| text_has_mapping(label)))
+    {
         emitted.usage.math = true;
         // Body emission did not use math, so its finish pass did not validate
         // these macros. No source line is invented for metadata or vars.
@@ -169,7 +183,8 @@ pub(crate) fn render_detailed(
     if emitted.toc > 0 && !variables.contains("toc") {
         emitted.body.insert_str(0, "\\tableofcontents\n\n");
     }
-    let context = render_context(document, config, &emitted, stem, map);
+    let context =
+        render_context(document, config, &design, &emitted, stem, map);
     let rendered = template.render(&context);
     for character in
         observed.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).iter()
@@ -261,9 +276,33 @@ fn unicode_summary(
     Some(finding)
 }
 
+/// The caption and heading names the template sets, unescaped, in §2.2's
+/// order: `toc-title`, `abstract-title` and `reference-section-title` in
+/// `meta.vars` win, as in the other formats, then the terms of `lang`.
+fn labels(document: &Document, config: &Config) -> [(&'static str, String); 6] {
+    let lang = LangTag::effective(&document.meta, config)
+        .unwrap_or_else(|| LangTag::parse("en").unwrap());
+    let variable = |key: &str, default: Term| {
+        document
+            .meta
+            .vars
+            .get(key)
+            .and_then(Value::as_str)
+            .map_or_else(|| term(&lang, default), str::to_owned)
+    };
+    [
+        ("figure", term(&lang, Term::Figure)),
+        ("table", term(&lang, Term::Table)),
+        ("listing", term(&lang, Term::Listing)),
+        ("contents", variable("toc-title", Term::Contents)),
+        ("abstract", variable("abstract-title", Term::Abstract)),
+        ("references", variable("reference-section-title", Term::Bibliography)),
+    ]
+}
+
 fn render_context(
-    document: &Document, config: &Config, emitted: &emit::Emitted, stem: &str,
-    map: bool,
+    document: &Document, config: &Config, design: &Design,
+    emitted: &emit::Emitted, stem: &str, map: bool,
 ) -> Value {
     let meta = &document.meta;
     let text = |value: Option<&str>| {
@@ -298,11 +337,16 @@ fn render_context(
         .iter()
         .map(|(_, name)| format!("{stem}_assets/{name}"))
         .collect::<Vec<_>>();
+    let labels = labels(document, config)
+        .into_iter()
+        .map(|(key, label)| (key.to_owned(), Value::String(text(Some(&label)))))
+        .collect::<serde_json::Map<_, _>>();
     json!({
         "preamble": preamble(&emitted.usage, config), "body": emitted.body,
         "title": text(meta.title.as_deref()),
         "subtitle": text(meta.subtitle.as_deref()),
         "date": text(meta.date.as_deref()),
+        "description": text(meta.description.as_deref()),
         "authors": authors, "abstract": emitted.abstract_,
         "keywords": meta
             .keywords
@@ -319,7 +363,23 @@ fn render_context(
         "has_math": emitted.usage.math, "has_code": emitted.usage.code,
         "has_highlighted": emitted.usage.highlighted,
         "has_cells": emitted.usage.cells,
-        "vars": meta.vars,
+        "vars": meta.vars, "design": design::context(design),
+        "labels": labels, "pdf": pdf_metadata(meta),
+    })
+}
+
+/// The title, author names, description and keywords for `\hypersetup`,
+/// text-escaped without the §5.5 map: hyperref removes `\ensuremath` from
+/// PDF strings but takes raw Unicode under all three engines.
+fn pdf_metadata(meta: &DocMeta) -> Value {
+    let plain = |value: &str| escape::text(value, false).into_owned();
+    let authors = meta.authors.iter().map(|author| plain(&author.name));
+    let keywords = meta.keywords.iter().map(|keyword| plain(keyword));
+    json!({
+        "title": plain(meta.title.as_deref().unwrap_or_default()),
+        "authors": authors.collect::<Vec<_>>(),
+        "subject": plain(meta.description.as_deref().unwrap_or_default()),
+        "keywords": keywords.collect::<Vec<_>>(),
     })
 }
 
@@ -328,6 +388,7 @@ fn metadata_has_mapping(meta: &DocMeta) -> bool {
         .iter()
         .chain(&meta.subtitle)
         .chain(&meta.date)
+        .chain(&meta.description)
         .any(|text| text_has_mapping(text))
         || meta.authors.iter().any(|author| {
             text_has_mapping(&author.name)
@@ -411,9 +472,14 @@ mod tests {
                 attrs: Attrs::default(),
                 span: None,
             }];
-            let output =
-                render(&document, &AssetRegistry::new(), &config, "paper")
-                    .unwrap();
+            let output = render(
+                &document,
+                &AssetRegistry::new(),
+                &config,
+                &Design::default(),
+                "paper",
+            )
+            .unwrap();
             assert!(output.tex.is_empty());
             assert!(output.files.is_empty());
             assert!(output.diagnostics.has_errors());
@@ -443,10 +509,15 @@ mod tests {
             "\\VAR{preamble}\n\\VAR{body}\n\\VAR{vars.absent | tex}",
         ] {
             let (_directory, config) = custom(source);
-            let error =
-                render(&document(), &AssetRegistry::new(), &config, "paper")
-                    .err()
-                    .unwrap();
+            let error = render(
+                &document(),
+                &AssetRegistry::new(),
+                &config,
+                &Design::default(),
+                "paper",
+            )
+            .err()
+            .unwrap();
             let Error::Template { template, line, .. } = error else {
                 panic!("{error}")
             };
@@ -457,9 +528,14 @@ mod tests {
             "\\VAR{preamble}\n\\VAR{body}\n",
             "\\BLOCK{if vars.absent}hidden\\BLOCK{endif}guarded\n",
         ));
-        let output =
-            render(&document(), &AssetRegistry::new(), &config, "paper")
-                .unwrap();
+        let output = render(
+            &document(),
+            &AssetRegistry::new(),
+            &config,
+            &Design::default(),
+            "paper",
+        )
+        .unwrap();
         assert!(output.tex.ends_with("guarded\n"));
     }
 
@@ -469,10 +545,15 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let mut config = Config::default();
         config.latex.template = directory.path().join("missing.tex");
-        let error =
-            render(&document(), &AssetRegistry::new(), &config, "paper")
-                .err()
-                .unwrap();
+        let error = render(
+            &document(),
+            &AssetRegistry::new(),
+            &config,
+            &Design::default(),
+            "paper",
+        )
+        .err()
+        .unwrap();
         let Error::Resource { what, path, message } = error else {
             panic!("{error}")
         };
@@ -529,8 +610,14 @@ mod tests {
             .unwrap(),
             ..DocMeta::default()
         };
-        let output =
-            render(&document, &AssetRegistry::new(), &config, "paper").unwrap();
+        let output = render(
+            &document,
+            &AssetRegistry::new(),
+            &config,
+            &Design::default(),
+            "paper",
+        )
+        .unwrap();
         assert!(output.tex.contains(r"\usepackage{amsmath,amssymb}"));
         assert!(output.tex.contains(r"\VAR{unparsed} & raw"));
         assert!(
@@ -574,10 +661,18 @@ mod tests {
                 format!("\\VAR{{preamble}}\n{extra}\nBODY:\\VAR{{body}}");
             let (_directory, config) = custom(&source);
             let mut document = document();
-            document.blocks.insert(0, Block::Toc { depth: 3, span: None });
-            let output =
-                render(&document, &AssetRegistry::new(), &config, "paper")
-                    .unwrap();
+            document.blocks.insert(
+                0,
+                Block::Toc { depth: 3, span: None, native_title: false },
+            );
+            let output = render(
+                &document,
+                &AssetRegistry::new(),
+                &config,
+                &Design::default(),
+                "paper",
+            )
+            .unwrap();
             assert_eq!(output.tex.contains(r"\tableofcontents"), inserted);
             assert!(output.tex.contains(r"\setcounter{tocdepth}{3}"));
             if inserted {
@@ -618,9 +713,14 @@ mod tests {
             // The mapped character appears only in a nested map key. A
             // template could iterate/filter it, so it is a string anywhere.
             document.meta.vars.insert("nested".into(), json!([{"α": false}]));
-            let output =
-                render(&document, &AssetRegistry::new(), &config, "paper")
-                    .unwrap();
+            let output = render(
+                &document,
+                &AssetRegistry::new(),
+                &config,
+                &Design::default(),
+                "paper",
+            )
+            .unwrap();
             assert_eq!(
                 output.tex.contains(r"\usepackage{amsmath,amssymb}"),
                 mapped
@@ -664,8 +764,14 @@ mod tests {
             number: None,
             span: Some(span.clone()),
         }];
-        let output =
-            render(&document, &AssetRegistry::new(), &config, "paper").unwrap();
+        let output = render(
+            &document,
+            &AssetRegistry::new(),
+            &config,
+            &Design::default(),
+            "paper",
+        )
+        .unwrap();
         let findings = output
             .diagnostics
             .iter()
@@ -713,8 +819,12 @@ mod tests {
         let before_document = document.clone();
         let before_registry = registry.clone();
         let before_config = serde_json::to_value(&config).unwrap();
-        let first = render(&document, &registry, &config, "paper").unwrap();
-        let second = render(&document, &registry, &config, "paper").unwrap();
+        let first =
+            render(&document, &registry, &config, &Design::default(), "paper")
+                .unwrap();
+        let second =
+            render(&document, &registry, &config, &Design::default(), "paper")
+                .unwrap();
         assert_eq!(first.tex, second.tex);
         assert_eq!(
             first
@@ -762,6 +872,7 @@ mod tests {
             &document(),
             &AssetRegistry::new(),
             &Config::default(),
+            &Design::default(),
             "paper",
         )
         .unwrap();
@@ -785,10 +896,15 @@ mod tests {
             attrs: Attrs::default(),
             span: None,
         }];
-        let failure =
-            render_detailed(&document, &AssetRegistry::new(), &config, "paper")
-                .err()
-                .unwrap();
+        let failure = render_detailed(
+            &document,
+            &AssetRegistry::new(),
+            &config,
+            &Design::default(),
+            "paper",
+        )
+        .err()
+        .unwrap();
         let Error::Template { template, line, .. } = *failure.error else {
             panic!()
         };
@@ -811,8 +927,14 @@ mod tests {
         document.meta.title = Some("一".into());
         document.meta.vars.insert("raw".into(), "二".into());
         document.meta.vars.insert("unused".into(), "三".into());
-        let output =
-            render(&document, &AssetRegistry::new(), &config, "paper").unwrap();
+        let output = render(
+            &document,
+            &AssetRegistry::new(),
+            &config,
+            &Design::default(),
+            "paper",
+        )
+        .unwrap();
         assert!(output.tex.contains("literal 😀"));
         assert!(output.tex.ends_with("一二"));
         assert!(!output.tex.contains('三'));
@@ -843,9 +965,14 @@ mod tests {
                 .meta
                 .vars
                 .insert("value".into(), "\u{200b}\u{202f}α😀".into());
-            let output =
-                render(&document, &AssetRegistry::new(), &config, "paper")
-                    .unwrap();
+            let output = render(
+                &document,
+                &AssetRegistry::new(),
+                &config,
+                &Design::default(),
+                "paper",
+            )
+            .unwrap();
             assert!(!output.tex.contains('😀'));
             let findings = output
                 .diagnostics
@@ -885,8 +1012,14 @@ mod tests {
         }];
         document.meta.vars.insert("first".into(), "一😀".into());
         document.meta.vars.insert("second".into(), "😀一".into());
-        let output =
-            render(&document, &AssetRegistry::new(), &config, "paper").unwrap();
+        let output = render(
+            &document,
+            &AssetRegistry::new(),
+            &config,
+            &Design::default(),
+            "paper",
+        )
+        .unwrap();
         let findings = output
             .diagnostics
             .iter()
@@ -914,8 +1047,14 @@ mod tests {
         }];
         let body =
             emit::emit(&document, &AssetRegistry::new(), &config, "paper");
-        let output =
-            render(&document, &AssetRegistry::new(), &config, "paper").unwrap();
+        let output = render(
+            &document,
+            &AssetRegistry::new(),
+            &config,
+            &Design::default(),
+            "paper",
+        )
+        .unwrap();
         let select = |diagnostics: Diagnostics| {
             diagnostics
                 .into_iter()
@@ -937,10 +1076,15 @@ mod tests {
             span: None,
         }];
         document.meta.vars.insert("extra".into(), "😀".into());
-        let failure =
-            render_detailed(&document, &AssetRegistry::new(), &config, "paper")
-                .err()
-                .unwrap();
+        let failure = render_detailed(
+            &document,
+            &AssetRegistry::new(),
+            &config,
+            &Design::default(),
+            "paper",
+        )
+        .err()
+        .unwrap();
         assert!(matches!(*failure.error, Error::Template { .. }));
         let findings = failure.diagnostics.into_vec();
         assert_eq!(findings.len(), 1);
@@ -963,9 +1107,14 @@ mod tests {
                         .push("/not/read/refs.bib".into());
                 }
                 let document = document();
-                let output =
-                    render(&document, &AssetRegistry::new(), &config, "paper")
-                        .unwrap();
+                let output = render(
+                    &document,
+                    &AssetRegistry::new(),
+                    &config,
+                    &Design::default(),
+                    "paper",
+                )
+                .unwrap();
                 assert!(output.diagnostics.is_empty());
                 assert_eq!(output.files.len(), usize::from(configured));
                 assert_eq!(
@@ -996,5 +1145,214 @@ mod tests {
                 assert_eq!(config.latex.cite, family);
             }
         }
+    }
+
+    /// Layer 0 under a front-matter layer that sets the margins, the body
+    /// text and the colours.
+    fn designed() -> Design {
+        crate::design::merge(&[
+            crate::design::defaults::layer(crate::design::APPLIED),
+            crate::design::Layer {
+                table: serde_json::from_value(json!({
+                    "text": {
+                        "size": "10.5pt", "line_height": 1.4,
+                        "paragraph_spacing": "3.6mm",
+                    },
+                    "colors": {
+                        "text": "#242424", "muted": "#575757",
+                        "accent": "#a96d4b", "link": "#a96d4b",
+                        "border": "#d0d0d0", "background": "#fffefb",
+                    },
+                    "page": {"margin": {
+                        "top": "20mm", "right": "18mm", "bottom": "22mm",
+                        "left": "19mm",
+                    }},
+                }))
+                .unwrap(),
+                base_dir: std::path::Path::new("/"),
+                origin: crate::design::Origin::FrontMatter,
+            },
+        ])
+        .unwrap()
+    }
+
+    #[test]
+    fn template_values_of_margins_sizes_and_colours_are_the_resolved_designs() {
+        let config = Config::default();
+        let document = document();
+        let design = designed();
+        let emitted =
+            emit::emit(&document, &AssetRegistry::new(), &config, "paper");
+        let context = render_context(
+            &document, &config, &design, &emitted, "paper", false,
+        );
+        let values = &context["design"];
+        let string = |value: &Value| value.as_str().unwrap().to_owned();
+        let bp = |value: &Value| {
+            let text = string(value);
+            text.strip_suffix("bp").unwrap_or(&text).parse::<f64>().unwrap()
+        };
+        let close = |left: f64, right: f64| (left - right).abs() < 1e-3;
+        // Margins: written in mm, read back as the design's points.
+        let margin = design.page.margin;
+        for (side, expected) in [
+            ("top", margin.top),
+            ("right", margin.right),
+            ("bottom", margin.bottom),
+            ("left", margin.left),
+        ] {
+            let written = string(&values["margin"][side]);
+            let points = crate::design::parse_length(&written).unwrap();
+            assert!(close(points.0, expected.unwrap().0), "{side}: {written}");
+            assert!(
+                string(&values["geometry"])
+                    .contains(&format!("{side}={written}"))
+            );
+        }
+        // Sizes: the design's points are TeX's bp.
+        let size = design.text.size.unwrap().0;
+        let crate::design::LineHeight::Multiple(multiple) =
+            design.text.line_height.unwrap()
+        else {
+            panic!("the layer sets a multiple");
+        };
+        assert!(close(bp(&values["size"]), size));
+        assert!(close(bp(&values["baselineskip"]), multiple * size));
+        assert!(close(
+            bp(&values["parskip"]),
+            design.text.paragraph_spacing.unwrap().0
+        ));
+        assert_eq!(values["class_size"], "11pt");
+        // Colours: xcolor's HTML hex, read back as the design's colours.
+        let colors = &design.colors;
+        for (token, expected) in [
+            ("text", colors.text),
+            ("muted", colors.muted),
+            ("accent", colors.accent),
+            ("link", colors.link),
+            ("border", colors.border),
+            ("background", colors.background),
+        ] {
+            let written = string(&values["colors"][token]);
+            let read = crate::design::parse_color(
+                &format!("#{written}"),
+                &crate::design::Colors::default(),
+            )
+            .unwrap();
+            assert_eq!(Some(read), expected, "{token}: {written}");
+        }
+    }
+
+    #[test]
+    fn sample_names_captions_in_the_documents_language_and_fills_pdf_metadata()
+    {
+        let config = Config::default();
+        let author = |name: &str| Author {
+            name: name.into(),
+            affiliation: None,
+            email: None,
+            id: None,
+        };
+        let mut document = document();
+        document.meta = DocMeta {
+            title: Some("Probe".into()),
+            description: Some("Eine & Beschreibung".into()),
+            authors: vec![author("Ada Lovelace"), author("Charles Babbage")],
+            keywords: vec!["alpha".into(), "beta_1".into()],
+            lang: Some("de".into()),
+            ..DocMeta::default()
+        };
+        let registry = AssetRegistry::new();
+        let render = |document: &Document| {
+            let output = render(
+                document,
+                &registry,
+                &config,
+                &Design::default(),
+                "paper",
+            )
+            .unwrap();
+            assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+            output.tex
+        };
+        let tex = render(&document);
+        for line in [
+            r"\renewcommand\figurename{Abbildung}%",
+            r"\renewcommand\tablename{Tabelle}%",
+            r"\renewcommand\contentsname{Inhaltsverzeichnis}%",
+            r"\renewcommand\refname{Bibliografie}%",
+        ] {
+            assert!(tex.contains(line), "{line}\n{tex}");
+        }
+        for key in [
+            "pdftitle={Probe}",
+            "pdfauthor={Ada Lovelace, Charles Babbage}",
+            r"pdfsubject={Eine \& Beschreibung}",
+            r"pdfkeywords={alpha, beta\_1}",
+            "pdflang={de}",
+        ] {
+            assert!(tex.contains(key), "{key}\n{tex}");
+        }
+        // English without a language; the metadata variables the other
+        // formats honour win over the terms.
+        document.meta.lang = None;
+        document.meta.vars = serde_json::from_value(json!({
+            "toc-title": "Inhalt & mehr",
+        }))
+        .unwrap();
+        let tex = render(&document);
+        for line in [
+            r"\renewcommand\figurename{Figure}%",
+            r"\renewcommand\tablename{Table}%",
+            r"\renewcommand\contentsname{Inhalt \& mehr}%",
+            r"\renewcommand\abstractname{Abstract}%",
+            r"\renewcommand\refname{Bibliography}%",
+            r"\renewcommand\lstlistingname{Listing}\fi",
+        ] {
+            assert!(tex.contains(line), "{line}\n{tex}");
+        }
+    }
+
+    #[test]
+    fn pdf_metadata_keeps_mapped_characters_that_the_title_block_maps() {
+        let config = Config::default();
+        assert_eq!(config.latex.engine, LatexEngine::Pdflatex);
+        let mut document = document();
+        document.meta = DocMeta {
+            title: Some("Probe β".into()),
+            description: Some("Eine & Beschreibung α ≥".into()),
+            authors: vec![Author {
+                name: "Ada α".into(),
+                affiliation: None,
+                email: None,
+                id: None,
+            }],
+            keywords: vec!["β".into(), "x_1".into()],
+            ..DocMeta::default()
+        };
+        let output = render(
+            &document,
+            &AssetRegistry::new(),
+            &config,
+            &Design::default(),
+            "paper",
+        )
+        .unwrap();
+        let tex = output.tex;
+        for key in [
+            "pdftitle={Probe β}",
+            "pdfauthor={Ada α}",
+            r"pdfsubject={Eine \& Beschreibung α ≥}",
+            r"pdfkeywords={β, x\_1}",
+        ] {
+            assert!(tex.contains(key), "{key}\n{tex}");
+        }
+        let start = tex.find(r"\hypersetup{").unwrap();
+        let end = start + tex[start..].find("\n\\AtBeginDocument").unwrap();
+        let hypersetup = &tex[start..end];
+        assert!(!hypersetup.contains("ensuremath"), "{hypersetup}");
+        // The typeset title block still maps them.
+        assert!(tex.contains(r"\title{Probe \ensuremath{\beta}}"), "{tex}");
+        assert!(tex.contains(r"\author{Ada \ensuremath{\alpha}}"), "{tex}");
     }
 }

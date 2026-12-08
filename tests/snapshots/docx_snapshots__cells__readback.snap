@@ -4,7 +4,7 @@ expression: "common_docx::read_back(&output.bytes)"
 ---
 {
   "paragraphs": 10,
-  "styles": 15,
+  "styles": 58,
   "abstract_nums": 2,
   "images": 0
 }

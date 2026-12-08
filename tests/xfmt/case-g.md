@@ -1,0 +1,42 @@
+GA1 EFH
+
+- GB1 EFH
+
+  - GC1 EFH
+  - GC2 EFH
+
+- GB2 EFH
+
+  - GD1 EFH
+  - GD2 EFH
+
+  GB3 EFH
+
+- GB4 EFH
+
+  - GE1 EFH
+  - GE2 EFH
+
+GF1 EFH
+
+- GG1 EFH
+
+  ***
+
+- GG2 EFH
+
+  ***
+
+GH1 EFH
+
+1. [ ] GI1 EFH
+2. [x] GI2 EFH
+3. GI3 EFH
+
+GJ1 EFH
+
+- [ ] GK1 EFH
+- GK2 EFH
+- [x] GK3 EFH
+
+GL1 EFH

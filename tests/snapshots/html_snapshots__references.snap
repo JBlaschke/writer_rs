@@ -9,7 +9,7 @@ expression: stable_asset_ids(&emitted.main)
 <h1 id="sec-x"><span class="number">1</span> A numbered section</h1>
 <p>See <a class="ref" href="#sec-x">Section 1</a>, <a class="ref" href="#sec-x">Chapter 1</a>, <a class="ref" href="#fig-x">Fig. 1</a>, <a class="ref" href="#eq-x">Equation 1</a>, and <a class="ref" href="#eq-x">1</a>.</p>
 <figure id="fig-x" class="figure kind-image">
-<img src="asset:000000000001" alt="A referenced figure">
+<img src="asset:000000000001" alt="A referenced figure" style="width:1px">
 <figcaption><span class="caption-label">Figure 1:</span> A referenced figure</figcaption>
 </figure>
 <div id="eq-x" class="equation numbered"><span class="math display" data-math-style="display" data-tex="x = 1">x = 1</span><span class="equation-number">(1)</span></div>
@@ -18,15 +18,15 @@ expression: stable_asset_ids(&emitted.main)
 <h2 id="results-and-discussion"><span class="number">1.1</span> Results and discussion</h2>
 <p>See <a href="#results-and-discussion">the results</a>.</p>
 <figure id="fig-a" class="figure kind-image">
-<img src="asset:000000000001" alt="First figure">
+<img src="asset:000000000001" alt="First figure" style="width:1px">
 <figcaption><span class="caption-label">Figure 2:</span> First figure</figcaption>
 </figure>
 <figure id="fig-b" class="figure kind-image">
-<img src="asset:000000000002" alt="Second figure">
+<img src="asset:000000000002" alt="Second figure" style="width:40px">
 <figcaption><span class="caption-label">Figure 3:</span> Second figure</figcaption>
 </figure>
 <p>A label group <a class="ref" href="#fig-a">Figure 2</a>, <a class="ref" href="#fig-b">Figure 3</a>.</p>
-<p>Citations <span class="citation" data-cites="doe2020 lee2019">J. Doe and J. Smith [1], A. Lee, B. Kim, and C. Chen [2, p. 12]</span>, <span class="citation" data-cites="knuth1984">1984</span>, and <span class="citation" data-cites="doe2020">see [1]</span>.</p>
+<p>Citations <span class="citation" data-cites="doe2020 lee2019"><a href="#ref-doe2020" role="doc-biblioref">J. Doe and J. Smith [1]</a>, <a href="#ref-lee2019" role="doc-biblioref">A. Lee, B. Kim, and C. Chen [2, p. 12]</a></span>, <span class="citation" data-cites="knuth1984"><a href="#ref-knuth1984" role="doc-biblioref">1984</a></span>, and <span class="citation" data-cites="doe2020">see <a href="#ref-doe2020" role="doc-biblioref">[1]</a></span>.</p>
 <p>Write @literal for an at sign and keep the dot after <a class="ref" href="#x">Section 1.1.1</a>.</p>
 <h3 id="x"><span class="number">1.1.1</span> A trailing punctuation target</h3>
 <h3 id="sec-duplicate"><span class="number">1.1.2</span> A duplicate label</h3>

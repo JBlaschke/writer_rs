@@ -174,7 +174,10 @@ fn all_targets_use_real_citations_and_preserve_bibliography_bytes_in_both_orders
             typst.contains("@doe2020") && typst.contains("@knuth1984[p. 12]")
         );
         assert!(typst.contains("#cite(<lee2019>, form: none)"));
-        assert!(typst.contains("#bibliography("));
+        // writer's own bibliography, not Typst's (T115, C46).
+        assert!(typst.contains("#writer-bibliography("));
+        assert!(typst.contains("#writer-bib-entry(\"knuth1984\""));
+        assert!(!typst.contains("#bibliography("));
         let latex = fs::read_to_string(root.join("out/document.tex")).unwrap();
         assert!(latex.contains("\\autocite{doe2020}"), "{latex}");
         assert!(latex.contains("\\autocite[p.~12]{knuth1984}"), "{latex}");

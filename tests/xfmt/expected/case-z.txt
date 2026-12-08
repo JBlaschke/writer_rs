@@ -1,0 +1,11 @@
+== case-z
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: WA1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 WA1 EFH → WB1 EFH (BodyText)
+ 821.74  821.72       -       -  822.00  ok                 p1 at: 1
+  80.68   80.70       -       -   82.50  ok                 p2 top: WC1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 WC1 EFH → WD1 EFH (BodyText)
+ 821.74  821.72       -       -  822.00  ok                 p2 at: 2
+  80.68   80.70       -       -   82.50  ok                 p3 top: WE1 EFH (FirstParagraph)
+ 821.74  821.72       -       -  822.00  ok                 p3 at: 3
+xfmt result: case-z: 8 gaps checked, 0 outside tolerance; print: 8 baselines, 0 off the 0.75 pt grid, mean gap after c -0.25 pt against the PDF over 2 gaps

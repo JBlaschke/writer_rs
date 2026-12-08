@@ -148,11 +148,17 @@ fn serve_minimal_page() {
     insta::assert_snapshot!("serve_minimal", stable_paths(&stable));
 }
 
+/// The page within its budget, and the web fonts it embeds within theirs:
+/// the four faces of Libertinus Serif (`[html] fonts = "embed"`, R13 D7).
+/// A container's edge rules past empty divs and its first block's chain
+/// (C145, C146) took the math page past its earlier budget, 700,000 B.
 #[test]
 fn standalone_size_budget() {
+    const FONTS: usize = 1_300_000;
     let dir = tempfile::tempdir().unwrap();
     let mut worlds = WorldSlot::new();
-    for (name, budget) in [("minimal", 60_000), ("math", 700_000)] {
+    let font = Regex::new(r"data:font/woff;base64,[A-Za-z0-9+/=]+").unwrap();
+    for (name, budget) in [("minimal", 60_000), ("math", 708_000)] {
         let out = dir.path().join(format!("{name}.html"));
         let mut opts =
             BuildOptions::new(fixture_dir().join(format!("{name}.md")));
@@ -164,11 +170,15 @@ fn standalone_size_budget() {
         let written = report.targets[0].written.as_ref().unwrap();
         assert_eq!(written, std::slice::from_ref(&out));
         let html = std::fs::read_to_string(out).unwrap();
+        let page = font.replace_all(&html, "data:font/woff;base64,");
         assert!(
-            html.len() <= budget,
+            page.len() <= budget,
             "{name}: {} bytes exceeds {budget}",
-            html.len()
+            page.len()
         );
+        let fonts = html.len() - page.len();
+        assert!(fonts <= FONTS, "{name}: {fonts} bytes of fonts");
+        assert_eq!(font.find_iter(&html).count(), 4, "{name}");
         assert!(html.contains("data-writer-document"));
         assert!(!html.contains("asset:"), "{name}: unresolved asset");
         assert!(!html.contains("/__writer/"), "{name}: serve URL in build");

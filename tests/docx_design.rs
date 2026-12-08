@@ -77,15 +77,44 @@ fn letter_tokens_and_section_are_generated_and_readable() {
             .0
     );
     assert!(styles.contains("Source Sans 3"));
-    // The fixture reads no Source Sans 3 (no files, no system fonts), so
-    // 1.35 lines assume Calibri's single line: 1.35 × 240 / 1.2207.
-    assert!(styles.contains("w:line=\"265\" w:lineRule=\"auto\""));
+    // The fixture reads no Source Sans 3 file, so 1.35 lines take the
+    // single line of writer's table (T106): 1.35 × 240 / 1.424.
+    assert!(styles.contains("w:line=\"228\" w:lineRule=\"auto\""));
     assert!(styles.contains("w:after=\"204\""));
     assert!(document.contains("w:top=\"2835\""));
     assert!(document.contains("w:header=\"964\""));
     assert!(document.contains("w:footer=\"567\""));
     assert!(writer::docx::validate(&bytes, &Default::default()).is_empty());
     assert!(common_docx::read_back(&bytes).paragraphs > 0);
+}
+
+#[test]
+fn an_undeclared_design_writes_layer_zero_byte_for_byte() {
+    // Word draws an undeclared design from layer 0, the paper [pdf] names
+    // included, as PDF and HTML do: no look of its own (D72, C131).
+    let input = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/design/letter/letter.md");
+    let prepared = pipeline::prepare(&BuildOptions::new(input)).unwrap();
+    let mut config = Config::default();
+    for paper in [None, Some("us-letter")] {
+        if let Some(paper) = paper {
+            config.pdf.paper = paper.into();
+        }
+        let builtin = writer::design::defaults::follow_pdf_paper(
+            writer::design::defaults::builtin().clone(),
+            &config,
+        );
+        let undeclared =
+            write(&prepared.document, &Design::default(), &config, None);
+        assert_eq!(
+            undeclared,
+            write(&prepared.document, &builtin, &config, None),
+            "{paper:?}"
+        );
+        assert!(
+            writer::docx::validate(&undeclared, &Default::default()).is_empty()
+        );
+    }
 }
 
 #[test]
@@ -171,18 +200,19 @@ fn reference_defaults_and_section_win_but_missing_vocabulary_gets_tokens() {
 
 #[test]
 fn heading_font_covers_every_level_linked_character_title_and_subtitle() {
-    use writer::design::{Font, Fonts};
-    let design = Design {
-        declared: true,
-        fonts: Fonts {
-            heading: Some(Font {
-                family: "Heading Face".into(),
-                files: Vec::new(),
-            }),
-            ..Default::default()
+    use writer::design::{APPLIED, Layer, Origin, defaults, merge};
+    // As the pipeline builds it: layer 0's headings, title and subtitle name
+    // the heading role (T109); the user picks its face.
+    let user = serde_json::json!({"fonts": {"heading": "Heading Face"}});
+    let design = merge(&[
+        defaults::layer(APPLIED),
+        Layer {
+            table: user.as_object().unwrap().clone(),
+            base_dir: Path::new("/"),
+            origin: Origin::FrontMatter,
         },
-        ..Default::default()
-    };
+    ])
+    .unwrap();
     let mut table = StyleTable::generated(&design);
     let mut ids = Vec::new();
     for level in 1..=6 {
@@ -215,7 +245,8 @@ fn heading_font_covers_every_level_linked_character_title_and_subtitle() {
             );
         }
     }
-    // Selecting the heading role alone leaves the independent body role intact.
+    // Selecting the heading role alone leaves the independent body role
+    // intact.
     let defaults = generated
         .split_once("<w:docDefaults>")
         .unwrap()
@@ -223,7 +254,8 @@ fn heading_font_covers_every_level_linked_character_title_and_subtitle() {
         .split_once("</w:docDefaults>")
         .unwrap()
         .0;
-    assert!(defaults.contains("w:ascii=\"Calibri\""));
+    assert!(defaults.contains("w:ascii=\"Libertinus Serif\""));
+    assert!(!defaults.contains("Heading Face"));
 
     // A reference's complete vocabulary keeps its own fonts verbatim.
     let reference = writer::vendor::get_str("docx/styles.xml").unwrap();
@@ -232,4 +264,30 @@ fn heading_font_covers_every_level_linked_character_title_and_subtitle() {
         .unwrap()
         .to_xml();
     assert_eq!(preserved, original);
+}
+
+#[test]
+fn table_caption_space_before_takes_the_figure_floor() {
+    // A table figure starts with its Table Caption, so its space before is
+    // the figure's, at least, as in HTML and the PDF (design.md §8.5).
+    let directory = tempfile::tempdir().unwrap();
+    let input = directory.path().join("document.md");
+    std::fs::write(&input, "Text.\n").unwrap();
+    let prepared = pipeline::prepare(&BuildOptions::new(&input)).unwrap();
+    let table_caption = |design: &Design| {
+        let bytes = write(&prepared.document, design, &prepared.config, None);
+        let styles = part(&bytes, "word/styles.xml");
+        let start = styles.find("w:styleId=\"TableCaption\"").unwrap();
+        styles[start..].split_once("</w:style>").unwrap().0.to_owned()
+    };
+    // At the built-in design it has no space before of its own and
+    // inherits Caption's.
+    let built_in = table_caption(&prepared.design);
+    assert!(!built_in.contains("w:before="), "{built_in}");
+    let mut design = prepared.design.clone();
+    design.styles.get_mut("Table Caption").unwrap().space_before =
+        Some(writer::design::Pt(2.0));
+    let own = table_caption(&design);
+    // Figure's 1.75em of 11 pt: 19.25 pt, 385 twips.
+    assert!(own.contains("w:before=\"385\""), "{own}");
 }

@@ -2,8 +2,8 @@ use std::path::Path;
 
 use serde_json::json;
 use writer::design::{
-    Align, BackgroundPages, ColumnStart, Columns, Fit, Frame, FrameAnchor,
-    Layer, Origin, PathMode, Pt, VerticalAlign, merge,
+    APPLIED, Align, BackgroundPages, ColumnStart, Columns, Design, Fit, Frame,
+    FrameAnchor, Layer, Origin, PathMode, Pt, VerticalAlign, merge,
 };
 use writer::pipeline::{self, BuildOptions, ChangeKind, InputRole};
 
@@ -144,12 +144,20 @@ fn image_gap_defaults_to_the_paragraph_spacing() {
 }
 
 #[test]
-fn undeclared_design_is_null_and_does_not_add_inputs() {
+fn an_undeclared_design_is_the_built_in_one_and_reads_no_files() {
     let dir = tempfile::tempdir().unwrap();
     let input = dir.path().join("plain.md");
     std::fs::write(&input, "# Plain\n").unwrap();
     let prepared = pipeline::prepare(&BuildOptions::new(input)).unwrap();
-    assert_eq!(prepared.design.to_json(PathMode::Real), json!(null));
+    let builtin = writer::design::defaults::follow_pdf_paper(
+        Design::default().view(APPLIED).unwrap(),
+        &prepared.config,
+    );
+    assert!(prepared.design.declared && !prepared.design.user_declared);
+    assert_eq!(
+        prepared.design.to_json(PathMode::Real),
+        builtin.to_json(PathMode::Real)
+    );
     assert!(prepared.design.referenced_files().is_empty());
 }
 
@@ -191,6 +199,17 @@ fn invalid_values_name_the_key_and_offer_unknown_key_hints() {
             .unwrap_err()
             .to_string();
         assert!(error.contains(expected), "{fixture}: {error}");
+    }
+    // T112: every backend draws the design's bullets, so there is one.
+    for bullets in [json!([]), json!("•"), json!(["•", 1])] {
+        let table = json!({"lists": {"bullets": bullets}});
+        let error = merge(&[layer(table, &root)]).unwrap_err().to_string();
+        assert!(
+            error.contains(
+                "design.lists.bullets: expected a non-empty list of marker strings"
+            ),
+            "{error}"
+        );
     }
 }
 
@@ -329,11 +348,11 @@ fn page_background_resolves_shorthand_fit_align_and_pages() {
 fn page_columns_resolve_a_count_or_a_table() {
     let base = Path::new("/");
     let page = |columns| json!({"page": {"columns": columns}});
-    // A bare count keeps the backend's gap and starts at the body.
+    // A bare count keeps the half-inch gap and starts at the body (D70).
     let design = merge(&[layer(page(json!(2)), base)]).unwrap();
     assert_eq!(
         design.page.columns,
-        Some(Columns { count: 2, gap: None, start: ColumnStart::Body })
+        Some(Columns { count: 2, gap: Pt(36.0), start: ColumnStart::Body })
     );
     let table = json!({"count": 3, "gap": "7mm", "start": "after-rule"});
     let design = merge(&[layer(page(table), base)]).unwrap();
@@ -341,7 +360,7 @@ fn page_columns_resolve_a_count_or_a_table() {
         design.page.columns,
         Some(Columns {
             count: 3,
-            gap: Some(Pt(7.0 * 72.0 / 25.4)),
+            gap: Pt(7.0 * 72.0 / 25.4),
             start: ColumnStart::AfterRule,
         })
     );
@@ -357,7 +376,7 @@ fn page_columns_resolve_a_count_or_a_table() {
     .unwrap();
     let columns = design.page.columns.unwrap();
     assert_eq!((columns.count, columns.start), (2, ColumnStart::AfterRule));
-    assert_eq!(columns.gap, Some(Pt(5.0 * 72.0 / 25.4)));
+    assert_eq!(columns.gap, Pt(5.0 * 72.0 / 25.4));
     // Unset columns stay null in the shared JSON.
     let design =
         merge(&[layer(json!({"page": {"paper": "a4"}}), base)]).unwrap();

@@ -64,7 +64,8 @@ reviewed adversarially before freezing; the review's findings are folded in.
 - License MIT (`LICENSE` in the repo root; remote `origin` is github.com/JBlaschke/writer_rs).
   Vendored: KaTeX 0.19.1 (MIT; its fonts OFL-1.1, recorded as `MIT AND OFL-1.1`), morphdom
   2.7.8 (MIT), the `mitex` typst package (Apache-2.0), Latin Modern Math 1.959 (GUST Font
-  License; for `[math] mathml_font = "embed"`), the fonts and data the `typst-assets` crate embeds (per-asset licenses enumerated in
+  License; for `[math] mathml_font = "embed"`; replaced by New Computer Modern Math Book's
+  WOFF2 in T113, R13 D28), the fonts and data the `typst-assets` crate embeds (per-asset licenses enumerated in
   `docs/spec/vendored-assets.md`), two-face syntax and theme definitions (per-file licenses
   listed by the crate), a Unicode→LaTeX symbol table derived from tylax (Apache-2.0). Every
   vendored work ships its license.
@@ -522,7 +523,7 @@ presenter_rs per R8 §10.
 | T105 | Built-in defaults layer behind a switch: `src/design/defaults/`, layer 0 with `Origin::Builtin`, em lengths, `user_declared` and `Design::view(APPLIED)` with `APPLIED` empty, `dump --design --defaults`; no output changes (decision D13) | L | T101 |
 | T106 | Bundled line metrics: s and A per family from `src/design/metrics.toml` before any font file, one warning per family nothing resolves, so output no longer depends on the installed fonts | M | T103, T105 |
 | T107 | `@writer/doc` 0.6.0: the package version wherever T97 set 0.5.0; no behaviour change; dropped if decision D14 folds M9 into 0.5.0 | S | T101 |
-| T108 | The first switch: body text, fonts, page and colours from the built-in design in all three formats; built-in CSS before the theme's entries, `writer-defaults.json` in the package, font sizes on a 0.5 pt grid (decisions D3–D5, D7, D8, D13, D16, D19) | L | T102, T104, T105, T106, T107 |
+| T108 | The first switch: body text, fonts, page and colours from the built-in design in all three formats; built-in CSS before the theme's entries, `writer-defaults.json` in the package, font sizes on a 0.5 pt grid (decisions D3–D5, D7, D8, D13, D16, D19) | L | T102, T104, T105, T106, T123 |
 | T109 | Headings, title block, abstract and contents from the built-in design; the `case` and `letter_spacing` style keys (decisions D10, D12) | M | T108 |
 | T110 | Captions, figures and images: one natural-size function (the file's DPI, else 96) for HTML, Typst, Word and LaTeX; the caption styles | M | T109, T120 |
 | T111 | Links and the colour palette: every colour literal of `styles.xml`, `lib.typ` and `callout.typ` becomes a token; links coloured and underlined in all three (decision D11) | M | T110 |
@@ -533,10 +534,11 @@ presenter_rs per R8 §10.
 | T116 | Furniture, page numbers and page background: a default page-number slot, offsets to the line box, `colors.background` as a page picture in Word (decision D6) | M | T115 |
 | T117 | Div-class styles (`center`, `left`, `right`, `small`, `large`) in the built-in design, Word's keep rules, a Word face chosen from `font` plus `weight` | M | T116 |
 | T118 | Language, hyphenation, widows and inline details: direction from `lang`, the `hyphenate`, `widows`, `orphans`, `kerning` and `ligatures` keys, superscript and subscript | M | T103, T117 |
-| T119 | HTML print: no space before the first block after a forced break; the per-style line-edge shift if decision D18 compensates (then M) | S | T118 |
+| T119 | HTML print: no space before the first block after a forced break; the per-style line-edge shift if decision D18 compensates (then M; D18 chose none, so S) | S | T118 |
 | T120 | LaTeX consumes the design for T108's domains (text, fonts, page, colours), language and metadata: class options, geometry, fonts, the callout colours, `hypersetup` and caption labels through the template's variables | M | T108 |
 | T121 | Guard test: no colour or length literal in backend sources and assets outside the defaults and an allowlist | S | T119, T120 |
 | T122 | Guide: one set of defaults, the built-in design and design.md §0.4's exceptions | S | T119, T120 |
+| T123 | `@writer/doc` 0.7.0: the package version wherever T107 set 0.6.0; no behaviour change, because writer v0.4.0 ships 0.6.0 (added 2026-11-23) | S | T107 |
 
 ### Dependency graph (what each task unblocks; derived from the dependency column)
 
@@ -718,7 +720,7 @@ key a declared style leaves unset, which keeps each backend's built-in value: a 
 about 8 pt more than under 0.4.0, R12 §7), and the title block's parts inherit `Title`'s
 alignment in all three outputs but its other keys in Word alone.
 M9 (coordinator, 2026-11-22, `docs/research/R13-single-source-defaults.md`; design.md §0.4, planned
-and not in force): T102–T122 make writer's built-in defaults a design that every backend renders, so
+and since built): T102–T122 make writer's built-in defaults a design that every backend renders, so
 that a document without `[design]` looks the same in Word, the PDF and HTML, and bring the blocks
 R12 left outside §0.3's model into it. Every task depends on R12's T101, directly or through another
 task, and owns a file of R12's only after the R12 task that owned it. Wave 26 changes no output:
@@ -727,11 +729,13 @@ fixes the HTML paragraph rule that R12 §8 leaves to it, T105 adds layer 0 and
 `Design::view(APPLIED)` with `APPLIED` empty, and T107 moves the package to 0.6.0 (dropped if
 decision D14 folds M9 into 0.5.0). T106 follows T105 because its module joins `src/design/` (an
 additive `mod metrics;` in T105's `src/design/mod.rs`), and T103 because its table stores Calibri's
-A as T103 reads it. T108 is the first switch and needs all five of T102, T104, T105, T106 and T107.
+A as T103 reads it. T108 is the first switch and needs T102, T104, T105, T106 and T123, which moves the package to
+0.7.0 because writer v0.4.0 ships 0.6.0 (2026-11-23).
 The domain tasks T109–T118 each edit `theme.css`, `lib.typ`, `styles.xml` and shared snapshots, and
 T119 edits `src/html/design.rs` after them, so they run one per wave (29–39); T120 (LaTeX) runs
 beside T109 because it touches none of those, and T110 waits for it because both edit `src/latex/`.
-T121 and T122 close the milestone in wave 40. Every brief is marked "brief, not ready for hand-off"
+T121 and T122 close the milestone in wave 40. As of 2026-12-04 every M9 task, T102–T123, is built
+on the branch `claude/m9-defaults`. Every brief is marked "brief, not ready for hand-off"
 and says what the coordinator prototypes and measures first and which of the decisions D3–D19 (R13
 §4.3, §4.6, §6.3) it needs; D13, the contract change itself, gates T105, and design.md §0.4 becomes
 §0.2 before T108's hand-off (moved from T105's on 2026-11-22, since layer 0 applies no domain

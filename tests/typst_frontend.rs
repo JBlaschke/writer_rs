@@ -6,7 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
-use writer::config::Config;
+use writer::config::{Config, Target};
 use writer::error::{Diagnostics, Level};
 use writer::ir::{
     self, Block, Document, LabelKind, Parsed, SourceInfo, SourceKind,
@@ -517,7 +517,7 @@ fn literal_bindings_are_ordered_scoped_and_content_is_walked() {
 fn recognized_import_aliases_and_item_renames_resolve_without_loading_modules()
 {
     let parsed = clean(
-        "#import \"@writer/doc:0.6.0\" as writer\n#import \"@writer/doc:0.6.0\": callout as note\n#writer.callout[One.]\n#note[Two.]\n",
+        "#import \"@writer/doc:0.7.0\" as writer\n#import \"@writer/doc:0.7.0\": callout as note\n#writer.callout[One.]\n#note[Two.]\n",
     );
     assert_eq!(nodes(&json_doc(&parsed), "callout").len(), 2);
     let unknown =
@@ -549,7 +549,7 @@ fn minimal_metadata_covers_literal_kinds_and_preserves_unmapped_variable_names()
     assert!(meta.vars.get("custom_value").is_none());
     assert!(matches!(
         parsed.document.blocks.first(),
-        Some(Block::Toc { depth: 2, span: None })
+        Some(Block::Toc { depth: 2, span: None, native_title: true })
     ));
 }
 
@@ -643,6 +643,28 @@ fn image_paths_dimensions_and_missing_resources_keep_the_asset_contract() {
 }
 
 #[test]
+fn natural_size_images_read_back_without_their_computed_width() {
+    // Writer's own Typst for an image without a size (design.md §4.5).
+    let natural = "std.layout(region => image(\"image.png\", width: calc.min(72pt, region.width, region.height * 72 / 36)";
+    let parsed = clean(&format!(
+        "#{natural}, alt: \"Plot\")) <plot>\n\nA #box({natural}))) b\n\n#figure({natural})), caption: [])\n"
+    ));
+    let value = json_doc(&parsed);
+    let images = nodes(&value, "image");
+    assert_eq!(images.len(), 3);
+    for image in &images {
+        assert!(image["attrs"]["pairs"].get("width").is_none());
+    }
+    assert_eq!(images[0]["attrs"]["id"], "plot");
+    assert_eq!(images[0]["alt"][0]["text"], "Plot");
+    let figure = &nodes(&value, "figure")[0];
+    assert_eq!(figure["kind"], "image");
+    assert!(figure["caption"].is_null());
+    let wrong = parse("#std.layout(region => [x])\n");
+    assert!(codes(&wrong.diagnostics).contains(&"E-TYP-ARG-INVALID"));
+}
+
+#[test]
 fn figure_kinds_are_inferred_then_downgraded_to_preserve_exact_body_shapes() {
     let parsed = clean(
         "#figure(image(\"image.png\"))\n#figure([#image(\"image.png\")])\n#figure(table(columns: 1, [A]))\n#figure(raw(\"x\", block: true))\n#figure([$ x $])\n#figure([A paragraph], kind: image)\n#figure([#figure(image(\"image.png\"))], kind: image)\n",
@@ -730,6 +752,54 @@ fn table_tracks_alignments_sections_and_spans_form_a_valid_grid() {
     assert_eq!(table["foot"][0]["cells"].as_array().unwrap().len(), 3);
 }
 
+/// Typst's `left` and `right` are physical sides and `start` and `end` turn
+/// with the text, as the PDF lays them out (D62). An `align` call's class
+/// names the start (`left`) or the end (`right`), so in right-to-left text
+/// `left` becomes the end; a table column's alignment is a physical side,
+/// so `start` becomes the right. An included file runs in its includer's
+/// language.
+#[test]
+fn right_to_left_alignments_keep_typsts_sides() {
+    let body = "#align(start)[S]\n#align(end)[E]\n#align(left)[L]\n\
+                #align(right)[R]\n\
+                #table(columns: 4, align: (left, right, start, end), \
+                table.cell(align: start)[A], [B], [C], [D])\n";
+    let read = |lang: &str| {
+        let main = format!(
+            "#show: writer-doc.with(lang: \"{lang}\")\n{body}\
+             #include \"child.typ\"\n"
+        );
+        let dir = project(&[
+            ("main.typ", main.as_str()),
+            ("child.typ", "#align(left)[C]\n"),
+        ]);
+        let parsed = parse_file(&dir.path().join("main.typ"));
+        assert!(!parsed.diagnostics.has_errors(), "{:?}", parsed.diagnostics);
+        let value = json_doc(&parsed);
+        let classes: Vec<String> = nodes(&value, "div")
+            .iter()
+            .map(|div| div["attrs"]["classes"][0].as_str().unwrap().into())
+            .collect();
+        let table = nodes(&value, "table")[0];
+        let columns: Vec<String> = table["columns"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|column| column["align"].as_str().unwrap().into())
+            .collect();
+        let cell = table["body"][0]["cells"][0]["align"].clone();
+        (classes, columns, cell)
+    };
+    let (classes, columns, cell) = read("ar");
+    assert_eq!(classes, ["left", "right", "right", "left", "right"]);
+    assert_eq!(columns, ["left", "right", "right", "left"]);
+    assert_eq!(cell, "right");
+    let (classes, columns, cell) = read("en");
+    assert_eq!(classes, ["left", "right", "left", "right", "left"]);
+    assert_eq!(columns, ["left", "right", "left", "right"]);
+    assert_eq!(cell, "left");
+}
+
 #[test]
 fn table_cells_flatten_paragraphs_drop_blocks_warn_and_pad_the_last_row() {
     let parsed = parse(
@@ -789,10 +859,23 @@ fn mitex_removes_only_the_exact_leading_configured_macro_block() {
     assert_eq!(math[1]["dialect"], "latex");
 }
 
+/// writer's own call for a notebook panel's subcaption reads back as the
+/// span the emitter wrote it from (D70).
+#[test]
+fn a_subcaption_call_reads_back_as_its_span() {
+    let parsed = clean(
+        "#import \"@writer/doc:0.7.0\": *\nA #writer-subcaption[Left] panel.\n",
+    );
+    let value = json_doc(&parsed);
+    let span = nodes(&value, "span")[0];
+    assert_eq!(span["attrs"]["classes"], serde_json::json!(["subcaption"]));
+    assert_eq!(span["inlines"][0]["text"], "Left");
+}
+
 #[test]
 fn listing_and_code_cells_preserve_input_options_and_each_output_candidate() {
     let parsed = clean(
-        "#import \"@writer/doc:0.6.0\": *\n#listing(numbered: true, start: 4, highlight: \"4-5\", plain: true)[```rust\nlet x = 1;\nlet y = 2;\n```]\n\n#code-cell(index: 2, count: 7, lang: \"python\", input: ```python\nprint(42)\n```)[First output.][Second output.]\n",
+        "#import \"@writer/doc:0.7.0\": *\n#listing(numbered: true, start: 4, highlight: \"4-5\", plain: true)[```rust\nlet x = 1;\nlet y = 2;\n```]\n\n#code-cell(index: 2, count: 7, lang: \"python\", input: ```python\nprint(42)\n```)[First output.][Second output.]\n",
     );
     let value = json_doc(&parsed);
     let code = nodes(&value, "code_block")[0];
@@ -808,6 +891,136 @@ fn listing_and_code_cells_preserve_input_options_and_each_output_candidate() {
     assert_eq!(cell["outputs"].as_array().unwrap().len(), 2);
     assert_eq!(cell["outputs"][0]["candidates"][0]["mime"], "text/x-typst");
     assert!(parsed.document.features.code && parsed.document.features.notebook);
+}
+
+#[test]
+fn code_cells_read_back_the_prompts_and_output_kinds() {
+    // T113: the emitter's `prompts:` is checked and its `kinds:` give each
+    // output its kind back; an error's name and value are not in the
+    // source, and only a result keeps the count.
+    let parsed = clean(concat!(
+        "#import \"@writer/doc:0.7.0\": *\n",
+        "#code-cell(index: 1, count: 4, lang: \"python\", prompts: true, ",
+        "kinds: (\"stderr\", \"result\", \"error\", \"display\"), ",
+        "input: none)[A][B][C][D]\n",
+    ));
+    let value = json_doc(&parsed);
+    let outputs = &nodes(&value, "cell")[0]["outputs"];
+    let kinds = outputs
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|output| {
+            (output["kind"].clone(), output["execution_count"].clone())
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        kinds,
+        [
+            (json!({"kind": "stream", "name": "stderr"}), Value::Null),
+            (json!({"kind": "result"}), json!(4)),
+            (json!({"kind": "error", "ename": "", "evalue": ""}), Value::Null),
+            (json!({"kind": "display"}), Value::Null),
+        ]
+    );
+    // An output written as one plain raw block gets back the class the
+    // notebook reader gives its kind, which picks Word's and HTML's box
+    // (C23); an output of other blocks (a paragraph here) is left alone.
+    let parsed = clean(concat!(
+        "#import \"@writer/doc:0.7.0\": *\n",
+        "#code-cell(index: 1, count: 4, lang: \"python\", prompts: true, ",
+        "kinds: (\"stderr\", \"result\", \"error\", \"display\", \"stdout\"), ",
+        "input: none)[\n```\nA\n```\n][\n```\nB\n```\n][\n```\nC\n```\n]",
+        "[\n```\nD\n```\n][E]\n",
+    ));
+    let value = json_doc(&parsed);
+    let outputs = &nodes(&value, "cell")[0]["outputs"];
+    let classes = outputs
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|output| {
+            output["candidates"][0]["blocks"][0]["attrs"]["classes"].clone()
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        classes,
+        [
+            json!(["output-stream-stderr"]),
+            json!(["output-text"]),
+            json!(["output-error"]),
+            json!(["output-text"]),
+            Value::Null,
+        ]
+    );
+    // An unknown kind is an argument error.
+    let parsed =
+        parse("#code-cell(index: 1, kinds: (\"stdout\", \"other\"))[A][B]\n");
+    assert!(
+        codes(&parsed.diagnostics).contains(&"E-TYP-ARG-INVALID"),
+        "{:?}",
+        parsed.diagnostics
+    );
+}
+
+#[test]
+fn a_notebooks_error_outputs_keep_their_frame_through_typst() {
+    // C23 after a round trip: the .typ writer emits for a notebook builds
+    // the same error box in Word and HTML as the notebook does.
+    let notebook = concat!(
+        r#"{"cells":[{"cell_type":"code","execution_count":1,"id":"c","#,
+        r#""metadata":{},"outputs":["#,
+        r#"{"name":"stderr","output_type":"stream","text":["WARNED\n"]},"#,
+        r#"{"ename":"ValueError","evalue":"bad","output_type":"error","#,
+        r#""traceback":["FAILED"]}],"source":["x = 1"]}],"#,
+        r#""metadata":{"language_info":{"name":"python"}},"#,
+        r#""nbformat":4,"nbformat_minor":5}"#,
+    );
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("writer.toml"), "[build]\nout_dir = 'out'\n")
+        .unwrap();
+    fs::write(dir.path().join("n.ipynb"), notebook).unwrap();
+    let mut worlds = WorldSlot::new();
+    let build = |input: &str, targets: &[Target], worlds: &mut WorldSlot| {
+        let opts = BuildOptions::new(dir.path().join(input));
+        let report = pipeline::build_targets(&opts, targets, worlds);
+        assert!(!report.diagnostics.has_errors(), "{:?}", report.diagnostics);
+        targets
+            .iter()
+            .map(|target| {
+                let result =
+                    report.targets.iter().find(|t| t.target == *target);
+                result.unwrap().written.as_ref().unwrap()[0].clone()
+            })
+            .collect::<Vec<_>>()
+    };
+    let typ = build("n.ipynb", &[Target::Typst], &mut worlds);
+    fs::copy(&typ[0], dir.path().join("rt.typ")).unwrap();
+    let written = build("rt.typ", &[Target::Docx, Target::Html], &mut worlds);
+    let docx = fs::read(&written[0]).unwrap();
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(docx)).unwrap();
+    let mut document = String::new();
+    std::io::Read::read_to_string(
+        &mut archive.by_name("word/document.xml").unwrap(),
+        &mut document,
+    )
+    .unwrap();
+    for text in ["WARNED", "FAILED"] {
+        let at = document.find(&format!(">{text}<")).unwrap();
+        let start = document[..at].rfind("<w:p>").unwrap();
+        let paragraph = &document[start..at];
+        assert!(paragraph.contains("w:fill=\"FBEDED\""), "{paragraph}");
+        assert!(
+            paragraph.contains(
+                "<w:left w:val=\"single\" w:sz=\"12\" w:space=\"8\" \
+                 w:color=\"CC0000\"/>"
+            ),
+            "{paragraph}"
+        );
+    }
+    let html = fs::read_to_string(&written[1]).unwrap();
+    assert!(html.contains("<pre class=\"hl-code output-stream-stderr\">"));
+    assert!(html.contains("<pre class=\"hl-code output-error\">"));
 }
 
 #[test]
@@ -1371,7 +1584,7 @@ fn composed_literal_arrays_count_shared_string_bytes_before_cloning() {
 #[test]
 fn normal_literal_arrays_and_dictionary_aliases_remain_usable() {
     let parsed = clean(
-        "#import \"@writer/doc:0.6.0\": *\n#let first = (name: \"Ada\")\n#let authors = (first, (name: \"Grace\"))\n#show: writer-doc.with(authors: authors)\n#let widths = (1fr, 2fr)\n#table(columns: widths, [A], [B])\n",
+        "#import \"@writer/doc:0.7.0\": *\n#let first = (name: \"Ada\")\n#let authors = (first, (name: \"Grace\"))\n#show: writer-doc.with(authors: authors)\n#let widths = (1fr, 2fr)\n#table(columns: widths, [A], [B])\n",
     );
     assert_eq!(
         parsed

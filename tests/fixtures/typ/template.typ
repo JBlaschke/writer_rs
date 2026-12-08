@@ -1,1 +1,1 @@
-#import "@writer/doc:0.6.0": writer-doc
+#import "@writer/doc:0.7.0": writer-doc

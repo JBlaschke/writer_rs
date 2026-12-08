@@ -15,5 +15,5 @@
   31.88   31.86   31.85   31.85   31.50  ok                 HZ1 EFH → HAA1 EFH (BA)
   37.58   37.52   37.52   37.52   37.50  ok                 HAA1 EFH → HAE1 EFH (BA)
   37.58   37.53   37.52   37.52   37.50  ok                 HAE1 EFH → HAF1 EFH (FirstParagraph)
-      -  832.73       -       -       -  -                  p1 at: 1
-xfmt result: p3: 15 gaps checked, 0 outside tolerance; print: 15 baselines, 0 off the 0.75 pt grid, mean gap after c -0.01 pt against the PDF over 14 gaps ok
+ 824.52  824.49       -       -  824.25  ok                 p1 at: 1
+xfmt result: p3: 16 gaps checked, 0 outside tolerance; print: 16 baselines, 0 off the 0.75 pt grid, mean gap after c -0.01 pt against the PDF over 14 gaps ok

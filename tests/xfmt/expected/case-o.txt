@@ -1,0 +1,11 @@
+== case-o
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: OA1 EFH (FirstParagraph)
+  38.74   38.73   38.24   38.72   38.25  ok                 OA1 EFH → OB1 = "OD1 EFH" # EFH (SourceCode)
+  14.24   14.25   14.25   14.25   14.25  ok                 OB1 = "OD1 EFH" # EFH → print("OC1 EFH") # OB2 (SourceCode)
+  14.24   14.25   14.25   14.25   14.25  ok                 print("OC1 EFH") # OB2 → OB1 # OB3 EFH (SourceCode)
+  45.89   45.90   45.88   45.88   45.75  ok                 OB1 # OB3 EFH → OC1 EFH (CellOutput)
+  45.89   45.90   45.88   45.88   45.75  ok                 OC1 EFH → 'OD1 EFH' (CellOutput)
+  37.40   37.42   37.89   37.40   38.25  ok                 'OD1 EFH' → OE1 EFH (FirstParagraph)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-o: 8 gaps checked, 0 outside tolerance; print: 8 baselines, 0 off the 0.75 pt grid, mean gap after c +0.01 pt against the PDF over 6 gaps

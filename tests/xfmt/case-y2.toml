@@ -1,0 +1,32 @@
+# T117's probe (y2): a spaced div that starts with a heading or code and
+# ends with a rule or code (C74); the classes nested and in a note (C69,
+# C75), on lines that end in a stop (C73); a table among paragraphs in the
+# spaced div and one opening it, with two paragraphs after it, and a
+# bordered div around a table (from T114). Only what the harness needs, and
+# the two divs' styles.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[design.styles.boxed]
+space_before = "30pt"
+space_after  = "30pt"
+
+[design.styles.framed]
+border = { side = "all", width = "0.75pt", gap = "4pt" }

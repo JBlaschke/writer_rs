@@ -1,0 +1,23 @@
+FLUSH
+
+- BULLETA
+  - BULLETB
+    - BULLETC
+      - BULLETD
+
+1. NUMBERA
+   1. NUMBERB
+
+- [ ] TASKA
+- [x] TASKB
+
+TERM
+:   DESCRIPTION
+
+> QUOTEA
+>
+> > QUOTEB
+
+---
+
+AFTER

@@ -1,0 +1,23 @@
+== case-p
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: PA1 EFH (FirstParagraph)
+  41.11   41.10   41.10   41.10   41.25  ok                 PA1 EFH → PB1 EFH PB2 EFH (Compact)
+  29.36   29.35   29.34   29.34   29.25  ok                 PB1 EFH PB2 EFH → PC1 EFH PC2 EFH (Compact)
+  28.61   28.60   28.59   28.59   28.50  ok                 PC1 EFH PC2 EFH → PD1 EFH PD2 EFH (Compact)
+  41.11   41.10   41.10   41.10   41.25  ok                 PD1 EFH PD2 EFH → PE1 EFH (FirstParagraph)
+  41.11   41.10   41.10   41.10   41.25  ok                 PE1 EFH → PF1 EFH PF2 EFH (Compact)
+  29.36   29.35   29.34   29.34   29.25  ok                 PF1 EFH PF2 EFH → PG1 EFH PG2 EFH (Compact)
+  48.11   48.10   48.09   48.09   48.00  ok                 PG1 EFH PG2 EFH → PH1 EFH PH2 EFH (Compact)
+  29.36   29.35   29.34   29.34   29.25  ok                 PH1 EFH PH2 EFH → PK1 EFH PK2 EFH (Compact)
+  61.08   61.07   59.59   61.06   59.25  ok                 PK1 EFH PK2 EFH → PL1 EFH (Heading2)
+  39.02   39.03   40.49   39.02   40.50  ok                 PL1 EFH → PM1 EFH PM2 EFH (Compact)
+  29.36   29.35   29.34   29.34   30.00  ok                 PM1 EFH PM2 EFH → PN1 EFH PN2 EFH (Compact)
+  41.11   41.10   41.10   41.10   40.50  ok                 PN1 EFH PN2 EFH → PP1 EFH (FirstParagraph)
+  35.96   35.96   36.09   35.95   36.75  ok                 PP1 EFH → Table 1: PQ1 EFH (TableCaption)
+  29.85   29.83   29.66   29.80   29.25  ok                 Table 1: PQ1 EFH → PR1 EFH PR2 EFH (Compact)
+  29.36   29.35   29.34   29.34   29.25  ok                 PR1 EFH PR2 EFH → PS1 EFH PS2 EFH (Compact)
+  43.86   43.85   43.84   43.84   44.25  ok                 PS1 EFH PS2 EFH → PT1 EFH (FirstParagraph)
+  41.11   41.10   41.10   41.10   40.50  ok                 PT1 EFH → PU1 EFH PU2 EFH (Compact)
+  29.36   29.35   29.34   29.34   30.00  ok                 PU1 EFH PU2 EFH → PV1 EFH PV2 EFH (Compact)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-p: 20 gaps checked, 0 outside tolerance; print: 20 baselines, 0 off the 0.75 pt grid, mean gap after c +0.01 pt against the PDF over 18 gaps ok

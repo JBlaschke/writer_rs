@@ -31,6 +31,22 @@ pub fn run(args: &DumpArgs, global: &GlobalArgs) -> anyhow::Result<ExitCode> {
         let design = prepared
             .design
             .view(crate::design::Domains::ALL)
+            .map(|design| {
+                let followed = crate::design::defaults::follows_pdf_paper(
+                    &design, &prepared.config,
+                );
+                let mut design = crate::design::defaults::follow_pdf_paper(
+                    design, &prepared.config,
+                );
+                if followed
+                    && let Some(origin) = pipeline::pdf_paper_origin(&prepared)
+                {
+                    let path = vec!["page".into(), "paper".into()];
+                    design.origins.insert(path, origin);
+                }
+                design.fill_document_keys(&prepared.document.meta);
+                design
+            })
             .map_err(|error| {
                 report_diagnostics(&diagnostics, global);
                 locate(error, input)

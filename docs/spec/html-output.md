@@ -22,7 +22,8 @@ lifted from presenter_rs (R8 §3.4, §3.6, §5, §10 steps 9, 18–19) with the 
   `checked`, `data-writer-document`). Void elements have no slash (`<img …>`, `<br>`, `<hr>`, `<input …>`, `<col …>`).
 - **Pass-through pairs** of `Attrs.pairs` (every IR node with `attrs`: `Heading`, `Div`, `Span`, `Callout`, `Figure`,
   `CodeBlock`, `Table`, `Math`, `Code`, `Link`, `Image`, `Cell`): a key the element consumes (listed per element) is
-  skipped; `custom-style` (DOCX) and `ansi` (notebook-mapping.md §5) are skipped everywhere; `style`, `title` (only
+  skipped; `custom-style` (DOCX), `ansi` (notebook-mapping.md §5) and `typst-block` (a `.typ` source's `block[..]`,
+  typst-dialect.md §2; design.md D67) are skipped everywhere; `style`, `title` (only
   where the element has no title of its own), `lang`, `dir`, `role` and keys starting with `data-` or `aria-` are
   written as `key="value"`; any other key `k` is written `data-k="value"`. A key equal to an attribute the emitter
   writes on that element (its own or a position attribute) is merged: `style` is appended after `;` (as for `Image`);
@@ -77,6 +78,9 @@ whole `header` when all are absent. Title, subtitle and date are plain strings (
 ```
 `abstract-title` text: `meta.vars["abstract-title"]` when a string (pandoc's variable), else
 `term(&lang, Term::Abstract)`. Abstract blocks get no position attributes (spans relative to the YAML string).
+Since T118 (design.md §0.4, D57, D58) the authors stand one under another, as in the PDF and Word (`theme.css`'s
+flex row of `.authors` is gone), and the design's title-block rules set the affiliation, the email and the id each on a
+line of its own in the contact look (`affiliation_size`, `affiliation_color`); the markup is unchanged.
 
 ### 1.4 Blocks
 `C` = container content per W2; `INL` = inlines (§1.13).
@@ -97,7 +101,7 @@ whole `header` when all are absent. Title, subtitle and date are plain strings (
 | `Div{attrs, blocks}` | `<div id class …>C</div>`; a `columns` div's `widths` pair becomes `style="grid-template-columns:<value>"` (consumed); a `column` div's `width` pair is consumed and not written (presenter's rule: the parent's `widths` sizes columns) |
 | `Raw{format:"html"}` | the text verbatim, plus `\n` if it does not end with one; other formats: nothing |
 | `ThematicBreak` | `<hr>` |
-| `PageBreak` | `<div class="page-break"></div>` |
+| `PageBreak` | `<div class="page-break"></div>`. A break with no rendered block after it, or inside a list item, a quote, a callout, a figure, a definition list, a footnote, the abstract or a div the PDF makes a block, never reaches the emitter: the pipeline removes it with a warning (`page-break-trailing`) or an error (`page-break-in-container`; design.md D66, D67) |
 | `Toc{depth}` | §1.10 |
 | `Bibliography` | §1.12 |
 | `Cell` | §1.9 |
@@ -111,8 +115,10 @@ whole `header` when all are absent. Title, subtitle and date are plain strings (
 <pre id class="hl-code[ numbered][ classes]" style="counter-reset:line S-1" …><code class="language-LANG">LINES</code></pre>
 ```
 - Attributes come from `markdown::code::CodeAttrs::from_attrs(&attrs)` (markdown-dialect.md §4.6; struct in
-  Deviations). `numbered` is added when `CodeAttrs.numbered`; `style` only when numbered and `start ≠ 1` (value
-  `start − 1`); `class="language-LANG"` only when `lang` is `Some` (verbatim, escaped). Consumed pairs: `start`,
+  Deviations). `numbered` is added when `CodeAttrs.numbered`; `style` only when numbered, holding
+  `counter-reset:line S-1` when `start ≠ 1` and `--_line-digits:D` when the last line's number has D > 3 digits (the
+  numbers' column is max(3, D) ch wide, as in the PDF; T113), joined by `;`; `class="language-LANG"` only when `lang`
+  is `Some` (verbatim, escaped). Consumed pairs: `start`,
   `highlight`, `lines`, `caption`, `include`, `trim`, `escape`, `ansi`; classes `numbered` and `plain` are not repeated.
 - `LINES`: drop one trailing `\n`, read `\r\n` as `\n`, split on `\n` (empty text → no lines); each line is
   `<span class="line">…</span>`, or `<span class="line highlight">…</span>` when `CodeAttrs::is_highlighted(start + i)`
@@ -137,7 +143,7 @@ whole `header` when all are absent. Title, subtitle and date are plain strings (
   pub enum SyntaxChoice { Plain, Unknown, Syntax(&'static SyntaxReference) }
   pub fn resolve_syntax(lang: Option<&str>, plain: bool) -> SyntaxChoice;                  // aliases + rules above
   pub fn highlight_lines(syntax: &SyntaxReference, text: &str) -> Option<Vec<String>>;      // one HTML string per line, spans closed
-  pub fn builtin_code_theme(name: &str) -> Option<&'static syntect::highlighting::Theme>;  // exact two-face as_name(); None for ansi, base16, base16-256 (§3.3)
+  pub fn builtin_code_theme(name: &str) -> Option<&'static syntect::highlighting::Theme>;  // crate::syntax::builtin_theme: "InspiredGitHub" is writer.tmTheme (T113), else exact two-face as_name(); None for ansi, base16, base16-256 (§3.3)
   pub fn code_theme_css(theme: &syntect::highlighting::Theme) -> String;                   // css_for_theme_with_class_style(…, hl-)
   ```
 
@@ -183,6 +189,13 @@ column's align at the cell's starting column (the first column not covered by an
 from above); `Default` writes none. `colspan`/`rowspan` only when > 1. `Table.attrs` give `id`/classes/pairs; a
 captioned table sits in its `Figure`.
 
+> **Contract change (T114, 2026-11-28; D30, C37).** When every column has a width and their sum `S` is under 1,
+> the table gets `style="width:S%"` (`S × 100`, the same two-decimal form), so that it is their sum wide as in Word
+> and the PDF, and each `<col>` is its share of it, `width × 100 / S` %; a sum of 1 or more writes no table width
+> and the shares of 1 (`P` as above). With a column without a width the table keeps the design's width
+> (`[design.table] width`, §7) and the `<col>`s their plain `P`. An empty cell holds one line through the design's
+> `td:empty::before, th:empty::before { content: "\200b" }`, as in Word.
+
 ### 1.8 Math (hook implemented by T1A per `docs/spec/math.md`)
 The emitter never converts math. For every `Inline::Math` and `Block::Math` it calls the hook:
 ```rust
@@ -196,7 +209,10 @@ pub trait MathHook {   // returns exactly one element, `<span class="math inline
 pub struct KatexOnly { pub usage: MathUsage }   // T13's hook: unit tests, and the pipeline until T1A's MathRenderer
 // src/html/math.rs (T1A, math.md §4): the image and typst routes compile through the borrowed World
 pub struct MathRenderer<'a> { /* private */ }
-impl<'a> MathRenderer<'a> { pub fn new(config: &'a Config, world: &'a mut WriterWorld) -> MathRenderer<'a>; }   // + impl MathHook
+impl<'a> MathRenderer<'a> {
+    pub fn new(config: &'a Config, world: &'a mut WriterWorld) -> MathRenderer<'a>;
+    pub fn with_design(self, design: &Design) -> Self;   // image size in em of the declared text.size (T113, math.md §4.4)
+}   // + impl MathHook
 ```
 `span` = the `Block::Math`'s span; for `Inline::Math` (no span in ir.md) the span of the nearest enclosing block that
 has one (`None` in the title block and abstract).
@@ -259,7 +275,9 @@ Entries = `resolved.toc` with `level ≤ depth`; an entry is the child of the ne
 else top-level. Inlines in anchor context (§1.1); no number span when `number` is `None`; an item with children writes
 `<li><a…>…</a>\n<ol>\n…</ol>\n</li>` as shown. The entry whose `anchor` is `refs` (references.md §4.8) renders
 §1.12's heading text (`reference-section-title` when a string, else its inlines) instead of its inlines. Title:
-`meta.vars["toc-title"]` when a string, else `term(&lang, Term::Contents)`. No entries → nothing.
+`meta.vars["toc-title"]` when a string, else `term(&lang, Term::Contents)`. No entries → nothing;
+`pipeline::prepare` removes such a block first, with the warning `toc-empty`, so it never reaches the emitter
+(design.md D68).
 
 ### 1.11 Footnotes
 - `Inline::Footnote{number n}`: `<sup class="footnote-ref"><a id="fnref-n" href="#fn-n" role="doc-noteref">n</a></sup>`;
@@ -267,7 +285,8 @@ else top-level. Inlines in anchor context (§1.1); no number span when `number` 
   §4.3 document order (abstract first; a footnote's blocks at its first reference), not in emission order; a
   `Footnote` or `FootnoteRef` with `number: None` (never after resolve) writes nothing.
 - `footnotes` fragment, items in number order, the backlinks (`↩︎` = U+21A9 U+FE0E) of every reference appended to the
-  last `<p>` of the item (or as a new `<p>` when the last block is not a paragraph), separated by one space:
+  last `<p>` of the item, or of the quote (through nested quotes) the item ends in when that ends in a paragraph
+  (since T115), or as a new `<p>` when the last block is neither, separated by one space:
 ```html
 <section class="footnotes" role="doc-endnotes">
 <hr>
@@ -279,9 +298,41 @@ else top-level. Inlines in anchor context (§1.1); no number span when `number` 
 </section>
 ```
   The k-th backlink (k ≥ 2) shows `↩︎<sup>k</sup>`. Abstract footnotes come first (markdown-dialect.md §2.2).
+  Since T115 (2026-11-28; design.md §0.4 "Footnotes and bibliography", exception 1) the endnotes' look is the
+  design's (`note_rules`, design.md §5.3): `.footnotes` takes `Footnote Text`'s size on the body's line height,
+  `.footnotes>hr` is `[design.footnotes] separator` (its `length` of the text width from the left, a `border-top` of
+  its `width` in its `color`, `clearance` above and `gap` below), two notes are `gap` apart, and so are a note's
+  paragraphs, lists and quotes, those of a quote in a note and a loose list's items (D33, C52; code, tables, callouts,
+  equations and figures keep their own spaces). `Footnote Text`'s `align` is `.footnotes`' `text-align`, and its
+  `indent.left` and `indent.right` are margins on `.footnotes>ol>li`; its first-line indent, the number's place in
+  Word and the PDF (D32), is not HTML's, whose numbers keep the list's column. `.footnote-ref` takes `Footnote
+  Reference`'s size; neither it nor a back-link grows a line (`line-height:0`), and both keep the text colour (C44).
+  Since T115's follow-up (2026-11-29, D36) a mark rises by `[design.footnotes] raise` at the size of the text around
+  it, as in the PDF and Word, as a `vertical-align` length in `rem` (`mark_raise_rules`): `.footnote-ref` takes the
+  raise at `text.size` (`0.2727rem`, 3 pt, at layer 0), and the marks in a heading (`h1:where(:not(.title))` and
+  `.references-title`, `h2`…`h6`, an unlisted heading's selectors), the title (`.title`), the subtitle
+  (`p.subtitle`), a caption (`figcaption`, `.kind-table>figcaption`, `.kind-image>figcaption`,
+  `.kind-other>figcaption`), a quote (`blockquote`), a table cell (`th`, `td`) or a note (`.footnotes`) take the
+  raise at that style's size where it differs from the raise they would otherwise inherit: at layer 0 `h1` 5 pt
+  (`0.4545rem`), `h2` 4 pt, `h3` and the subtitle 3.5 pt, the title 6.5 pt, a caption and a note 2.5 pt
+  (`0.2273rem`). A rule is the built-in part's unless the raise or, for an em raise, `text.size` or one of the sizes
+  it reads comes from a user layer; a length raises every mark alike and writes `.footnote-ref`'s rule alone. A mark
+  in text of another style of its own size (a custom style's div, a callout's title) keeps the body's raise
+  (design.md exception 1).
+  A note that ends in a quote takes its back-links in the quote's last paragraph, so that the next note is the gap
+  below its last line; a note that ends in a list, code, a table or a rule still gets them in a `<p>` of their own,
+  whose line adds to the space below that note (exception 1).
 
 ### 1.12 Citations, bibliography, references
-- `Inline::Cite`: `<span class="citation" data-cites="K1 K2">INL</span>` (item keys, one space); `resolved: None`
+- `Inline::Cite`: `<span class="citation" data-cites="K1 K2">INL</span>` (item keys, one space). Since T115 (D34)
+  each cited item in `INL` (a `csl-item` span of `src/cite/render.rs`, `item_key`) is its own link to its entry,
+  `<a href="#ref-K1" role="doc-biblioref">…</a>`, with the affixes and delimiters outside it, as Pandoc's
+  `link-citations` writes it: `(<a href="#ref-doe2020" role="doc-biblioref">Doe &amp; Smith, 2020</a>; <a
+  href="#ref-lee2019" role="doc-biblioref">Lee et al., 2019</a>)`. An item is linked only when the bibliography
+  lists its key, and never inside a link or around one (a note style's item that holds a DOI or URL link, an item
+  that a link holds): HTML cannot nest links, so such an item is written unlinked, as in Word and the PDF
+  (`cite::render::holds_link`). A collapsed range links only its visible items ("1–4" links 1 and 4). The entries
+  link nowhere back. `resolved: None`
   (unresolved IR only; resolve replaces a failing cite by references.md §4.7's `Span.unresolved-reference`) →
   `<span class="citation unresolved" data-cites="K1 K2">[?K1; K2]</span>`, the text of that placeholder. Note-class
   footnotes are made by resolve (references.md owns footnote numbers); the emitter never makes footnotes.
@@ -295,6 +346,10 @@ else top-level. Inlines in anchor context (§1.1); no number span when `number` 
   `hanging-indent` only when `hanging_indent`; the level-1 heading is always written (references.md §4.8 lists it in
   `resolved.toc` with anchor `refs`), its text `meta.vars["reference-section-title"]` when a string, else
   `term(&lang, Term::Bibliography)`; without `prefix` an entry is `<div id class="csl-entry">INL</div>`.
+  Since T115 the entries' look is the design's `Bibliography` style (`bibliography_rules`, design.md §5.3): its
+  size and space below on `.csl-entry`, and its `indent.hanging` as the label column (`.csl-left-margin` floats left
+  with that `min-width`, `.csl-right-inline` starts there, a wider label pushes the text right of it) and as the
+  hanging indent under `.hanging-indent` (C47). `.references` and `.csl-bib-body` are hooks with no theme rule.
 - `Inline::Ref`: `<a class="ref" href="#ANCHOR">TEXT</a>` (`resolved.text` in anchor context; `ANCHOR` =
   `resolved.anchor`, the label verbatim); empty anchor → `<span class="ref">TEXT</span>`; unresolved →
   `<span class="ref unresolved">[?TARGET]</span>`. `RefForm` changes nothing; `Page` renders as Normal, which
@@ -304,12 +359,12 @@ else top-level. Inlines in anchor context (§1.1); no number span when `number` 
 | IR | HTML |
 |---|---|
 | `Text` | escaped text |
-| `Emph`, `Strong`, `Strikeout`, `Subscript`, `Superscript`, `Underline` | `<em>`, `<strong>`, `<del>`, `<sub>`, `<sup>`, `<u>` |
-| `SmallCaps` | `<span class="smallcaps">` |
+| `Emph`, `Strong`, `Strikeout`, `Subscript`, `Superscript`, `Underline` | `<em>`, `<strong>`, `<del>`, `<sub>`, `<sup>`, `<u>`; since T118 the design sizes and shifts `sub` and `sup` (`[design.text] script_size`, `superscript_raise`, `subscript_lower`; design.md §5.2, D54) |
+| `SmallCaps` | `<span class="smallcaps">` (`font-variant-caps: small-caps`, T118) |
 | `Code{text, attrs}` | `<code id class …>text</code>` (never highlighted) |
 | `Math` | §1.8 |
 | `Link{inlines, url, title, attrs}` | `<a id class href="URL" title="T" …>INL</a>` (`title` only when `Some`); content in anchor context |
-| `Image{alt, url, title, attrs}` | `<img id class src="URL" alt="ALT" title="T" style="…" …>`; `ALT` = `ir::plain_text(alt)`; `width`/`height` (consumed) → `style="width:V;height:V"` (bare numbers get `px`), a `style` pair appended after `;` |
+| `Image{alt, url, title, attrs}` | `<img id class src="URL" alt="ALT" title="T" style="…" …>`; `ALT` = `ir::plain_text(alt)`; `width`/`height` (consumed) → `style="width:V;height:V"` (bare numbers get `px`); neither, for an `asset:` image with a natural size (design.md §4.5, T110; the turned size of an EXIF quarter turn, as Chrome draws it; the URL's query and fragment ignored) → `style="width:<px>px"`, which the theme's `max-width:100%` clamps; a `style` pair appended after `;` |
 | `Footnote`, `FootnoteRef` | §1.11 |
 | `Ref`, `Cite` | §1.12 |
 | `LineBreak` | `<br>` + `\n` |
@@ -339,21 +394,28 @@ pub struct EmitOptions<'a> { pub config: &'a Config /* effective */, pub positio
 pub struct Emitted { pub title_block: String, pub body: String, pub footnotes: String, pub toc: String, pub main: String, pub math: MathUsage }
 pub fn emit(document: &Document, opts: &mut EmitOptions<'_>) -> Emitted;
 pub fn escape(text: &str) -> String;
-/// Every class the emitter writes on its own (not the user's); §7 requires the default theme to style each.
-pub const MARKUP_CLASSES: &[&str] = &["title-block", "title", "subtitle", "authors", "author", "author-name", "author-affiliation",
-  "author-email", "author-id", "date", "abstract", "abstract-title", "number", "task-list", "task-list-item", "hl-code", "numbered",
-  "line", "highlight", "figure", "kind-image", "kind-table", "kind-listing", "kind-other", "caption-label", "align-left", "align-center",
-  "align-right", "equation", "equation-number", "math", "inline", "display", "math-source", "math-error", "callout", "callout-note", "callout-tip",
-  "callout-important", "callout-warning", "callout-caution", "callout-title", "page-break", "toc", "toc-title", "references",
-  "csl-bib-body", "hanging-indent", "references-title", "csl-entry", "csl-left-margin", "csl-right-inline", "citation", "unresolved",
-  "ref", "footnotes", "footnote-ref", "footnote-back", "smallcaps", "cell", "cell-input", "cell-prompt", "cell-outputs", "output",
-  "output-stream", "stdout", "stderr", "output-error", "output-display", "output-result"];
+/// Every class the emitter writes on its own (not the user's); §7 requires the default theme to style each. The
+/// three lists' names are in src/html/emit.rs, which this box does not copy (D74, C153).
+pub const MARKUP_CLASSES: &[&str] = &[/* 70 names: "title-block", "title", …, "output-result" */];
+/// The classes the frontends, resolve and the notebook reader give the IR, which HTML writes as they are (§7).
+pub const FRONTEND_CLASSES: &[&str] = &[/* "overline", …, "output-json" */];
+/// The prefixes of the class families: syntax tokens, code languages, ANSI runs, KaTeX's markup and the furniture's.
+pub const CLASS_PREFIXES: &[&str] = &[/* "hl-", …, "w-" */];
+/// A class of either list or with one of the prefixes; exact and case-sensitive, as class selectors are.
+pub fn is_markup_class(class: &str) -> bool;
 ```
 
 > **Contract change (coordinator, 2026-10-26):** class-coverage tests distinguish
 > emitter-owned classes from classes supplied by fixture `Attrs.classes` (for
 > example `mark` and `columns`). The latter need not appear in `MARKUP_CLASSES`;
 > the constant remains the exact 70-name vocabulary above.
+
+> **Contract change (D74, 2026-12-06; design.md open point 31, C153, C154).** writer's HTML vocabulary is one set in
+> src/html/emit.rs: `MARKUP_CLASSES`, `FRONTEND_CLASSES` and `CLASS_PREFIXES`, read through `is_markup_class`. The
+> theme's guards (`tests/default_theme.rs`, `tests/theme_tokens.rs`, `tests/html_emit.rs`) and `writer check`'s
+> `design-class-reserved` read it: a Markdown div whose class is in it, other than a class that names the div's own
+> layer-0 style (`title`, `abstract`, C155; a user's style of a markup class's name is not one, C159), is styled as
+> that markup in HTML alone, and `writer check` warns.
 
 ## 2. Escaping and determinism — T13, T15
 
@@ -391,8 +453,9 @@ extends = "default"            # optional: a built-in name or a directory relati
 description = "…"
 [styles]
 entries = ["styles/theme.css"] # .css only; concatenated into the theme stylesheet (§5)
-code_theme = "InspiredGitHub"  # a two-face theme name (exact as_name()), a .tmTheme path relative to this file, or "none"
-code_theme_dark = "OneHalfDark"# same; wrapped in @media (prefers-color-scheme: dark)
+code_theme = "InspiredGitHub"  # a two-face theme name (exact as_name()), a .tmTheme path relative to this file, or "none";
+                               # unset in the whole chain: the design's [design.code] theme, normalised (T113)
+code_theme_dark = "OneHalfDark"# same; wrapped in @media screen and (prefers-color-scheme: dark)
 [scripts]
 entries = []                   # e.g. ["scripts/extra.js"], loaded at the end of <body>
 [vars]                         # free-form; templates read theme.vars.*
@@ -441,7 +504,7 @@ pub fn resolve(spec: &str, search_roots: &[&Path]) -> Result<Theme>;   pub fn bu
 pub struct Theme { pub chain: Vec<ThemeDir> }   // child → root
 impl Theme { pub fn name(&self) -> &str; pub fn vars(&self) -> serde_json::Map<String, serde_json::Value>;
     pub fn style_entries(&self) -> Result<Vec<ThemeFile>>; pub fn script_entries(&self) -> Result<Vec<ThemeFile>>;   // parent-first
-    pub fn code_themes(&self) -> Result<(Option<CodeTheme>, Option<CodeTheme>)>;   // (light, dark); None = "none"
+    pub fn code_themes(&self, design: &Design) -> Result<(Option<CodeTheme>, Option<CodeTheme>)>;   // (light, dark); None = "none"; light falls back to design.code.theme (T113)
     pub fn read_template(&self, name: &str) -> Result<Option<(String, String)>>; pub fn read_asset(&self, rel: &str) -> Result<Option<Vec<u8>>>;
     pub fn watch_dirs(&self) -> Vec<PathBuf>; pub fn problems(&self) -> Vec<Diagnostic>;
     pub fn environment(&self, debug: bool) -> Result<minijinja::Environment<'static>>; }
@@ -460,6 +523,7 @@ pub fn recording_reads<R>(f: impl FnOnce() -> R) -> (R, BTreeSet<PathBuf>);   //
   "html": { "main": "<main data-writer-document>…", "title_block": "…", "body": "…", "footnotes": "…", "toc": "…" },
   "math": { "katex": true, "mathml": false, "typst_mathml": false, "image": false },   // Emitted.math
   "title": "GPU allocation", "lang": "en",   // meta.title, else the source stem; meta.lang, else config.document.lang, else "en"
+  "dir": "rtl",                              // T118 (C82): only when lang is right to left (LangTag::is_rtl); absent otherwise
   "theme": { "name": "mytheme", "chain": ["mytheme", "default"], "code_theme": "InspiredGitHub",
              "code_theme_dark": "OneHalfDark", "vars": { "accent": "#2a76dd" }, "scripts": ["@default/scripts/x.js"] },
   "build": { "mode": "build", "standalone": true, "live_reload": false, "id": 0, "version": "0.1.0" }
@@ -488,23 +552,67 @@ built-ins, `attrs` (a map → ` k="v"` pairs, escaped, `none` skipped), `json` (
 
 Helper paths (one resolver, `html::paths::resolve_helper_path`, also behind the `/__writer/asset/{*path}` route) are
 normalized (`/`, `\`, `.`, `..`; climbing out finds nothing), then resolved by first segment: `vendor/…` → the embedded
-vendor tree; `writer/…` → `assets/writer/`; `@<theme>/<path>` → that theme's root directory; else the chain's `assets/`,
-child first. Nothing found → `Error::Template` naming the path and where it looked.
+vendor tree; `writer/…` → `assets/writer/`, and `writer/fonts/<face>.woff` → the WOFF files of `html::webfonts`
+(Libertinus Serif's four faces, and its Semibold and Semibold Italic since T117; DejaVu Sans Mono's Regular and Bold
+since T113, R13 D27);
+`@<theme>/<path>` → that theme's root directory; else the chain's `assets/`, child first. Nothing found →
+`Error::Template` naming the path and where it looked.
+
+> **Contract change (T108, 2026-11-23; R13 D7).** `html::webfonts` serves the four faces of Libertinus Serif, the
+> built-in body and heading family, at `writer/fonts/LibertinusSerif-{Regular,Italic,Bold,BoldItalic}.woff`: WOFF 1.0
+> files made from the fonts every build embeds on first use (one zlib stream per table) and kept for the process.
+> With `[html] fonts = "embed"` (the default; config.md) `design::tokens_css` writes an `@font-face` for each face of
+> a design font without `files` that writer serves: an `asset:` placeholder (standalone `data:`, site
+> `assets/<name>-<hash>.woff`) or, in serve mode, `/__writer/asset/writer/fonts/<face>.woff`. `"system"` writes the
+> family names only. A served family's fallback is `serif`.
+
+> **Contract change (T113, 2026-11-27; R13 D27).** `html::webfonts` also serves DejaVu Sans Mono, the built-in mono
+> family, at `writer/fonts/DejaVuSansMono.woff` (400) and `DejaVuSansMono-Bold.woff` (700), upright only, made the same
+> way from typst-assets' TTFs (204,800 and 202,100 B). Its faces are written only to a page with code
+> (`features.code`: a code block, inline code or a notebook cell; `tokens_css`'s `code` argument), and its fallback
+> is `ui-monospace,monospace` (`webfonts::Family`). Inline code sets `features.code` since T113's HTML stage
+> (`markdown::collect_features`), so a page with inline code alone also gets the code theme's CSS (§5).
+
+> **Contract change (T117, 2026-12-02; design.md §0.4, C79).** `html::webfonts` also serves Libertinus Serif's
+> Semibold and Semibold Italic at weight 600, `writer/fonts/LibertinusSerif-{Semibold,SemiboldItalic}.woff` (226,640
+> and 266,536 B), made the same way. They are written only when weight 600 applies to text set in Libertinus Serif
+> (`webfonts::Face::semibold`, `html::design`'s `semibold`): a style at 600 whose `font`, or whose role's font, is
+> that family, a style with no `font` counting for the body's and the heading's family; `[design.title_block]
+> name_weight`, `[design.caption] label_weight` or `[design.table] header_weight` at 600 with their style's family
+> (`Author`, the caption styles, `Compact`), else the body's; or a header or footer line at 600 in its slot's family.
+> The family is compared without regard to case. A browser sets 600 in a semibold face where the family has one, as
+> Typst does, and in the bold face otherwise.
 
 > **Contract change (coordinator, 2026-11-01):** new helper `design_furniture(slot, variant)` (`slot`
 > `"header"` | `"footer"`, `variant` `"first"` | `"rest"`) returning the screen furniture of
 > design.md §9.3 or `""` (T86). `render`/`EmitOptions` receive `&Design` (design.md §5.5).
+
+> **Contract change (T116, 2026-11-29; R13 D39, D40).** `design_furniture` returns `""` for a slot to which no
+> layer above layer 0 gives content (`FurnitureSlot::on_screen`), the built-in page number among them, also when a
+> user's empty `first` or `rest` only trims it: a continuous screen page has no use for it, and print draws it as
+> margin boxes in either print mode (design.md §9.3). A slot a layer above layer 0 gives content renders as before,
+> its document keys (`{title}`, `{author}`, …) already filled (design.md §9.2), and its outer `div` takes the
+> `Header` or `Footer` style's `font-family` and `line-height` when the style sets them (D39), in fixed print's
+> copy too.
 
 ### 4.3 `math_init()`
 `""` unless `Emitted.math` has `katex`, `mathml` or `typst_mathml`; else these parts joined by `\n`: (1) with `katex`:
 `style("vendor/katex/katex.min.css")`, `<script>window.__writerKatexOptions = JSON;</script>`
 (`config.math.katex_options` through `script_safe_json`, `{}` when empty), `script("vendor/katex/katex.min.js")`,
 `script("writer/math.js")`; (2) with `mathml` or `typst_mathml`: `<style id="writer-math">\n` + (`[math] mathml_font
-= "embed"`: `@font-face { font-family: "Latin Modern Math"; src:
-url("<asset("vendor/latin-modern-math/latinmodern-math.woff2")>") format("woff2"); }\n`) + `math { font-family: "Latin
-Modern Math", "STIX Two Math", "Cambria Math", "Libertinus Math", math; }` + (with `typst_mathml`: `\n` +
+= "embed"`: the math font's `@font-face` rules, below) + `math { font-family: <F>, "STIX Two Math", "Cambria Math",
+"Libertinus Math", math; }` + (with `typst_mathml`: `\n` +
 `crate::typst::html::EQUATION_CSS`, T03's const of typst-dialect.md §9) + `\n</style>`. Vendor paths are
 vendored-assets.md §2's; `math.js` is T1A's lift of presenter's (globals `__writerRenderMath`, `__writerKatexOptions`).
+
+> **Contract change (T113, 2026-11-27; R13 D28).** `<F>` is the design's `fonts.math` family as a CSS string ("New
+> Computer Modern Math", layer 0's, when unset), where it was "Latin Modern Math", followed by the names an
+> installed copy of it answers to (`design::installed_families`: "NewComputerModernMath", "NewComputerModern Math"
+> for layer 0's, whose name is Typst's alias; design.md exception 25). Under `mathml_font = "embed"` a
+> `fonts.math` with files gets one `@font-face` per face of its files (`design::font_file_faces`, as §5's design fonts,
+> `resolve_css`d for the inline style); New Computer Modern Math without files gets `@font-face { font-family: "New
+> Computer Modern Math"; src: url("<asset("vendor/new-computer-modern-math/NewCMMath-Book.woff2")>")
+> format("woff2"); }\n`; another family without files none.
 The image form needs nothing here.
 
 ### 4.4 `document.html` and rendering
@@ -535,10 +643,25 @@ pub fn serve_stylesheet(theme: &Theme, key: &str, css: &str) -> Result<String>; 
 - **Compiled theme stylesheet** = the entries' absolute `@import`s (hoisted, below); per entry of the chain,
   parent-first, `/* @<theme>/<path> */\n` + its text (UTF-8, one BOM removed, `url()`s rewritten), ensuring a final `\n`; then, only
   with `features.code`, for a light code theme `/* code theme: <label> */\n` + `code_theme_css(light)` + `\n`, and for a
-  dark one `/* code theme (dark): <label> */\n@media (prefers-color-scheme: dark) {\n` + `code_theme_css(dark)` + `}\n`.
-  When both are set the light CSS is wrapped too, in `@media not all and (prefers-color-scheme: dark) {\n` … `}\n`: 115
-  of InspiredGitHub's 131 selectors have no rule in OneHalfDark's CSS, and its two-class rules (`.hl-storage.hl-type`)
-  outrank the dark one-class rules, so unwrapped light rules leak into dark mode.
+  dark one `/* code theme (dark): <label> */\n@media screen and (prefers-color-scheme: dark) {\n` +
+  `code_theme_css(dark)` + `}\n`. When both are set the light CSS is wrapped too, in `@media print, not all and
+  (prefers-color-scheme: dark) {\n` … `}\n`: 115 of InspiredGitHub's 131 selectors have no rule in OneHalfDark's CSS,
+  and its two-class rules (`.hl-storage.hl-type`) outrank the dark one-class rules, so unwrapped light rules leak into
+  dark mode; and print takes the light theme on a dark screen too (T113, C16).
+
+> **Contract change (T113, 2026-11-27; R13 D16, C16, C17).** The light code theme is the first `code_theme` of the
+> chain, else the design's `[design.code] theme` (`Theme::code_themes(design)`): layer 0's `"InspiredGitHub"` is
+> `assets/typst/writer-doc/writer.tmTheme`, the file the PDF reads, and a design's theme is normalised in memory
+> (`crate::syntax::normalise`: no root foreground or background, and no scope background equal to the root's), so its
+> root `.hl-code` rule sets no colour and code is `colors.text` on `colors.code_bg`; `"none"` writes no light theme.
+> A scope rule whose foreground is the root's is kept and written as `color: var(--w-text)`, and a rule with an
+> explicitly empty font style as `font-weight: normal; font-style: normal`
+> (`html::highlight::code_theme_css_own`): Typst and Word resolve a token's full style and leave it in the text
+> colour where that style's foreground is the theme's, so a specific rule of the theme's colour (Python's `def`
+> name) wins over a general coloured one in all three (`inherit` would take an enclosing span's colour). A
+> chain's `code_theme` is used as written. The default theme sets no `code_theme` (§7); `code_theme_dark` stays. The
+> language aliases of `resolve_syntax` (`console`/`shell` → `bash`, `jsx` → `js`, `fortran` → `f90`, `ipynb` →
+> `json`) and its plain names are `crate::syntax::alias` and `is_plain`, shared with Word and the Typst emitter.
 - `theme/styles.rs` (grass, 1,711 LOC) is not lifted. In the lifted `compile`, `compile_entry` becomes `decode_text` of
   a `.css` entry (other extensions, `.scss`/`.sass` included: `Error::Theme`, `theme-style-entry`, "SCSS themes arrive
   with T79"), and `inline_imports` becomes a scan of the entry's top-level `@import`s with presenter's
@@ -605,8 +728,13 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 
 ### 6.2 What each mode contains
 - **Standalone:** one file, no request at load time except remote URLs the author wrote and absolute `@import`s
-  (warning); KaTeX (JS, CSS, 20 woff2 as `data:`) only when `Emitted.math.katex`, Latin Modern Math (+≈ 518 KB) only
-  when `Emitted.math.mathml || Emitted.math.typst_mathml` and `mathml_font = "embed"`; no `asset:` and no `/__writer/`
+  (warning); KaTeX (JS, CSS, 20 woff2 as `data:`) only when `Emitted.math.katex`, the math font (New Computer Modern
+  Math, +≈ 1.01 MB, T113) only when `Emitted.math.mathml || Emitted.math.typst_mathml` and `mathml_font = "embed"`,
+  DejaVu Sans Mono's two WOFF faces (+≈ 543 KB) when the page has code (`features.code`), the design's mono family is
+  it and `[html] fonts = "embed"` (T113, R13 D27), Libertinus Serif's four WOFF
+  faces (+≈ 1.25 MB) when the design's body or heading family is one writer serves and `[html] fonts = "embed"`
+  (T108), and its two semibold faces (+≈ 0.66 MB) when the design also names weight 600 (T117); no `asset:` and no
+  `/__writer/`
   substring remains (tested). **Site:** the same page with
   files under `assets/` (theme CSS `assets/theme-<hash>.css`). **Serve:** dev-server URLs (§4.2, §6.1), positions on,
   `live_reload()` scripts; the server keeps `RenderedDocument.theme_css` for `/__writer/theme.css` and, for
@@ -619,27 +747,37 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 |---|---|
 | default theme entries (T19 limit) | ≤ 24 KiB |
 | code themes, only with `features.code` | InspiredGitHub 15,772 B + OneHalfDark 3,334 B (measured; other two-face themes 1.2–22.9 KB, ≈ 16 KB is the planning figure) |
-| document without math | ≈ 45–60 KB; T16 asserts `minimal.md` ≤ 60 KB |
-| KaTeX inlined (only `math.katex`) | +644,746 B (js 273,081 + css 24,793 + 20 woff2 as data URIs 346,872; vendored-assets.md §6); T16 asserts `math.md` ≤ 700,000 B (KaTeX + theme entries ≤ 24 KiB + head, scripts and markup ≤ 30 KB; the fixture has no code, so no code CSS) |
-| MathML (math-core or typst) with `mathml_font = "embed"` | +≈ 518 KB (388 KB × 4/3); `system`: +≈ 2 KB |
+| document without math | ≈ 45–60 KB; T16 asserts `minimal.md` ≤ 60 KB (58.5 KB since D73's edge rules past empty divs and first block's chain, C145, C146 and C160) |
+| KaTeX inlined (only `math.katex`) | +644,746 B (js 273,081 + css 24,793 + 20 woff2 as data URIs 346,872; vendored-assets.md §6); T16 asserts `math.md` ≤ 708,000 B (KaTeX + theme entries ≤ 24 KiB + head, scripts, the design's CSS and markup ≤ 42 KB; the fixture has no code, so no code CSS; 700,000 B until D73, whose edge rules, C145, C146 and C160, took it to 705,477 B) |
+| MathML (math-core or typst) with `mathml_font = "embed"` | +1,014,127 B (New Computer Modern Math, 760,576 B × 4/3, T113; Latin Modern Math's was +≈ 518 KB); `system`: +≈ 2 KB |
+| DejaVu Sans Mono with `features.code` and `[html] fonts = "embed"` (T113, R13 D27) | +≈ 543 KB (two WOFF faces, 406,900 B, as data URIs); `"system"`: 0 |
+| Libertinus Serif with `[html] fonts = "embed"` (T108) | +1,254,968 B (four WOFF faces, 941,224 B, as data URIs); T16 counts them apart and asserts ≤ 1,300,000 B; `"system"`: 0 |
+| Libertinus Serif's semibold faces, with a design weight of 600 (T117) | +657,572 B (two WOFF faces, 493,176 B, as data URIs); `"system"`: 0 |
 | images | bytes × 4/3 |
 
 ## 7. Default theme obligations — T19 (`assets/themes/default/`; T15 writes the first `theme.toml` and templates)
 - `theme.toml`: `name = "default"`; `[styles] entries = […]` (T19's CSS files; T15 starts with `[]`),
-  `code_theme = "InspiredGitHub"`, `code_theme_dark = "OneHalfDark"`; `[scripts] entries = []` (§3.2).
-- **Classes:** every class of `html::emit::MARKUP_CLASSES`, the directive classes `columns`, `column`, `center`,
-  `small`, `large` (markdown-dialect.md §5.5), the typst-frontend classes of typst-dialect.md §2.4
-  (`span.overline { text-decoration: overline }`, `span.highlight { background: var(--w-code-highlight) }`, distinct
-  from `.line.highlight`, and `div.left`/`div.center`/`div.right` setting `text-align`), resolve's
+  `code_theme_dark = "OneHalfDark"` (no `code_theme` since T113: the design's `[design.code] theme` gives the light
+  theme, §5); `[scripts] entries = []` (§3.2).
+- **Classes:** every class of `html::emit::MARKUP_CLASSES` and `html::emit::FRONTEND_CLASSES` (D74, C153; the
+  frontend and notebook classes below), the directive classes `columns`, `column`
+  (markdown-dialect.md §5.5; `center`, `small` and `large` are the design's since T117, below), the typst-frontend
+  classes of typst-dialect.md §2.4 (`span.overline { text-decoration: overline }`, `span.highlight { background:
+  var(--w-code-highlight) }`, distinct from `.line.highlight`; `div.left`/`div.center`/`div.right` are the design's
+  since T117), resolve's
   `unresolved-reference` (references.md §4.7), the notebook classes `output-text`, `output-stream-stdout`,
-  `output-stream-stderr`, `output-json` and `subcaption` (smaller text; notebook-mapping.md §4, §9), and the ANSI classes of notebook-mapping.md §5 (`ansi-<name>-fg|bg`,
+  `output-stream-stderr`, `output-json` and `subcaption` (the `Subcaption` style's since D70; notebook-mapping.md §4, §9), and the ANSI classes of notebook-mapping.md §5 (`ansi-<name>-fg|bg`,
   `ansi-<name>-intense-fg|bg` for its eight names, `ansi-bold|dim|italic|underline|strike|hidden`,
   `ansi-default-inverse-fg|bg`; colours from its `PALETTE`) appear as `.<class>` in a selector. Behaviour: a readable
   measure on `[data-writer-document]`; images `max-width: 100%`; booktabs-like tables (rules at `thead`/`tbody` edges,
-  no vertical lines); `pre.hl-code` scrolls horizontally; `pre.numbered { counter-reset: line }` and
+  no vertical lines; since T114 the design's, see the T114 box below); `pre.hl-code` scrolls horizontally; `pre.numbered { counter-reset: line }` and
   `pre.numbered .line::before` numbering with `counter-increment: line`; `.line.highlight` background; `.equation`
   centres `.math.display` (horizontal scroll when too wide) with `.equation-number` at the right; callouts with an edge
-  colour per kind (`--w-callout-<kind>`, other kinds `--w-callout-other`); `.task-list` and TOC lists without markers;
+  colour per kind (`--w-callout-<kind>`, other kinds `--w-callout-other`); task items (`.task-list >
+  .task-list-item`; a task list's plain items keep their bullets or numbers) and TOC lists without markers,
+  a task item's checkbox `position: absolute` in a `position: relative` item (the design puts it in the marker's
+  place, design.md §5.3 item 1a; since T112 the lists', definition lists', quotes' and rules' spacing, indents,
+  bullets, borders and colours are the design's, not the theme's);
   `.hanging-indent .csl-entry` hanging, `.csl-left-margin`/`.csl-right-inline` side by side; `.unresolved` visibly
   marked; prompts in a left gutter, `.stderr`/`.output-error` tinted; `.page-break` hidden on screen only, by
   `@media screen { .page-break { display: none; } }` (never an unconditional `display: none`: a box-less element
@@ -647,9 +785,10 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 - **Tokens** on `:root`, one per line in `README.md`, contract-tested both ways by `tests/theme_tokens.rs`:
   `--w-font-body`, `--w-font-heading`, `--w-font-mono`, `--w-font-size`, `--w-line-height`, `--w-measure`, `--w-text`,
   `--w-bg`, `--w-muted`, `--w-accent`, `--w-link`, `--w-border`, `--w-code-bg`, `--w-code-highlight`,
-  `--w-callout-{note,tip,important,warning,caution,other}` (T19 may add more); every colour token is redefined in
-  `@media (prefers-color-scheme: dark) { :root { … } }`.
-- **Self-contained:** system font stacks, no `@font-face`, no `@import`, no remote `url()`.
+  `--w-callout-{note,tip,important,warning,caution,other}`, `--w-error`, `--w-error-bg` (T19 may add more); every
+  colour token is redefined in `@media (prefers-color-scheme: dark) { :root { … } }`.
+- **Self-contained:** no `@font-face`, no `@import`, no remote `url()` in the entries; the fonts are the design's
+  (`design::tokens_css`, before the entries), whose web fonts writer serves itself (§4, T108).
 - **Print** (R6 §A.3, with `h1 { break-before: page }` dropped, page breaks added and the measure reset on the
   morph root, where this theme puts it):
 ```css
@@ -672,6 +811,295 @@ raw-text elements that have `attr`, bare or valued (built on `HtmlScan::start_ta
 > `html.main` (design.md §9.3); with no design both render `""` and the default output is
 > unchanged (T86; the §6.3 budget check still passes). `theme.toml` of the default theme does not
 > declare `[design]`: its tokens stay in `styles/theme.css` (design.md §4.2).
+
+> **Contract change (T108, 2026-11-23; R13 D5, D8, D16).** Every page carries the built-in design, whose tokens and
+> rules come before the entries (design.md §5.2–§5.3), so the default theme no longer declares what the design
+> does: `theme.css` drops the light values of `--w-font-body` … `--w-link` and the `body` font, size, colour and
+> background, and the `p` margin; `print.css` drops `@page { size; margin }` (the design's `@page`, 25 mm), the
+> 11 pt root (the design's `@media print { html { font-size } }`), `body { background: #fff; color: #000 }` and its
+> light copies of the design's colours (the design's print colours follow it). The dark values and the tokens the
+> design has no key for yet stay in the entries. In the print block above, read `@page { @bottom-center { … } }`
+> and no `html` or `body` colour rule.
+
+> **Contract change (T116, 2026-11-29; R13 D6, D37–D42, C59, C60; design.md §0.4).** `print.css` drops its page
+> number, the `@page { @bottom-center { content: counter(page); … } }` and `@page :first { @bottom-center { content:
+> none } }` of the block above: layer 0's footer slot prints it, centred, 8.5 pt in the design's muted colour
+> (`colors.muted`, written as its value like every furniture colour, so a theme that sets `--w-muted` does not
+> recolour it), on every page with page 1 included, as in the PDF and Word, and the screen shows none (D40). Its
+> margin boxes come in the design's rules before the entries (design.md §5.3 item 4), so a child theme that copied
+> the two old rules keeps its own number, unnumbered first page included (D16). The design's margin boxes take the
+> `Header`/`Footer` style's font and line height and put the baseline where the PDF's is (C59: the near margin is
+> the offset, half the margin when unset, less or plus Chrome's half-leading shift; design.md §9.3). With
+> `colors.background` set, the design adds `@page { background-color: var(--w-bg) }` and `print-color-adjust: exact`
+> on `html` in print (C60), so the colour fills the printed sheet, margins included; the screen keeps `body`'s
+> background (D42). The theme's own `* { print-color-adjust: exact }` stays.
+
+> **Contract change (T117, 2026-12-02; R13 D44, D45, D49, D50; design.md §0.4, §8.2, §8.3).** The div classes
+> `center`, `left`, `right`, `small` and `large` are layer 0's design styles (`[data-style="center"]{text-align:center}`,
+> `[data-style="small"]{font-size:0.8636rem}` and `[data-style="large"]{font-size:1.2727rem}` at 11 pt: 0.85em and
+> 1.25em of `text.size`, written in rem so that a `small` div inside a `large` one is 9.5 pt too, as in the PDF and
+> Word; in the built-in part), so `theme.css` drops `div.left`, `div.center`, `div.right`, `.small` and `.large`: the
+> five apply to Markdown divs only, one style per div (the first class that names one), and raw HTML with these
+> classes, a `<div class="center">` or a `<span class="small">`, is plain, as in the PDF and Word (D50).
+> `span.overline` stays (T118 kept it, D56). A style's `keep_with_next` writes `break-inside:avoid` beside `break-after:avoid`
+> (D44). In the print block above, read
+> ```css
+> .page-break { display: block; break-after: page; }
+> figure.kind-image, figure.kind-other, .equation { break-inside: avoid; }
+> .callout-title, .cell-prompt, figcaption:first-child, thead { break-after: avoid; }
+> ```
+> in place of `h1, h2, h3 { break-after: avoid; } .page-break { … }` and `figure, table, pre, .callout, .equation,
+> .cell, li { break-inside: avoid; }` (D45): code, callouts, list items, cells, tables and table and listing figures
+> break across pages, as in the PDF and Word, a caption above a table or listing stays with its body, a callout's
+> title and a cell's prompt with what follows and a table's head with its first row; table rows may split (D47);
+> headings keep with the next by layer 0's `keep_with_next`. `p { orphans: 3; widows: 3; }` stayed for T118, which
+> removed it. In an
+> endnote a div's blocks are the note's (C75): the note gap apart and from the blocks around the div, a design div's
+> own larger space holding (`note_rules`).
+
+> **Contract change (T111, 2026-11-26; R13 §3.4 M8, §4.2, D11, D20, D21, D23).** The design's palette is the whole light palette:
+> `--w-border`, `--w-code-bg`, `--w-code-highlight`, `--w-error` and `--w-callout-*` are its tokens (design.md
+> §5.2), so `theme.css` keeps no light colour literal (`--w-error-bg` is `color-mix(in srgb, var(--w-error) 7%,
+> var(--w-bg))`, the dark scheme keeps its own values; since D72, C134, the light and print value is `initial`, so the
+> error rule's own mix of the same tint, `CONSTANTS.error_tint`, applies) and `print.css` keeps no palette. Links, references and
+> unresolved marks are the design's built-in rules (design.md §5.3 item 2a): `a` in `--w-link` with a solid,
+> continuous underline whose thickness and offset are the body font's post metrics in em (`from-font` for a font
+> without them), `.unresolved, .unresolved-reference` in `--w-error` with the same underline, `.toc a` in
+> `--w-text` without one, `.toc .unresolved, .toc .unresolved-reference` and `.footnote-ref a, .footnote-back`
+> inheriting their colour without one (since T115 also the citation links, `a[role="doc-biblioref"]`, D34, which
+> a note style places outside `.citation` too), and `.author-email` without one, in the title block's colour. The colours
+> and the exceptions are always the built-in part's; only the line moves after the theme when a layer above layer 0
+> sets `links.underline`. `theme.css` drops its `a` offset and thickness and its wavy `.unresolved` rule and keeps
+> `a:hover` and `a:focus-visible` (`--w-accent`), and keeps `a` in `--w-link` and `.toc a` in `--w-text` as
+> colour-only fallbacks for links a layout places outside `[data-writer-document]` (e.g. a sidebar `html.toc`);
+> the underline and the other link rules are the design's and apply only inside the document. In the print block above, read no `a[href^="http"]::after` rule: printed URLs
+> are the design's `links.print_url` (layer 0 false), an `@media print` rule written only when it is true.
+
+> **Contract change (T113, 2026-11-27; R13 §3.4 M7, D27–D29; C12, C13, C16, C17, C22–C25, C27).** Code, inline
+> code, equations, callouts and notebook cells are the design's, through the vocabulary (design.md §5.3), as the
+> paragraph is. `Source Code` → `pre`, `Verbatim Char` → `:not(pre)>code`, `Cell Prompt` → `.cell-prompt`, `Equation`
+> → `.equation`, `Callout` → `.callout` and `Callout Title` → `.callout-title` (C13); these six write no
+> `[data-style]` rule. The built-in part (before the entries) holds the structure: `pre` in `--w-text`,
+> `text-align:start` and `tab-size:4` (C25), `pre>code` a block in the inherited font, `pre .line` an inline block of
+> the full width, the numbers (`pre.numbered .line::before`, `max(3, --_line-digits)` ch, `--w-muted`, right
+> aligned, not selectable), `pre .line.highlight` in `--w-code-highlight` and reaching the block's edges through
+> negative margins equal to the padding, a stderr or error output (`pre.output-stream-stderr, pre.output-error`) with
+> a 1.5 pt left rule in `--w-error` on `--w-error-bg` (C23), and a callout's kind colour in the private property
+> `--_callout`. Layer 0's values (layer 0 at 11 pt): `pre` 0.8636rem (9.5 pt) at line height 1.5 with 0.8636rem
+> padding (C12), 0.25rem radius, `--w-code-bg` and a paragraph's space below, as a cell and a prompt; an input's
+> outputs and each next output a paragraph apart; inline code 0.9091rem with `.1em .3em` padding; the prompt
+> 0.7727rem in `--w-muted` (D29); an equation 1.5rem above and below, KaTeX's own margin removed (C27); a callout
+> 1.5rem above and below, `.85rem 1.15rem` padding plus its 0.25rem bar, which is a background gradient in
+> `--_callout` (Chrome snaps a border's width to whole device pixels, a background's not), no fill and no radius
+> (`[design.callout] fill` and `radius` write `color-mix(in srgb, var(--_callout) N%, transparent)` and
+> `border-radius`); its title in the heading font, bold, 0.4rem above the body (C24). A code block under a tight
+> item's text is `S` below it (C22). `theme.css` keeps `pre.hl-code { overflow-x: auto }`, `span.highlight`, the
+> equation's flex layout and the cells' positioning; `notebook.css` the wide screen's prompts in the margin and the
+> ANSI rules (and the subcaption's until D70); `print.css` the code's wrapping, and code prints in the design's colours and syntax
+> theme (C16). Image math is sized in em of the text size (math.md §4.4).
+
+> **Contract change (T114, 2026-11-28; R13 §3.4 M10, D30, D31, C31–C39).** Tables are the design's (`table_rules`,
+> design.md §5.3), each declaration in the part of its keys: `table` collapses its borders (built-in part) and takes
+> `[design.table] width` (`full` → `width:100%`, `content` → `auto`; CSS's automatic layout shares the columns by
+> content, D30), `space_before`/`space_after` as its margins (1.5rem at layer 0, C31) and `rules.outer` above and below
+> (1.5 pt), `thead:where(:not(:last-child))` `rules.header` below (0.75 pt; a table of head rows only has none, its
+> outer rule ends it, as in the PDF and Word), both in `rule_color` (`var(--w-text)` at layer 0; the text's colour when
+> unset); `th, td` take Compact's text keys and its spaces as padding top and bottom (0.5rem, the y
+> inset) with its `text-align:left` (C33; a column's `.align-*` class still wins), `inset_x` as `padding-inline`
+> (0.65rem) and `vertical-align:top` (C32); `th, thead td` take `header_weight` (bold, D31), `thead th, thead td`
+> `header_fill`. `li:has(>p)>table` keeps the table's own space above a loose item's text (C39), and
+> `.output>table:first-child` has none: the cell's edge holds (C39). No rule is drawn below a foot or between bodies
+> (C36). `theme.css` drops its `table`, `thead`, `tfoot, tbody + tbody`, `th, td` and `th` rules and its
+> `tabular-nums` (C34), and keeps `th > :last-child, td > :last-child { margin-bottom: 0 }`, the `.align-*` classes
+> and `.kind-table` (T121's guard test allowlists what is left).
+
+> **Contract change (T115, 2026-11-28; R13 §3.4 M12, D32–D34, C44, C45, C47, C51; its follow-up, 2026-11-29, D36).**
+> Footnotes and the bibliography are the design's (§1.11, §1.12; design.md §5.3 `note_rules` and `bibliography_rules`):
+> `Footnote Text` → `.footnotes`, `Footnote Reference` → `.footnote-ref` and `Bibliography` → `.csl-entry` join the
+> vocabulary and write no `[data-style]` rule. `theme.css` drops its `.footnotes` margin and size, its `.footnote-ref`
+> and `.footnote-ref a, .footnote-back` rules, the `.references` margin, the `.csl-bib-body` size and the `.csl-entry`,
+> `.hanging-indent`, `.csl-left-margin` and `.csl-right-inline` literals (the design's built-in part writes their
+> structure), and keeps `.footnote-back { white-space: nowrap }` and `.citation, .ref { font-variant-numeric:
+> tabular-nums }` as structure. The endnotes stay after the body with their back-links (design.md exception 1). The
+> marker's raise, the browser's `vertical-align: super` at T115, is since its follow-up (D36) `[design.footnotes] raise`
+> at the size of the text around the mark as a `vertical-align` length in `rem` (0.2727rem, 3 pt, in body text at layer
+> 0; §1.11).
+
+> **Contract change (T118, 2026-12-03; R13 §2.9, D54–D62, C82–C84, C87; design.md §0.4, §5.2).** The typography
+> keys are the design's, written explicitly at layer 0:
+> - **One `html{}` rule** (C84) in the part of its keys: `-webkit-hyphens` and `hyphens` `manual` (`auto` with
+>   `text.hyphenate`), `orphans:2;widows:2`, `font-kerning:normal` and `font-variant-ligatures:common-ligatures`.
+>   The design's margin boxes inherit kerning and ligatures (`font-kerning:inherit;font-variant-ligatures:inherit`),
+>   and `.smallcaps` sets `font-variant-caps`, since the `font-variant` shorthand reset the ligatures.
+> - **Scripts** (D54, C87): `sup` and `sub` take `script_size` of the text around as `font-size` and
+>   `superscript_raise` or `subscript_lower` as a length `vertical-align`, with `line-height:0`. The size of the text
+>   around is the registered custom property `--_script-base` (`@property`, `inherits: true`), which every element sets
+>   to `1em` and a script inherits; each length is `round(calc(f * var(--_script-base) + 0.001pt),calc(1rem/22))` at
+>   11 pt (the divisor is twice `text.size` in points), a step of half a point in print that the screen scales as it
+>   scales every design length (D8):
+>   7 pt raised 3 pt or lowered 1.5 pt in body text at layer 0. The note marks' rules (`.footnote-ref`) still win.
+> - **Constant rules** (C83), whatever the design: `pre,code{-webkit-hyphens:manual;hyphens:manual}` (code never
+>   hyphenates; links since the follow-up below, `a{…}`), `pre,code,.katex{direction:ltr;unicode-bidi:isolate}` (code and KaTeX stay left to right in a
+>   right-to-left page), and the fixed furniture's grid `direction:ltr` with `[dir=rtl] .w-furniture>*{direction:rtl}`,
+>   so the header and footer keep their physical sides (D38) and each line runs in the page's direction.
+> - **Direction** (D61, C82): `document.html` writes `<html lang="…" dir="rtl">` when `lang` is right to left
+>   (Typst's list: ar dv fa he ks pa ps sd ug ur yi), and no `dir` otherwise (§4.1's `dir`). A span's or div's own
+>   `lang` and `dir` attributes still pass through (design.md exception 14).
+> - **Logical sides** (D62): the design CSS writes a style's indents, borders, bars and padding, the lists' and the
+>   definitions' indents and the bibliography's label column as logical properties (`margin-inline-start`,
+>   `padding-inline-start`, `border-inline-start`, `float:inline-start`, …), identical in a left-to-right page and
+>   mirrored in a right-to-left one.
+> - **The title block** (D58): `theme.css` drops `.authors { display: flex; flex-wrap: wrap; gap: 1em 2em; }`, so the
+>   authors stack (§1.3).
+> - **Print** (D59): in the print block above, read no `p { orphans: 3; widows: 3; }`: printed HTML keeps the design's
+>   two lines at a break, as the PDF and Word do (design.md §0.4; the harness's l3 and l3b).
+> - `span.overline` stays in `theme.css`; the PDF now draws its overline at the ascender too (D56).
+
+> **Contract change (T119, 2026-12-03; R13 row 5.4, M5, D18; design.md §0.4, C93–C96, exceptions 11 and 50).**
+> Chrome keeps a block's top margin after a forced break, where the PDF and Word start the page without it (design.md
+> §0.3 "Page tops"). `print.css`'s second print block adds one rule (C94), after the `.cell-prompt` rule:
+> ```css
+> :is(.page-break, :has(> .page-break:last-child)):not(.no-print) + *,
+> :is(.page-break, :has(> .page-break:last-child)):not(.no-print)
+>     + * > :first-child:is(div, section, nav, aside, figure, figcaption, table, ul, ol,
+>         li, dl, dt, blockquote, pre, hr, p, h1, h2, h3, h4, h5, h6),
+> :is(.page-break, :has(> .page-break:last-child)):not(.no-print)
+>     + * > :first-child > :first-child:is(/* the same list */),
+> :is(.page-break, :has(> .page-break:last-child)):not(.no-print)
+>     + .columns > .column > :first-child { margin-top: 0; }
+> ```
+> The block after a break, or after a div whose last child is the break, starts its page without space before; so
+> does its first block one and two levels down (a heading at the top of a `box`, a `center` div or a list item, a
+> table's or a listing's caption, a definition list's term) and the first block of each column of a `.columns`
+> grid. A `.no-print` holder, hidden in print, forces no break, and the block after it keeps its space. The element
+> list spares `.equation > .math.display`, whose negative margin pairs with its padding. The rule's specificity is
+> (0,3,0) (`:is()` and `:has()` take their most specific argument, `.page-break:last-child`, and `:not()` adds a
+> class), above every design rule that spaces a block from above (`figure.figure`, a heading, a callout, a caption,
+> a term, a design div's `[data-style]`, all below (0,2,0)), which come later in the cascade. The rule reads no
+> design value. It is `@media print` only, so the screen is unchanged; and since a natural break already drops the
+> margin in Chrome, it changes nothing but the page after a forced break, as long as `.page-break` forces one. A
+> theme that keeps `.page-break` from breaking in print (`break-after: auto`, `display: none`) must also override
+> this rule, with the same selectors at (0,3,0) or more in its own entries, which load after `print.css`, giving the
+> space before it wants; otherwise the block after the break loses its space before in the middle of a page. A
+> printed `.cell-prompt` is `text-align: start` (C95; `left` before), so in a right-to-left page it stands at the
+> line's start, as body text does.
+>
+> The constant c of R13 §3.2 (screen offset less Word's space above, per style) stays exception 11 and shifts nothing
+> (C93, D18); printed page tops keep Chrome's rounding of the `@page` margin to a whole CSS pixel (25 mm = 94.488 px →
+> 94), up to 0.74 pt high at a page top (design.md exception 50). A theme that ejected `print.css` before T119 keeps
+> its copy, which no longer matches the embedded sheet: it has no forced-break rule, and the design's print colours
+> are no longer repeated after it (design.md §5.2's "Print colours"; `src/html/styles.rs`, `untouched`), as after
+> any earlier change to the sheet. Ejecting again restores both.
+
+> **Contract change (follow-up to T118 and T119, 2026-12-03; D64, D65, D66, D67, C100, C103, C106; design.md §0.4,
+> §5.3 item 1, §8.3, §8.8).**
+> - **Headings and the contents are never justified** (D64, C103). When `text.justify` is true or a style is aligned
+>   `justify`, the design CSS writes `:where([data-writer-document]) :where(h1,h2,h3,h4,h5,h6,nav.toc)
+>   {text-align:var(--_heading-align,start)}`. It has no specificity, so a heading style's own `align` (C110), `.title`
+>   and a theme's own heading rule win. A container whose style aligns its text left, centre or right (a design div,
+>   `blockquote`, `.callout`, `dd`, `section.abstract`, `.footnotes`) sets `--_heading-align` to `start`, `center` or
+>   `end`, so its headings follow it, as the PDF's do; one aligned `justify` sets none.
+> - **Links never hyphenate** (D65, C100): a constant rule after `pre,code`'s, `a{-webkit-hyphens:manual;
+>   hyphens:manual}`, whatever `text.hyphenate` says. A cross-reference, a note mark and a contents entry are `a`
+>   elements too.
+> - **A caption or a term that opens a container** (C106): where a quote's or a design div's (with `space_before`)
+>   first child loses its top margin, `>:first-child>:is(figcaption,dt):first-child{margin-top:0}` drops the margin of
+>   a caption above the first figure's body and of the first term of an opening definition list too, which would
+>   otherwise collapse out past the container's top; the PDF drops it there. A callout always opens with its title, so
+>   it needs none. Word kept that space until D73 (design.md exception 52, retired) and gives it the container's
+>   too since C147.
+> - **Page breaks** (D66, D67): writer removes a `:::pagebreak` that ends the document or stands inside a container
+>   before HTML is written (§1's `PageBreak` row); the emitter is unchanged.
+
+> **Contract change (D70, 2026-12-06; design.md §0.4, "One value, written once", C118, C120, C121, C123).** No value is
+> written twice:
+> - **A notebook panel's subcaption** (C118): `figure_rules` writes `:where(span).subcaption` from layer 0's
+>   `Subcaption` style (`0.85em`, `font-size:0.8636rem`, 9.5 pt at 11 pt; it was `notebook.css`'s `.85em`, 9.35 pt);
+>   a theme's own `.subcaption` rule wins over layer 0's, and a declared `Subcaption` over the theme's, as for the
+>   other styles. The rule names the span only: a div never selects `Subcaption` (`design::RUN_STYLES`;
+>   `design::ELEMENT_STYLES` since D72, C133), so a `::: Subcaption` or `::: subcaption` div has no `data-style` and is
+>   the body's size, as in the PDF and Word.
+> - **The furniture's size and colour** (C120): a header's or footer's lines take the `Header` or `Footer` style's size
+>   and colour where the slot sets none, in margin boxes and in `fixed` mode alike; the fixed footer's own `0.75em`
+>   is gone.
+> - **`theme.css`** drops `.title { font-size: 2em }` on a narrow screen (the `Title` style's size holds) and the whole
+>   `.math-source` rule (C121): its `<code>` takes `Verbatim Char`'s font and size.
+> - **The paper** (C123): the page height and text width the emitter computes come from Typst's paper of the design's
+>   name (`design::paper`), A4 for a name Typst does not know, as before. Since D72, C132, such a name fails
+>   `writer check` and every build (`design-paper-unknown`), so the fallback is never reached.
+> - `writer init`'s `custom.css` sets no `--w-measure`: a new project's line length is `text.measure`.
+
+> **Contract change (D71, 2026-12-06; design.md §0.3, §0.4's D71 and D72 paragraph, §8.3, §8.8, C127, C128, C136, C139).** A
+> container's space after replaces its last block's at any depth, as in the PDF:
+> - **The closing chain** (C127): `blockquote`'s, `.callout`'s and a spaced design div's `>:last-child{margin-bottom:0}`
+>   became `X>:last-child,X :last-child:where(:not(X :not(:last-child):not(X) *,.equation>*)){margin-bottom:0}`, so a
+>   last child's last child, and so on down, gives way too: a table's margin inside its figure, a definition list's or
+>   a loose list's last paragraph's, a caption under an image no longer collapse out past the container's bottom, nor
+>   add to a callout's padding. The chain stops below a non-last block, and a display equation's own block keeps its
+>   margin. `:where` keeps the rule's specificity that of `X>:last-child`. A container nested in one with the same
+>   selector below a non-last block keeps only its own `>:last-child` (design.md exception 57).
+> - **A space before alone** (C128): a style that sets `space_before` and no `space_after` writes the body's paragraph
+>   spacing as its `margin-bottom`, and the chain with it, as the PDF keeps `P` below it. The merged style decides, so
+>   a part that sets only `space_before` over another layer's `space_after` writes neither. At layer 0 `Image Caption`,
+>   `Definition` and `Abstract Title` gain `margin-bottom:0.9277rem` and the chain, which reach only a div that selects
+>   one of them: `figcaption`, `dd` and `.abstract-title` keep their own rules (design.md §8.8).
+> - **A loose item's and a definition's bottom** (C136): `text.paragraph_spacing` also writes `li:has(>p)+li` and
+>   `dd:where(:not(:last-child))` with P (`margin-top` and `margin-bottom`), so a loose item and a definition, the
+>   list's last aside, stand P above the next whatever they end with, the larger where a div or quote that ends them
+>   leaves more, as the PDF's item spacing does. A `Definition` space after, written later at the same specificity,
+>   replaces P; inside a note the note's own `li:has(>p)+li`, more specific, holds.
+> - **An empty div** (C139): a div that holds no block writes `data-style` only when its style draws (a border across
+>   its top or bottom, or a fill that top or bottom padding makes high; `design::empty_div_draws`), so an empty div
+>   whose style draws nothing takes none of its spaces, as Word and the PDF. Its `id` and classes stay.
+
+> **Contract change (D73 and D74, 2026-12-06; design.md §0.3, §0.4's D73 and D74 paragraph, §8.3, §8.8, C141, C142,
+> C145, C146, C149, C150, C153–C155, C157, C159, C160).** A container's space before replaces its first block's at
+> any depth, as its space after does its last block's:
+> - **The opening chain** (D73, C146, C160): a design div whose style sets `space_before`, or only `space_after` (its
+>   top is then the body's space before, none), and a quote write the one chain
+>   `X>FIRST,X FIRST:where(:not(X :not(FIRST):not(X) *,.equation>*,li>:is(ul,ol,pre))){margin-top:0}`, C127's chain at
+>   the top, and a callout writes `X>FIRST{margin-top:0}` alone; the two `>FIRST>:is(figcaption,dt):first-child` rules
+>   stay, more specific, for a caption and a term inside a quote. The chain stops at a nested list or code block in a
+>   list item, which keeps its S under a tight item's text, a bare text node (C160). The paragraph above an after-only
+>   div keeps its own space after, as the PDF's `above: none` does.
+> - **Edges past empty divs** (C141, C145): `FIRST` is `:nth-child(1 of :where(:not(div:empty:not([data-style]))))` and
+>   `LAST` the same with `:nth-last-child`, each `:first-child`'s or `:last-child`'s specificity, in the edge rules of
+>   a design div, a quote and a callout (the cell, output, `thead` and note rules keep theirs). A div that holds
+>   nothing (`design::holds_nothing`: no block, or only raw blocks for another format and such divs) and whose style
+>   draws nothing writes no `data-style` and nothing inside, `<div class="ten"></div>`, so `:empty` holds and it is no
+>   container's edge. A div that holds only such divs is not `:empty` (design.md exception 59).
+> - **A drawn empty div** (C142, C157): a left or right border over top or bottom padding draws a bar as high as the
+>   padding, so such a style keeps its `data-style` on an empty div, as a fill with padding does. Such a div has no
+>   child to carry P below it, so `:where(div:empty[data-style]){margin-bottom:P}`, without specificity, stands P below
+>   its box, as the PDF's `writer-styled` stands its `below`; a style's own space after and the edge rules win.
+> - **Definitions** (C149, correcting C136): `dd:where(:has(+dt)){margin-bottom:P}` replaces
+>   `dd:where(:not(:last-child))`, so between two definitions of one term the blocks' own spaces hold, as in the PDF's
+>   one description; `dd:where(:not(:has(+dd)))>p` and its tight list (`:is(ul,ol):where(:not(:has(>li>p)))`), each
+>   `LAST`, give way, so a `Definition` space after below P holds before the next term and below the list, as the PDF's
+>   terms spacing stands it. A note's definition list agrees with the PDF.
+> - **Loose items** (C150, correcting C136): a loose list is one whose items hold a paragraph, `:is(ul,ol):has(>li>p)`:
+>   `>li+li{margin-top:P}`, `>li>:is(ul,ol){margin-bottom:P}`, `>li>table` (C4's table space) and the note's
+>   `.footnotes>ol>li :is(ul,ol):has(>li>p)>li` replace their `li:has(>p)` forms, so a loose list's item without a
+>   paragraph (a heading, code, a table) stands P from its neighbours too. A loose list in which no item holds a
+>   paragraph cannot be told from a tight one (design.md exception 58).
+> - **The abstract's headings** (C155): `section.abstract hN` replaces `.abstract hN`, so a `::: abstract` div's
+>   headings keep their own styles.
+> - **Markup classes** (D74, C153, C154): §1.15's box; `writer check` warns `design-class-reserved`.
+
+> **Contract change (D72, 2026-12-06; design.md §8.1, §8.2, C133).** `ELEMENT_STYLES` moves to `src/design`, where
+> `design::style_for` skips it for every format; `styles_css` still writes no `[data-style]` rule for its names. A div
+> that names one by a class or `custom-style` now also writes no `data-style` attribute for it (it matched no rule
+> before), and `writer check` warns (`design-style-reserved`). A div class that equals one of writer's markup classes
+> (`equation`, `cell-prompt`, `callout`, `callout-title`, `title`, `footnotes`) still matches writer's own rules for
+> that class (design.md open point 31; since D74 `writer check` warns `design-class-reserved` for it, C154).
+
+> **Contract change (D72, 2026-12-06; design.md §3.3, C134).** The design's CSS reads the spec's constants from
+> `design::CONSTANTS`, as the PDF and Word do: a border's unset width, the error output's rule and tint, inline code's
+> padding and radius, the line-number column's digits and gap, the scripts' half-point step, the furniture's gutter
+> (`furniture_grid()`, which replaces `FURNITURE_GRID`) and rule gap, and the exact pitch's split. The CSS is the
+> same bytes. The default theme no longer restates the error tint: `--w-error-bg` is `initial` in light and in print,
+> so the error rule's own `color-mix` of `CONSTANTS.error_tint` applies there, and the dark scheme keeps `#3f2828`; the
+> computed background is unchanged in a light, a dark and a printed page.
 
 ## 8. Diagnostics
 | code | level | raised by | when |
@@ -787,7 +1215,8 @@ Cargo (no `onig`, R6 §A.1; exact pins as vendored-assets.md §7.3):
   `pub mod l10n; pub use l10n::{LangTag, Term, term, supplement, caption_separator};` into `src/resolve/mod.rs` (stub:
   T01 → T17, like `markdown/mod.rs`), so `resolve::*` paths hold. T01 writes them complete; T17 consumes them. Waves
   unchanged.
-- **Math assets in standalone files:** KaTeX is inlined iff `Emitted.math.katex`; Latin Modern Math iff
+- **Math assets in standalone files:** KaTeX is inlined iff `Emitted.math.katex`; the math font (Latin Modern Math
+  until T113, now `fonts.math`'s, §4.3) iff
   (`math.mathml` or `math.typst_mathml`) and `mathml_font = "embed"`, which includes typst math under the default
   `html = "katex"` (typst equations always render as MathML, math.md §4.5). This supersedes vendored-assets.md §2.1's
   "only when `features.math` and `html = "katex"`" and "only for `html = "mathml"`".

@@ -1,5 +1,6 @@
 # Layer 0, body text (R13 §4.3). Groups: TEXT (T108); the typography keys
-# hyphenate to ligatures are TYPOGRAPHY (T118). em is of text.size.
+# hyphenate to subscript_lower are TYPOGRAPHY (T118). em is of text.size;
+# the scripts' ems are of the text they sit in, each rounded to 0.5 pt (D54).
 
 [design.text]
 size              = "11pt"
@@ -8,8 +9,11 @@ paragraph_spacing = "1.15em"              # D4
 justify           = false
 measure           = "42em"                # the screen line length
 screen_scale      = 1.0909090909090908    # 12/11: HTML on screen at 12pt (D8)
-hyphenate         = false
-widows            = 2
+hyphenate         = false                 # D60
+widows            = 2                     # D59: 1 or 2
 orphans           = 2
 kerning           = true
 ligatures         = true
+script_size       = "0.65em"              # D54
+superscript_raise = "0.25em"
+subscript_lower   = "0.15em"

@@ -1,4 +1,2 @@
-/* Parent theme styles load first. Add the report's own styles here. */
-:root {
-    --w-measure: 46rem;
-}
+/* Parent theme styles load first. Add the report's own styles here; the
+   [design] table in writer.toml or theme.toml sets the look in every format. */

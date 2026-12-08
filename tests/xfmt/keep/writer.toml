@@ -1,0 +1,30 @@
+# T117's keep probes (tests/xfmt/keep): each fills page 1 with F lines
+# and ends it with the block it probes; `together` keeps a div together
+# (row 5.9), `sticky` keeps it with the next (row 5.8, D44). k17 (T118,
+# C91): a div kept together that ends with a heading goes to page 2 with
+# the paragraph after it.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[design.styles.together]
+keep_together = true
+
+[design.styles.sticky]
+keep_with_next = true

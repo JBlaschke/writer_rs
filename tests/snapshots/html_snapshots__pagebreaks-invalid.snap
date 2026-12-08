@@ -1,0 +1,23 @@
+---
+source: tests/html_snapshots.rs
+expression: stable_asset_ids(&emitted.main)
+---
+<main data-writer-document>
+<header class="title-block">
+<h1 class="title">Page breaks that make no page</h1>
+</header>
+<p>A break inside a list item cannot start a page in the PDF.</p>
+<ul>
+<li>
+<p>An item.</p>
+<div class="page-break"></div>
+<p>The same item.</p>
+</li>
+</ul>
+<blockquote>
+<p>A quoted paragraph.</p>
+<div class="page-break"></div>
+</blockquote>
+<p>The last paragraph.</p>
+<div class="page-break"></div>
+</main>

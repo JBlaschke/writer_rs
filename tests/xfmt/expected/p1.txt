@@ -16,5 +16,5 @@
   25.64   25.65   25.04   25.61   24.75  ok                 HK2 EFH → HL1 EFH (M142)
   15.66   15.66   15.67   15.67   15.75  ok                 HL1 EFH → HL2 EFH (M142)
   15.10   15.08   15.67   15.10   15.75  ok                 HL2 EFH → HM1 EFH (FirstParagraph)
-      -  832.73       -       -       -  -                  p1 at: 1
-xfmt result: p1: 16 gaps checked, 0 outside tolerance; print: 16 baselines, 0 off the 0.75 pt grid, mean gap after c +0.01 pt against the PDF over 15 gaps ok
+ 824.52  824.49       -       -  824.25  ok                 p1 at: 1
+xfmt result: p1: 17 gaps checked, 0 outside tolerance; print: 17 baselines, 0 off the 0.75 pt grid, mean gap after c +0.01 pt against the PDF over 15 gaps ok

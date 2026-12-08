@@ -92,8 +92,10 @@ pub struct Usage {
     pub math: bool,
     /// Additional math packages, unique in first-use order.
     pub math_packages: Vec<&'static str>,
-    /// Highlighted code or math uses color.
+    /// Highlighted code, math or an unresolved reference uses color.
     pub color: bool,
+    /// An unresolved reference is in `writererror` (R13 D22).
+    pub unresolved: bool,
     /// Unicode definitions, unique in first-use order; math mappings win.
     pub newunicodechar: Vec<(char, &'static str)>,
     /// Deepest numbered heading depth, when any.
@@ -145,13 +147,17 @@ struct Emitter<'a> {
     unicode_span: Option<SourceSpan>,
     once: BTreeSet<String>,
     subfigure_labels: Vec<String>,
+    /// The design's `image.dpi`, for the natural size of rasters.
+    dpi: f64,
 }
 
 /// Emits content and a pure resource plan without I/O or compiler evaluation.
 pub fn emit(
     document: &Document, registry: &AssetRegistry, config: &Config, stem: &str,
 ) -> Emitted {
-    emit_with_unicode(document, registry, config, stem).0
+    let builtin = crate::design::defaults::builtin();
+    let dpi = crate::assets::natural_size::design_dpi(builtin);
+    emit_with_unicode(document, registry, config, stem, dpi).0
 }
 
 /// Complete, untruncated IR inventory for a template's deferred summary.
@@ -161,8 +167,11 @@ pub(crate) struct UnicodeInventory {
     pub(crate) span: Option<SourceSpan>,
 }
 
+/// [`emit`] with the design's `image.dpi`, which sizes rasters without a
+/// width or height (design.md §4.5).
 pub(crate) fn emit_with_unicode(
     document: &Document, registry: &AssetRegistry, config: &Config, stem: &str,
+    dpi: f64,
 ) -> (Emitted, UnicodeInventory) {
     let mut assets = export::assets(document, registry);
     let bibliography = export::bibliography(&mut assets.namespace, config);
@@ -189,6 +198,7 @@ pub(crate) fn emit_with_unicode(
         unicode_span: None,
         once: BTreeSet::new(),
         subfigure_labels: Vec::new(),
+        dpi,
     };
     visit(document, config, &mut |inline| {
         if let Inline::FootnoteRef { number: Some(number), .. } = inline {
@@ -210,7 +220,7 @@ pub(crate) fn emit_with_unicode(
                 .wrapped(config.latex.wrap)
         });
     let (toc, body) = match document.blocks.first() {
-        Some(Block::Toc { depth, span: None }) => {
+        Some(Block::Toc { depth, span: None, .. }) => {
             emitter.usage.tocdepth = Some(*depth as i8 + emitter.offset());
             (*depth, &document.blocks[1..])
         }
@@ -664,7 +674,7 @@ mod tests {
             }])
         };
         let mut document = document(vec![
-            Block::Toc { depth: 2, span: None },
+            Block::Toc { depth: 2, span: None, native_title: false },
             image(&body_asset),
             Block::Raw {
                 format: "html".into(),
@@ -679,6 +689,7 @@ mod tests {
                     cell: None,
                     file: None,
                 }),
+                native_title: false,
             },
         ]);
         document.meta.abstract_ = Some(vec![
@@ -823,7 +834,10 @@ mod tests {
         let emitted =
             emit(&document, &AssetRegistry::new(), &Config::default(), "paper");
         assert!(
-            emitted.body.starts_with("\\section[ and {[}?missing{]}]{"),
+            emitted.body.starts_with(concat!(
+                "\\section[ and \\protect\\textcolor{writererror}",
+                "{{[}?missing{]}}]{"
+            )),
             "{}",
             emitted.body
         );

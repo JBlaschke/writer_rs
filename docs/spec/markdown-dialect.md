@@ -88,7 +88,8 @@ line 1 is a `ThematicBreak` (or a setext underline). The title block (`meta.titl
 `authors`, `date`), the abstract and the bibliography are not blocks: emitters render them from
 `DocMeta` and `Resolved`. When the effective `config.document.toc` is `Depth(n)` and the document
 has no `:::toc` (§5.5), the frontend inserts `Block::Toc { depth: n, span: None }` at index 0
-(ir.md §1's `Toc` comment; ir.md §2.8's span exception applies to it). Heading text is never
+(ir.md §1's `Toc` comment; ir.md §2.8's span exception applies to it). When it lists no entry,
+`prepare` removes it and warns `toc-empty` (§5.5, design.md D68). Heading text is never
 promoted to `meta.title`: the title comes from front matter only. The `.unnumbered` class on a
 heading is kept in `attrs.classes` for resolve (references.md).
 
@@ -380,7 +381,9 @@ open directive whose fence is not longer. Nested directives therefore need a lon
 fence (`::::columns` … `:::column` … `:::` … `::::`); same-length inner fences close the outer
 one early. A directive line interrupts a paragraph. An unclosed directive runs to the end of
 the file: the walker detects it when the last line of the directive's span is not a closing
-fence (`^\s{0,3}:{3,}\s*$`) and warns `unclosed-directive`.
+fence (`^\s{0,3}:{3,}\s*$`), read without the container prefix of the directive's opening
+line (the quote markers, a list item's or a footnote's indent; design.md C107), and warns
+`unclosed-directive`.
 
 ### 5.2 Info parsing (lifted from presenter §4)
 `parse_directive_info(info) -> DirectiveInfo { name, id, classes, args: Vec<(String, String)>, problems }`:
@@ -429,8 +432,8 @@ blocks, with the warning `invalid-directive`.
 | `:::figure {#fig-x .cls} [caption="…"] [kind=image\|table\|listing\|other]` | `Figure { kind, caption, body, attrs }` | caption: the `caption=` arg (`parse_inlines`), else the body's last block when it is a `Paragraph` and the body has ≥ 2 blocks, else `None`. kind: the arg; else `Image` when the remaining body is one `Paragraph` holding only an `Image` (normalised to ir.md §2.2's shape), `Table` for exactly one `Table`, `Listing` for exactly one `CodeBlock`, else `Other`. Images with an `#id` inside become sub-figures; a bad `kind=` is `invalid-directive-arg` (→ `Other`) |
 | `:::callout [kind] [title="…"]` | `Callout { kind, title, blocks, attrs }` | kind = the first class or `kind=`; default `note`; any word is allowed (ir.md: custom kinds) |
 | `:::note`, `:::tip`, `:::important`, `:::warning`, `:::caution` `[title="…"]` | `Callout { kind: name, … }` | `title` → `parse_inlines`; `#id`/other classes → `attrs` |
-| `:::pagebreak` (leaf) | `PageBreak` | args ignored |
-| `:::toc [depth=N]` (leaf) | `Toc { depth }` | `depth` 1–6, else `invalid-directive-arg`; default: `config.document.toc`'s depth, else 3. Several are allowed |
+| `:::pagebreak` (leaf) | `PageBreak` | args ignored. A break with no rendered block after it (the last block, the end of the last div or of the last notebook cell's last shown output, before only raw blocks, an unresolved bibliography, a hidden notebook cell, an empty div whose style draws nothing there or a table of contents with no entries, which D68 removes) makes no page in any format: writer removes it and warns `page-break-trailing`, one warning per break (design.md D66, C108). A break inside a list item, a quote, a callout, a figure, a definition list, a footnote, the abstract or a div whose style the PDF makes a block (a style with `space_before`, `space_after`, `keep_with_next`, `keep_together`, `border`, `fill`, `padding` or a side indent) is the error `page-break-in-container`, naming the outermost container and its line (a break in a footnote names the footnote, not the container of its reference), and is removed (D67); a plain div such as `center` or `box` keeps its break. Both run in `prepare` after resolve, just before the empty contents are removed (C111), so `check`, every build target and `serve` agree (C98). A break before every block shown, or after only an empty contents at the start, opens the body and stays: the PDF, HTML and Word start with a blank page, while LaTeX's `\clearpage` makes none there (design.md C114, exception 55). Its closing `:::` inside a quote, a list item or a footnote is found as §5.1 says (C107) |
+| `:::toc [depth=N]` (leaf) | `Toc { depth }` | `depth` 1–6, else `invalid-directive-arg`; default: `config.document.toc`'s depth, else 3. Several are allowed. One that lists no entry (no heading at or above its depth, or only `.notoc` ones; the bibliography's entry counts), and the one `toc` inserts (§2.1) alike, is removed in `prepare` with the warning `toc-empty`, one per contents, at its line when it has one: "`:::toc` has no entries and is left out; add headings, or remove it" (design.md D68, C111). In a part a `.typ` source includes, the PDF compiled from that source prints its title, and the message says so: "`:::toc` has no entries; HTML, Word and LaTeX leave it out, and the PDF compiled from this source keeps its title; add headings, or remove it" (C112, exception 54) |
 | `:::bibliography` (leaf) | `Bibliography` | a second one is `invalid-directive` and dropped |
 | `:::include PATH` (leaf) | the included file's blocks | §8 |
 | `:::raw format=FMT` / `:::raw FMT` | `Raw { format, text }` | `text` = the source lines strictly between the fences, verbatim (sourcepos slice), with a trailing newline; no `FMT` → `invalid-directive-arg` and the body is emitted as blocks |
@@ -644,6 +647,9 @@ ignores them. Codes raised by this dialect:
 | `raw-skipped` (per target in `--target`) | info | §4.8 |
 | `footnote-unreferenced` | warning | §4.1 |
 | `unclosed-directive`, `invalid-directive`, `invalid-directive-arg` | warning | §5 |
+| `page-break-in-container` | error (not fatal: the files are written, the exit code is 1) | §5.5 |
+| `page-break-trailing` | warning | §5.5 |
+| `toc-empty` | warning | §5.5 |
 | `directive-colon-rewritten` | info (warning with `--compat presenter`) | §5.3 |
 | `invalid-reference-mode` | warning | §7.2 |
 | `include-meta-ignored` | warning | §8 |
@@ -669,7 +675,7 @@ included file too (§8). `--deny-warnings` fails on warnings, never on info even
 | `minimal.md` | front matter with `title`/`authors`/`abstract`, one heading, one paragraph |
 | `attributes.md` | heading/link/image/inline-code attributes, `.unnumbered`, `title=`, `{#"with space"}` → `label-invalid` |
 | `attribute-recovery.md` | single quotes, `/` and `\|` in bare values, bare keys, commas, `{.a}{k='v'}` → recovery and `unparsed-attr-block` |
-| `directives.md` | containers, longer outer fence nesting, leaf forms, `:::raw`, unknown names, `:::notes` dropped, empty `:::`, unclosed directive |
+| `directives.md` | containers, longer outer fence nesting, leaf forms (its `:::toc depth=2` lists nothing: `toc-empty`), `:::raw`, unknown names, `:::notes` dropped, empty `:::`, unclosed directive |
 | `pandoc-directives.md` | `::: {.note title="…"}`, `::: {.pagebreak}`, closing colons, a colon after the fence (pre-pass), `:::callout {title="Fig 1: x"}` |
 | `figures.md` | implicit figures with every attribute variant of R9 §14.4, `![](x.png)` stays inline, `:::figure` wrapper with sub-figures, `invalid-dimension` |
 | `tables.md` | alignments, `Table:` before/after, orphan caption, pandoc `: caption` row, labelled table in a `Figure` |
@@ -680,7 +686,8 @@ included file too (§8). `--deny-warnings` fails on warnings, never on info even
 | `footnotes.md` | named, repeated, inline `^[…]`, multi-paragraph definitions, an unreferenced definition |
 | `includes.md` | includes `include/part-a.md` (which includes `include/part-b.md`), `include/cycle-a.md` ↔ `cycle-b.md`, an include inside a list, `include-meta-ignored` |
 | `raw.md` | `{=html}`, `{=latex}`, `{=typst}`, `{=openxml}`, `{=weird}`, raw HTML blocks with `<img src>`, comments, inline `{=html}` |
-| `pagebreaks.md` | `:::pagebreak`, `:::toc depth=2`, `:::bibliography`, `***`/`---` breaks |
+| `pagebreaks.md` | `:::pagebreak`, `:::toc depth=2` (lists nothing: `toc-empty`), `:::bibliography`, `***`/`---` breaks |
+| `pagebreaks-invalid.md` | a `:::pagebreak` in a list item and in a quote (`page-break-in-container`) and one that ends the document (`page-break-trailing`; `tests/check_corpus.rs`) |
 | `presenter-deck.md` | a presenter deck: `---`/`--` separators, `--- {layout=title}`, heading shorthands, `:::notes`, `:::fragment`, `<!-- .slide: -->` |
 
 `images/` holds the files `figures.md`, `raw.md` and `includes.md` find. `tests/fixtures/md/probe/`

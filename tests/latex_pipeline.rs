@@ -137,7 +137,8 @@ fn pure_render_materialise_and_dump_preserve_inputs_and_write_nothing() {
     let original = prepared.clone();
     let before = inventory(root.path());
     let rendered = latex::render(
-        &prepared.document, &prepared.assets, &prepared.config, "document",
+        &prepared.document, &prepared.assets, &prepared.config,
+        &prepared.design, "document",
     )
     .unwrap();
     assert!(!rendered.diagnostics.has_errors(), "{:?}", rendered.diagnostics);
@@ -149,7 +150,8 @@ fn pure_render_materialise_and_dump_preserve_inputs_and_write_nothing() {
     assert_eq!(bytes["refs.bib"], BIB);
     assert_eq!(plan(&rendered.files), planned);
     let repeated = latex::render(
-        &prepared.document, &prepared.assets, &prepared.config, "document",
+        &prepared.document, &prepared.assets, &prepared.config,
+        &prepared.design, "document",
     )
     .unwrap();
     assert_eq!(repeated.tex, rendered.tex);
@@ -177,7 +179,8 @@ fn full_tour_sample_snapshot_uses_real_citations_and_bibliography() {
         prepared.document.resolved.bibliography.as_ref().unwrap();
     assert_eq!(bibliography.entries.len(), 3);
     let output = latex::render(
-        &prepared.document, &prepared.assets, &prepared.config, "tour",
+        &prepared.document, &prepared.assets, &prepared.config,
+        &prepared.design, "tour",
     )
     .unwrap();
     assert!(!output.diagnostics.has_errors(), "{:?}", output.diagnostics);
@@ -189,6 +192,97 @@ fn full_tour_sample_snapshot_uses_real_citations_and_bibliography() {
     }));
     insta::assert_snapshot!("tour_sample", output.tex);
     assert!(!root.path().join("out").exists());
+}
+
+/// Dumps `tests/xfmt/case-b.md` with case-b's settings. Without `designed`
+/// the settings stop before their `[design.*]` tables; with it they keep
+/// them and add page margins.
+fn case_b(designed: bool) -> String {
+    let xfmt = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/xfmt");
+    let root = tempfile::tempdir().unwrap();
+    let settings = fs::read_to_string(xfmt.join("case-b.toml")).unwrap();
+    let (general, design) = settings.split_once("[design.fonts]").unwrap();
+    let settings = if designed {
+        // The font files the design names, at the same relative paths.
+        let fonts = "r12/theme/assets/fonts";
+        for entry in fs::read_dir(xfmt.join(fonts)).unwrap() {
+            let entry = entry.unwrap();
+            let name = entry.file_name().into_string().unwrap();
+            write(
+                root.path(),
+                &format!("{fonts}/{name}"),
+                fs::read(entry.path()).unwrap(),
+            );
+        }
+        format!(
+            "{general}[design.fonts]{design}\n[design.page.margin]\n\
+             top = \"20mm\"\nright = \"18mm\"\nbottom = \"22mm\"\nleft = \"19mm\"\n"
+        )
+    } else {
+        general.to_owned()
+    };
+    write(root.path(), "writer.toml", settings);
+    write(root.path(), "case-b.md", fs::read(xfmt.join("case-b.md")).unwrap());
+    let mut options = BuildOptions::new(root.path().join("case-b.md"));
+    options.config_path = Some(root.path().join("writer.toml"));
+    let prepared = pipeline::prepare(&options).unwrap();
+    assert!(!prepared.diagnostics.has_errors(), "{:?}", prepared.diagnostics);
+    assert_eq!(prepared.design.user_declared, designed);
+    let (tex, diagnostics) =
+        pipeline::latex::dump(&prepared, &options).unwrap();
+    assert!(!diagnostics.has_errors(), "{diagnostics:?}");
+    tex
+}
+
+#[test]
+fn case_b_with_and_without_its_design_differs_in_margins_sizes_and_colours() {
+    let designed = case_b(true);
+    let built_in = case_b(false);
+    // (designed, built-in) substrings of the same template lines.
+    for (with, without) in [
+        (
+            "top=20mm,right=18mm,bottom=22mm,left=19mm]{geometry}",
+            "top=25mm,right=25mm,bottom=25mm,left=25mm]{geometry}",
+        ),
+        (
+            r"\@setfontsize\normalsize{10.5bp}{14.7bp}",
+            r"\@setfontsize\normalsize{11bp}{17.6bp}",
+        ),
+        (
+            r"\usepackage[skip=10.205bp]{parskip}",
+            r"\usepackage[skip=12.65bp]{parskip}",
+        ),
+        (
+            r"\definecolor{writertext}{HTML}{242424}",
+            r"\definecolor{writertext}{HTML}{23262B}",
+        ),
+        (
+            r"\definecolor{writermuted}{HTML}{575757}",
+            r"\definecolor{writermuted}{HTML}{5C626D}",
+        ),
+        (
+            r"\definecolor{writeraccent}{HTML}{A96D4B}",
+            r"\definecolor{writeraccent}{HTML}{366B76}",
+        ),
+        (
+            r"\definecolor{writerlink}{HTML}{A96D4B}",
+            r"\definecolor{writerlink}{HTML}{235C93}",
+        ),
+        (
+            r"\IfFontExistsTF{Source Sans 3}{\setmainfont{Source Sans 3}}{}",
+            r"\IfFontExistsTF{Libertinus Serif}{\setmainfont{Libertinus Serif}}{%",
+        ),
+    ] {
+        assert!(designed.contains(with), "{with}\n{designed}");
+        assert!(!designed.contains(without), "{without}\n{designed}");
+        assert!(built_in.contains(without), "{without}\n{built_in}");
+        assert!(!built_in.contains(with), "{with}\n{built_in}");
+    }
+    // Both pages are A4 and neither has a background.
+    for tex in [&designed, &built_in] {
+        assert!(tex.contains("[paperwidth=210mm,paperheight=297mm,"));
+        assert!(!tex.contains(r"\pagecolor"));
+    }
 }
 
 #[test]
@@ -374,7 +468,8 @@ fn template_slot_and_emission_errors_refuse_writes_while_dump_keeps_useful_tex()
     );
     let (options, prepared) = prepare(root.path());
     let rendered = latex::render(
-        &prepared.document, &prepared.assets, &prepared.config, "result",
+        &prepared.document, &prepared.assets, &prepared.config,
+        &prepared.design, "result",
     )
     .unwrap();
     assert!(rendered.tex.is_empty());
@@ -625,7 +720,8 @@ fn yaml_bibliography_and_malformed_templates_fail_before_new_output_parents() {
     );
     let (options, prepared) = prepare(root.path());
     let rendered = latex::render(
-        &prepared.document, &prepared.assets, &prepared.config, "result",
+        &prepared.document, &prepared.assets, &prepared.config,
+        &prepared.design, "result",
     )
     .unwrap();
     assert!(!rendered.tex.is_empty());
@@ -693,7 +789,9 @@ fn mixed_exports_share_one_directory_and_common_names_always_hold_the_same_bytes
             report.targets
         );
         let shared = inventory(&root.path().join("out/document_assets"));
-        assert_eq!(shared.len(), 4);
+        // The Typst export adds the built-in design (T108).
+        assert_eq!(shared.len(), 5);
+        assert!(shared.contains_key(Path::new("writer-design.json")));
         assert_eq!(shared[Path::new("plot.png")], PNG);
         assert_eq!(shared[Path::new("diagram.svg")], SVG);
         assert_eq!(shared[Path::new("refs.bib")], BIB);

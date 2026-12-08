@@ -14,8 +14,8 @@ use writer::pipeline::{self, BuildOptions};
 mod common_docx;
 
 const PNG: &[u8] = include_bytes!("fixtures/docx/images/dpi144.png");
-/// A4 with Word's one-inch margins.
-const TEXT_WIDTH: u64 = 11_906 - 2 * 1_440;
+/// A4 with the built-in design's 25 mm (1417 twip) margins (T108).
+const TEXT_WIDTH: u64 = 11_906 - 2 * 1_417;
 /// Two columns 7 mm (397 twips) apart.
 const COLUMN_WIDTH: u64 = (TEXT_WIDTH - 397) / 2;
 const EMU_PER_TWIP: u64 = 635;
@@ -163,8 +163,12 @@ fn body_columns_with_full_width_title_and_figures() {
         [(1, false), (2, true), (1, true), (2, true), (1, true), (2, true)]
     );
     assert!(sections.iter().all(|s| s.contains("w:space=\"397\"")));
-    // The title block's section ends in the title paragraph itself.
-    assert!(xml.contains("<w:pStyle w:val=\"Title\"/><w:sectPr>"));
+    // The title block's section ends in the title paragraph itself, after
+    // the rule that closes the block.
+    let title = xml.find("<w:pStyle w:val=\"Title\"/>").unwrap();
+    let props = &xml[title..title + xml[title..].find("</w:pPr>").unwrap()];
+    assert!(props.contains("<w:pBdr><w:bottom "), "{props}");
+    assert!(props.contains("<w:sectPr>"), "{props}");
     // The figure's section ends in its caption, after the image.
     let caption = xml.find("<w:pStyle w:val=\"ImageCaption\"/>").unwrap();
     assert!(xml[caption..].starts_with(&format!(
@@ -299,8 +303,13 @@ fn a_trailing_table_keeps_its_closing_paragraph() {
     let sections = sections(&xml);
     let layouts = sections.iter().map(|s| layout(s)).collect::<Vec<_>>();
     assert_eq!(layouts, [(1, false), (2, true), (1, true)]);
+    // The separator after a table that ends the body has no space (C38).
     assert!(xml.ends_with(&format!(
-        "</w:tbl><w:p/>{}</w:body></w:document>",
+        concat!(
+            "</w:tbl><w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" ",
+            "w:line=\"14\" w:lineRule=\"exact\"/><w:rPr><w:sz w:val=\"2\"/>",
+            "<w:szCs w:val=\"2\"/></w:rPr></w:pPr></w:p>{}</w:body></w:document>"
+        ),
         sections[2]
     )));
 }
@@ -369,5 +378,6 @@ fn a_reference_section_wins_over_columns() {
     let sections = sections(&xml);
     assert_eq!(sections.len(), 1);
     assert_eq!(layout(sections[0]), (1, false));
-    assert_eq!(extents(&xml), [TEXT_WIDTH * EMU_PER_TWIP; 2]);
+    // The reference's own one-inch margins hold.
+    assert_eq!(extents(&xml), [(11_906 - 2 * 1_440) * EMU_PER_TWIP; 2]);
 }

@@ -91,11 +91,13 @@ fn class_and_attribute_routes_share_html_typst_and_word_styles() {
         .unwrap()
         .0;
     assert!(date.contains("<w:sz w:val=\"20\"/>"));
-    // The built-in Date definition stays underneath the design's two keys.
-    assert!(date.contains("<w:basedOn w:val=\"Title\"/>"));
-    assert!(date.contains("<w:spacing w:before=\"0\" w:after=\"170\"/>"));
-    assert!(date.contains("w:ascii=\"Source Sans 3\""));
-    assert!(date.contains("<w:color w:val=\"59636E\"/>"));
+    // Layer 0's Date (T109) stays underneath the theme's two keys: its
+    // space before, centring and muted colour; the body's face.
+    assert!(date.contains("<w:basedOn w:val=\"Normal\"/>"));
+    assert!(date.contains("<w:spacing w:before=\"200\" w:after=\"170\"/>"));
+    assert!(date.contains("<w:jc w:val=\"center\"/>"));
+    assert!(date.contains("<w:color w:val=\"575757\"/>"));
+    assert!(!date.contains("w:rFonts"));
     let findings = writer::check::design::unused_styles(
         &prepared.design, &prepared.document,
     );
@@ -128,14 +130,44 @@ fn unused_styles_warn_once_and_unknown_attributes_can_fall_back_to_class() {
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].code, "design-style-unused");
     assert!(findings[0].message.contains("Postscript"));
-    // Writer's own paragraphs carry Word vocabulary names and the header
-    // furniture's Header: never unused.
+    // Writer's own paragraphs and runs carry Word vocabulary names and the
+    // header furniture's Header: never unused (D70: the character names
+    // too, such as a notebook panel's Subcaption).
     let value = design(
-        json!({"styles":{"Date":{}, "Heading-1":{}, "Header":{}}}),
+        json!({"styles":{
+            "Date":{}, "Heading-1":{}, "Header":{}, "Subcaption":{},
+            "Verbatim Char":{}
+        }}),
         root.path(),
     );
     let findings = writer::check::design::unused_styles(&value, &document);
     assert!(findings.is_empty(), "{findings:?}");
+}
+
+#[test]
+fn list_items_spaces_warn_that_only_word_applies_them() {
+    use serde_json::json;
+    let root = tempfile::tempdir().unwrap();
+    // `[design.lists] tight_spacing` is the one key for a tight list's
+    // spaces (C3); `List Item` is Word's style for it, which the design
+    // writes.
+    let value = design(
+        json!({"styles":{"List-Item":{"space_after":"2pt"}}}),
+        root.path(),
+    );
+    let findings = writer::check::design::list_item_spaces(&value);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].code, "design-list-item-spaces");
+    assert!(findings[0].message.contains("tight_spacing"));
+    let value = design(
+        json!({"styles":{"List Item":{"color":"#336699"}}}),
+        root.path(),
+    );
+    assert!(writer::check::design::list_item_spaces(&value).is_empty());
+    let builtin =
+        merge(&[writer::design::defaults::layer(writer::design::APPLIED)])
+            .unwrap();
+    assert!(writer::check::design::list_item_spaces(&builtin).is_empty());
 }
 
 #[test]
@@ -176,4 +208,122 @@ fn normalized_reference_vocabulary_styles_keep_their_definition() {
     let xml = table.to_xml();
     assert!(xml.contains("w:val=\"62\""));
     assert!(!xml.contains("w:val=\"24\""));
+}
+
+#[test]
+fn a_div_that_names_two_styles_warns_that_only_the_first_applies() {
+    // D49, C81: a div takes one design style, the first its custom-style
+    // and classes name; nesting divs combines them.
+    let root = tempfile::tempdir().unwrap();
+    let input = root.path().join("document.md");
+    std::fs::write(
+        &input,
+        concat!(
+            "::: {.center .small}\nOne\n:::\n\n",
+            ":::: small\n::: {.center .Center .aside}\nTwo\n:::\n::::\n\n",
+            "Three[^1]\n\n",
+            "[^1]: Note.\n\n    ::: {.large .right}\n    Four\n    :::\n",
+        ),
+    )
+    .unwrap();
+    let prepared = pipeline::prepare(&BuildOptions::new(&input)).unwrap();
+    let findings = writer::check::design::combined_styles(
+        &prepared.design, &prepared.document,
+    );
+    let messages: Vec<_> = findings
+        .iter()
+        .map(|finding| {
+            assert_eq!(finding.code, "design-style-multiple");
+            (
+                finding.span.as_ref().map(|span| span.start_line),
+                &finding.message,
+            )
+        })
+        .collect();
+    assert_eq!(
+        messages,
+        [
+            (
+                Some(1),
+                &"a div names the design styles \"center\" and \"small\": \
+                  only \"center\" applies in HTML, the PDF and Word; nest \
+                  one div in another to combine them"
+                    .to_owned()
+            ),
+            (
+                Some(15),
+                &"a div names the design styles \"large\" and \"right\": \
+                  only \"large\" applies in HTML, the PDF and Word; nest \
+                  one div in another to combine them"
+                    .to_owned()
+            ),
+        ]
+    );
+}
+
+#[test]
+fn an_empty_div_takes_its_style_only_when_the_style_draws() {
+    // C139: an empty div whose style draws nothing is no block, so HTML and
+    // the PDF leave its style and spaces out, as Word writes only its
+    // bookmark; a top border draws, so that div keeps its style, and so
+    // does a left bar over top padding (C142), not one without. A div
+    // that holds only a raw block of another format or an empty div holds
+    // nothing too (C141). Each keeps its id, and the PDF's source keeps its
+    // classes in a `writer-div` with `style: none` (C143).
+    let root = tempfile::tempdir().unwrap();
+    let input = root.path().join("document.md");
+    std::fs::write(
+        &input,
+        concat!(
+            "Before\n\n::: ten {#gap}\n:::\n\n",
+            "::: ruled {#line}\n:::\n\n::: bar\n:::\n\n::: flat\n:::\n\n",
+            "::: ten\n```{=latex}\n\\relax\n```\n:::\n\n",
+            ":::: ten\n::: foo\n:::\n::::\n\nAfter\n",
+        ),
+    )
+    .unwrap();
+    std::fs::write(root.path().join("writer.toml"), concat!(
+        "[design.styles.ten]\nspace_before = '10pt'\nspace_after = '10pt'\n",
+        "[design.styles.ruled]\nspace_before = '10pt'\n",
+        "border = { side = 'top', width = '1pt' }\n",
+        "[design.styles.bar]\nspace_before = '10pt'\n",
+        "border = { side = 'left', width = '2pt' }\n",
+        "padding = { top = '6pt' }\n",
+        "[design.styles.flat]\nspace_before = '10pt'\n",
+        "border = { side = 'left', width = '2pt' }\n",
+    ))
+    .unwrap();
+    let report = pipeline::build_targets(
+        &BuildOptions::new(&input),
+        &[Target::Html, Target::Typst],
+        &mut WorldSlot::new(),
+    );
+    for result in &report.targets {
+        assert!(result.written.is_ok(), "{:?}", result.written);
+    }
+    let html = std::fs::read_to_string(root.path().join("dist/document.html"))
+        .unwrap();
+    assert!(html.contains("<div id=\"gap\" class=\"ten\"></div>"), "{html}");
+    assert!(html.contains("class=\"ruled\" data-style=\"ruled\">"));
+    assert!(html.contains("<div class=\"bar\" data-style=\"bar\"></div>"));
+    assert!(html.contains("<div class=\"flat\"></div>"), "{html}");
+    assert!(html.contains("<div class=\"ten\">\n<div class=\"foo\"></div>"));
+    let main = &html[html.find("<main").unwrap()..];
+    assert!(!main.contains("data-style=\"ten\""), "{main}");
+    let source =
+        std::fs::read_to_string(root.path().join("dist/document.typ")).unwrap();
+    assert!(source.contains("<gap>"), "{source}");
+    assert!(source.contains("<line>"), "{source}");
+    assert!(!source.contains("writer-div(style: \"ten\""), "{source}");
+    assert!(source.contains(
+        "#metadata(none) <gap>\n#writer-div(style: none, classes: (\"ten\",))[\n]"
+    ));
+    assert_eq!(
+        source.matches("#writer-div(style: none, classes: (\"ten\",))").count(),
+        3,
+        "{source}"
+    );
+    assert!(source.contains("writer-div(style: \"ruled\""), "{source}");
+    assert!(source.contains("writer-div(style: \"bar\""), "{source}");
+    assert!(source.contains("#writer-div(style: none, classes: (\"flat\",))"));
 }

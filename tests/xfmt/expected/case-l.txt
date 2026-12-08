@@ -1,0 +1,26 @@
+== case-l
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: LA1 EFH (FirstParagraph)
+  38.74   38.73   38.24   38.72   38.25  ok                 LA1 EFH → LB1 EFH (SourceCode)
+  14.24   14.25   14.25   14.25   14.25  ok                 LB1 EFH → LB2 EFH (SourceCode)
+  14.24   14.25   14.25   14.25   14.25  ok                 LB2 EFH → LB3 EFH (SourceCode)
+  37.40   37.42   37.89   37.40   38.25  ok                 LB3 EFH → LC1 EFH (FirstParagraph)
+  38.74   38.73   38.24   38.72   37.50  ok                 LC1 EFH → 1 LD1 EFH (SourceCode)
+  14.24   14.25   14.25   14.25   14.25  ok                 1 LD1 EFH → 2 LD2 EFH (SourceCode)
+  37.40   37.42   37.89   37.40   38.25  ok                 2 LD2 EFH → LE1 EFH (FirstParagraph)
+  38.74   38.73   38.24   38.72   38.25  ok                 LE1 EFH → LF1 EFH (SourceCode)
+  14.24   14.25   14.25   14.25   14.25  ok                 LF1 EFH → LF2 EFH (SourceCode)
+  14.24   14.25   14.25   14.25   14.25  ok                 LF2 EFH → LF3 EFH (SourceCode)
+  37.40   37.42   37.89   37.40   38.25  ok                 LF3 EFH → LG1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 LG1 EFH → LH1 EFH EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.00  ok                 LH1 EFH EFH → LJ1 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.00  ok                 LJ1 EFH → • LK1 EFH (ListItem)
+  28.84   28.83   28.34   28.82   28.50  ok                 • LK1 EFH → LL1 EFH (SourceCode)
+  37.40   37.42   37.89   37.40   38.25  ok                 LL1 EFH → • LK2 EFH (ListItem)
+  30.26   30.25   30.25   30.25   30.00  ok                 • LK2 EFH → LM1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 LM1 EFH → LN1 EFH (BlockText)
+  38.74   38.73   38.24   38.72   38.25  ok                 LN1 EFH → LP1 EFH (SourceCode)
+  37.40   37.42   37.89   37.40   38.25  ok                 LP1 EFH → LN2 EFH (BlockText)
+  30.26   30.25   30.25   30.25   30.00  ok                 LN2 EFH → LQ1 EFH (FirstParagraph)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-l: 23 gaps checked, 0 outside tolerance; print: 23 baselines, 0 off the 0.75 pt grid, mean gap after c -0.02 pt against the PDF over 21 gaps ok

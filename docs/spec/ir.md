@@ -137,7 +137,8 @@ pub enum Block {
               #[serde(default, skip_serializing_if = "Option::is_none")] span: Option<SourceSpan> },
     /// A generic container (`:::name`, typst `block`/`align`); HTML emits a `<div>`, DOCX
     /// applies `custom-style`, typst and LaTeX emit the children (classes may map to
-    /// environments, latex-output.md §4).
+    /// environments, latex-output.md §4). A typst `block` carries the pair `typst-block`,
+    /// which no emitter writes: the PDF breaks no page inside it (design.md D67).
     Div { attrs: Attrs, blocks: Vec<Block>,
           #[serde(default, skip_serializing_if = "Option::is_none")] span: Option<SourceSpan> },
     /// Passthrough for one target: `format` is `html`, `latex`, `typst`, `openxml` or
@@ -146,11 +147,20 @@ pub enum Block {
     Raw { format: String, text: String,
           #[serde(default, skip_serializing_if = "Option::is_none")] span: Option<SourceSpan> },
     ThematicBreak { #[serde(default, skip_serializing_if = "Option::is_none")] span: Option<SourceSpan> },
-    PageBreak { #[serde(default, skip_serializing_if = "Option::is_none")] span: Option<SourceSpan> },
+    /// `weak`: a `.typ` source's `pagebreak(weak: true)` without `to:`, which Typst drops
+    /// when nothing follows it (design.md C109); only the trailing-break check reads it.
+    PageBreak { #[serde(default, skip_serializing_if = "Option::is_none")] span: Option<SourceSpan>,
+                #[serde(default, skip_serializing_if = "std::ops::Not::not")] weak: bool },
     /// Where the table of contents goes (`:::toc`, typst `#outline()`, or inserted after the
     /// title block by the frontend when `document.toc` is set and no explicit block exists).
+    /// `pipeline::prepare` removes one that lists no entry (design.md D68). `native_title`:
+    /// the PDF Typst compiles from a `.typ` source prints this contents' title even when it
+    /// lists nothing (an `#outline()` whose title is not `none`, the one `writer-doc` places
+    /// for `toc`, or a `:::toc` in a part such a source includes); only the empty-contents and
+    /// trailing-break checks read it (design.md C112, exception 54).
     Toc { depth: u8,
-          #[serde(default, skip_serializing_if = "Option::is_none")] span: Option<SourceSpan> },
+          #[serde(default, skip_serializing_if = "Option::is_none")] span: Option<SourceSpan>,
+          #[serde(default, skip_serializing_if = "std::ops::Not::not")] native_title: bool },
     /// Where the bibliography goes (`:::bibliography`, typst `#bibliography(..)`, or appended
     /// by resolve when citations exist and no explicit block does).
     Bibliography { #[serde(default, skip_serializing_if = "Option::is_none")] span: Option<SourceSpan> },

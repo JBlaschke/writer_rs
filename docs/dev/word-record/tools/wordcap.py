@@ -9,7 +9,10 @@ in points from the page's top edge.
 The first capture must show the page's top edge. Further captures of the
 same page, scrolled down, are chained to it through the lines they share.
 
-usage: wordcap.py <capture.png> [<more.png> ...] [--zoom 500]
+usage: wordcap.py <capture.png> [<more.png> ...] [--zoom 500] [--scale 2]
+
+--scale is the capture's pixels per screen point: 2 on a Retina display,
+where `screencapture -l` writes the window at its backing resolution.
                   [--json out.json] [--debug]"""
 import json
 import subprocess
@@ -39,7 +42,7 @@ def crossing(values, level):
     return None
 
 
-def read_capture(path, debug=False):
+def read_capture(path, debug=False, scale=1):
     """Text lines of one capture: stem top and bottom in pixel-edge
     coordinates, and the page's top edge row when it is visible."""
     width, height, raw = load(path)
@@ -47,12 +50,14 @@ def read_capture(path, debug=False):
     def pixel(x, y):
         return raw[y * width + x]
 
-    first, last = 150, height - 50      # the view ends above the status bar
+    k = scale
+    first, last = 150 * k, height - 50 * k  # the view ends above the status bar
     middle = (first + last) // 2
     row = [pixel(x, middle) for x in range(width)]
-    background = row[5]
-    left = next(x for x in range(5, width) if abs(row[x] - background) > 12)
-    probe_x = left + 12
+    background = row[5 * k]
+    left = next(x for x in range(5 * k, width)
+                if abs(row[x] - background) > 12)
+    probe_x = left + 12 * k
     paper = pixel(probe_x, middle)
     top = None
     for y in range(first, last):
@@ -64,8 +69,14 @@ def read_capture(path, debug=False):
         if value > paper + 20:
             top = y
         break
-    x0, x1 = left + 20, width - 60
-    span = min(x1, x0 + 1600)
+    x0, x1 = left + 20 * k, width - 60 * k
+    # Stop before the page's right edge where the zoom shows it: its
+    # outline would ink every row.
+    right = next((x for x in range(x0, x1)
+                  if abs(row[x] - background) <= 4), None)
+    if right is not None:
+        x1 = right - 20 * k
+    span = min(x1, x0 + 1600 * k)
     ink = max(pixel(x, y) for y in range(first, last, 3)
               for x in range(x0, span, 2))
     level = paper + (ink - paper) * 0.5
@@ -77,7 +88,7 @@ def read_capture(path, debug=False):
         base = y * width
         return any(raw[base + x] > level for x in range(x0, span))
 
-    start_row = first if top is None else top + 4
+    start_row = first if top is None else top + 4 * k
     rows = [has_ink(y) for y in range(start_row, last)]
     runs = []
     start = None
@@ -90,7 +101,7 @@ def read_capture(path, debug=False):
 
     lines = []
     for y_top, y_bottom in runs:
-        if y_top <= start_row + 1 or y_bottom >= last - 3:
+        if y_top <= start_row + 1 or y_bottom >= last - 3 * k:
             continue                     # cut off by the edge of the view
         # The H's left stem, found a quarter of the way down (above the
         # crossbar): the first run of inked columns.
@@ -107,7 +118,7 @@ def read_capture(path, debug=False):
             band = [stem_left, stem_right]
         else:
             band = list(range(stem_left + 1, stem_right))
-        y_from, y_to = y_top - 6, y_bottom + 7
+        y_from, y_to = y_top - 6 * k, y_bottom + 7 * k
         profile = [
             sum(pixel(x, y) for x in band) / len(band)
             for y in range(y_from, y_to)
@@ -132,16 +143,18 @@ def main():
     paths = [arg for arg in sys.argv[1:]
              if arg.endswith(".png")]
     options = dict(zip(sys.argv[1:], sys.argv[2:]))
-    zoom = float(options.get("--zoom", 500)) / 100
+    scale = int(options.get("--scale", 1))
+    # Pixels per pt of page: the zoom times the capture's pixels per point.
+    zoom = float(options.get("--zoom", 500)) / 100 * scale
     debug = "--debug" in sys.argv
 
-    top, lines = read_capture(paths[0], debug)
+    top, lines = read_capture(paths[0], debug, scale)
     if top is None:
         raise SystemExit("the first capture does not show the page's top edge")
     merged = [dict(line, y=line["base_px"] - top, t=line["top_px"] - top)
               for line in lines]
     for path in paths[1:]:
-        _, more = read_capture(path, debug)
+        _, more = read_capture(path, debug, scale)
         # The shift that maps this capture onto the merged lines: the one
         # for which most baselines coincide.
         best = (0, None)
@@ -150,7 +163,7 @@ def main():
                 shift = known["y"] - line["base_px"]
                 hits = sum(
                     1 for a in more for b in merged
-                    if abs(a["base_px"] + shift - b["y"]) < 0.8
+                    if abs(a["base_px"] + shift - b["y"]) < 0.8 * scale
                 )
                 if hits > best[0]:
                     best = (hits, shift)
@@ -162,7 +175,7 @@ def main():
                   round(shift, 1), "px")
         for line in more:
             y = line["base_px"] + shift
-            if all(abs(y - known["y"]) >= 0.8 for known in merged):
+            if all(abs(y - known["y"]) >= 0.8 * scale for known in merged):
                 merged.append(dict(line, y=y, t=line["top_px"] + shift))
         merged.sort(key=lambda line: line["y"])
 

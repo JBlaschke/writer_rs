@@ -19,9 +19,9 @@ const KATEX_FONTS: [&str; 20] = [
     "Typewriter-Regular",
 ];
 
-/// The 43 downloaded files of vendored-assets.md §2; VERSIONS.toml is
-/// additional.
-const VENDOR_FILES: [&str; 43] = [
+/// The 42 files of vendored-assets.md §2, downloaded or built from a
+/// download; VERSIONS.toml is additional.
+const VENDOR_FILES: [&str; 42] = [
     "vendor/crates/tylax/LICENSE",
     "vendor/crates/typst-assets/LICENSE",
     "vendor/crates/typst-assets/NOTICE",
@@ -48,12 +48,11 @@ const VENDOR_FILES: [&str; 43] = [
     "vendor/katex/fonts/KaTeX_Typewriter-Regular.woff2",
     "vendor/katex/katex.min.css",
     "vendor/katex/katex.min.js",
-    "vendor/latin-modern-math/GUST-FONT-LICENSE.txt",
-    "vendor/latin-modern-math/MANIFEST-Latin-Modern-Math.txt",
-    "vendor/latin-modern-math/README-Latin-Modern-Math.txt",
-    "vendor/latin-modern-math/latinmodern-math.woff2",
     "vendor/morphdom/LICENSE",
     "vendor/morphdom/morphdom-umd.min.js",
+    "vendor/new-computer-modern-math/GUST-FONT-LICENSE.txt",
+    "vendor/new-computer-modern-math/NewCMMath-Book.woff2",
+    "vendor/new-computer-modern-math/README-New-Computer-Modern-Math.txt",
     "vendor/typst-packages/preview/mitex/0.2.7/CHANGELOG.md",
     "vendor/typst-packages/preview/mitex/0.2.7/LICENSE",
     "vendor/typst-packages/preview/mitex/0.2.7/README.md",
@@ -71,6 +70,7 @@ const VENDOR_FILES: [&str; 43] = [
 const LICENSE_PATHS: [&str; 15] = [
     "licenses/README.md",
     "licenses/hayagriva-styles.md",
+    "licenses/inspired-github.txt",
     "licenses/katex-fonts-OFL.txt",
     "licenses/two-face-0.4.md",
     "licenses/two-face.md",
@@ -79,10 +79,9 @@ const LICENSE_PATHS: [&str; 15] = [
     "vendor/crates/typst-assets/LICENSE",
     "vendor/crates/typst-assets/NOTICE",
     "vendor/katex/LICENSE",
-    "vendor/latin-modern-math/GUST-FONT-LICENSE.txt",
-    "vendor/latin-modern-math/MANIFEST-Latin-Modern-Math.txt",
-    "vendor/latin-modern-math/README-Latin-Modern-Math.txt",
     "vendor/morphdom/LICENSE",
+    "vendor/new-computer-modern-math/GUST-FONT-LICENSE.txt",
+    "vendor/new-computer-modern-math/README-New-Computer-Modern-Math.txt",
     "vendor/typst-packages/preview/mitex/0.2.7/LICENSE",
 ];
 
@@ -93,6 +92,7 @@ struct PackagePin {
     version: &'static str,
     license: &'static str,
     role:    &'static str,
+    date:    &'static str,
     path:    &'static str,
     note:    Option<&'static str>,
     sources: &'static [(&'static str, &'static str)],
@@ -104,7 +104,7 @@ struct PackagePin {
 const PACKAGE_PINS: [PackagePin; 6] = [
     PackagePin {
         name: "katex", version: "0.19.1", license: "MIT AND OFL-1.1",
-        role: "web", path: "katex", note: None,
+        role: "web", date: "2026-10-25", path: "katex", note: None,
         sources: &[(
             "https://registry.npmjs.org/katex/-/katex-0.19.1.tgz",
             "24da5a599eb2fcede2e270b99a6ff48bca816beecc95feeb84e8cccbd1bb34fd",
@@ -112,38 +112,28 @@ const PACKAGE_PINS: [PackagePin; 6] = [
     },
     PackagePin {
         name: "morphdom", version: "2.7.8", license: "MIT",
-        role: "web", path: "morphdom", note: None,
+        role: "web", date: "2026-10-25", path: "morphdom", note: None,
         sources: &[(
             "https://registry.npmjs.org/morphdom/-/morphdom-2.7.8.tgz",
             "06bfcd3edc6dcb0fcaa4e6f2aab28656830fd29816bfc96553c6d221bfab4bf3",
         )],
     },
     PackagePin {
-        name: "latin-modern-math", version: "1.959",
-        license: "GUST Font License", role: "font",
-        path: "latin-modern-math", note: None,
-        sources: &[
-            (
-                "https://raw.githubusercontent.com/fred-wang/MathFonts/9182b146cb64ac1a5e9cb92a09cd79612ca95d1c/LatinModern/latinmodern-math.woff2",
-                "811ec18a1f3dca9e118c4f26bd3d39a677bcc73e009b83c10f940c950b170c13",
-            ),
-            (
-                "https://raw.githubusercontent.com/fred-wang/MathFonts/9182b146cb64ac1a5e9cb92a09cd79612ca95d1c/LatinModern/GUST-FONT-LICENSE.txt",
-                "2bd69affc3da00715116f713f57eab9707e96daf3562ad0215987b15b9c16f73",
-            ),
-            (
-                "https://raw.githubusercontent.com/fred-wang/MathFonts/9182b146cb64ac1a5e9cb92a09cd79612ca95d1c/LatinModern/README-Latin-Modern-Math.txt",
-                "e6fdd5fb44b656146fa988d191f58901c09a347d3f4fbaa3b45b24a6ad7ec30b",
-            ),
-            (
-                "https://raw.githubusercontent.com/fred-wang/MathFonts/9182b146cb64ac1a5e9cb92a09cd79612ca95d1c/LatinModern/MANIFEST-Latin-Modern-Math.txt",
-                "1daa729f7922c42ba5ce8da7dfe4ecdc9e5c878ad86217fd6f32c4671505b007",
-            ),
-        ],
+        name: "new-computer-modern-math", version: "8.1",
+        license: "GUST Font License", role: "font", date: "2026-11-27",
+        path: "new-computer-modern-math",
+        note: Some(
+            "NewCMMath-Book.woff2 is built from typst-assets' files/fonts/NewCMMath-Book.otf (SHA-256 2ea09ebc9167b1e1a66f31390dc917f2d4004ecfca72d51b28010e4ad6becd95) by fontTools 4.69.1 and brotli 1.2.1 (SHA-256 48b4860d277f4cd4028bedc208811cb31322c3ed6fd4d38130c235a3ecd0d294); GUST-FONT-LICENSE.txt is quoted from its NOTICE",
+        ),
+        sources: &[(
+            "https://static.crates.io/crates/typst-assets/typst-assets-0.15.1.crate",
+            "bcee505dac6702dd1c5e65aa2e94a6179d19ee09e2e5637d7313db91765dc4e0",
+        )],
     },
     PackagePin {
         name: "mitex", version: "0.2.7", license: "Apache-2.0",
-        role: "typst-package", path: "typst-packages/preview/mitex/0.2.7",
+        role: "typst-package", date: "2026-10-25",
+        path: "typst-packages/preview/mitex/0.2.7",
         note: None,
         sources: &[(
             "https://packages.typst.org/preview/mitex-0.2.7.tar.gz",
@@ -152,7 +142,7 @@ const PACKAGE_PINS: [PackagePin; 6] = [
     },
     PackagePin {
         name: "typst-assets", version: "0.15.1", license: "Apache-2.0",
-        role: "license-only", path: "crates/typst-assets",
+        role: "license-only", date: "2026-10-25", path: "crates/typst-assets",
         note: Some(
             "fonts embedded deflated by writer's build.rs; only LICENSE and NOTICE are copied",
         ),
@@ -163,7 +153,7 @@ const PACKAGE_PINS: [PackagePin; 6] = [
     },
     PackagePin {
         name: "tylax", version: "0.3.8", license: "Apache-2.0",
-        role: "license-only", path: "crates/tylax",
+        role: "license-only", date: "2026-10-25", path: "crates/tylax",
         note: Some(
             "assets/math/unicode-latex.toml is derived from it; only LICENSE is copied",
         ),
@@ -193,7 +183,7 @@ fn vendor_file_list_matches_spec() {
                 .len()
         })
         .sum();
-    assert_eq!(bytes, 1_425_604, "downloaded bytes, excluding VERSIONS.toml");
+    assert_eq!(bytes, 1_792_259, "vendored bytes, excluding VERSIONS.toml");
 }
 
 #[test]
@@ -220,7 +210,7 @@ fn versions_toml_records_pins() {
             ("version", pin.version),
             ("license", pin.license),
             ("role", pin.role),
-            ("date", "2026-10-25"),
+            ("date", pin.date),
             ("path", pin.path),
         ] {
             #[rustfmt::skip]

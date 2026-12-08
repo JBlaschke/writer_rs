@@ -1,0 +1,24 @@
+== case-f
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: FA1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 FA1 EFH → EL1 EFH (DefinitionTerm)
+  20.36   20.35   20.34   20.34   20.25  ok                 EL1 EFH → EM1 EFH (Definition)
+  30.26   30.25   30.25   30.25   30.75  ok                 EM1 EFH → EL2 EFH (DefinitionTerm)
+  20.36   20.35   20.34   20.34   20.25  ok                 EL2 EFH → EM2 EFH (Definition)
+  30.26   30.25   30.25   30.25   30.00  ok                 EM2 EFH → EN1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.75  ok                 EN1 EFH → EP1 EFH (BlockText)
+  30.26   30.25   30.25   30.25   30.00  ok                 EP1 EFH → EP2 EFH (BlockText)
+  30.26   30.25   30.25   30.25   30.00  ok                 EP2 EFH → EQ1 EFH (BlockText)
+  30.26   30.25   30.25   30.25   30.75  ok                 EQ1 EFH → EP3 EFH (BlockText)
+  30.26   30.25   30.25   30.25   30.00  ok                 EP3 EFH → ER1 EFH (FirstParagraph)
+  62.36   62.35   62.34   62.34   62.25  ok                 ER1 EFH → ES1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 ES1 EFH → FC1 EFH (DefinitionTerm)
+  20.36   20.35   20.34   20.34   20.25  ok                 FC1 EFH → FD1 EFH (Definition)
+  30.26   30.25   30.25   30.25   30.75  ok                 FD1 EFH → FD2 EFH (Definition)
+  30.26   30.25   30.25   30.25   30.00  ok                 FD2 EFH → FE1 EFH (DefinitionTerm)
+  20.36   20.35   20.34   20.34   20.25  ok                 FE1 EFH → FF1 EFH (Definition)
+  30.26   30.25   30.25   30.25   30.75  ok                 FF1 EFH → • FG1 EFH (Definition)
+  20.36   20.35   20.34   20.34   20.25  ok                 • FG1 EFH → • FG2 EFH (Definition)
+  30.26   30.25   30.25   30.25   30.00  ok                 • FG2 EFH → FH1 EFH (FirstParagraph)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-f: 21 gaps checked, 0 outside tolerance; print: 21 baselines, 0 off the 0.75 pt grid, mean gap after c -0.01 pt against the PDF over 19 gaps ok

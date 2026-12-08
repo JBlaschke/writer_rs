@@ -1,0 +1,22 @@
+== case-t2
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: TA1 EFH EFH EFH EFH E… (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 TA1 EFH EFH EFH EFH E… → TB1 EFH EFH EFH EFH E… (BodyText)
+  30.26   30.25   30.25   30.25   30.75  ok                 TB1 EFH EFH EFH EFH E… → TC1 EFH (BodyText)
+ 582.73  583.02       -       -       -  ok                 p1 rule: y (PDF 0.50 #c8c9c3, Word 0.50 C8C9C3)
+ 149.70  149.67       -       -       -  ok                 p1 rule: length
+ 456.22  456.26       -       -       -  ok                 TC1 EFH → 1NA1 EFH (FootnoteText)
+  10.00   10.00       -       -       -  ok                 x: 1NA1 EFH (number)
+  13.77   13.75       -       -       -  ok                 x: 1NA1 EFH (text)
+  21.51   21.50   21.48   21.48   21.75  ok                 1NA1 EFH → • NL1 EFH (FootnoteText)
+  18.76   18.75   18.73   18.73   18.75  ok                 • NL1 EFH → ◦ NN1 EFH (FootnoteText)
+  18.76   18.75   18.73   18.73   18.75  ok                 ◦ NN1 EFH → • NL2 EFH (FootnoteText)
+  21.51   21.50   21.48   21.48   21.75  ok                 • NL2 EFH → NB1 EFH (FootnoteText)
+  21.51   21.50   21.48   21.48   21.00  ok                 NB1 EFH → 2NC1 EFH (FootnoteText)
+  10.00   10.00       -       -       -  ok                 x: 2NC1 EFH (number)
+  13.77   13.75       -       -       -  ok                 x: 2NC1 EFH (text)
+  21.51   21.50   21.48   21.48   21.75  ok                 2NC1 EFH → 1. NM1 EFH (FootnoteText)
+  21.51   21.50   21.48   21.48   21.00  ok                 1. NM1 EFH → 2. NM2 EFH (FootnoteText)
+  21.51   21.50   21.48   21.48   21.75  ok                 2. NM2 EFH → ND1 EFH (FootnoteText)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-t2: 19 gaps checked, 0 outside tolerance; print: 13 baselines, 0 off the 0.75 pt grid, mean gap after c +0.03 pt against the PDF over 10 gaps ok

@@ -1,0 +1,37 @@
+# T116's probe (x): three pages, a 12 mm header offset and a 10 mm
+# footer offset; a header with an empty first variant, so pages 2 and 3
+# only (acceptance 2), and a footer of two lines, the second with the page
+# number. Both slots replace the built-in footer whole (D38): their
+# align, size and colour are the slots' own defaults (R13 rows 5.20 and
+# 5.21).
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[design.page]
+header_offset = "12mm"
+footer_offset = "10mm"
+
+[design.page.header]
+lines = ["HR1 EFH"]
+
+[design.page.header.first]
+
+[design.page.footer]
+lines = ["FS1 EFH", "FS2 {page} EFH"]

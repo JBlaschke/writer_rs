@@ -1,0 +1,22 @@
+# T116's probe (w): two pages under writer's built-in design, no
+# [design]: the page number on both pages (D6, acceptance 1). Only what
+# the harness needs.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false

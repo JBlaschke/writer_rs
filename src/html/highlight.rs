@@ -3,13 +3,12 @@
 
 use std::sync::LazyLock;
 
-use syntect::highlighting::Theme;
+use syntect::highlighting::{Color, FontStyle, Theme};
 use syntect::html::{
     ClassStyle, css_for_theme_with_class_style, line_tokens_to_classed_spans,
 };
 use syntect::parsing::{ParseState, ScopeStack, SyntaxReference, SyntaxSet};
 use syntect::util::LinesWithEndings;
-use two_face::theme::EmbeddedLazyThemeSet;
 
 use crate::markdown::code::CodeAttrs;
 
@@ -18,8 +17,6 @@ pub static SYNTAXES: LazyLock<SyntaxSet> =
     LazyLock::new(two_face::syntax::extra_newlines);
 
 const STYLE: ClassStyle = ClassStyle::SpacedPrefixed { prefix: "hl-" };
-static THEMES: LazyLock<EmbeddedLazyThemeSet> =
-    LazyLock::new(two_face::theme::extra);
 
 /// Whether a code block is plain, has an unknown language, or has a grammar.
 pub enum SyntaxChoice {
@@ -32,25 +29,15 @@ pub enum SyntaxChoice {
 }
 
 /// Resolves a language using the aliases and plain-language rules shared by
-/// the HTML, DOCX and LaTeX emitters.
+/// the HTML, DOCX and LaTeX emitters ([`crate::syntax`]).
 pub fn resolve_syntax(lang: Option<&str>, plain: bool) -> SyntaxChoice {
     let Some(lang) = lang.filter(|_| !plain) else {
         return SyntaxChoice::Plain;
     };
-    if matches!(
-        lang,
-        "text" | "plain" | "txt" | "none" | "output" | "ps1" | "powershell"
-    ) {
+    if crate::syntax::is_plain(lang) {
         return SyntaxChoice::Plain;
     }
-    let lang = match lang {
-        "console" | "shell" => "bash",
-        "jsx" => "js",
-        "fortran" => "f90",
-        "ipynb" => "json",
-        other => other,
-    };
-    match SYNTAXES.find_syntax_by_token(lang) {
+    match SYNTAXES.find_syntax_by_token(crate::syntax::alias(lang)) {
         Some(syntax) => SyntaxChoice::Syntax(syntax),
         None => SyntaxChoice::Unknown,
     }
@@ -100,16 +87,12 @@ fn open_tags(stack: &ScopeStack, out: &mut String) {
     }
 }
 
-/// Looks up a two-face theme by its exact, case-sensitive embedded name. The
-/// terminal themes `ansi`, `base16` and `base16-256` are unsuitable for HTML.
+/// Looks up a built-in code theme by its exact, case-sensitive name:
+/// `InspiredGitHub` is writer's theme file, any other name a two-face theme
+/// ([`crate::syntax::builtin_theme`]). The terminal themes `ansi`, `base16`
+/// and `base16-256` are unsuitable for HTML.
 pub fn builtin_code_theme(name: &str) -> Option<&'static Theme> {
-    if matches!(name, "ansi" | "base16" | "base16-256") {
-        return None;
-    }
-    EmbeddedLazyThemeSet::theme_names()
-        .iter()
-        .find(|theme| theme.as_name() == name)
-        .map(|name| THEMES.get(*name))
+    crate::syntax::builtin_theme(name)
 }
 
 /// Generates the `.hl-code` root rule and `hl-` scope rules for a theme.
@@ -118,6 +101,47 @@ pub fn code_theme_css(theme: &Theme) -> String {
     // Ok.
     css_for_theme_with_class_style(theme, STYLE)
         .expect("syntect CSS generation only writes to a String")
+}
+
+/// [`code_theme_css`] of a theme the design selects, normalised
+/// ([`crate::syntax::normalise`]), whose own foreground was `own` (C17).
+///
+/// Each scope rule of that colour gives its token the code's own colour,
+/// `var(--w-text)`, as Typst and Word draw a token whose full style has
+/// the theme's foreground; `inherit` would take an enclosing token's
+/// colour instead. A rule whose font style is explicitly empty sets the
+/// weight and slant back to normal, as its full style in Typst and Word
+/// drops a more general rule's bold or italic; syntect writes nothing for
+/// it.
+pub fn code_theme_css_own(theme: &Theme, own: Option<Color>) -> String {
+    let css = code_theme_css(theme);
+    // syntect writes the root rule, a blank line, then one rule per scope
+    // item, in the theme's order, each ending in "}\n".
+    let Some((head, rules)) = css.split_once("}\n\n") else {
+        return css;
+    };
+    let blocks: Vec<&str> = rules.split_terminator("}\n").collect();
+    if blocks.len() != theme.scopes.len() {
+        return css;
+    }
+    let colour = own
+        .map(|c| format!("{{\n color: #{:02x}{:02x}{:02x};\n", c.r, c.g, c.b));
+    let mut out = format!("{head}}}\n\n");
+    for (block, item) in blocks.iter().zip(&theme.scopes) {
+        let mut block = (*block).to_owned();
+        if let Some(colour) = &colour
+            && item.style.foreground.map(|c| (c.r, c.g, c.b))
+                == own.map(|c| (c.r, c.g, c.b))
+        {
+            block = block.replacen(colour, "{\n color: var(--w-text);\n", 1);
+        }
+        if item.style.font_style == Some(FontStyle::empty()) {
+            block.push_str("font-weight: normal;\nfont-style: normal;\n");
+        }
+        out.push_str(&block);
+        out.push_str("}\n");
+    }
+    out
 }
 
 /// Builds the line wrappers shared by ordinary code blocks and cell inputs.
@@ -293,5 +317,41 @@ mod tests {
         {
             assert!(builtin_code_theme(name).is_none(), "{name}");
         }
+    }
+
+    #[test]
+    fn writers_theme_leaves_the_box_to_the_design() {
+        let writer = crate::syntax::writer_theme();
+        let css = code_theme_css_own(&writer.theme, writer.own);
+        let root = css.split(".hl-code {").nth(1).unwrap();
+        let root = &root[..root.find('}').unwrap()];
+        assert!(!root.contains("color"), "{root}");
+        assert!(!css.contains("#323232") && !css.contains("#ffffff"), "{css}");
+        assert!(css.contains("color: #a71d5d;"), "{css}");
+        // A specific rule of the theme's own colour gives the code's own
+        // colour (C17), as Typst draws Python's `def` name, and an empty
+        // font style undoes a general rule's bold.
+        let rule = |selector: &str| {
+            let start = css.find(&format!("\n{selector} {{\n")).unwrap();
+            let rule = &css[start + 1..];
+            rule[..rule.find('}').unwrap()].to_owned()
+        };
+        let python =
+            rule(".hl-source.hl-python .hl-entity.hl-name.hl-function");
+        assert!(python.contains(" color: var(--w-text);"), "{python}");
+        assert!(python.contains("font-weight: bold;"), "{python}");
+        assert!(rule(".hl-variable").contains(" color: var(--w-text);"));
+        let js = rule(".hl-source.hl-js .hl-entity.hl-name.hl-function");
+        assert!(js.contains(" color: var(--w-text);"), "{js}");
+        assert!(js.contains("font-weight: normal;"), "{js}");
+        // As many rules as the theme has, each closed.
+        assert_eq!(
+            css.matches("}\n").count(),
+            code_theme_css(&writer.theme).matches("}\n").count()
+        );
+        // Without the theme's own colour, the rules keep theirs.
+        let kept = code_theme_css_own(&writer.theme, None);
+        assert!(kept.contains(" color: #323232;"), "{kept}");
+        assert!(!kept.contains("var(--w-text)"), "{kept}");
     }
 }

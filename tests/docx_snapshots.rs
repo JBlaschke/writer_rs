@@ -278,7 +278,8 @@ fn paragraph_context_and_title_metadata() {
 #[test]
 fn page_breaks_before_paragraphs_and_headings_become_properties() {
     let xml = markdown_body(concat!(
-        ":::pagebreak\n:::\n\n# Heading\n\nText.\n\n:::pagebreak\n:::\n\n",
+        "Intro.\n\n:::pagebreak\n:::\n\n# Heading\n\nText.\n\n",
+        ":::pagebreak\n:::\n\n",
         "```{=html}\n<hr>\n```\n\nAfter.\n",
     ));
     assert!(paragraph(&xml, "Heading").contains(
@@ -292,15 +293,39 @@ fn page_breaks_before_paragraphs_and_headings_become_properties() {
     assert!(!xml.contains("<w:br w:type=\"page\"/>"));
 }
 
+/// C114: a break that opens the body stays a break paragraph, so Word
+/// starts with a blank page as the PDF and HTML do, also where a contents
+/// with no entries stood before it (D68); after a title, the paragraph
+/// carries it.
+#[test]
+fn a_break_that_opens_the_body_stays_a_break_paragraph() {
+    let break_paragraph = "<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>";
+    for text in [
+        ":::pagebreak\n:::\n\nPara.\n",
+        "---\ntoc: true\n---\n\n:::pagebreak\n:::\n\nPara.\n",
+        ":::toc\n:::\n\n:::pagebreak\n:::\n\n# Heading {.unlisted}\n",
+    ] {
+        let xml = markdown_body(text);
+        let body = &xml[xml.find("<w:body>").unwrap() + "<w:body>".len()..];
+        assert!(body.starts_with(break_paragraph), "{text}: {body}");
+        assert!(!xml.contains("<w:pageBreakBefore/>"), "{text}");
+        assert!(!xml.contains("<w:sdt>"), "{text}");
+    }
+    let titled = "---\ntitle: Title\n---\n\n:::pagebreak\n:::\n\nPara.\n";
+    let xml = markdown_body(titled);
+    assert!(paragraph(&xml, "Para").contains("<w:pageBreakBefore/>"));
+    assert!(!xml.contains("<w:br w:type=\"page\"/>"));
+}
+
 #[test]
 fn page_breaks_before_other_blocks_stay_break_paragraphs() {
     let xml = markdown_body(concat!(
         "Intro.\n\n:::pagebreak\n:::\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n",
-        ":::pagebreak\n:::\n",
+        ":::pagebreak\n:::\n\n| C | D |\n|---|---|\n| 3 | 4 |\n",
     ));
     let break_paragraph = "<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>";
     assert_eq!(xml.matches(break_paragraph).count(), 2);
-    assert!(xml.contains(&format!("{break_paragraph}<w:tbl>")));
+    assert_eq!(xml.matches(&format!("{break_paragraph}<w:tbl>")).count(), 2);
     assert!(!xml.contains("<w:pageBreakBefore/>"));
 }
 
@@ -317,14 +342,16 @@ fn inline_flags_styles_and_text_boundaries() {
         ("strikeout", "<w:strike/>"),
         ("underline", "<w:u w:val=\"single\"/>"),
         ("small_caps", "<w:smallCaps/>"),
-        ("subscript", "<w:vertAlign w:val=\"subscript\"/>"),
-        ("superscript", "<w:vertAlign w:val=\"superscript\"/>"),
+        // D54: the size and the shift of the body's scripts.
+        ("subscript", "<w:position w:val=\"-3\"/><w:sz w:val=\"14\"/>"),
+        ("superscript", "<w:position w:val=\"6\"/><w:sz w:val=\"14\"/>"),
         ("literal &lt;tag&gt;", "<w:rStyle w:val=\"VerbatimChar\"/>"),
         ("custom character", "<w:rStyle w:val=\"AccentText\"/>"),
         ("external link", "<w:rStyle w:val=\"Hyperlink\"/>"),
     ] {
         assert!(run(xml, text).contains(flag), "{text}: {flag}");
     }
+    assert!(!xml.contains("w:vertAlign"));
     assert!(
         xml.contains("<w:t xml:space=\"preserve\">Adjacent text runs</w:t>")
     );
@@ -349,23 +376,25 @@ fn list_markers_continuations_and_definitions() {
     assert!(first.contains("<w:ilvl w:val=\"0\"/>"));
     assert!(first.contains("<w:numId w:val=\"1001\"/>"));
     assert!(has_style(first, "FirstParagraph"));
+    // The text I (layer 0's 605 twips) per level (R13 §3.4 M11, T112).
     let continuation = paragraph(xml, "Ordered continuation");
-    assert!(continuation.contains("<w:ind w:left=\"720\" w:firstLine=\"0\"/>"));
+    assert!(continuation.contains("<w:ind w:left=\"605\" w:firstLine=\"0\"/>"));
     assert!(!continuation.contains("<w:numPr>"));
     let nested = paragraph(xml, "Nested bullet");
     assert!(nested.contains("<w:ilvl w:val=\"1\"/>"));
-    assert!(has_style(nested, "Compact"));
+    assert!(has_style(nested, "ListItem"));
     for (text, marker) in [("Checked task", '☒'), ("Unchecked task", '☐')] {
         let task = paragraph(xml, text);
         assert!(task.contains(marker));
         assert!(task.contains("w:ascii=\"Segoe UI Symbol\""));
         assert!(task.contains("<w:tab/>"));
-        assert!(task.contains("<w:ind w:left=\"720\" w:hanging=\"360\"/>"));
+        assert!(task.contains("<w:ind w:left=\"605\" w:hanging=\"605\"/>"));
+        assert!(task.contains("<w:tab w:val=\"right\" w:pos=\"440\"/>"));
         assert!(!task.contains("<w:numPr>"));
     }
     for (text, style) in [
-        ("Tight first", "Compact"),
-        ("Tight second", "Compact"),
+        ("Tight first", "ListItem"),
+        ("Tight second", "ListItem"),
         ("A term", "DefinitionTerm"),
         ("First definition", "Definition"),
         ("Definition continuation", "Definition"),
@@ -383,19 +412,25 @@ fn code_highlighting_numbers_and_plain_output() {
     let output = render("code");
     let parts = xml_parts(&output);
     let xml = &parts["word/document.xml"];
+    // One paragraph per line (T113): its number in Code Line Number, then
+    // a tab to the code at the hanging indent.
     let highlighted = paragraph(xml, "a comment");
     assert!(has_style(highlighted, "SourceCode"));
-    assert_eq!(highlighted.matches("<w:br/>").count(), 2);
-    assert_eq!(highlighted.matches("w:val=\"CodeLineNumber\"").count(), 3);
-    assert!(highlighted.contains("<w:t xml:space=\"preserve\"> 8 </w:t>"));
+    assert_eq!(highlighted.matches("<w:br/>").count(), 0);
+    assert_eq!(highlighted.matches("w:val=\"CodeLineNumber\"").count(), 1);
+    assert!(highlighted.contains("<w:t xml:space=\"preserve\">  9</w:t>"));
+    assert!(highlighted.contains("<w:r><w:tab/></w:r>"));
     assert!(highlighted.contains("w:val=\"CommentTok\""));
-    assert!(highlighted.contains("w:fill=\"FFF3BF\""));
+    // The design's `colors.highlight` (T111; R13 §3.4 M8, §4.2) fills the
+    // highlighted line only.
+    assert!(highlighted.contains("w:fill=\"FFF0B3\""));
+    assert!(!paragraph(xml, "  8</w:t>").contains("FFF0B3"));
     for text in
         ["plain &lt;&amp;&gt;", "unrecognised", "never highlight output"]
     {
         let plain = paragraph(xml, text);
-        assert!(plain.contains("w:val=\"VerbatimChar\""), "{text}");
-        assert!(!plain.contains("Tok\""), "{text}");
+        assert!(has_style(plain, "SourceCode"), "{text}");
+        assert!(!plain.contains("<w:rStyle"), "{text}");
         assert!(!plain.contains("ansi="), "{text}");
     }
     assert!(xml.contains("w:val=\"DataTypeTok\""));
@@ -618,7 +653,12 @@ fn forward_internal_page_and_missing_references() {
     assert!(xml.contains("[?absent]"));
     assert!(xml.contains("[?a; b]"));
     assert!(run(xml, "(Author 2026)").contains("<w:b/>"));
-    assert!(!run(xml, "Section 1").contains("Hyperlink"));
+    // A resolved reference looks like a link, and an unresolved one takes
+    // the error colour with the link's underline (R13 D20, D21).
+    assert!(run(xml, "Section 1").contains("<w:rStyle w:val=\"Hyperlink\"/>"));
+    let missing = run(xml, "[?absent]");
+    assert!(missing.contains("<w:color w:val=\"CC0000\"/>"));
+    assert!(missing.contains("<w:u w:val=\"single\"/>"));
     assert_eq!(
         xml.matches(&format!("w:name=\"{}\"", anchor("duplicate"))).count(),
         1
@@ -736,13 +776,20 @@ fn raw_tables_get_separating_and_trailing_paragraphs() {
             "word/footnotes.xml"
         };
         let xml = &parts[part];
-        assert!(xml.contains("</w:tbl><w:p/><w:tbl>"));
+        // Raw tables hold no space of their own: the separator's exact
+        // line alone (C38).
+        let separator = concat!(
+            "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" ",
+            "w:line=\"14\" w:lineRule=\"exact\"/><w:rPr><w:sz w:val=\"2\"/>",
+            "<w:szCs w:val=\"2\"/></w:rPr></w:pPr></w:p>"
+        );
+        assert!(xml.contains(&format!("</w:tbl>{separator}<w:tbl>")));
         let ending = if name == "blocks" {
             "<w:sectPr>"
         } else {
             "</w:footnote>"
         };
-        assert!(xml.contains(&format!("</w:tbl><w:p/>{ending}")));
+        assert!(xml.contains(&format!("</w:tbl>{separator}{ending}")));
     }
 }
 

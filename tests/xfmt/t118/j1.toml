@@ -1,0 +1,33 @@
+# T118's probe j1 (tests/xfmt/t118): justified text with hyphenation off
+# (D60). Headings are never justified (D64): a wrapped heading stays ragged
+# at its end, one in a centred or right-aligned div takes the div's
+# alignment, and one in a div whose style is aligned `justify` (`wide`) the
+# alignment around it. No contents list: the harness's Word model does not
+# set right tabs, so its contents rows would measure the model, not Word.
+# The text has no f, whose ligatures Ghostscript garbles.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[design.text]
+justify = true
+hyphenate = false
+
+[design.styles.wide]
+align = "justify"

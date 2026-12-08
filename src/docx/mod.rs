@@ -1,7 +1,9 @@
 //! DOCX package construction and OOXML output (docx-output.md §1).
 //! Owner: T04. Stub created by T00.
 
+mod bidi;
 pub mod body;
+mod code;
 mod columns;
 pub mod custom_style;
 pub mod design;
@@ -179,8 +181,12 @@ pub enum Part {
 pub enum Container {
     /// Resolved paragraph style identifier.
     Style(String),
-    /// Compact list item.
+    /// Tight list: its paragraphs take List Item unless an outer style
+    /// decides.
     TightList,
+    /// Loose list: its paragraphs are body paragraphs, even in a tight
+    /// list's item (the innermost list decides).
+    LooseList,
     /// Table cell.
     TableCell,
     /// Notebook cell output.
@@ -221,6 +227,11 @@ impl Emitter<'_> {
 
 /// Builds a deterministic DOCX package.
 ///
+/// A design that is not declared (`Design::default()`) is read as layer 0
+/// with the configured paper, as the pipeline resolves a document without
+/// `[design]` ([`defaults::effective`](crate::design::defaults::effective);
+/// D72, C131), so every Word path draws from layer 0.
+///
 /// Content limitations become diagnostics. Errors are an invalid reference
 /// document, an unknown asset id, an invalid explicit timestamp, or I/O. ZIP
 /// writing errors are converted to [`crate::error::Error::Io`].
@@ -228,6 +239,14 @@ pub fn write(
     doc: &Document, assets: &AssetRegistry, renderer: &mut dyn Renderer,
     opts: &DocxOptions<'_>,
 ) -> Result<DocxOutput> {
+    let design = crate::design::defaults::effective(opts.design, opts.config);
+    let opts = &DocxOptions {
+        design: &design,
+        config: opts.config,
+        reference: opts.reference,
+        source_date_epoch: opts.source_date_epoch.clone(),
+        all_styles: opts.all_styles,
+    };
     let timestamp = core_timestamp(
         &opts.config.pdf.timestamp,
         doc.meta.date.as_deref(),
@@ -247,7 +266,6 @@ pub fn write(
         has_notes,
     )?;
     furniture::generate(&mut emitter, reference.as_ref())?;
-    let footer = emitter.package.footer().map(|(path, _)| path.to_owned());
     emitter.document();
     emitter.finish_footnotes();
     if let Some(error) = emitter.deferred_error.take() {
@@ -258,15 +276,11 @@ pub fn write(
             emitter.styles.ensure(name, kind);
         }
     }
-    if let Some(path) = footer {
-        let style = emitter.styles.ensure("footer", StyleKind::Paragraph);
-        emitter.package.insert(
-            path,
-            reference::footer_xml(&style).into_bytes(),
-            xml::CT_FOOTER,
-        );
-    }
-    finish_parts(&mut emitter, reference.as_ref(), has_notes)?;
+    // An ejected reference leaves hyphenation to the documents built with
+    // it, whose key it would otherwise override (C85).
+    let hyphenate =
+        (!opts.all_styles).then(|| design::hyphenate(emitter.design));
+    finish_parts(&mut emitter, reference.as_ref(), has_notes, hyphenate)?;
     emitter.diagnostics.extend(emitter.styles.take_diagnostics());
     let bytes = emitter.package.finish(
         &doc.meta,
@@ -288,14 +302,38 @@ fn document_language<'a>(doc: &'a Document, config: &'a Config) -> &'a str {
         .unwrap_or("en")
 }
 
+/// The languages Word gets for a bare tag: Word for Mac hyphenates `de-DE`
+/// but not `de` (T118's Word record), so a bare tag gains its main region. A
+/// tag with a region or script, and any other language, stays as written.
+const WORD_LANGUAGES: &[&str] = &[
+    "af-ZA", "be-BY", "bg-BG", "ca-ES", "cs-CZ", "cy-GB", "da-DK", "de-DE",
+    "el-GR", "en-US", "es-ES", "et-EE", "fi-FI", "fr-FR", "hr-HR", "hu-HU",
+    "is-IS", "it-IT", "ka-GE", "lt-LT", "lv-LV", "mn-MN", "nb-NO", "nl-NL",
+    "nn-NO", "pl-PL", "pt-BR", "ro-RO", "ru-RU", "sk-SK", "sl-SI", "sq-AL",
+    "sv-SE", "tr-TR", "uk-UA",
+];
+
+/// The run language Word gets for `tag`: see [`WORD_LANGUAGES`].
+fn word_language(tag: &str) -> String {
+    WORD_LANGUAGES
+        .iter()
+        .find(|code| {
+            code.split_once('-')
+                .is_some_and(|(bare, _)| bare.eq_ignore_ascii_case(tag))
+        })
+        .map_or_else(|| tag.to_owned(), |code| (*code).to_owned())
+}
+
 fn prepare_emitter<'a>(
     doc: &'a Document, assets: &'a AssetRegistry,
     renderer: &'a mut dyn Renderer, opts: &DocxOptions<'a>,
     reference: Option<&reference::Reference>, language: &str, has_notes: bool,
 ) -> Result<Emitter<'a>> {
-    let lines = lines::WordLines::load(
-        opts.design, &opts.config.pdf.font_paths, opts.config.pdf.system_fonts,
-    );
+    let (font_paths, system_fonts) =
+        (&opts.config.pdf.font_paths, opts.config.pdf.system_fonts);
+    let mut lines =
+        lines::WordLines::load(opts.design, font_paths, system_fonts);
+    lines.load_faces(opts.design, font_paths, system_fonts);
     let mut styles = match reference {
         Some(reference) => reference_result(
             StyleTable::from_reference_with_lines(
@@ -305,28 +343,22 @@ fn prepare_emitter<'a>(
         )?,
         None => StyleTable::generated_with_lines(opts.design, lines),
     };
-    styles.set_lang(language);
+    styles.set_lang(&word_language(language));
     let numbering = reference_result(
         Numbering::from_reference(
             reference.and_then(|r| r.numbering_xml.as_deref()),
+            &opts.design.lists,
         ),
         opts.reference,
     )?;
     let (kept, copied) = reference
         .map(|r| (r.kept_rels.clone(), r.copied_parts.clone()))
         .unwrap_or_default();
-    let builtin_footer = reference.is_none_or(|r| r.sect_pr.is_none())
-        && opts.design.page.footer.is_none();
-    let mut package = Package::new(kept, copied, has_notes, builtin_footer);
+    let mut package = Package::new(kept, copied, has_notes);
     if let Some(reference) = reference {
         package.set_defaults(reference.copied_defaults.clone());
     }
-    let layout = reference::page_layout(
-        reference,
-        &opts.config.pdf.paper,
-        package.footer().map(|(_, id)| id),
-        opts.design,
-    );
+    let layout = reference::page_layout(reference, opts.design);
     let lang = LangTag::effective(&doc.meta, opts.config)
         .unwrap_or_else(|| LangTag { lang: "en".into(), region: None });
     let mut ids = reference.map_or_else(Ids::default, |r| r.ids);
@@ -371,9 +403,15 @@ fn reference_result<T>(result: Result<T>, path: Option<&Path>) -> Result<T> {
 
 fn finish_parts(
     emitter: &mut Emitter<'_>, reference: Option<&reference::Reference>,
-    has_notes: bool,
+    has_notes: bool, hyphenate: Option<bool>,
 ) -> Result<()> {
     let namespaces = document_namespaces(reference);
+    // Word orders a right-to-left document's words by its runs' `w:rtl`.
+    if emitter.lang.is_rtl() {
+        let directions = bidi::Directions::new(&emitter.styles);
+        emitter.body = directions.mark(&emitter.body);
+        emitter.notes = directions.mark(&emitter.notes);
+    }
     let document = format!(
         "{}<w:document{namespaces}><w:body>{}{}</w:body></w:document>",
         xml::XML_HEAD,
@@ -398,6 +436,9 @@ fn finish_parts(
     let settings = reference::settings_xml(
         reference.and_then(|r| r.settings_xml.as_deref()),
         emitter.config.docx.update_fields,
+        &design::math_font(emitter.design),
+        has_notes || !emitter.notes.is_empty(),
+        hyphenate,
     )?;
     emitter.package.insert(
         "word/settings.xml",
@@ -405,8 +446,17 @@ fn finish_parts(
         xml::CT_SETTINGS,
     );
     if has_notes || !emitter.notes.is_empty() {
+        // Word sets a section's notes in its columns.
+        let width = emitter
+            .layout
+            .columns
+            .as_ref()
+            .map_or(emitter.layout.text_width_twips, |columns| {
+                columns.column_width_twips
+            });
+        let separator = footnotes::separator(emitter.design, width);
         let notes = format!(
-            "{}<w:footnotes{namespaces}><w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>{}</w:footnotes>",
+            "{}<w:footnotes{namespaces}><w:footnote w:type=\"separator\" w:id=\"-1\">{separator}</w:footnote><w:footnote w:type=\"continuationSeparator\" w:id=\"0\">{separator}</w:footnote>{}</w:footnotes>",
             xml::XML_HEAD,
             emitter.notes,
         );
@@ -596,7 +646,7 @@ pub mod xml {
         "w:webHidden", "w:color", "w:spacing", "w:w", "w:kern", "w:position",
         "w:sz", "w:szCs", "w:highlight", "w:u", "w:effect", "w:bdr", "w:shd",
         "w:fitText", "w:vertAlign", "w:rtl", "w:cs", "w:em", "w:lang",
-        "w:eastAsianLayout", "w:specVanish", "w:oMath",
+        "w:eastAsianLayout", "w:specVanish", "w:oMath", "w14:ligatures",
     ];
 
     /// Schema child order for `TBLPR`.
@@ -791,7 +841,12 @@ pub mod xml {
             ],
         ),
         ("w:tblCellMar", &["w:top", "w:left", "w:bottom", "w:right"]),
-        ("w:footnotePr", &["w:pos", "w:numFmt", "w:numStart", "w:numRestart"]),
+        // A section's note properties, and settings.xml's, which end with
+        // the separators' ids (CT_FtnDocProps).
+        (
+            "w:footnotePr",
+            &["w:pos", "w:numFmt", "w:numStart", "w:numRestart", "w:footnote"],
+        ),
         ("w:sdt", &["w:sdtPr", "w:sdtEndPr", "w:sdtContent"]),
         (
             "wp:inline",
@@ -1122,6 +1177,14 @@ pub mod xml {
             self
         }
 
+        /// Removes every child of this name.
+        pub fn remove(&mut self, name: &'static str) -> &mut Self {
+            if let Some(rank) = self.rank(name) {
+                self.children.retain(|(index, _, _)| *index != rank);
+            }
+            self
+        }
+
         /// Whether no property children have been added.
         pub fn is_empty(&self) -> bool {
             self.children.is_empty()
@@ -1178,6 +1241,8 @@ pub mod xml {
         pub style: Option<String>,
         /// Keep this paragraph with the following paragraph.
         pub keep_next: bool,
+        /// Keep this paragraph's lines on one page.
+        pub keep_lines: bool,
         /// Start this paragraph on a new page.
         pub page_break_before: bool,
         /// List level and numbering instance identifier.
@@ -1194,6 +1259,8 @@ pub mod xml {
         pub ind: Option<String>,
         /// Alignment value.
         pub jc: Option<&'static str>,
+        /// Complete `w:rPr` element of the paragraph mark.
+        pub mark: Option<String>,
     }
 
     impl ParaProps {
@@ -1202,6 +1269,7 @@ pub mod xml {
             let mut props = Props::new("w:pPr", PPR);
             val(&mut props, "w:pStyle", self.style.as_deref());
             flag(&mut props, "w:keepNext", self.keep_next);
+            flag(&mut props, "w:keepLines", self.keep_lines);
             flag(&mut props, "w:pageBreakBefore", self.page_break_before);
             if let Some((level, id)) = self.num {
                 props.set("w:numPr", format!(
@@ -1219,6 +1287,7 @@ pub mod xml {
             raw(&mut props, "w:spacing", &self.spacing);
             raw(&mut props, "w:ind", &self.ind);
             val(&mut props, "w:jc", self.jc);
+            raw(&mut props, "w:rPr", &self.mark);
             props.to_xml()
         }
     }
@@ -1234,20 +1303,33 @@ pub mod xml {
         pub bold: bool,
         /// Italic in both ordinary and complex scripts.
         pub italic: bool,
+        /// Not bold, over a bold style (`w:b w:val="0"`).
+        pub bold_off: bool,
+        /// Not italic, over an italic style (`w:i w:val="0"`).
+        pub italic_off: bool,
         /// Small capitals.
         pub small_caps: bool,
         /// Single strikethrough.
         pub strike: bool,
+        /// Kept whole under Word's hyphenation (`w:noProof`): a link's text
+        /// that no character style keeps so (D65, C102).
+        pub no_proof: bool,
         /// Text colour value.
         pub color: Option<String>,
+        /// Space added after each character, in twentieths of a point.
+        pub spacing: Option<i32>,
         /// Baseline offset in half-points.
         pub position: Option<i32>,
         /// Single underline.
         pub underline: bool,
         /// Complete `w:shd` element.
         pub shading: Option<String>,
-        /// Vertical alignment value.
-        pub vert_align: Option<&'static str>,
+        /// Font size in half points.
+        pub size: Option<u32>,
+        /// What `fonts` and the weight bits were looked up by, when a face
+        /// was (T117, C77); never written, Strong inside these runs looks
+        /// up its own face from it (C78).
+        pub face: Option<super::lines::FaceQuery>,
     }
 
     impl RunProps {
@@ -1260,17 +1342,34 @@ pub mod xml {
             flag(&mut props, "w:bCs", self.bold);
             flag(&mut props, "w:i", self.italic);
             flag(&mut props, "w:iCs", self.italic);
+            for (off, tags) in [
+                (self.bold_off, ["w:b", "w:bCs"]),
+                (self.italic_off, ["w:i", "w:iCs"]),
+            ] {
+                if off {
+                    for tag in tags {
+                        val(&mut props, tag, Some("0"));
+                    }
+                }
+            }
             flag(&mut props, "w:smallCaps", self.small_caps);
             flag(&mut props, "w:strike", self.strike);
+            flag(&mut props, "w:noProof", self.no_proof);
             val(&mut props, "w:color", self.color.as_deref());
+            if let Some(spacing) = self.spacing {
+                val(&mut props, "w:spacing", Some(&spacing.to_string()));
+            }
             if let Some(position) = self.position {
                 val(&mut props, "w:position", Some(&position.to_string()));
+            }
+            if let Some(size) = self.size {
+                val(&mut props, "w:sz", Some(&size.to_string()));
+                val(&mut props, "w:szCs", Some(&size.to_string()));
             }
             if self.underline {
                 val(&mut props, "w:u", Some("single"));
             }
             raw(&mut props, "w:shd", &self.shading);
-            val(&mut props, "w:vertAlign", self.vert_align);
             props.to_xml()
         }
     }
@@ -1282,6 +1381,8 @@ pub mod xml {
         pub style: Option<String>,
         /// Complete `w:tblW` element.
         pub width: Option<String>,
+        /// Complete `w:tblInd` element.
+        pub indent: Option<String>,
         /// Complete `w:tblBorders` element.
         pub borders: Option<String>,
         /// Use fixed column widths.
@@ -1290,6 +1391,8 @@ pub mod xml {
         pub look: Option<String>,
         /// Complete `w:tblCaption` element.
         pub caption: Option<String>,
+        /// Columns run from the right, in a right-to-left document (D61).
+        pub bidi_visual: bool,
     }
 
     impl TableProps {
@@ -1297,7 +1400,9 @@ pub mod xml {
         pub fn to_xml(&self) -> String {
             let mut props = Props::new("w:tblPr", TBLPR);
             val(&mut props, "w:tblStyle", self.style.as_deref());
+            flag(&mut props, "w:bidiVisual", self.bidi_visual);
             raw(&mut props, "w:tblW", &self.width);
+            raw(&mut props, "w:tblInd", &self.indent);
             raw(&mut props, "w:tblBorders", &self.borders);
             if self.layout_fixed {
                 props.set("w:tblLayout", "<w:tblLayout w:type=\"fixed\"/>");
@@ -1336,6 +1441,8 @@ pub mod xml {
         pub grid_span: Option<u32>,
         /// Vertical merge state: `restart` or `continue`.
         pub v_merge: Option<&'static str>,
+        /// Complete `w:tcBorders` element.
+        pub borders: Option<String>,
         /// Complete `w:shd` element.
         pub shading: Option<String>,
         /// Vertical alignment value.
@@ -1355,6 +1462,7 @@ pub mod xml {
             } else {
                 val(&mut props, "w:vMerge", self.v_merge);
             }
+            raw(&mut props, "w:tcBorders", &self.borders);
             raw(&mut props, "w:shd", &self.shading);
             val(&mut props, "w:vAlign", self.v_align);
             props.to_xml()
@@ -1506,6 +1614,7 @@ mod tests {
         let para = ParaProps {
             style: Some("BodyText".into()),
             keep_next: true,
+            keep_lines: true,
             page_break_before: true,
             num: Some((2, 1001)),
             border: Some("<w:pBdr/>".into()),
@@ -1514,12 +1623,14 @@ mod tests {
             spacing: Some("<w:spacing/>".into()),
             ind: Some("<w:ind/>".into()),
             jc: Some("right"),
+            mark: Some("<w:rPr/>".into()),
         };
         assert_eq!(
             children(&para.to_xml()),
             [
-                "w:pStyle", "w:keepNext", "w:pageBreakBefore", "w:numPr",
-                "w:pBdr", "w:shd", "w:tabs", "w:spacing", "w:ind", "w:jc",
+                "w:pStyle", "w:keepNext", "w:keepLines", "w:pageBreakBefore",
+                "w:numPr", "w:pBdr", "w:shd", "w:tabs", "w:spacing", "w:ind",
+                "w:jc", "w:rPr",
             ]
         );
         let run = RunProps {
@@ -1530,32 +1641,36 @@ mod tests {
             small_caps: true,
             strike: true,
             color: Some("ABCDEF".into()),
+            spacing: Some(10),
             position: Some(-3),
             underline: true,
             shading: Some("<w:shd/>".into()),
-            vert_align: Some("subscript"),
+            size: Some(20),
+            ..Default::default()
         };
         assert_eq!(
             children(&run.to_xml()),
             [
                 "w:rStyle", "w:rFonts", "w:b", "w:bCs", "w:i", "w:iCs",
-                "w:smallCaps", "w:strike", "w:color", "w:position", "w:u",
-                "w:shd", "w:vertAlign",
+                "w:smallCaps", "w:strike", "w:color", "w:spacing",
+                "w:position", "w:sz", "w:szCs", "w:u", "w:shd",
             ]
         );
         let table = TableProps {
             style: Some("Table".into()),
             width: Some("<w:tblW/>".into()),
+            indent: Some("<w:tblInd/>".into()),
             borders: Some("<w:tblBorders/>".into()),
             layout_fixed: true,
             look: Some("<w:tblLook/>".into()),
             caption: Some("<w:tblCaption/>".into()),
+            bidi_visual: true,
         };
         assert_eq!(
             children(&table.to_xml()),
             [
-                "w:tblStyle", "w:tblW", "w:tblBorders", "w:tblLayout",
-                "w:tblLook", "w:tblCaption",
+                "w:tblStyle", "w:bidiVisual", "w:tblW", "w:tblInd",
+                "w:tblBorders", "w:tblLayout", "w:tblLook", "w:tblCaption",
             ]
         );
         assert_eq!(
@@ -1566,12 +1681,16 @@ mod tests {
             width: Some("<w:tcW/>".into()),
             grid_span: Some(2),
             v_merge: Some("restart"),
+            borders: Some("<w:tcBorders/>".into()),
             shading: Some("<w:shd/>".into()),
             v_align: Some("bottom"),
         };
         assert_eq!(
             children(&cell.to_xml()),
-            ["w:tcW", "w:gridSpan", "w:vMerge", "w:shd", "w:vAlign",]
+            [
+                "w:tcW", "w:gridSpan", "w:vMerge", "w:tcBorders", "w:shd",
+                "w:vAlign",
+            ]
         );
         let continued =
             CellProps { v_merge: Some("continue"), ..CellProps::default() }
@@ -1582,5 +1701,15 @@ mod tests {
         assert_eq!(TableProps::default().to_xml(), "");
         assert_eq!(RowProps::default().to_xml(), "");
         assert_eq!(CellProps::default().to_xml(), "");
+    }
+
+    #[test]
+    fn word_language_adds_the_main_region() {
+        assert_eq!(super::word_language("de"), "de-DE");
+        assert_eq!(super::word_language("EN"), "en-US");
+        assert_eq!(super::word_language("de-AT"), "de-AT");
+        assert_eq!(super::word_language("sr-Latn"), "sr-Latn");
+        assert_eq!(super::word_language("ar"), "ar");
+        assert_eq!(super::word_language("x"), "x");
     }
 }

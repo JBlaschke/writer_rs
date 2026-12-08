@@ -6,16 +6,16 @@ With two PDFs, lines are paired in order by text and the gaps compared.
 
 Ghostscript's txtwrite device runs at 7200 dpi, 100 units per pt; at 720 dpi
 odd multiples of 0.75 pt fall on half units (R13 §0.2). A span's bounding box
-starts at its baseline (R12 §9). Spans on one page that overlap vertically
-form one line (see `lines`); a space joins two spans with a gap of more than
-0.2 em."""
+starts at its baseline (R12 §9), and ends at its last glyph that is not a
+space (see `parse`). Spans on one page that overlap vertically form one line
+(see `lines`); a space joins two spans with a gap of more than 0.2 em."""
 import html
 import re
 import subprocess
 import sys
 
 SPAN = re.compile(r'<span bbox="(\d+) (\d+) (\d+) (\d+)" font="([^"]*)" size="([\d.]+)">')
-CHAR = re.compile(r'<char bbox="[^"]*" c="([^"]*)"/>')
+CHAR = re.compile(r'<char bbox="([^"]*)" c="([^"]*)"/>')
 UNITS_PER_PT = 100
 MM = 25.4 / 72
 
@@ -30,8 +30,20 @@ def spans(pdf):
     out = subprocess.run(
         command, capture_output=True, text=True, check=True
     ).stdout
+    return parse(out)
+
+
+def parse(out):
+    """`spans`' spans in txtwrite's output `out`.
+
+    A span that ends in a space ends at its last other glyph (its left end
+    when it has none): Typst writes the space after a wrapped line's last
+    word as a glyph past the line's end, so a centred or right-aligned
+    line read with it stood up to a quarter em too far right (D71, C130).
+    """
     page = 0
     found = []
+    inks = []
     current = None
     for line in out.splitlines():
         if line.startswith("<page"):
@@ -45,10 +57,18 @@ def spans(pdf):
                 match.group(5).split("+")[-1], ""
             ]
             found.append(current)
+            inks.append(current[2])
             continue
         match = CHAR.search(line)
         if match and current is not None:
-            current[6] += html.unescape(match.group(1))
+            char = html.unescape(match.group(2))
+            current[6] += char
+            box = match.group(1).split()
+            if not char.isspace() and len(box) == 4:
+                inks[-1] = int(box[2]) / UNITS_PER_PT
+    for span, ink in zip(found, inks):
+        if span[6] != span[6].rstrip():
+            span[3] = ink
     return found
 
 
@@ -60,11 +80,24 @@ def lines(pdf):
     below. A span joins a line when they overlap vertically by at least half
     the smaller one's height, so that a superscript or a subscript joins its
     line; the line's baseline is that of its largest span."""
-    rows = []
+    return [
+        (
+            row["page"], row["y"], row["left"], row["size"], row["font"],
+            row["text"]
+        )
+        for row in rows(pdf)
+    ]
+
+
+def rows(pdf):
+    """`lines`'s lines as dicts with `page`, `y`, `left`, `size`, `font`,
+    `text` and `parts`: the line's spans, (left, right, size, text) from
+    left to right."""
+    found = []
     ordered = sorted(spans(pdf), key=lambda span: (span[0], span[1], span[2]))
     for page, y, left, right, size, font, text in ordered:
         top, bottom = y - 0.75 * size, y + 0.25 * size
-        row = rows[-1] if rows else None
+        row = found[-1] if found else None
         if row is not None and row["page"] == page:
             overlap = min(bottom, row["bottom"]) - max(top, row["top"])
             if overlap >= 0.5 * min(size, row["size"]):
@@ -74,12 +107,12 @@ def lines(pdf):
                         size=size, y=y, font=font, top=top, bottom=bottom
                     )
                 continue
-        rows.append({
+        found.append({
             "page": page, "y": y, "size": size, "font": font, "top": top,
             "bottom": bottom, "parts": [(left, right, size, text)],
         })
     result = []
-    for row in rows:
+    for row in found:
         parts = sorted(row["parts"])
         text = ""
         end = None
@@ -88,11 +121,14 @@ def lines(pdf):
                 text += " "
             text += piece
             end = right if end is None else max(end, right)
-        result.append((
-            row["page"], row["y"], parts[0][0], row["size"], row["font"],
-            " ".join(text.split())
-        ))
-    return sorted(result, key=lambda line: (line[0], line[1], line[2]))
+        result.append({
+            "page": row["page"], "y": row["y"], "left": parts[0][0],
+            "size": row["size"], "font": row["font"],
+            "text": " ".join(text.split()), "parts": parts,
+        })
+    return sorted(
+        result, key=lambda line: (line["page"], line["y"], line["left"])
+    )
 
 
 def show(rows):

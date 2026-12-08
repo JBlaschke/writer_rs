@@ -385,9 +385,10 @@ impl<'a> Context<'a> {
                 match self.callee(call.callee()).as_deref() {
                     Some("box") => flow.image_target(),
                     Some(
-                        "heading" | "figure" | "image" | "table" | "raw"
-                        | "listing" | "math.equation" | "mitex" | "callout"
-                        | "code-cell" | "link" | "footnote" | "metadata",
+                        "heading" | "figure" | "image" | "std.layout" | "table"
+                        | "writer-table" | "raw" | "listing" | "math.equation"
+                        | "mitex" | "callout" | "code-cell" | "link"
+                        | "footnote" | "metadata",
                     ) => true,
                     _ => false,
                 }
@@ -756,10 +757,15 @@ impl<'a> Context<'a> {
         };
         let mut chain = self.chain.clone();
         chain.push(path);
+        // An included file's text runs in its includer's language.
+        let mut config = self.config.clone();
+        if let Some(lang) = self.meta.lang.as_ref().filter(|l| !l.is_empty()) {
+            config.document.lang.clone_from(lang);
+        }
         let child = match parse_source(
             &source,
             &text,
-            &self.config,
+            &config,
             &self.root,
             chain,
             self.expansion.clone(),

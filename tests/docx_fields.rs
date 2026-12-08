@@ -350,21 +350,41 @@ fn toc_caches_depth_filtered_entries_and_only_known_bookmarks() {
     assert!(xml.contains(&format!("PAGEREF {} \\h", anchor("sec-method"))));
 }
 
+/// D68, C113: a contents that lists nothing writes nothing, neither its
+/// title nor a field, and the unique marker goes on the first one written.
 #[test]
-fn empty_tocs_still_have_balanced_fields_and_one_unique_marker() {
+fn empty_tocs_write_nothing() {
     let doc = document(vec![
         json!({"type": "toc", "depth": 3}),
         json!({"type": "toc", "depth": 1}),
     ]);
     let output = emit(&doc, &Config::default());
     let xml = part(&output, "word/document.xml");
-    assert_eq!(
-        instructions(&xml).iter().filter(|i| i.starts_with("TOC ")).count(),
-        2
-    );
+    assert!(!xml.contains("<w:sdt>"));
+    assert!(!instructions(&xml).iter().any(|i| i.starts_with("TOC ")));
+    assert!(!xml.contains(">Contents</w:t>"));
+    assert!(!xml.contains("docPartUnique"));
+    let mut doc = document(vec![
+        json!({"type": "toc", "depth": 1}),
+        json!({
+            "type": "heading", "level": 2, "attrs": {"id": "sec-two"},
+            "inlines": [text("Two")],
+        }),
+        json!({"type": "toc", "depth": 2}),
+    ]);
+    doc.resolved.toc = serde_json::from_value(json!([{
+        "level": 2, "number": null, "inlines": [text("Two")],
+        "anchor": "sec-two",
+    }]))
+    .unwrap();
+    let xml = part(&emit(&doc, &Config::default()), "word/document.xml");
+    assert_eq!(xml.matches("<w:sdt>").count(), 1);
     assert_eq!(xml.matches("<w:docPartUnique/>").count(), 1);
-    assert_eq!(xml.matches(">Contents</w:t>").count(), 2);
-    assert!(!xml.contains("PAGEREF"));
+    let tocs: Vec<_> = instructions(&xml)
+        .into_iter()
+        .filter(|i| i.starts_with("TOC "))
+        .collect();
+    assert_eq!(tocs, ["TOC \\o \"1-2\" \\h \\z \\u"]);
 }
 
 #[test]
@@ -383,10 +403,11 @@ fn bibliography_has_named_target_prefix_tabs_rich_runs_and_notes() {
         paragraphs.iter().find(|p| p.contains("Second title.")).unwrap();
     assert!(first.contains("<w:b/>"));
     assert!(first.contains("w:pStyle w:val=\"Bibliography\""));
-    assert!(first.contains("w:tab w:val=\"left\" w:pos=\"720\""));
-    assert!(first.contains("w:ind w:left=\"720\" w:hanging=\"720\""));
+    // The label column is layer 0's hanging indent, 2em of 10.5 pt (C50).
+    assert!(first.contains("w:tab w:val=\"left\" w:pos=\"420\""));
+    assert!(first.contains("w:ind w:left=\"420\" w:hanging=\"420\""));
     assert!(second.contains("<w:i/>"));
-    assert!(second.contains("w:ind w:left=\"720\" w:hanging=\"720\""));
+    assert!(second.contains("w:ind w:left=\"420\" w:hanging=\"420\""));
     assert!(!second.contains("<w:tabs>"));
     assert_eq!(xml.matches("<w:footnoteReference ").count(), 1);
     assert!(
@@ -406,12 +427,14 @@ fn bibliography_hanging_indent_is_optional_and_none_emits_nothing() {
     let output = emit(&doc, &Config::default());
     let xml = part(&output, "word/document.xml");
     let paragraphs = paragraphs(&xml);
+    // A flush entry undoes the hanging indent of layer 0's Bibliography,
+    // which Word reads for an undeclared design too (D72).
     assert!(
-        !paragraphs
+        paragraphs
             .iter()
             .find(|p| p.contains("Second title."))
             .unwrap()
-            .contains("w:hanging")
+            .contains("<w:ind w:left=\"0\" w:hanging=\"0\"/>")
     );
     assert!(
         paragraphs
@@ -425,4 +448,194 @@ fn bibliography_hanging_indent_is_optional_and_none_emits_nothing() {
     let xml = part(&output, "word/document.xml");
     assert!(!xml.contains("Bibliography"));
     assert!(!xml.contains("w:name=\"_refs\""));
+}
+
+/// The body part of a Markdown source prepared with the built-in design,
+/// its images `plot.png` beside it.
+fn built_in_body(markdown: &str) -> String {
+    let directory = tempfile::tempdir().unwrap();
+    std::fs::write(directory.path().join("plot.png"), PNG).unwrap();
+    let path = directory.path().join("document.md");
+    std::fs::write(&path, markdown).unwrap();
+    let prepared = pipeline::prepare(&BuildOptions::new(&path)).unwrap();
+    let output = write(
+        &prepared.document,
+        &prepared.assets,
+        &mut FakeRenderer,
+        &DocxOptions {
+            design: &prepared.design,
+            config: &prepared.config,
+            reference: None,
+            source_date_epoch: Some("0".into()),
+            all_styles: false,
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        validate(&output.bytes, &ValidateOptions { builtin_styles: true }),
+        [],
+    );
+    part(&output, "word/document.xml")
+}
+
+#[test]
+fn sub_figure_groups_are_blocks_of_the_figure_spaces() {
+    // Figure's 1.75em is 385 twips; the group's caption, an Image Caption,
+    // holds the whole gap below the group's last block (design.md §8.5).
+    let xml = built_in_body(
+        "Before.\n\n\
+         :::figure {#fig-group caption=\"Group\"}\n\
+         ![Left](plot.png){#fig-left}\n\n\
+         ![Right](plot.png){#fig-right}\n\
+         :::\n\n\
+         :::figure {#fig-bare caption=\"Bare\"}\n\
+         ![Inner](plot.png){#fig-inner}\n\n\
+         Last words.\n\
+         :::\n\n\
+         :::figure {kind=other .unnumbered}\n\
+         Plain inside.\n\
+         :::\n\n\
+         After.\n",
+    );
+    let paragraphs = paragraphs(&xml);
+    let find = |text: &str| {
+        *paragraphs
+            .iter()
+            .find(|p| p.contains(&format!(">{text}<")))
+            .unwrap_or_else(|| panic!("{text}: {xml}"))
+    };
+    assert!(find("Group").contains("w:pStyle w:val=\"ImageCaption\""));
+    assert!(!find("Group").contains("<w:spacing"));
+    assert!(!find("Left").contains("<w:spacing"));
+    assert!(find("Right").contains("<w:spacing w:after=\"0\"/>"));
+    // A group's first paragraph of its own takes the group's space before,
+    // and its last one, under the caption, none after.
+    assert!(find("Inner").contains("w:pStyle w:val=\"ImageCaption\""));
+    assert!(!find("Inner").contains("<w:spacing"));
+    assert!(find("Last words.").contains("<w:spacing w:after=\"0\"/>"));
+    // Without a caption or a number the group's spaces hold on both sides.
+    assert!(
+        find("Plain inside.")
+            .contains("<w:spacing w:before=\"385\" w:after=\"385\"/>")
+    );
+    assert!(!find("After.").contains("<w:spacing"));
+}
+
+#[test]
+fn a_group_ending_in_an_uncaptioned_image_keeps_no_space_above_its_caption() {
+    let xml = built_in_body(
+        ":::figure {#fig-group caption=\"Group\"}\n\
+         ![Left](plot.png){#fig-left}\n\n\
+         ![](plot.png)\n\
+         :::\n",
+    );
+    let paragraphs = paragraphs(&xml);
+    let last =
+        paragraphs.iter().rev().find(|p| p.contains("<w:drawing>")).unwrap();
+    assert!(last.contains("<w:spacing w:after=\"0\"/>"), "{last}");
+    let caption = paragraphs.iter().find(|p| p.contains(">Group<")).unwrap();
+    assert!(!caption.contains("<w:spacing"));
+}
+
+#[test]
+fn a_group_ending_in_a_listing_keeps_no_space_above_its_caption() {
+    // The listing's code paragraph holds Figure's space after as direct
+    // formatting; under the group's caption that becomes 0, a shorter
+    // `w:spacing` than before.
+    let xml = built_in_body(
+        "Before.\n\n\
+         :::figure {#fig-group caption=\"Group\"}\n\
+         ![Left](plot.png){#fig-left}\n\n\
+         ```rust {#lst-a caption=\"Code\"}\n\
+         fn main() {}\n\
+         ```\n\
+         :::\n\n\
+         After.\n",
+    );
+    let paragraphs = paragraphs(&xml);
+    let code = paragraphs
+        .iter()
+        .find(|p| p.contains("w:pStyle w:val=\"SourceCode\""))
+        .unwrap_or_else(|| panic!("{xml}"));
+    assert!(
+        code.contains("<w:spacing w:before=\"0\" w:after=\"0\"/>"),
+        "{code}"
+    );
+    let caption = paragraphs.iter().find(|p| p.contains(">Group<")).unwrap();
+    assert!(!caption.contains("<w:spacing"), "{caption}");
+}
+
+#[test]
+fn an_uncaptioned_listing_holds_the_figure_spaces_on_both_sides() {
+    // Without a caption the code paragraph opens the figure, so it holds
+    // Figure's space before as well as after (385 twips each).
+    let xml = built_in_body(
+        "Before.\n\n\
+         :::figure {kind=listing .unnumbered}\n\
+         ```rust\n\
+         fn main() {}\n\
+         ```\n\
+         :::\n\n\
+         After.\n",
+    );
+    let paragraphs = paragraphs(&xml);
+    let code = paragraphs
+        .iter()
+        .find(|p| p.contains("w:pStyle w:val=\"SourceCode\""))
+        .unwrap_or_else(|| panic!("{xml}"));
+    assert!(
+        code.contains("<w:spacing w:before=\"385\" w:after=\"385\"/>"),
+        "{code}"
+    );
+}
+
+#[test]
+fn a_group_inside_a_spaced_div_keeps_no_space_above_its_caption() {
+    // The group's last paragraph is also a paragraph of the div, which
+    // `space_div` spaces when the div ends; it keeps the 0 after.
+    let directory = tempfile::tempdir().unwrap();
+    std::fs::write(directory.path().join("plot.png"), PNG).unwrap();
+    std::fs::write(
+        directory.path().join("writer.toml"),
+        "[design.styles.Note]\nspace_before = \"6pt\"\nspace_after = \"6pt\"\n",
+    )
+    .unwrap();
+    let path = directory.path().join("document.md");
+    std::fs::write(
+        &path,
+        "::::boxed {custom-style=\"Note\"}\n\
+         First.\n\n\
+         :::figure {#fig-group caption=\"Group\"}\n\
+         ![Left](plot.png){#fig-left}\n\n\
+         Inside.\n\
+         :::\n\n\
+         Last.\n\
+         ::::\n",
+    )
+    .unwrap();
+    let prepared = pipeline::prepare(&BuildOptions::new(&path)).unwrap();
+    let output = write(
+        &prepared.document,
+        &prepared.assets,
+        &mut FakeRenderer,
+        &DocxOptions {
+            design: &prepared.design,
+            config: &prepared.config,
+            reference: None,
+            source_date_epoch: Some("0".into()),
+            all_styles: false,
+        },
+    )
+    .unwrap();
+    let xml = part(&output, "word/document.xml");
+    let paragraphs = paragraphs(&xml);
+    let find = |text: &str| {
+        *paragraphs
+            .iter()
+            .find(|p| p.contains(&format!(">{text}<")))
+            .unwrap_or_else(|| panic!("{text}: {xml}"))
+    };
+    assert!(find("Inside.").contains("w:after=\"0\""), "{xml}");
+    assert!(find("First.").contains("w:after="), "{xml}");
+    assert!(find("Last.").contains("w:before="), "{xml}");
 }

@@ -1,0 +1,17 @@
+== case-i
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: IA1 EFH (FirstParagraph)
+  53.01   53.00   52.99   52.99   53.25  ok                 IA1 EFH → IB1 EFH (BlockText)
+  30.26   30.25   30.25   30.25   30.00  ok                 IB1 EFH → IC1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 IC1 EFH → ID1 EFH (BlockText)
+  53.01   53.00   52.99   52.99   53.25  ok                 ID1 EFH → IE1 EFH (FirstParagraph)
+  38.75   38.74   37.00   38.74   36.75  ok                 IE1 EFH → IF1 EFH (Heading1)
+  30.47   30.46   32.19   30.45   32.25  ok                 IF1 EFH → IG1 EFH (BlockText)
+  30.26   30.25   30.25   30.25   30.75  ok                 IG1 EFH → IH1 EFH (BlockText)
+  67.10   67.09   65.34   67.09   65.25  ok                 IH1 EFH → II1 EFH (Heading1)
+  29.77   29.79   31.51   29.77   31.50  ok                 II1 EFH → IJ1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 IJ1 EFH → IK1 EFH (BlockText)
+  89.85   89.84   88.09   89.83   87.75  ok                 IK1 EFH → IL1 EFH (Heading1)
+  30.47   30.46   32.19   30.45   32.25  ok                 IL1 EFH → IM1 EFH (FirstParagraph)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-i: 14 gaps checked, 0 outside tolerance; print: 14 baselines, 0 off the 0.75 pt grid, mean gap after c -0.03 pt against the PDF over 12 gaps ok

@@ -100,23 +100,15 @@ A template that stops compiling after an upgrade with "package found, but
 version ... does not exist (latest is ...)" names an older `@writer/doc` in
 its `#import` line. Change the version to the latest one the message gives.
 
-After that change, text in the PDF of a document with a `[design]` can sit a
-few points lower on the page, and a template's own `set par(leading: ..)` can
-open the lines up. The package builds its lines as Word does; [the PDF
+After that change, text in the PDF can sit a few points lower on the page,
+and a template's own `set par(leading: ..)` can open the lines up: the
+package builds its lines as Word does, and [the PDF
 template](customization.md#generated-typst-pdf-template) lists what a
-template changes. A heading whose style is not declared, or sets no
-`space_before` or `space_after`, also stands further from the text around
-it, by about 8 pt at a body size of 11 pt and a line height of 1.35: Typst's
-own heading spaces now count between line boxes. Set both keys on the
-heading styles to choose the distances, in all three outputs.
-
-Elements that take no named style in the PDF move with the lines too, here
-at the same size and line height. A block quote stands about 8 pt further
-from the text around it, as such a heading does. A figure, a table or a
-display equation stands closer to it, by about 3 pt above and up to 5 pt
-below: the paragraph spacing alone now lies between it and the line boxes
-around it. The lines of a footnote and of a code block take the design's
-line height at their own size.
+template changes. Every output now starts from writer's [built-in
+design](built-in-design.md), so a document that sets no `[design]` looks
+different too: its fonts, sizes, spaces, colors, margins and page number come
+from the built-in design in HTML, the PDF and Word alike. Set the keys you
+want otherwise in `writer.toml` or front matter.
 
 A heading, a title line, a caption or a table cell in HTML that stopped
 following the theme's CSS takes its look from a named style of the design,

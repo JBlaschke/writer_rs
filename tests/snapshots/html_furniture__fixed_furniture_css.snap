@@ -3,13 +3,14 @@ source: tests/html_furniture.rs
 expression: "output.theme_css.split(\"/* design: layout */\").nth(1).unwrap()"
 ---
 
-:where([data-writer-document]) td:empty::before,:where([data-writer-document]) th:empty::before{content:"\200b"}
-.w-furniture{display:grid;grid-template-columns:1fr auto;gap:0 1em}
+.w-furniture{display:grid;grid-template-columns:1fr auto;gap:0 1em;direction:ltr}
+[dir=rtl] .w-furniture>*{direction:rtl}
 .w-furniture[data-align=left]{text-align:left}
 .w-furniture[data-align=center]{text-align:center}
 .w-furniture[data-align=right]{text-align:right}
 .w-furniture-lines{grid-column:1}
 .w-furniture-right{grid-column:2;text-align:right}
+.w-furniture-lines:has(~.w-furniture-right){text-align:left}
 .w-furniture>.w-furniture-lines:only-of-type{grid-column:1/-1}
 .w-furniture-image,.w-furniture-rule{grid-column:1/-1}
 .w-furniture-image{justify-self:center}

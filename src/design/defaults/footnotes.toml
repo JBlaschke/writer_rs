@@ -1,9 +1,18 @@
-# Layer 0, footnotes in paged output (R13 §4.3). Group: FOOTNOTES (T115),
-# with the Footnote Text and Bibliography styles. R13 gives no gap or
-# clearance; these are Typst's, the PDF's today. R13's marker, 0.75em in the
-# link colour, has no key yet (T115). em is of text.size.
+# Layer 0, footnotes (R13 §4.3). Group: FOOTNOTES (T115), with the Footnote
+# Text, Footnote Reference and Bibliography styles. The separator is the rule
+# above a page's notes, and above HTML's endnotes; clearance is the space
+# between the body and the separator, gap the space between the separator
+# and the first note's line box, between two notes and between two
+# paragraphs of one note (D33). R13 gives no gap or clearance; these are
+# Typst's. The marker's size is Footnote Reference's; it keeps the text
+# colour, not R13's link colour, which D20 overrides (C44). em is of
+# text.size, but raise's: how far a mark and a note's own number rise, in em
+# of the text they sit in, rounded to 0.5 pt (3 pt in 11 pt body text, 2.5
+# pt in a 10 pt note or caption), low enough that no line grows in Word
+# (D36).
 
 [design.footnotes]
 separator = { length = "33%", width = "0.5pt", color = "border" }
 gap       = "0.5em"
 clearance = "1em"
+raise     = "0.25em"

@@ -1,0 +1,23 @@
+== b5
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: PA1 EFH (FirstParagraph)
+ 116.91  116.90  117.02  116.88  117.00  ok                 PA1 EFH → Figure 1: FA1 EFH (ImageCaption)
+  46.90   46.89   46.73   46.88   46.50  ok                 Figure 1: FA1 EFH → PB1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.75  ok                 PB1 EFH → • LA1 EFH (FirstParagraph)
+ 116.91  116.90  117.02  116.88  117.00  ok                 • LA1 EFH → Figure 2: FB1 EFH (ImageCaption)
+  46.90   46.89   46.73   46.88   46.50  ok                 Figure 2: FB1 EFH → PC1 EFH (FirstParagraph)
+  29.36   29.36   29.50   29.35   29.25  ok                 PC1 EFH → Table 1: TC4 EFH (TableCaption)
+  29.85   29.83   29.66   29.80   30.00  ok                 Table 1: TC4 EFH → TJ1 EFH TJ2 EFH (Compact)
+  29.36   29.35   29.34   29.34   29.25  ok                 TJ1 EFH TJ2 EFH → TK1 EFH TK2 EFH (Compact)
+  37.26   37.25   37.24   37.24   37.50  ok                 TK1 EFH TK2 EFH → PD1 EFH (FirstParagraph)
+  47.61   47.60   47.60   47.60   47.25  ok                 PD1 EFH → Term DK1 (DefinitionTerm)
+  20.36   20.35   20.34   20.34   20.25  ok                 Term DK1 → DL1 EFH (Definition)
+      -  235.02  235.12       -  234.75  ok                 x: DL1 EFH (middle)
+  30.26   30.25   30.25   30.25   30.75  ok                 DL1 EFH → PE1 EFH (FirstParagraph)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+  79.79   79.81       -       -   81.75  ok                 p2 top: Table 2: TC5 EFH (TableCaption)
+  29.85   29.83   29.66   29.80   30.00  ok                 Table 2: TC5 EFH → TL1 EFH TL2 EFH (Compact)
+  29.36   29.35   29.34   29.34   29.25  ok                 TL1 EFH TL2 EFH → TM1 EFH TM2 EFH (Compact)
+  43.86   43.85   43.84   43.84   43.50  ok                 TM1 EFH TM2 EFH → PF1 EFH (FirstParagraph)
+ 800.44  800.46       -       -  800.25  ok                 p2 at: 2
+xfmt result: b5: 20 gaps checked, 0 outside tolerance; print: 19 baselines, 0 off the 0.75 pt grid, mean gap after c +0.00 pt against the PDF over 15 gaps ok

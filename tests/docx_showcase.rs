@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use writer::assets::registry::AssetData;
 use writer::config::Config;
+use writer::design::{APPLIED, Design};
 use writer::docx::custom_style::{reference_docx, showcase_document};
 use writer::docx::styles::{StyleKind, VOCABULARY};
 use writer::docx::{
@@ -55,12 +56,14 @@ fn emit(reference: Option<&Path>) -> DocxOutput {
     let original_document = document.clone();
     let original_assets = assets.clone();
     let mut renderer = NoRenderer::default();
+    // The built-in design, as a build and `reference_docx` apply it (T108).
+    let design = Design::default().view(APPLIED).unwrap();
     let output = docx::write(
         &document,
         &assets,
         &mut renderer,
         &DocxOptions {
-            design: &Default::default(),
+            design: &design,
             config: &Config::default(),
             reference,
             source_date_epoch: None,
@@ -116,6 +119,7 @@ fn pure_base_or_link(name: &str) -> bool {
         name,
         "Normal"
             | "Default Paragraph Font"
+            | "Callout"
             | "Body Text Char"
             | "Title Char"
             | "Subtitle Char"

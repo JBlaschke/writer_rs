@@ -1,12 +1,16 @@
 //! Check-time target adapters. Generated strings, packages and assets are
 //! dropped.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+
+use typst_syntax::SyntaxNode;
+use typst_syntax::ast;
 
 use crate::config::{HtmlMath, Target};
 use crate::error::{Diagnostic, Diagnostics, Error};
 use crate::html::emit::{MathHook, MathRequest};
-use crate::ir::{Block, Inline, MathDialect, RefForm, SourceKind};
+use crate::ir::{Block, Inline, LabelInfo, MathDialect, RefForm, SourceKind};
 use crate::pipeline::{self, BuildFailure, BuildOptions, Prepared, WorldSlot};
 use crate::typst::world::WriterWorld;
 
@@ -17,13 +21,45 @@ pub(super) fn run(prepared: &Prepared, opts: &BuildOptions) -> Vec<Diagnostic> {
     diagnostics.extend(super::design::unused_styles(
         &prepared.design, &prepared.document,
     ));
+    let root = MathLocation {
+        path: prepared.document.source.path.clone(),
+        span: None,
+    };
+    diagnostics.extend(
+        super::design::reserved_styles(&prepared.document)
+            .into_iter()
+            .map(|finding| locate(finding, &root)),
+    );
+    // Whatever the targets: `serve` always renders HTML (C154).
+    diagnostics.extend(
+        super::design::reserved_classes(&prepared.design, &prepared.document)
+            .into_iter()
+            .map(|finding| locate(finding, &root)),
+    );
+    // LaTeX applies every class of a div (design.md §0.4 exception 42): a
+    // div that names two styles is worth a warning only for the formats
+    // that take the first.
+    let targets = prepared.config.targets_for(prepared.document.source.kind);
+    if targets.iter().any(|target| !matches!(target, Target::Latex)) {
+        diagnostics.extend(
+            super::design::combined_styles(
+                &prepared.design, &prepared.document,
+            )
+            .into_iter()
+            .map(|finding| locate(finding, &root)),
+        );
+    }
+    diagnostics.extend(super::design::list_item_spaces(&prepared.design));
+    diagnostics.extend(super::design::furniture_keys(prepared));
+    diagnostics.extend(super::design::furniture_overflow(&prepared.design));
     let mut selected = Vec::new();
     let mut world = CheckWorld::default();
-    diagnostics.extend(super::design::problems(
-        &prepared.design,
-        &prepared.config.targets_for(prepared.document.source.kind),
-    ));
-    for target in prepared.config.targets_for(prepared.document.source.kind) {
+    diagnostics.extend(super::design::problems(prepared, &targets));
+    let paged = |target: &Target| matches!(target, Target::Docx | Target::Pdf);
+    if targets.iter().any(paged) {
+        diagnostics.extend(super::design::metrics_problems(prepared));
+    }
+    for target in targets {
         if selected.contains(&target) {
             continue;
         }
@@ -96,7 +132,8 @@ fn latex(prepared: &Prepared, diagnostics: &mut Vec<Diagnostic>) -> bool {
         .and_then(|name| name.to_str())
         .unwrap_or("document");
     match crate::latex::render_detailed(
-        &prepared.document, &prepared.assets, &prepared.config, stem,
+        &prepared.document, &prepared.assets, &prepared.config,
+        &prepared.design, stem,
     ) {
         Ok(output) => {
             let slots_valid = !output
@@ -182,7 +219,8 @@ fn html(
         }
     };
     let mut renderer =
-        crate::html::math::MathRenderer::new(&prepared.config, world);
+        crate::html::math::MathRenderer::new(&prepared.config, world)
+            .with_design(&prepared.design);
     let mut assets = prepared.assets.clone();
     for (source, dialect, display, location) in equations {
         let request = MathRequest {
@@ -314,6 +352,10 @@ fn structural(
             "[pdf] template is ignored for native Typst input; apply the template in the source",
         ).with_path(prepared.document.source.path.clone()));
     }
+    // Raw Typst that cites, and whether any raw Typst places a bibliography
+    // (C54): writer's own is content, not Typst's `bibliography`.
+    let mut raw_cites = Vec::new();
+    let mut raw_bibliography = false;
     visible::walk(
         &prepared.document,
         target,
@@ -335,6 +377,20 @@ fn structural(
                 )));
             }
             match node {
+                visible::Node::Block(Block::Raw { format, text, .. })
+                | visible::Node::Inline(Inline::Raw { format, text })
+                    if format == "typst"
+                        && matches!(target, Target::Pdf | Target::Typst)
+                        && prepared.document.source.kind
+                            != SourceKind::Typst =>
+                {
+                    let labels = &prepared.document.resolved.labels;
+                    let (cites, places) = raw_citations(text, labels);
+                    raw_bibliography |= places;
+                    if cites {
+                        raw_cites.push(location.clone());
+                    }
+                }
                 visible::Node::Inline(Inline::Ref {
                     form: RefForm::Page,
                     ..
@@ -383,6 +439,64 @@ fn structural(
             }
         },
     );
+    if !raw_bibliography {
+        for location in raw_cites {
+            diagnostics.push(location.attach(Diagnostic::warning(
+                "W-TYP-RAW-CITE",
+                format!(
+                    "{}: raw Typst that cites needs its own #bibliography: \
+                     writer's bibliography is not Typst's",
+                    name(target)
+                ),
+            )));
+        }
+    }
+}
+
+/// Whether raw Typst cites, with a `cite` call or an `@key` that names no
+/// label of the document or of the raw text, and whether it places a
+/// `bibliography` call (C54).
+fn raw_citations(
+    text: &str, labels: &BTreeMap<String, LabelInfo>,
+) -> (bool, bool) {
+    fn defined(node: &SyntaxNode, found: &mut BTreeSet<String>) {
+        if let Some(label) = node.cast::<ast::Label<'_>>() {
+            found.insert(label.get().to_string());
+        }
+        for child in node.children() {
+            defined(child, found);
+        }
+    }
+    fn visit(
+        node: &SyntaxNode, known: &dyn Fn(&str) -> bool,
+        found: &mut (bool, bool),
+    ) {
+        if let Some(call) = node.cast::<ast::FuncCall<'_>>()
+            && let ast::Expr::Ident(ident) = call.callee()
+        {
+            match ident.as_str() {
+                "cite" => found.0 = true,
+                "bibliography" => found.1 = true,
+                _ => {}
+            }
+        }
+        if let Some(reference) = node.cast::<ast::Ref<'_>>()
+            && !known(reference.target())
+        {
+            found.0 = true;
+        }
+        for child in node.children() {
+            visit(child, known, found);
+        }
+    }
+    let root = typst_syntax::parse(text);
+    let mut own = BTreeSet::new();
+    defined(&root, &mut own);
+    let known =
+        |target: &str| labels.contains_key(target) || own.contains(target);
+    let mut found = (false, false);
+    visit(&root, &known, &mut found);
+    found
 }
 
 fn typst_image(

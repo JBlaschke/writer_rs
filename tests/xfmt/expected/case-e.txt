@@ -1,0 +1,25 @@
+== case-e
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: EA1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 EA1 EFH → • EB1 EFH (ListItem)
+  20.36   20.35   20.34   20.34   20.25  ok                 • EB1 EFH → • EB2 EFH (ListItem)
+  20.36   20.35   20.34   20.34   21.00  ok                 • EB2 EFH → ◦ EC1 EFH (ListItem)
+  20.36   20.35   20.34   20.34   20.25  ok                 ◦ EC1 EFH → ◦ EC2 EFH (ListItem)
+  20.36   20.35   20.34   20.34   20.25  ok                 ◦ EC2 EFH → • EB3 EFH (ListItem)
+  30.26   30.25   30.25   30.25   30.00  ok                 • EB3 EFH → ED1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 ED1 EFH → 1. EE1 EFH (ListItem)
+  20.36   20.35   20.34   20.34   21.00  ok                 1. EE1 EFH → 2. EE2 EFH (ListItem)
+  20.36   20.35   20.34   20.34   20.25  ok                 2. EE2 EFH → 1. EF1 EFH (ListItem)
+  20.36   20.35   20.34   20.34   20.25  ok                 1. EF1 EFH → 2. EF2 EFH (ListItem)
+  20.36   20.35   20.34   20.34   20.25  ok                 2. EF2 EFH → 3. EE3 EFH (ListItem)
+  30.26   30.25   30.25   30.25   30.00  ok                 3. EE3 EFH → EG1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.75  ok                 EG1 EFH → • EH1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 • EH1 EFH → • EH2 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 • EH2 EFH → EH3 EFH (BodyText)
+  30.26   30.25   30.25   30.25   30.75  ok                 EH3 EFH → • EH4 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 • EH4 EFH → EK1 EFH (FirstParagraph)
+  30.26   30.25   30.25   30.25   30.00  ok                 EK1 EFH → ☐ ET1 EFH (ListItem)
+  20.36   20.35   20.34   20.34   20.25  ok                 ☐ ET1 EFH → ☒ ET2 EFH (ListItem)
+  30.26   30.25   30.25   30.25   30.75  ok                 ☒ ET2 EFH → EU1 EFH (FirstParagraph)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-e: 22 gaps checked, 0 outside tolerance; print: 22 baselines, 0 off the 0.75 pt grid, mean gap after c +0.00 pt against the PDF over 20 gaps ok

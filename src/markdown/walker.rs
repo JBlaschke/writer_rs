@@ -737,7 +737,7 @@ impl<'a> Walker<'a, '_, '_, '_> {
         for problem in &info.problems {
             self.warn("invalid-directive", problem, &span);
         }
-        self.check_directive_closed(&span);
+        self.check_directive_closed(node, &span);
         if info.name.is_empty() {
             self.warn(
                 "invalid-directive",
@@ -808,12 +808,10 @@ impl<'a> Walker<'a, '_, '_, '_> {
         )
     }
 
-    fn check_directive_closed(&mut self, span: &SourceSpan) {
-        let closed = self
-            .lines
-            .get(span.end_line - 1)
-            .is_some_and(|line| closing_fence(line));
-        if !closed {
+    fn check_directive_closed(
+        &mut self, node: &AstNode<'_>, span: &SourceSpan,
+    ) {
+        if !self.closed(node, span) {
             self.warn(
                 "unclosed-directive",
                 "directive has no closing `:::` fence",
@@ -822,12 +820,29 @@ impl<'a> Walker<'a, '_, '_, '_> {
         }
     }
 
+    /// Whether a directive's last line is a closing fence, read without the
+    /// container prefix its opening line has before it: the quote markers
+    /// and a list's or a footnote's indent (C107).
+    fn closed(&self, node: &AstNode<'_>, span: &SourceSpan) -> bool {
+        let start = node.data().sourcepos.start;
+        let prefix = self
+            .lines
+            .get(start.line.saturating_sub(1))
+            .and_then(|line| line.get(..start.column.saturating_sub(1)))
+            .unwrap_or_default();
+        self.lines
+            .get(span.end_line - 1)
+            .is_some_and(|line| closing_fence(unprefixed(line, prefix)))
+    }
+
     fn leaf_directive(
         &mut self, node: &'a AstNode<'a>, name: &str, attrs: &mut Attrs,
         span: SourceSpan,
     ) -> Result<Vec<Block>> {
         let block = match name {
-            "pagebreak" => Some(Block::PageBreak { span: Some(span.clone()) }),
+            "pagebreak" => {
+                Some(Block::PageBreak { span: Some(span.clone()), weak: false })
+            }
             "toc" => {
                 let default = match self.config.document.toc {
                     Toc::Depth(depth) => depth,
@@ -851,7 +866,11 @@ impl<'a> Walker<'a, '_, '_, '_> {
                         }
                     },
                 };
-                Some(Block::Toc { depth, span: Some(span.clone()) })
+                Some(Block::Toc {
+                    depth,
+                    span: Some(span.clone()),
+                    native_title: false,
+                })
             }
             "bibliography" if self.bibliography_seen => {
                 self.warn(
@@ -955,10 +974,7 @@ impl<'a> Walker<'a, '_, '_, '_> {
         };
         let format = format.to_ascii_lowercase();
         self.check_raw_format(&format, &span);
-        let closed = self
-            .lines
-            .get(span.end_line - 1)
-            .is_some_and(|line| closing_fence(line));
+        let closed = self.closed(node, &span);
         let end = if closed {
             span.end_line - 1
         } else {
@@ -1271,6 +1287,24 @@ fn raw_format(info: &str) -> Option<String> {
 fn raw_prefix(text: &str) -> Option<(String, usize)> {
     let end = text.find('}')?;
     Some((raw_format(&text[..=end])?, end + 1))
+}
+
+/// `line` without the container prefix `opening` has: each quote marker,
+/// after any spaces, and one space or tab for each other character, a
+/// list's marker or an indent. A lazy line keeps what it lacks.
+fn unprefixed<'l>(line: &'l str, opening: &str) -> &'l str {
+    let mut rest = line;
+    for c in opening.chars() {
+        let next = if c == '>' {
+            rest.trim_start_matches([' ', '\t']).strip_prefix('>')
+        } else {
+            rest.strip_prefix([' ', '\t'])
+        };
+        if let Some(next) = next {
+            rest = next;
+        }
+    }
+    rest
 }
 
 fn closing_fence(line: &str) -> bool {
@@ -2914,6 +2948,46 @@ mod tests {
         assert!(codes(&bibliography).contains(&"invalid-directive"));
     }
 
+    /// C107: a fence closes in a quote, a list or a footnote, whose prefix
+    /// the closing line repeats.
+    #[test]
+    fn fences_close_inside_containers() {
+        for text in [
+            "> :::pagebreak\n> :::\n",
+            "> Quoted.\n>\n> > :::note\n> > Nested.\n> > :::\n",
+            "- Item.\n\n  - Inner.\n\n    :::pagebreak\n    :::\n",
+            "- > :::pagebreak\n  > :::\n",
+            "Text.[^1]\n\n[^1]: Note.\n\n    :::pagebreak\n    :::\n",
+            "> :::raw html\n> <br>\n> :::\n",
+        ] {
+            let result = parsed(text);
+            assert!(
+                !codes(&result).contains(&"unclosed-directive"),
+                "{text:?}: {:?}",
+                result.diagnostics
+            );
+        }
+        let raw = parsed("> :::raw html\n> <br>\n> :::\n");
+        let Block::BlockQuote { blocks, .. } = &raw.document.blocks[0] else {
+            panic!("quote expected")
+        };
+        let Block::Raw { text, .. } = &blocks[0] else {
+            panic!("raw block expected")
+        };
+        assert!(!text.contains(":::"), "{text:?}");
+        for text in [
+            "> :::note\n> Unclosed.\n",
+            "Text.[^1]\n\n[^1]: Note.\n\n    :::note\n    Unclosed.\n",
+        ] {
+            let result = parsed(text);
+            assert!(
+                codes(&result).contains(&"unclosed-directive"),
+                "{text:?}: {:?}",
+                result.diagnostics
+            );
+        }
+    }
+
     #[test]
     fn colon_prepass_info() {
         let result =
@@ -3236,7 +3310,7 @@ mod tests {
         );
         assert!(matches!(
             result.document.blocks[0],
-            Block::Toc { depth: 2, span: None }
+            Block::Toc { depth: 2, span: None, .. }
         ));
         assert!(
             paragraph(&result.document.blocks[2])
@@ -3252,7 +3326,7 @@ mod tests {
         assert_eq!(result.document.blocks.len(), 1);
         assert!(matches!(
             result.document.blocks[0],
-            Block::Toc { depth: 4, span: Some(_) }
+            Block::Toc { depth: 4, span: Some(_), .. }
         ));
         let result =
             parsed("---\ntoc: 2\n---\n\n::::center\n:::toc\n:::\n::::\n");

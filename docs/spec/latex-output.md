@@ -4,13 +4,15 @@
 cite commands, the `Usage`/`AssetFile` records) and T61 (`src/latex/{mod,template,assets,preamble}.rs`,
 `src/pipeline/latex.rs`, `assets/latex/writer-template.tex`: §1–§3, §7.3, §9; `build --to latex`, `dump --latex`,
 `template::SAMPLE` (the content of `eject latex-template`; T72 wires the command in `src/cli/eject.rs`, PLAN §3.2),
-latexmk tests). Consumers: T71 (`check --target latex`), T72, T74. Cited, never redefined: ir.md, config.md `[latex]`
-(§2.6 explains every key, none added), references.md (`resolve::{anchor, term}`, `LabelInfo.supplement`, the TOC
-and link rules), math.md (§7 passthrough and conversion, `typst_to_latex::{convert, char_command}`,
-`latex_source::{macros_from_config, macro_arity}`), html-output.md (`CodeAttrs`, `html::highlight::{SYNTAXES,
-resolve_syntax}`), notebook-mapping.md (`CellOutput::pick("latex")`, §9's LaTeX column), typst-dialect.md
-(`WriterWorld`, §10's export names), T03's `typst::render::image`. Facts: R7 (TeX Live 2026, latexmk 4.87, pandoc
-3.12.1) and probes re-run on 2026-10-24 with pdflatex and xelatex (§3, §5, §9).
+latexmk tests) and T120 (`src/latex/design.rs`: the `design`, `labels`, `description` and `pdf` variables of §2.2
+and §9.1's use of them). Consumers: T71 (`check --target latex`), T72, T74. Cited, never redefined: ir.md, config.md
+`[latex]` (§2.6 explains every key, none added), design.md (the resolved `Design` that §2.2's `design` reads),
+references.md (`resolve::{anchor, term}`, `LabelInfo.supplement`, the TOC and link rules), math.md (§7 passthrough
+and conversion, `typst_to_latex::{convert, char_command}`, `latex_source::{macros_from_config, macro_arity}`),
+html-output.md (`CodeAttrs`, `html::highlight::{SYNTAXES, resolve_syntax}`), notebook-mapping.md
+(`CellOutput::pick("latex")`, §9's LaTeX column), typst-dialect.md (`WriterWorld`, §10's export names), T03's
+`typst::render::image`. Facts: R7 (TeX Live 2026, latexmk 4.87, pandoc 3.12.1) and probes re-run on 2026-10-24 with
+pdflatex and xelatex (§3, §5, §9); T120's probes ran on 2026-11-23 with pdflatex, xelatex and lualatex (§9.1).
 
 writer never runs TeX. The body is style-free: standard packages plus writer-named hooks a template may define
 (§2.4). LaTeX numbers and cites itself (PLAN goal 4): the emitter decides only *whether* an element is numbered (the
@@ -87,8 +89,10 @@ pub enum FileSource { Asset { id: String, render: bool }, Bib(PathBuf) }
 pub struct PlannedFile { pub name: String, pub source: FileSource }
 pub struct LatexOutput { pub tex: String, pub files: Vec<PlannedFile>, pub diagnostics: Diagnostics }
 /// Template lookup (§2.5), slot check (§2.3), emit, preamble, `.bib` planning (§7.3), render;
-/// `Err` only for template errors (a missing slot is a diagnostic, §2.3).
-pub fn render(document: &Document, registry: &AssetRegistry, config: &Config, stem: &str) -> Result<LatexOutput>;
+/// `Err` only for template errors (a missing slot is a diagnostic, §2.3). `design` is the build's resolved
+/// design (T120): read as it is when `design.declared`, else layer 0 with the configured paper (§2.2).
+pub fn render(document: &Document, registry: &AssetRegistry, config: &Config, design: &Design, stem: &str)
+    -> Result<LatexOutput>;
 pub fn needs_world(files: &[PlannedFile]) -> bool;    // src/latex/assets.rs (T61): any Asset { render: true }
 pub fn materialise(files: &[PlannedFile], registry: &AssetRegistry, world: Option<&mut WriterWorld>)
     -> Result<BTreeMap<String, Vec<u8>>>;
@@ -97,11 +101,15 @@ pub fn preamble(usage: &Usage, config: &Config) -> String;          // src/latex
 pub const SAMPLE: &str = include_str!("../../assets/latex/writer-template.tex");
 pub fn environment(map: bool) -> minijinja::Environment<'static>;   // map: §5.4, for the `tex` filter
 pub fn missing_slots(source: &str) -> Result<Vec<&'static str>>;   // ⊆ ["preamble", "body"]
+// src/latex/design.rs (T120)
+pub fn effective<'a>(design: &'a Design, config: &Config) -> Cow<'a, Design>;   // §2.2's design, before reading
+pub fn context(design: &Design) -> serde_json::Value;                            // §2.2's `design` variable
 ```
-`pipeline/latex.rs` calls `render`, refuses to write when `diagnostics.has_errors()` (exit 1), then `materialise`s
-and writes. It never creates a World: when `needs_world`, it passes the build session's `WriterWorld` (one per
-session, typst-dialect.md §6.1; `build_targets` gets it from `WorldSlot::get`, live-reload.md §5.2–§5.3), else
-`None`.
+`pipeline/latex.rs` calls `render` (through the crate-private `render_detailed`, which takes the same `design`;
+`check --target latex` too) with `Prepared.design`, refuses to write when `diagnostics.has_errors()` (exit 1), then
+`materialise`s and writes. It never creates a World: when `needs_world`, it passes the build session's
+`WriterWorld` (one per session, typst-dialect.md §6.1; `build_targets` gets it from `WorldSlot::get`, live-reload.md
+§5.2–§5.3), else `None`.
 
 ## 2. Template contract — T61 (`template.rs`)
 
@@ -143,12 +151,38 @@ tag ends at the first `}` outside a string literal and outside an open `(`, `[` 
 | `emit_bibliography` | bool | `[latex] emit_bibliography` (the body then holds the bibliography commands, §7.2) |
 | `has_math`, `has_code`, `has_highlighted`, `has_cells` | bool | `usage.math` (amsmath/amssymb loaded), `usage.code` (fancyvrb loaded), `usage.highlighted` (`writercode` defined), `usage.cells` |
 | `vars` | map | `DocMeta.vars` verbatim, unescaped: write `\VAR{vars.x \| default("") \| tex}` or guard with `\BLOCK{if vars.x}`; printing or filtering an undefined key is a render error (SemiStrict) |
+| `description` | string | `DocMeta.description` text-escaped, `""` when absent |
+| `pdf` | map `{title, authors, subject, keywords}` | the title, the author names (a list), the description and the keywords (a list) for PDF metadata, text-escaped with `map = false`: hyperref removes `\ensuremath` from PDF strings and accepts raw UTF-8 under pdfLaTeX, XeLaTeX and LuaLaTeX; `""` or `[]` when absent |
+| `labels` | map `{figure, table, listing, contents, abstract, references}` | caption and heading names, text-escaped: `resolve::term(&lang, Term::Figure\|Table\|Listing)`; `contents`, `abstract` and `references` take the string `meta.vars` `toc-title`, `abstract-title` and `reference-section-title` (as the other formats do), else `Term::Contents\|Abstract\|Bibliography` (`lang` = `LangTag::effective(meta, config)`, English when `None`) |
+| `design` | map | the resolved design in TeX's terms (T120, below) |
+
+`design` reads `design::defaults::effective(design, config)`: the build's design when `design.declared`, else layer 0's
+applied groups (`merge(&[defaults::layer(APPLIED)])`) passed through `follow_pdf_paper` (both in `design::defaults` since D72), which is what
+Typst, HTML and DOCX get without `[design]` (design.md §0.4). A key a declared design leaves unset takes layer 0's
+value. The design's `pt` is 1/72 in, which TeX calls `bp` (TeX's `pt` is 1/72.27 in): sizes and spaces are written
+in `bp`, paper and margins in `mm`, so TeX's page has Typst's measures. Numbers have at most three decimals, no
+exponent and no trailing zeros. Keys, with layer 0's values:
+
+| key | value |
+|---|---|
+| `class_size` | the article class option nearest `text.size`, a half rounding up: `10pt`, `11pt` or `12pt` (`11pt`) |
+| `size`, `baselineskip` | bare numbers in bp: `text.size`; `text.line_height` × size, or the exact pitch (`11`, `17.6`) |
+| `parskip` | `text.paragraph_spacing` in bp, with the unit (`12.65bp`) |
+| `justify` | bool, `text.justify` (`false`) |
+| `paper` | `{width, height}` of `page.paper` read as typst's `Paper` (`210mm`, `297mm`); an unknown name fails `writer check` and the build with `design-paper-unknown` (D72, C132), where LaTeX drew A4 |
+| `margin` | `{top, right, bottom, left}` of `page.margin` (`25mm` each) |
+| `geometry` | geometry's options: `paperwidth=<w>,paperheight=<h>,top=<t>,right=<r>,bottom=<b>,left=<l>` |
+| `fonts` | `{body, heading, mono}` families, text-escaped (`Libertinus Serif`, `Libertinus Serif`, `DejaVu Sans Mono`); §9.1 does not use `heading` |
+| `pdftex_fonts` | list of `{package, options}`: `{libertinus-type1, rm}` when the body family is Libertinus Serif, `{DejaVuSansMono, ""}` when the mono family is DejaVu Sans Mono (names compared ignoring ASCII case); other families keep Latin Modern |
+| `font_files` | `{body, mono}`, each `{probe, name, options}` for fontspec when TeX Live ships the family, else null: Libertinus Serif gives `LibertinusSerif-Regular.otf`, `LibertinusSerif` and `Extension=.otf,UprightFont=*-Regular,ItalicFont=*-Italic,BoldFont=*-Bold,BoldItalicFont=*-BoldItalic`; DejaVu Sans Mono gives `DejaVuSansMono.ttf`, `DejaVuSansMono` and `Extension=.ttf,UprightFont=*,ItalicFont=*-Oblique,BoldFont=*-Bold,BoldItalicFont=*-BoldOblique` (names compared ignoring ASCII case) |
+| `colors` | `{text, muted, accent, link, border, error, background}`, uppercase hex for xcolor's `HTML` model (`23262B`, `5C626D`, `366B76`, `235C93`, `C8C9C3`, `CC0000`); `background` is `""` when white or unset (`""`) |
+| `callouts` | list of `{kind, color}` for the six kinds note, tip, important, warning, caution and other, in that order, each `colors.callout`'s (`326B9A`, `2C7758`, `7954A1`, `946118`, `B24438`, `5C626D`; T111) |
 
 The title block exists only as variables: the body never contains `\maketitle`, `\title` or the abstract. Before
 calling `preamble`, `render` sets `usage.math = true` when `map` is effective (§5.4) and `title`, `subtitle`,
-`date`, an `authors` field, a keyword or any string anywhere in `meta.vars` (what the `tex` filter may print)
-contains a character with `escape::map_char(c).is_some()`: its `\ensuremath{…}` macro (`\mathbb`, `\checkmark`,
-`\tfrac`, …) needs amsmath/amssymb even in a document without math.
+`date`, `description`, an `authors` field, a keyword, a label or any string anywhere in `meta.vars` (what the `tex`
+filter may print) contains a character with `escape::map_char(c).is_some()`: its `\ensuremath{…}` macro
+(`\mathbb`, `\checkmark`, `\tfrac`, …) needs amsmath/amssymb even in a document without math.
 
 ### 2.3 Slots
 `missing_slots` compiles the template with §2.1's environment and returns those of `preamble` and `body` absent from
@@ -160,7 +194,8 @@ returns `Ok(LatexOutput { tex: String::new(), files: vec![], diagnostics })` wit
 
 When `toc` is not among the template's undeclared variables and `Emitted.toc > 0`, `render` prepends
 `\tableofcontents` and a blank line to `body`, so a template that ignores `toc` (such as the minimal one of §2.4)
-keeps the TOC `[document] toc` asked for.
+keeps the TOC `[document] toc` asked for. A `Toc` that lists nothing never reaches the emitter, so `Emitted.toc`
+stays 0 and no `tocdepth` is set (design.md D68).
 
 ### 2.4 Hooks and override mechanics
 The preamble defines a guarded default for each name the body uses (§3.2): a template may restyle any of them, and
@@ -173,7 +208,7 @@ The preamble defines a guarded default for each name the body uses (§3.2): a te
 | `\writerpagebreak`, `\writerhrule`, `\tightlist` | macros without arguments | `\providecommand` | `\newcommand` before the slot, `\renewcommand` after |
 | `\WrComment` … `\WrError` (12, §6) | `\Wr<Class>{<escaped token>}` inside `writercode` | `\providecommand`, emitted in every preamble (definitions only: `\textcolor` expands only on use, and a use implies `highlighted` and so xcolor) | same |
 | `writercode` env | `\begin{writercode}[<opts>]` (fancyvrb, `commandchars=\\\{\}`) | none: defined when `usage.highlighted` (inside `\AtBeginDocument` it breaks `commandchars`, R7 §4.2) | after the slot, `\BLOCK{if has_code}\fvset{…}\BLOCK{endif}` or `\BLOCK{if has_highlighted}\RecustomVerbatimEnvironment{writercode}{Verbatim}{commandchars=\\\{\},…}\BLOCK{endif}` |
-| `writerlisting` caption type | `\captionsetup{type=writerlisting}` + `\caption{…}` | `\@ifundefined{c@writerlisting}{\DeclareCaptionType…}{}` | `\DeclareCaptionType{writerlisting}[Programm][…]` before the slot, `\captionsetup[writerlisting]{…}` after |
+| `writerlisting` caption type | `\captionsetup{type=writerlisting}` + `\caption{…}` | `\@ifundefined{c@writerlisting}{\DeclareCaptionType…}{}` | `\DeclareCaptionType{writerlisting}[Programm][…]` before the slot (§9.1's sample renames it from `labels.listing` at `\begin{document}`: edit that block there), `\captionsetup[writerlisting]{…}` after |
 
 `<kind>` is the IR callout kind lowercased with every character outside `[a-z0-9]` removed (`""` → `note`);
 `<title>` is the callout title; else `resolve::term(&lang, Term::Note|Tip|Important|Warning|Caution)` for the five
@@ -215,7 +250,8 @@ pub struct Usage {
     pub listing_caption: bool,  pub uncaptioned_longtable: bool,  // §4.7, §4.6
     pub math: bool,                  // math, a task-item box, a §5.5 replacement, a newunicodechar entry, §2.2
     pub math_packages: Vec<&'static str>,              // §4.8: first-use order, deduplicated
-    pub color: bool,                                   // highlighted code or \color/\textcolor in math
+    pub color: bool,                                   // highlighted code, \color/\textcolor in math, an unresolved mark
+    pub unresolved: bool,                              // §4.10: an unresolved reference in writererror (T111)
     pub newunicodechar: Vec<(char, &'static str)>,     // §5.4: (character, macro), first-use order, one per char
     pub secnumdepth: Option<i8>, pub tocdepth: Option<i8>,       // §4.4, §4.3
 }
@@ -252,6 +288,7 @@ A flag is set when the body or abstract emits what §3.2's condition names: `cod
 \usepackage{hyperref}
 \usepackage{cleveref}                                  [config.latex.cleveref]
 \DefineVerbatimEnvironment{writercode}{Verbatim}{commandchars=\\\{\}}   [highlighted]
+\@ifundefinedcolor{writererror}{\colorlet{writererror}{.}}{}            [unresolved]
 \providecommand{\WrComment}[1]{\textcolor[HTML]{969896}{\textit{#1}}}   [always: the 12 lines of §6]
 \@ifundefined{c@writerlisting}{\DeclareCaptionType{writerlisting}[Listing][List of Listings]}{}  [listing_caption]
 \crefname{writerlisting}{listing}{listings}            [listing_caption ∧ config.latex.cleveref]
@@ -317,7 +354,7 @@ a break is never placed at a line's first character, so the pass never produces 
 | `Div` | label, then each class `env-<name>` with `<name>` ∈ `^[A-Za-z]+\*?$` wraps the content in `\begin{<name>}`…`\end{<name>}` (class order, first outermost); first class `center` → `\begin{center}`; `small`/`large` → `\begingroup\small`/`\large` … `\par\endgroup`; other classes (`columns`, `column`, `fragment`, …) → children only |
 | `Raw { format: "latex" }` | `text` verbatim, trailing newlines trimmed; other formats: nothing, silently (`check --target latex` reports `raw-skipped`, §8) |
 | `ThematicBreak`, `PageBreak` | `\writerhrule`, `\writerpagebreak` |
-| `Toc { depth }` | `blocks[0]` with `span: None` (frontend-inserted) is lifted: not emitted, `Emitted.toc = depth`, `usage.tocdepth = depth + off`; otherwise `\setcounter{tocdepth}{<depth + off>}` + `\tableofcontents` |
+| `Toc { depth }` | `blocks[0]` with `span: None` (frontend-inserted) is lifted: not emitted, `Emitted.toc = depth`, `usage.tocdepth = depth + off`; otherwise `\setcounter{tocdepth}{<depth + off>}` + `\tableofcontents`. A `Toc` that lists nothing never reaches the emitter: `prepare` removes it (`toc-empty`, design.md D68) |
 
 `off` = 0 for `top_level = "section"`, −1 for `chapter`, −2 for `part`. `<a>` is always `resolve::anchor(id)`
 (references.md; `fig-plot` → `_` + 39 hex digits). "Label" for elements without a counter of their own (callouts,
@@ -362,8 +399,13 @@ Images: `\includegraphics[<opts>]{<stem>_assets/<name>}` for an `asset:` URL wit
 trailing zeros and point removed (`0.5\linewidth`, `3.125in`, `1\linewidth`).
 
 Width only → `width=W,height=\textheight,keepaspectratio`; height only → `height=H,width=\linewidth,keepaspectratio`;
-both → `width=W,height=H`; neither → `width=\linewidth,height=\textheight,keepaspectratio` for a figure image and
-no options (natural size) for an inline image. No `alt=` (graphicx ≥ 2021 only). Any other URL (remote, `data:`,
+both → `width=W,height=H`; neither → the natural size of design.md §4.5 (T110; `[design.image] dpi` of the
+effective design; the stored pixels, which pdfLaTeX and XeLaTeX draw whatever the EXIF
+Orientation), as `width=\ifdim Wbp>\linewidth\linewidth\else Wbp\fi,height=\textheight,keepaspectratio` for
+a figure image and the `width=…` part alone for an inline image (W in big points, at most 4 decimals); an image
+without one (PDF) → `width=\linewidth,height=\textheight,keepaspectratio` in a figure and no options inline.
+(Until T110 every figure image filled the line and inline images kept graphicx's natural size, 72 dpi for an
+untagged PNG.) No `alt=` (graphicx ≥ 2021 only). Any other URL (remote, `data:`,
 root-absolute, a kept `missing-asset` URL) or MIME → the alt text, text-escaped (`\href{<url>}{<alt>}` for
 `http(s)`), + `unsupported-construct`.
 
@@ -474,7 +516,11 @@ footnote stays a nested `\footnote` (compiles) + `latex-nested-footnote`.
 `<a>` = `resolve::anchor(target)`, `info` = `document.resolved.labels[target]`, `E` = the `supplement` inlines when
 `Some` (references.md §4.5: `Some` even when empty, as in `@eq-x[]`). `\ref` below is `\eqref` for
 `LabelKind::Equation` (prints "(1)").
-- `resolved: None` (serve/check) → the text `[?target]` escaped; unnumbered target (`info.number == None`) →
+- `resolved: None` (serve/check), a target in no `resolved.labels`, and resolve's placeholder `Span` (class
+  `unresolved-reference` or `unresolved`) → the text `[?target]` escaped in `\textcolor{writererror}{…}`
+  (`\protect`ed in a moving argument; T111, R13 D21, D22); `preamble` then defines `writererror` as the
+  current colour when the template has not (`\@ifundefinedcolor{writererror}{\colorlet{writererror}{.}}{}`), so
+  a template of its own needs no colour; unnumbered target (`info.number == None`) →
   `\hyperref[<a>]{<resolved.text>}`.
 - `form: Page`: `E` non-empty → `<E>~\pageref{<a>}`; `E` empty → `\pageref{<a>}`; no supplement →
   `\cpageref{<a>}` with `cleveref`, else `<term(&lang, Term::Page), text-escaped>~\pageref{<a>}` ("page 3", as
@@ -495,7 +541,7 @@ footnote stays a nested `\footnote` (compiles) + `latex-nested-footnote`.
 | `Link` to `#x` / plain text equal to `url` (or to `url` minus `mailto:`) / other | `x` in `document.resolved.labels` → `\hyperref[<resolve::anchor(x)>]{…}`, any other `#x` (`refs` included: the template places the bibliography) → the inlines only (references.md §4.9, `link-target-missing` is resolve's) / `\url{<§5.3>}` (moving arguments: §4.4) / `\href{<§5.3>}{…}`; `title` ignored |
 | `Image`, `Math`, `Footnote`/`FootnoteRef`, `Ref`, `Cite` | §4.5, §4.8, §4.9, §4.10, §7.1 |
 | `LineBreak` | `\\` + `\n` (a following `*` gets `{}` in front); headings, captions, terms: a space; cells: §4.6 |
-| `SoftBreak`; `Span` | §4.1; label + inlines, class `subcaption` (notebook panel captions, notebook-mapping.md §9) → `{\small <inlines>}`, other classes ignored |
+| `SoftBreak`; `Span` | §4.1; label + inlines, class `subcaption` (notebook panel captions, notebook-mapping.md §9) → `{\small <inlines>}` (design.md exception 56: no `Subcaption` style), other classes ignored |
 | `Code`, `Link`, `Image` with an id | the label (§4.3) directly before the element |
 | `Raw { format: "latex" }` | text verbatim; other formats: nothing, silently (as §4.3) |
 
@@ -671,9 +717,14 @@ mode. `Cite.resolved` and `ResolvedCite.note` are ignored (`\autocite` follows n
 with whitespace or one of `, { } % # \ ~ "` is the error `latex-cite-key` (typst frontend only).
 
 ### 7.2 `Block::Bibliography`
-`emit_bibliography = false`: nothing (the template prints it, §9.1). `true`: biblatex `\printbibliography`; natbib
-`\bibliographystyle{plainnat}`, plain `\bibliographystyle{plain}`, each followed by a line `\bibliography{<names>}`
-(`<names>` = `<stem>_assets/<name>` without its `.bib` for each `Emitted.bibliography` entry, joined by `,`). No
+`emit_bibliography = false`: nothing (the template prints it, §9.1). `true`: biblatex
+`\printbibliography[heading=bibintoc]`; natbib and plain a line `\phantomsection`, then
+`\ifdefined\chapter\addcontentsline{toc}{chapter}{\bibname}\else\addcontentsline{toc}{section}{\refname}\fi`, then
+natbib `\bibliographystyle{plainnat}`, plain `\bibliographystyle{plain}`, each followed by a line
+`\bibliography{<names>}` (`<names>` = `<stem>_assets/<name>` without its `.bib` for each `Emitted.bibliography`
+entry, joined by `,`). Every style lists the bibliography's heading in the contents, as HTML, the PDF and Word list
+the generated heading (references.md §4.8, design.md C115); `\addcontentsline` follows the class, a chapter in a
+book or report and a section in an article, and `\phantomsection` points the entry's link at the heading. No
 bibliography file, or no `Inline::Cite` in the document (`!document.features.citations`; references.md §4.9: such
 a block renders nothing in every output, while natbib and plain would print an empty "References") → nothing.
 
@@ -714,25 +765,56 @@ where there is none (§2.3).
 ```latex
 \#{ writer sample template. backslash-VAR prints, backslash-BLOCK runs a statement, backslash-hash comments; a comment ends at its first closing brace. }
 \#{ Order: class and packages, the writer hooks you restyle, the preamble slot, then whatever needs the slot's packages. }
-\documentclass[11pt,a4paper]{article}
-\usepackage[margin=2.5cm]{geometry}
-\usepackage{parskip}
+\#{ design is the resolved design: sizes and spaces in bp, the design's points; paper and margins in mm; colours as HTML hex. }
+\#{ labels holds the caption and heading names for the document's language. }
+\documentclass[\VAR{design.class_size}]{article}
+\usepackage[\VAR{design.geometry}]{geometry}
+\usepackage[skip=\VAR{design.parskip}]{parskip}
 \usepackage{iftex}
 \ifPDFTeX
   \usepackage[T1]{fontenc}
   \usepackage[utf8]{inputenc}
   \usepackage{lmodern}
+  \BLOCK{for font in design.pdftex_fonts}
+  \IfFileExists{\VAR{font.package}.sty}{\usepackage[\VAR{font.options}]{\VAR{font.package}}}{}
+  \BLOCK{endfor}
 \else
+  \usepackage{lmodern}
   \usepackage{fontspec}
+  \BLOCK{if design.fonts.body}
+  \IfFontExistsTF{\VAR{design.fonts.body}}{\setmainfont{\VAR{design.fonts.body}}}{\BLOCK{if design.font_files.body}%
+    \IfFontExistsTF{\VAR{design.font_files.body.probe}}{\setmainfont{\VAR{design.font_files.body.name}}[\VAR{design.font_files.body.options}]}{}\BLOCK{endif}}
+  \BLOCK{endif}
+  \BLOCK{if design.fonts.mono}
+  \IfFontExistsTF{\VAR{design.fonts.mono}}{\setmonofont{\VAR{design.fonts.mono}}}{\BLOCK{if design.font_files.mono}%
+    \IfFontExistsTF{\VAR{design.font_files.mono.probe}}{\setmonofont{\VAR{design.font_files.mono.name}}[\VAR{design.font_files.mono.options}]}{}\BLOCK{endif}}
+  \BLOCK{endif}
 \fi
+\makeatletter
+\let\writer@normalsize\normalsize
+\renewcommand\normalsize{\writer@normalsize
+  \@setfontsize\normalsize{\VAR{design.size}bp}{\VAR{design.baselineskip}bp}}
+\makeatother
 \usepackage{xcolor}
+\definecolor{writertext}{HTML}{\VAR{design.colors.text}}
+\definecolor{writermuted}{HTML}{\VAR{design.colors.muted}}
+\definecolor{writeraccent}{HTML}{\VAR{design.colors.accent}}
+\definecolor{writerlink}{HTML}{\VAR{design.colors.link}}
+\definecolor{writerborder}{HTML}{\VAR{design.colors.border}}
+\definecolor{writererror}{HTML}{\VAR{design.colors.error}}
+\color{writertext}
+\BLOCK{if design.colors.background}
+\pagecolor[HTML]{\VAR{design.colors.background}}
+\BLOCK{endif}
 \usepackage{listings}
 \lstset{basicstyle=\ttfamily\small,breaklines=true,showstringspaces=false,frame=single}
-\colorlet{writercalloutnote}{blue!60!black}\colorlet{writercallouttip}{green!50!black}\colorlet{writercalloutimportant}{violet}
-\colorlet{writercalloutwarning}{orange!80!black}\colorlet{writercalloutcaution}{red!70!black}
+\colorlet{writercalloutother}{writermuted}
+\BLOCK{for callout in design.callouts}
+\definecolor{writercallout\VAR{callout.kind}}{HTML}{\VAR{callout.color}}
+\BLOCK{endfor}
 \makeatletter
 \newcommand{\writercalloutcolor}[1]{%
-  \@ifundefinedcolor{writercallout#1}{\colorlet{writercalloutcurrent}{writercalloutnote}}{\colorlet{writercalloutcurrent}{writercallout#1}}}
+  \@ifundefinedcolor{writercallout#1}{\colorlet{writercalloutcurrent}{writercalloutother}}{\colorlet{writercalloutcurrent}{writercallout#1}}}
 \newif\ifwritertcolorbox
 \IfFileExists{tcolorbox.sty}{\writertcolorboxtrue}{\writertcolorboxfalse}
 \ifwritertcolorbox
@@ -748,10 +830,33 @@ where there is none (§2.3).
     \MakeFramed{\advance\hsize-\width\FrameRestore}\noindent\textbf{#2}\par\nobreak}{\endMakeFramed}
 \fi
 \makeatother
-\newenvironment{writercell}[2]{\par\noindent{\ttfamily\color{gray}#1\,[#2]:}\par\nobreak}{\par}
+\newenvironment{writercell}[2]{\par\noindent{\ttfamily\color{writermuted}#1\,[#2]:}\par\nobreak}{\par}
 \VAR{preamble}
 \BLOCK{if has_code}\fvset{frame=lines,framesep=2mm,fontsize=\small}\BLOCK{endif}
-\hypersetup{colorlinks=true,linkcolor=blue!60!black,citecolor=green!40!black,urlcolor=blue!60!black,pdftitle={\VAR{title}},pdflang={\VAR{lang}}}
+\#{ Contents entries take the text colour and footnote marks keep it, not hyperref's link colour (R13 D23, D20). }
+\makeatletter
+\let\writer@tableofcontents\tableofcontents
+\renewcommand\tableofcontents{\hypersetup{linkcolor=writertext}\writer@tableofcontents\hypersetup{linkcolor=writerlink}}
+\let\writer@makefnmark\@makefnmark
+\renewcommand\@makefnmark{{\color{writertext}\writer@makefnmark}}
+\makeatother
+\#{ pdf holds the title, author names, description and keywords escaped without the math map, which hyperref drops. }
+\hypersetup{colorlinks=true,linkcolor=writerlink,citecolor=writerlink,%
+  urlcolor=writerlink,filecolor=writerlink,runcolor=writerlink,%
+  pdftitle={\VAR{pdf.title}},%
+  pdfauthor={\VAR{pdf.authors | join(", ")}},%
+  pdfsubject={\VAR{pdf.subject}},%
+  pdfkeywords={\VAR{pdf.keywords | join(", ")}},pdflang={\VAR{lang}}}
+\AtBeginDocument{%
+  \renewcommand\figurename{\VAR{labels.figure}}%
+  \renewcommand\tablename{\VAR{labels.table}}%
+  \renewcommand\contentsname{\VAR{labels.contents}}%
+  \renewcommand\abstractname{\VAR{labels.abstract}}%
+  \renewcommand\refname{\VAR{labels.references}}%
+  \ifdefined\lstlistingname
+    \renewcommand\lstlistingname{\VAR{labels.listing}}\fi
+  \ifdefined\writerlistingname
+    \renewcommand\writerlistingname{\VAR{labels.listing}}\fi}
 \BLOCK{if bibliography and cite == "biblatex"}
 \usepackage[backend=\VAR{vars.biblatex_backend | default("biber")},style=authoryear]{biblatex}
 \BLOCK{for b in bibliography}
@@ -762,10 +867,11 @@ where there is none (§2.3).
 \BLOCK{endif}
 
 \title{\VAR{title}\BLOCK{if subtitle}\\[0.5em]\large \VAR{subtitle}\BLOCK{endif}}
-\author{\BLOCK{for a in authors}\VAR{a.name}\BLOCK{if a.affiliation}\\\small \VAR{a.affiliation}\BLOCK{endif}\BLOCK{if not loop.last} \and \BLOCK{endif}\BLOCK{endfor}}
+\author{\BLOCK{for a in authors}\VAR{a.name}\BLOCK{if a.affiliation}\\\small \VAR{a.affiliation}\BLOCK{endif}\BLOCK{if a.email}\\\small \VAR{a.email}\BLOCK{endif}\BLOCK{if a.id}\\\small \VAR{a.id}\BLOCK{endif}\BLOCK{if not loop.last} \and \BLOCK{endif}\BLOCK{endfor}}
 \date{\VAR{date}}
 
 \begin{document}
+\BLOCK{if not design.justify}\raggedright\BLOCK{endif}
 \BLOCK{if title}\maketitle\BLOCK{endif}
 \BLOCK{if abstract}
 \begin{abstract}
@@ -779,8 +885,9 @@ where there is none (§2.3).
 
 \BLOCK{if bibliography and has_citations and not emit_bibliography}
 \BLOCK{if cite == "biblatex"}
-\printbibliography
+\printbibliography[heading=bibintoc]
 \BLOCK{else}
+\phantomsection\addcontentsline{toc}{section}{\refname}
 \bibliographystyle{\BLOCK{if cite == "natbib"}plainnat\BLOCK{else}plain\BLOCK{endif}}
 \bibliography{\BLOCK{for b in bibliography}\VAR{b[:-4]}\BLOCK{if not loop.last},\BLOCK{endif}\BLOCK{endfor}}
 \BLOCK{endif}
@@ -792,6 +899,45 @@ empty `\date{}` stops LaTeX printing today's date. The sample loads biblatex/nat
 only with a nonempty bibliography list; a document with no bibliography needs neither package nor bibliography
 tool. Raw LaTeX that needs a bibliography package without configured bibliography must load it in its own
 template. The framed branch was forced once and compiled.
+
+The design (T120, §2.2's `design`; verified on 2026-11-23 with pdflatex, xelatex and lualatex, TeX Live 2026):
+- **Body size.** The class option is the nearest one; `\normalsize` then keeps the class's own definition (display
+  skips, `\@listi`) and sets the exact size and pitch in bp, which `\begin{document}` applies (11bp on 17.6bp gives
+  `\baselineskip` 17.666pt). Calling `\normalsize` in the preamble instead makes pdfLaTeX substitute a size of the
+  T1 `cmr` family that is still current there. `\small`, `\large` and the headings keep the class's sizes.
+- **Fonts.** pdfLaTeX loads lmodern and then, when the `.sty` exists, `libertinus-type1` (option `rm`) and
+  `DejaVuSansMono`; XeLaTeX and LuaLaTeX load lmodern before fontspec, so a size between the class's steps has
+  scalable math and symbol fonts, and set the body and mono families when `\IfFontExistsTF` finds them by name,
+  else, for a family in `font_files`, from TeX Live's files when `\IfFontExistsTF` finds the probe file. The heading
+  family is not set. Measured on macOS TeX Live 2026: LuaLaTeX finds Libertinus Serif and DejaVu Sans Mono by
+  name; XeLaTeX finds neither by name and loads both from their files, in all four shapes.
+- **Colours.** `\color{writertext}` in the preamble becomes xcolor's default colour at `\begin{document}`, so
+  `\normalcolor`, headers and footers use it. `\pagecolor` appears only when the design has a background other
+  than white. Every kind's colour is `colors.callout`'s, so the template names no colour of its own (T111, R13
+  D22; it held xcolor mixes such as `blue!60!black` before); an unknown kind uses `writercalloutother`.
+  hyperref's link, citation, URL, file and run colours are `writerlink`, and `writererror` colours an
+  unresolved reference (§4.10). Contents entries and footnote marks keep `writertext`: the template wraps
+  `\tableofcontents` in `linkcolor=writertext` and `\@makefnmark` in `\color{writertext}`, so a contents block in
+  the body takes it too (D23, D20). LaTeX takes the colours only: no underline (D22).
+- **Text.** `\raggedright` follows `\begin{document}` when `justify` is false; `\parskip` is the design's
+  paragraph spacing and the paragraph indent is parskip's 0pt. The typography keys (`text.hyphenate`, `widows`,
+  `orphans`, `kerning`, `ligatures` and the scripts' size and shifts) and the direction that follows a right-to-left
+  `lang` are not applied: the article class's hyphenation patterns, widow and club penalties, kerning, ligatures and
+  `\textsuperscript`/`\textsubscript` stay, left to right (T118, C88, design.md exception 49).
+- **Title block.** `\author` sets each author's name, then, each when present, the affiliation, the email and the
+  id (T118, D57) as `\\\small` lines under it, as the other formats show them; authors are joined by `\and`. The
+  email is plain text, not a link.
+- **Labels and metadata.** `\AtBeginDocument` renames figures, tables, the contents, the abstract and the
+  bibliography (`\refname`, which plain BibTeX and biblatex's `\printbibliography` both use, and which the
+  contents lists: biblatex through `heading=bibintoc`, natbib and plain through `\addcontentsline` after a
+  `\phantomsection`, C115), and the listing name of
+  listings and of the preamble's `writerlisting` caption type. These renames run at `\begin{document}`, after the
+  preamble, so they replace a name the template sets earlier (`\renewcommand\figurename{…}`, or §2.4's
+  `\DeclareCaptionType{writerlisting}[Programm][…]` before the slot). A template ejected from the sample renames
+  these names by editing this `\AtBeginDocument` block, or with its own `\AtBeginDocument` placed after it.
+  `\hypersetup` writes `pdf`'s title, its author names joined by `, `, the description as the subject, the
+  keywords joined by `, ` and the language. `pdf` skips the §5.5 map, so a character the title block typesets as
+  `\ensuremath{…}` reaches the PDF's metadata as itself instead of being dropped with a hyperref warning.
 
 ### 9.2 latexmk protocol (`tests/latex_compile.rs`)
 Engines: `pdflatex` (latexmk flag `-pdf`) and `xelatex` (flag `-xelatex`). Without `latexmk` or the engine on
@@ -840,9 +986,9 @@ for widths, spans, sub-figures, footnote code, `\Cref`, every §5 row, §5.5 and
 ## Verified API hints
 - minijinja 2.24.0: the §2.1 calls exist as written (end markers may be shared, start markers must differ);
   `Template::undeclared_variables(false) -> HashSet<String>` reports for §9.1
-  `abstract authors bibliography body cite date emit_bibliography has_citations has_code keywords lang preamble
-  subtitle title toc vars` (re-run on the sample above). `SyntaxConfigBuilder::build()` returns
-  `Result<SyntaxConfig, Error>` (hence §2.1's `expect`).
+  `abstract authors bibliography body cite date design emit_bibliography has_citations has_code keywords
+  labels lang pdf preamble subtitle title toc vars` (re-run on the sample above, T120).
+  `SyntaxConfigBuilder::build()` returns `Result<SyntaxConfig, Error>` (hence §2.1's `expect`).
 - syntect 5.3 + two-face 0.5.2: `two_face::theme::extra()` returns an `EmbeddedLazyThemeSet` by value and its
   `get(EmbeddedThemeName::InspiredGithub) -> &Theme` borrows it, so bind it first (`let themes = …; let theme =
   themes.get(…);`); `Highlighter::new(theme).style_for_stack(&[Scope])`; `Scope::new(&str) -> Result<Scope,

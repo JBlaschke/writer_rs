@@ -1,11 +1,13 @@
 //! Element tables: geometry that no Word paragraph style holds (R13 §4.2).
-//! Every key is optional; em lengths are of `text.size`.
+//! Every key is optional; em lengths are of `text.size`, except the code
+//! padding's, which are of the `Source Code` style's size (C12).
 
 use serde::Serialize;
 use serde_json::{Map, Value};
 
 use super::resolve::{
-    bad, boolean, color, keys, length, object, optional, sides, string,
+    bad, boolean, color, font_size, keys, length, object, optional, sides,
+    string,
 };
 use super::{Color, Colors, LineHeight, Margin, Pt, Weight, parse};
 use crate::error::{Error, Result};
@@ -38,6 +40,10 @@ pub struct Tables {
     pub header_fill: Option<Color>,
     /// How wide a table is.
     pub width: Option<TableWidth>,
+    /// Space above a table that no caption heads.
+    pub space_before: Option<Pt>,
+    /// Space below a table that no caption heads.
+    pub space_after: Option<Pt>,
 }
 
 /// The widths of a table's rules.
@@ -64,7 +70,8 @@ pub enum TableWidth {
 pub struct Code {
     /// Block background.
     pub background: Option<Color>,
-    /// Space between the background's edge and the code.
+    /// Space between the background's edge and the code; em is of the
+    /// `Source Code` style's size.
     pub padding: Option<Margin>,
     /// Corner radius.
     pub radius: Option<Pt>,
@@ -103,6 +110,36 @@ pub struct Footnotes {
     pub gap: Option<Pt>,
     /// Space between the body and the separator.
     pub clearance: Option<Pt>,
+    /// How far a mark and a note's own number rise above the baseline of
+    /// the text they sit in (D36).
+    pub raise: Option<Raise>,
+}
+
+/// A mark's raise (`[design.footnotes] raise`), or a superscript's or
+/// subscript's size or shift (`[design.text] script_size`,
+/// `superscript_raise` and `subscript_lower`, D54): em of the text the mark
+/// or script sits in, so that it differs between body text, a caption and a
+/// note, or a fixed length. Serialized as `{"em": 0.25}` or `{"pt": 3.0}`.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Raise {
+    /// A multiple of the size of the text the mark sits in.
+    Em(f64),
+    /// A fixed length.
+    Pt(Pt),
+}
+
+impl Raise {
+    /// The length at text of `size`, rounded to 0.5 pt, half up, as font
+    /// sizes are (D19), so that Word's half-point `w:position` and `w:sz`
+    /// hold it exactly (D36, D54).
+    pub fn at(self, size: Pt) -> Pt {
+        let length = match self {
+            Self::Em(em) => em * size.0,
+            Self::Pt(length) => length.0,
+        };
+        Pt((length * 2.0).round() / 2.0)
+    }
 }
 
 /// The footnote separator rule.
@@ -125,6 +162,34 @@ pub struct Links {
     pub print_url: Option<bool>,
 }
 
+/// The title block's author line and closing rule (`[design.title_block]`):
+/// what no paragraph style of the title block holds.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct TitleBlock {
+    /// Weight of each author's name; the rest of the line has `Author`'s.
+    pub name_weight: Option<Weight>,
+    /// Size of an author's affiliation and contact lines.
+    pub affiliation_size: Option<Pt>,
+    /// Colour of an author's affiliation and contact lines.
+    pub affiliation_color: Option<Color>,
+    /// Width of the rule that closes the title block; zero draws none.
+    pub rule_width: Option<Pt>,
+    /// Colour of the closing rule.
+    pub rule_color: Option<Color>,
+    /// Space between the title block's last line and the rule.
+    pub rule_gap: Option<Pt>,
+    /// Space between the rule and what follows it.
+    pub space_after: Option<Pt>,
+}
+
+/// A caption's label (`[design.caption]`): the run "Figure 1:" that no
+/// paragraph style of a caption holds.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct Captions {
+    /// Weight of the label; the caption's text has its style's.
+    pub label_weight: Option<Weight>,
+}
+
 /// Resolves the element tables of `table` into `design`; `em` is the body
 /// size.
 pub(super) fn resolve(
@@ -138,7 +203,9 @@ pub(super) fn resolve(
         design.table = tables(value, em, &colors)?;
     }
     if let Some(value) = table.get("code") {
-        design.code = code(value, em, &colors)?;
+        // The padding is in em of the code's own size (C12).
+        let code_em = code_size(design).unwrap_or(em);
+        design.code = code(value, em, code_em, &colors)?;
     }
     if let Some(value) = table.get("callout") {
         design.callout = callouts(value, em)?;
@@ -161,7 +228,45 @@ pub(super) fn resolve(
             print_url: boolean(map, "print_url", path)?,
         };
     }
+    if let Some(value) = table.get("title_block") {
+        design.title_block = title_block(value, em, &colors)?;
+    }
+    if let Some(value) = table.get("caption") {
+        let path = "design.caption";
+        let map = object(value, path)?;
+        keys(map, path, &["label_weight"])?;
+        design.caption = Captions {
+            label_weight: optional(
+                map,
+                "label_weight",
+                path,
+                parse::parse_weight,
+            )?,
+        };
+    }
     Ok(())
+}
+
+fn title_block(value: &Value, em: Pt, colors: &Colors) -> Result<TitleBlock> {
+    let path = "design.title_block";
+    let map = object(value, path)?;
+    keys(
+        map,
+        path,
+        &[
+            "name_weight", "affiliation_size", "affiliation_color",
+            "rule_width", "rule_color", "rule_gap", "space_after",
+        ],
+    )?;
+    Ok(TitleBlock {
+        name_weight: optional(map, "name_weight", path, parse::parse_weight)?,
+        affiliation_size: font_size(map, "affiliation_size", path, em)?,
+        affiliation_color: color(map, "affiliation_color", path, colors)?,
+        rule_width: length(map, "rule_width", path, em)?,
+        rule_color: color(map, "rule_color", path, colors)?,
+        rule_gap: length(map, "rule_gap", path, em)?,
+        space_after: length(map, "space_after", path, em)?,
+    })
 }
 
 fn lists(value: &Value, em: Pt) -> Result<Lists> {
@@ -173,15 +278,17 @@ fn lists(value: &Value, em: Pt) -> Result<Lists> {
         .map(|value| {
             let bad_list = || {
                 Error::Config(format!(
-                    "{path}.bullets: expected a list of marker strings, got {value}"
+                    "{path}.bullets: expected a non-empty list of marker strings, got {value}"
                 ))
             };
+            // An empty list would leave each backend its own bullets.
             value
                 .as_array()
                 .ok_or_else(bad_list)?
                 .iter()
                 .map(|marker| marker.as_str().map(str::to_owned))
                 .collect::<Option<Vec<_>>>()
+                .filter(|markers| !markers.is_empty())
                 .ok_or_else(bad_list)
         })
         .transpose()?;
@@ -201,7 +308,7 @@ fn tables(value: &Value, em: Pt, colors: &Colors) -> Result<Tables> {
         path,
         &[
             "rules", "rule_color", "inset_x", "header_weight", "header_fill",
-            "width",
+            "width", "space_before", "space_after",
         ],
     )?;
     let rules = match map.get("rules") {
@@ -239,10 +346,22 @@ fn tables(value: &Value, em: Pt, colors: &Colors) -> Result<Tables> {
         )?,
         header_fill: color(map, "header_fill", path, colors)?,
         width,
+        space_before: length(map, "space_before", path, em)?,
+        space_after: length(map, "space_after", path, em)?,
     })
 }
 
-fn code(value: &Value, em: Pt, colors: &Colors) -> Result<Code> {
+/// The resolved size of the `Source Code` style, matched by normalised key.
+fn code_size(design: &super::Design) -> Option<Pt> {
+    let key = super::normalise_style_key("Source Code");
+    design
+        .styles
+        .iter()
+        .find(|(name, _)| super::normalise_style_key(name) == key)
+        .and_then(|(_, style)| style.size)
+}
+
+fn code(value: &Value, em: Pt, code_em: Pt, colors: &Colors) -> Result<Code> {
     let path = "design.code";
     let map = object(value, path)?;
     keys(
@@ -252,12 +371,18 @@ fn code(value: &Value, em: Pt, colors: &Colors) -> Result<Code> {
     )?;
     Ok(Code {
         background: color(map, "background", path, colors)?,
-        padding: padding(map, path, em)?,
+        padding: padding(map, path, code_em)?,
         radius: length(map, "radius", path, em)?,
         line_height: optional(map, "line_height", path, |value| {
             parse::line_height(value, em)
         })?,
-        theme: string(map, "theme", path)?,
+        theme: optional(map, "theme", path, |value| {
+            let name = value.as_str().ok_or_else(|| {
+                Error::Config(format!("expected a string, got {value}"))
+            })?;
+            crate::syntax::check_design_theme(name).map_err(Error::Config)?;
+            Ok(name.to_owned())
+        })?,
     })
 }
 
@@ -285,7 +410,7 @@ fn callouts(value: &Value, em: Pt) -> Result<Callouts> {
 fn footnotes(value: &Value, em: Pt, colors: &Colors) -> Result<Footnotes> {
     let path = "design.footnotes";
     let map = object(value, path)?;
-    keys(map, path, &["separator", "gap", "clearance"])?;
+    keys(map, path, &["separator", "gap", "clearance", "raise"])?;
     let separator = match map.get("separator") {
         Some(value) => {
             let path = format!("{path}.separator");
@@ -303,7 +428,24 @@ fn footnotes(value: &Value, em: Pt, colors: &Colors) -> Result<Footnotes> {
         separator,
         gap: length(map, "gap", path, em)?,
         clearance: length(map, "clearance", path, em)?,
+        raise: optional(map, "raise", path, raise)?,
     })
+}
+
+/// A non-negative raise: em of the text the mark sits in, kept as a
+/// multiple, or a length in points.
+pub(super) fn raise(value: &Value) -> Result<Raise> {
+    let text = value.as_str().ok_or_else(|| {
+        Error::Config(format!("{}, got {value}", parse::LENGTH))
+    })?;
+    if let Some(number) = text.trim().strip_suffix("em")
+        && let Ok(number) = number.trim().parse::<f64>()
+        && number.is_finite()
+        && number >= 0.0
+    {
+        return Ok(Raise::Em(number));
+    }
+    parse::parse_length(text).map(Raise::Pt)
 }
 
 fn padding(

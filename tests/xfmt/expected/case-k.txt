@@ -1,0 +1,15 @@
+== case-k
+   Word     PDF  screen   scr+c   print  verdict            line
+  80.68   80.70       -       -   82.50  ok                 p1 top: KA1 EFH (FirstParagraph)
+  70.36   70.35   70.35   70.35   70.50  ok                 KA1 EFH → KB1 EFH (BlockText)
+  30.26   30.25   30.25   30.25   30.00  ok                 KB1 EFH → KB2 EFH (BlockText)
+  47.61   47.60   47.60   47.60   48.00  ok                 KB2 EFH → KC1 EFH (FirstParagraph)
+  70.36   70.35   70.35   70.35   69.75  ok                 KC1 EFH → KD1 EFH (spaced)
+  30.26   30.25   30.25   30.25   30.75  ok                 KD1 EFH → KD2 EFH (spaced)
+  47.61   47.60   47.60   47.60   47.25  ok                 KD2 EFH → KE1 EFH (FirstParagraph)
+  47.61   47.60   47.60   47.60   48.00  ok                 KE1 EFH → KF1 EFH (spaced)
+  62.36   62.35   62.34   62.34   62.25  ok                 KF1 EFH → KF2 EFH (spaced)
+  30.26   30.25   30.25   30.25   30.00  ok                 KF2 EFH → KF3 EFH (spaced)
+  47.61   47.60   47.60   47.60   48.00  ok                 KF3 EFH → KG1 EFH (FirstParagraph)
+ 800.44  800.46       -       -  800.25  ok                 p1 at: 1
+xfmt result: case-k: 12 gaps checked, 0 outside tolerance; print: 12 baselines, 0 off the 0.75 pt grid, mean gap after c +0.03 pt against the PDF over 10 gaps ok

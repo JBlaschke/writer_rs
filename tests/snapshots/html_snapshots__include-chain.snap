@@ -13,7 +13,7 @@ expression: stable_asset_ids(&emitted.main)
 <p>Part A keeps its own file-scoped note.<sup class="footnote-ref"><a id="fnref-1" href="#fn-1" role="doc-noteref">1</a></sup></p>
 <h1 id="part-b">Part B</h1>
 <figure id="fig-part-b" class="figure kind-image">
-<img src="asset:000000000001" alt="Part B">
+<img src="asset:000000000001" alt="Part B" style="width:1px">
 <figcaption><span class="caption-label">Figure 1:</span> Part B</figcaption>
 </figure>
 <p>The root continues after the included notebook.</p>

@@ -7,9 +7,16 @@
 // gives its font, read from a probe element with the same font. Each
 // line also reports the offset of its block's first baseline below the
 // block's content top: Chrome's place for the baseline in the first line
-// box, from which run.py derives the residual c (R13 §3.2).
+// box, from which run.py derives the residual c (R13 §3.2). Its left end
+// and each part's (a text fragment's left, right and text) are in CSS px
+// from the measured element's left content edge; `note` marks a line of
+// the endnotes (T115).
 (root => {
     const scope = document.querySelector(root) ?? document.body;
+    const scopeStyle = getComputedStyle(scope);
+    const edge = scope.getBoundingClientRect().left
+        + parseFloat(scopeStyle.borderLeftWidth)
+        + parseFloat(scopeStyle.paddingLeft);
     const host = document.createElement("div");
     host.style.cssText =
         "position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap";
@@ -152,6 +159,25 @@
         });
     }
 
+    // A block's content top. A table cell's comes from a block of no
+    // size put at the start of its content: with collapsed borders half
+    // of each rule lies in the cell's box but not in its borderTopWidth
+    // (T114), and vertical-align moves its content within the box.
+    const contentTop = block => {
+        const style = getComputedStyle(block);
+        if (style.display === "table-cell") {
+            const probe = document.createElement("div");
+            probe.style.cssText =
+                "display:block;height:0;margin:0;padding:0;border:0";
+            block.prepend(probe);
+            const top = probe.getBoundingClientRect().top + scrollY;
+            probe.remove();
+            return top;
+        }
+        return block.getBoundingClientRect().top + scrollY
+            + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop);
+    };
+
     // Each block's first baseline below its content top.
     const firsts = new Map();
     const rows = lines.map(line => {
@@ -163,20 +189,30 @@
             text += text && !/\s$/.test(text) && !/^\s/.test(piece)
                 ? " " + piece : piece;
         }
-        if (!firsts.has(main.block)) {
-            const box = main.block.getBoundingClientRect();
-            const style = getComputedStyle(main.block);
-            const content = box.top + scrollY + parseFloat(style.borderTopWidth)
-                + parseFloat(style.paddingTop);
-            firsts.set(main.block, main.baseline - content);
+        // A block's first line sets its first baseline, also where that
+        // line is another block's: a row of table cells is one line, and
+        // a cell's second line is a line of its own (T114).
+        for (const part of [main, ...line.parts]) {
+            if (part !== main && part.offBaseline) {
+                continue;
+            }
+            if (!firsts.has(part.block)) {
+                firsts.set(part.block, part.baseline - contentTop(part.block));
+            }
         }
         const block = main.block;
+        const parts = line.parts.map(part => [
+            part.left - edge, part.right - edge, part.text
+        ]);
         return {
             baseline: main.baseline, text: text.trim(), size: main.size,
             offset: firsts.get(block),
             block: block.tagName.toLowerCase(),
             style: block.closest("[data-style]")?.dataset.style ?? null,
-            className: block.className || null
+            className: block.className || null,
+            left: Math.min(...line.parts.map(part => part.left)) - edge,
+            parts,
+            note: block.closest('[role="doc-endnotes"]') !== null
         };
     });
     return rows;

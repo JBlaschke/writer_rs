@@ -1,0 +1,25 @@
+# T113's probe (o): a notebook cell (input, stream and result output)
+# between paragraphs, without prompts. Only what the harness needs, and
+# the prompts.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[notebook]
+show_prompts = false

@@ -11,6 +11,7 @@ pub mod highlight;
 pub mod math;
 pub mod paths;
 pub mod styles;
+pub mod webfonts;
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;

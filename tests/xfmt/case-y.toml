@@ -1,0 +1,23 @@
+# T117's probe (y): the built-in design's div classes, center, right,
+# left, small and large, around paragraphs; a centred div that starts with
+# a heading and ends with a rule, one around a callout and a table, and one
+# around code, with no [design]. Only what the harness needs.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false

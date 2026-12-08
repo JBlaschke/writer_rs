@@ -1,0 +1,43 @@
+# T119's probe b3 (tests/xfmt/t119): t119.toml's settings with a space
+# before on a table's and a listing's caption and on a definition list's
+# term, which layer 0 does not give them. After a forced break printed
+# HTML drops that space too, as the PDF and Word do (design.md §0.3 "Page
+# tops"): print.css's forced-break rule names `figcaption` and `dt`.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[math]
+html = "mathml"
+
+[notebook]
+show_prompts = false
+
+[design.styles.spaced]
+space_before = "30pt"
+space_after = "30pt"
+
+[design.styles."Table Caption"]
+space_before = "30pt"
+
+[design.styles.Caption]
+space_before = "30pt"
+
+[design.styles."Definition Term"]
+space_before = "30pt"

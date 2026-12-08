@@ -1,0 +1,38 @@
+# T116's probe (x4): three pages, a 9 pt header and a 7 pt footer, sizes
+# other than their styles' 11 and 8.5 pt, each with a right column beside
+# its first line; the footer's right column runs on alone for two more
+# lines. Word's tab before a right line takes the line's size (C63), so
+# every line keeps the PDF's pitch. The header's rule lies below its
+# lines; the footer's lies above them and, the footer being taller than
+# its room, just inside the body (exception 37): it is compared too.
+[document]
+lang = "en-GB"
+toc = false
+
+[build]
+targets = ["html", "pdf", "docx"]
+out_dir = "dist"
+
+[markdown]
+references = false
+
+[html]
+standalone = true
+
+[pdf]
+system_fonts = false
+
+[docx]
+update_fields = false
+
+[design.page.header]
+size = "9pt"
+lines = ["HL1 EFH", "HL2 EFH"]
+right_lines = ["HQ1 EFH"]
+rule = true
+
+[design.page.footer]
+size = "7pt"
+lines = ["FL1 EFH"]
+right_lines = ["FQ1 EFH", "FQ2 EFH", "FQ3 EFH {page}"]
+rule = { position = "above" }

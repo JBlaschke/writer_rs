@@ -1,7 +1,26 @@
 # T110 — Captions, figures and images
 
-**Status: brief, not ready for hand-off.** The shared size function and the caption gaps are the
-coordinator's to prototype first (see "Before hand-off").
+**Status: done (branch `claude/m9-defaults`, 2026-11-26).** Decided by the coordinator: the
+natural size lives in `src/assets/natural_size.rs` and every backend writes it for an image that
+sets neither a width nor a height (design.md §4.5; HTML `width` in px, Typst `std.layout(region
+=> image(.., width: calc.min(W, region.width, region.height * W / H)))`, Word's extent, LaTeX
+`\ifdim` against `\linewidth`; header and footer images too, backgrounds not); `Caption` is
+0.9em, muted, upright and left, `Image Caption` centred, `Table Caption` left, a listing's caption
+`Caption` and a sub-figure group's `Image Caption` everywhere; the label is bold through the new
+`[design.caption] label_weight`; layer 0's `Figure` holds 1.75em around every figure, table and
+listing and the captions the 5.94 pt gaps inside (design.md §0.4, §8.5, §8.7, §8.8). Probe (d)
+is `tests/xfmt/case-d.md`: the gaps around image and table captions are within 0.3 pt in Word,
+the PDF and HTML (body → image caption 116.91/116.90/116.88 pt, caption → body
+36.15/36.14/36.12 pt, body → table caption and listing caption 35.96/35.95/35.95 pt for
+Word/PDF/HTML after c). Outside it: listing caption → code (22.30/20.87/31.60) and code → body
+(36.15/35.30/43.16), the plain code block's look (T113), and table caption → table (PDF 25.24,
+HTML 29.66; Word has no table model), the table's inset (T114). Additions: `Caption`'s space after is `0.594em`, the same
+5.94 pt in its own 10 pt; Word's `Figure` paragraphs are single spaced so a picture's line is its
+height (readings C2, D31); the spaces after a table and after a listing's code are direct
+formatting in Word; a numbered figure without a caption writes `caption: []` in Typst; the
+typst frontend reads `std.layout(region => image(..))` back; `scripts/xfmt/word.py` models a
+paragraph that holds one inline picture. LaTeX's captions keep the article class's look (README
+log, 2026-11-23 (coordinator); T120).
 
 | | |
 |---|---|
@@ -9,7 +28,7 @@ coordinator's to prototype first (see "Before hand-off").
 | Size | M |
 | Depends on | T109, T120 |
 | Parallel-safe with | nothing: the only task of wave 30 |
-| Files you own | `src/design/defaults/image.toml` and the caption styles of `src/design/defaults/styles.toml`, with their bits in `APPLIED`; `assets/themes/default/styles/theme.css:64-67` and :171-176; `lib.typ`'s figure and caption rules; a shared natural-size module moved out of `src/docx/images.rs:336-438`, and `src/docx/images.rs`; `src/html/emit.rs` and `src/typst/emit.rs` (image sizes, block and inline); `src/latex/emit/figure.rs` (the image width); `assets/docx/styles.xml` (Caption, Table Caption, Image Caption, Captioned Figure); the snapshots that change |
+| Files you own | `src/assets/natural_size.rs` (new; moved out of `src/docx/images.rs`), `src/design/defaults/caption.toml` (new), `image.toml` and the `Figure` and caption styles of `src/design/defaults/styles.toml`, with `CAPTIONS` and `IMAGES` in `APPLIED` (`src/design/defaults/mod.rs`); `[design.caption]` in `src/design/{mod,elements,resolve}.rs`; `assets/themes/default/styles/theme.css` (figures and captions) and its README; `assets/typst/writer-doc/design.typ` (`figure-layout`, `caption-label`) and `lib.typ` (furniture image width); `assets/typst/writer-doc/writer-defaults.json`; `assets/docx/styles.xml` (Caption, Image Caption, Figure); `src/docx/{images,fields,design,body,furniture}.rs`; `src/html/{emit,design}.rs`; `src/typst/emit.rs`, `src/typst/world.rs` and the frontend's `std.layout` (`src/typst/frontend/{calls,literals,walker}.rs`); `src/latex/{mod,emit}.rs` and `src/latex/emit/figure.rs` (the image width); `scripts/xfmt/word.py`, `tests/xfmt/case-d*`, `tests/xfmt/expected/{case-d,p10}.txt`, `tests/xfmt/xfmt.toml`; `tests/{design_defaults,docx_images,html_design,typst_frontend,typst_package,guide}.rs`; the snapshots that change |
 
 ## Goal
 An image has one natural size in every format: the file's DPI, else 96 dpi, computed once by the
