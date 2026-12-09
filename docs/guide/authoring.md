@@ -47,7 +47,9 @@ attributes provide its label and size. Paths are relative to the source file
 that contains the image. An image without a `width` or `height` has the same
 natural size in every output: its pixels at the file's own resolution, else
 at 96 per inch (`[design.image] dpi`), and no wider than the text. A 400 × 200
-pixel PNG without a resolution is 300 pt wide.
+pixel PNG without a resolution is 300 pt wide. With one of `width` and `height`
+the other follows the image's proportions; with both, every output stretches
+the image to exactly that box, so give only one to keep its shape.
 
 ```markdown
 ![Throughput by node count](figures/plot.png){#fig-throughput width=70%}

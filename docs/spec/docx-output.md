@@ -958,7 +958,8 @@ SVG = its own `width`/`height`/
 `width_pt/height_pt` × 12 700 (render error: 6 × 4 in). `attrs.pairs` `width`/`height` (markdown-dialect.md grammar): px × 9 525, pt × 12 700,
 cm × 360 000, mm × 36 000, in × 914 400, em × the size of the text around the image × 12 700 (its run's or
 character style's size, else its paragraph's, else `text.size`; 152 400, 12 pt, until D70, C117), `%` of the available width (width)
-or text height (height). One given → the other keeps the aspect ratio; none → intrinsic. Clamp:
+or text height (height). One given → the other keeps the aspect ratio; both → that box, the picture
+stretched to it, uncropped, as in every backend (design.md §4.5); none → intrinsic. Clamp:
 scale both down so width ≤ available width, then so height ≤ text height; round to integers ≥ 1.
 Available width = `layout.text_width_twips × 635` EMU, inside a table cell its spanned grid width
 minus 216 twips × 635. Drawing (inline only; `{n}` = `ids.doc_pr`, unique across parts):
