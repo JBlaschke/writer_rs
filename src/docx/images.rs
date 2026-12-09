@@ -103,6 +103,9 @@ impl Emitter<'_> {
             self.remote_image(url, &alt, title);
             return;
         };
+        // The URL's `?query#fragment` follows the id and names no asset; the
+        // bare id also keys the media part, so the picture is stored once.
+        let id = id.split(['?', '#']).next().unwrap_or(id);
         let bytes = match self.assets.read(id) {
             Ok(bytes) => bytes,
             Err(mut error) => {
