@@ -271,6 +271,43 @@ fn unsupported_images_warn_and_strict_escalates() {
 }
 
 #[test]
+fn image_urls_with_a_query_or_fragment_embed_the_asset() {
+    // The placeholder keeps the URL's `?query#fragment` after the asset id,
+    // as HTML, PDF and LaTeX read it; Word embeds the file the same way.
+    let directory = project(
+        "![png](plot.png)\n\n![png](plot.png#foo)\n\n\
+         ![svg](drawing.svg#foo)\n\n![svg](drawing.svg?x=1#foo)\n",
+    );
+    let png = std::fs::read(root().join("tests/fixtures/md/images/plot.png"))
+        .unwrap();
+    let svg =
+        std::fs::read(root().join("tests/fixtures/docx/images/drawing.svg"))
+            .unwrap();
+    std::fs::write(directory.path().join("plot.png"), &png).unwrap();
+    std::fs::write(directory.path().join("drawing.svg"), &svg).unwrap();
+    let out = directory.path().join("document.docx");
+    writer()
+        .current_dir(directory.path())
+        .args(["build", "document.md", "--to", "docx", "-o"])
+        .arg(&out)
+        .assert()
+        .success();
+    let package = parts(&valid_file(&out, false));
+    let document = String::from_utf8_lossy(&package["word/document.xml"]);
+    assert_eq!(document.matches("<pic:pic>").count(), 4);
+    assert_eq!(document.matches("<asvg:svgBlip").count(), 2);
+    // One media part per asset: a suffix does not make a second copy.
+    let media: Vec<_> =
+        package.keys().filter(|name| name.starts_with("word/media/")).collect();
+    assert_eq!(
+        media,
+        ["word/media/w1.png", "word/media/w2.png", "word/media/w3.svg"]
+    );
+    assert_eq!(package["word/media/w1.png"], png);
+    assert_eq!(package["word/media/w3.svg"], svg);
+}
+
+#[test]
 fn word_output_clashes_preserve_source_asset_and_reference() {
     let directory = project("![Plot](plot.png)\n");
     let image = directory.path().join("plot.png");

@@ -574,7 +574,10 @@ fn preflight_inlines(
     for inline in inlines {
         match inline {
             Inline::Image { url, alt, .. } => {
+                // The URL's `?query#fragment` follows the id and names no
+                // asset.
                 if let Some(id) = url.strip_prefix("asset:")
+                    && let Some(id) = id.split(['?', '#']).next()
                     && assets.get(id).is_none()
                 {
                     assets.read(id)?;
