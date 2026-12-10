@@ -462,10 +462,14 @@ mod tests {
             "width=0.5\\linewidth,height=\\textheight,keepaspectratio"
         );
         attrs.pairs.insert("height".into(), "96px".into());
-        assert_eq!(
-            image_options(&attrs, true, None),
-            "width=0.5\\linewidth,height=1in"
-        );
+        // Both sides stretch the image to the box, as in every backend
+        // (design.md §4.5): no `keepaspectratio`, in a figure or inline.
+        for figure in [true, false] {
+            assert_eq!(
+                image_options(&attrs, figure, None),
+                "width=0.5\\linewidth,height=1in"
+            );
+        }
         attrs.pairs.remove("width");
         assert_eq!(
             image_options(&attrs, false, None),

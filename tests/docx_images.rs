@@ -249,6 +249,26 @@ fn dimensions_support_every_unit_ratio_and_both_axes() {
     );
 }
 
+/// A box with both sides set is filled, as in the PDF and HTML (design.md
+/// §4.5): the extent is the box, whatever the picture's ratio, uncropped.
+#[test]
+fn an_image_with_both_sides_set_is_stretched_to_its_box() {
+    let mut assets = AssetRegistry::new();
+    let png = register(&mut assets, PNG, "image/png");
+    let svg = register(&mut assets, SVG, "image/svg+xml");
+    let box_ = json!({"width": "1in", "height": "1in"});
+    let doc = document(vec![paragraph(vec![
+        image(&png, box_.clone()),
+        image(&svg, box_),
+    ])]);
+    let output = emit(&doc, &assets, &mut FakeRenderer::default());
+    let document = xml(&parts(&output), "word/document.xml");
+    assert_eq!(extents(&document), [(914_400, 914_400); 2]);
+    let fill = "</a:blip><a:stretch><a:fillRect/></a:stretch></pic:blipFill>";
+    assert_eq!(document.matches(fill).count(), 2, "{document}");
+    assert!(!document.contains("a:srcRect"));
+}
+
 /// An image's em is the size of the text around it, as in the PDF and
 /// HTML (D70): layer 0's 11 pt body and its 20.5 pt `Heading 1`.
 #[test]

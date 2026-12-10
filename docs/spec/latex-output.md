@@ -399,7 +399,8 @@ Images: `\includegraphics[<opts>]{<stem>_assets/<name>}` for an `asset:` URL wit
 trailing zeros and point removed (`0.5\linewidth`, `3.125in`, `1\linewidth`).
 
 Width only → `width=W,height=\textheight,keepaspectratio`; height only → `height=H,width=\linewidth,keepaspectratio`;
-both → `width=W,height=H`; neither → the natural size of design.md §4.5 (T110; `[design.image] dpi` of the
+both → `width=W,height=H`, which stretches the image to the box, as every backend does (design.md §4.5);
+neither → the natural size of design.md §4.5 (T110; `[design.image] dpi` of the
 effective design; the stored pixels, which pdfLaTeX and XeLaTeX draw whatever the EXIF
 Orientation), as `width=\ifdim Wbp>\linewidth\linewidth\else Wbp\fi,height=\textheight,keepaspectratio` for
 a figure image and the `width=…` part alone for an inline image (W in big points, at most 4 decimals); an image

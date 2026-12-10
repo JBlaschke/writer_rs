@@ -660,11 +660,6 @@ impl<'d> Emitter<'d, '_, '_> {
     fn image(
         &self, alt: &[Inline], url: &str, title: Option<&str>, attrs: &Attrs,
     ) -> String {
-        let mut own =
-            vec![value("src", url), value("alt", ir::plain_text(alt))];
-        if let Some(title) = title {
-            own.push(value("title", title));
-        }
         let mut styles: Vec<_> = ["width", "height"]
             .into_iter()
             .filter_map(|key| {
@@ -680,17 +675,36 @@ impl<'d> Emitter<'d, '_, '_> {
                 Some(format!("{key}:{size}{unit}"))
             })
             .collect();
+        let id = url
+            .strip_prefix("asset:")
+            .map(|id| id.split(['?', '#']).next().unwrap_or(id));
         // An image without a size has its natural size (design.md §4.5),
         // which the theme's `max-width:100%` clamps to the column.
         if styles.is_empty()
-            && let Some(id) = url.strip_prefix("asset:")
+            && let Some(id) = id
             && let Some(size) = asset_natural_size(
                 self.opts.assets,
-                id.split(['?', '#']).next().unwrap_or(id),
+                id,
                 design_dpi(self.opts.design),
             )
         {
             styles.push(format!("width:{}px", css_px(size.width)));
+        }
+        // An image with both sides set fills its box, as in the PDF
+        // (design.md §4.5): a raster does, and an SVG's view sets aside its
+        // own `preserveAspectRatio`, which would fit it inside the box.
+        let svg = id
+            .and_then(|id| self.opts.assets.get(id))
+            .is_some_and(|asset| asset.mime == "image/svg+xml");
+        let src = if styles.len() == 2 && svg && !url.contains('#') {
+            format!("{url}#svgView(preserveAspectRatio(none))")
+        } else {
+            url.to_string()
+        };
+        let mut own =
+            vec![value("src", src), value("alt", ir::plain_text(alt))];
+        if let Some(title) = title {
+            own.push(value("title", title));
         }
         if !styles.is_empty() {
             own.push(value("style", styles.join(";")));

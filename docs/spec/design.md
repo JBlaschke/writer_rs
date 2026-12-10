@@ -3445,7 +3445,22 @@ it to the column:
 
 Header and footer images (§9) without a `width` take the same size; a page background (§9.6) is
 not sized this way. An image with a `width` or a `height` keeps today's handling in every
-backend.
+backend: with one, the other side follows the image's ratio.
+
+An image with both a `width` and a `height` fills that box in every backend, stretched where its
+ratio differs, as pandoc's outputs do (the owner's choice, 2026-12-09: a ratio that differs
+shows as distortion rather than as a hidden crop, and Word and LaTeX already stretched):
+
+| backend | an image with both sides set |
+|---|---|
+| HTML | `style="width:…;height:…"`. A raster fills the box (the `img` default). An SVG asset whose URL has no fragment of its own takes the view `src="<url>#svgView(preserveAspectRatio(none))"`, which sets aside the SVG's own `preserveAspectRatio` (`xMidYMid meet` by default fits it inside the box, `slice` crops it); one with a fixed `width` and `height` and no `viewBox` fills the box without it (Chromium, verified 2026-12-09) |
+| PDF | `image("…", width: …, height: …, fit: "stretch", alt: …)`: Typst's own default, `cover`, scales the image to fill the box, centred, and crops the overflow |
+| DOCX | the box as the picture's `wp:extent`, filled by the blip's `a:stretch`, without an `a:srcRect` crop (docx-output.md §4.16) |
+| LaTeX | `width=W,height=H`, without `keepaspectratio` (latex-output.md §4.5) |
+
+An SVG with neither a `viewBox` nor both a fixed `width` and `height` has no ratio for a browser,
+which draws it unscaled and crops it to the box, where the other backends stretch its content
+(a limit).
 
 ## 5. HTML (`src/html/design.rs` new, `src/html/styles.rs`, `src/html/context.rs`, `src/html/emit.rs`; T81, T85, T86)
 

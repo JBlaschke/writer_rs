@@ -947,6 +947,66 @@ fn code_link_image_inlines() {
 }
 
 #[test]
+fn an_svg_with_both_sides_set_is_stretched_to_its_box() {
+    let svg =
+        br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>"#;
+    let mut assets = AssetRegistry::new();
+    let svg = assets.register_bytes(svg.to_vec(), "image/svg+xml", "a.svg");
+    let png = assets.register_bytes(b"png".to_vec(), "image/png", "a.png");
+    let image = |id: &str, pairs: &[(&str, &str)]| Inline::Image {
+        alt: Vec::new(),
+        url: format!("asset:{id}"),
+        title: None,
+        attrs: attrs(None, &[], pairs),
+    };
+    let both = [("width", "300"), ("height", "100")];
+    let doc = document(vec![Block::paragraph(vec![
+        image(&svg, &both),
+        image(&format!("{svg}?v=2"), &both),
+        image(&format!("{svg}#own"), &both),
+        image(&svg, &both[..1]),
+        image(&png, &both),
+    ])]);
+    let mut math = KatexOnly::default();
+    let mut diagnostics = Diagnostics::new();
+    let config = Config::default();
+    let emitted = emit(
+        &doc,
+        &mut EmitOptions {
+            config: &config,
+            design: &writer::design::Design::default(),
+            positions: false,
+            includes: &doc.includes,
+            math: &mut math,
+            assets: &mut assets,
+            diagnostics: &mut diagnostics,
+        },
+    );
+    // The view sets aside the SVG's own `xMidYMid meet`, as a raster
+    // stretches without one; a URL's own fragment is left alone.
+    let view = "#svgView(preserveAspectRatio(none))";
+    let sources: Vec<_> = emitted
+        .body
+        .split("src=\"")
+        .skip(1)
+        .map(|rest| rest.split('"').next().unwrap())
+        .collect();
+    assert_eq!(
+        sources,
+        [
+            format!("asset:{svg}{view}"),
+            format!("asset:{svg}?v=2{view}"),
+            format!("asset:{svg}#own"),
+            format!("asset:{svg}"),
+            format!("asset:{png}"),
+        ],
+        "{}",
+        emitted.body
+    );
+    assert_eq!(emitted.body.matches("width:300px;height:100px").count(), 4);
+}
+
+#[test]
 fn refs_cites_unresolved() {
     let keys = || {
         vec![

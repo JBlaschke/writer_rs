@@ -869,6 +869,51 @@ fn image_sizes_convert_pixels_and_remote_images_remain_readable() {
     compile(&emitted, &assets, &Config::default(), &[]);
 }
 
+fn image_sizes(frame: &Frame, sizes: &mut Vec<(f64, f64)>) {
+    for (_, item) in frame.items() {
+        match item {
+            FrameItem::Group(group) => image_sizes(&group.frame, sizes),
+            FrameItem::Image(_, size, _) => {
+                sizes.push((size.x.to_pt(), size.y.to_pt()));
+            }
+            _ => {}
+        }
+    }
+}
+
+#[test]
+fn an_image_with_both_sides_set_is_stretched_to_its_box() {
+    // `SVG` is 24 × 12 px, so Typst's own `cover` would draw it 144 pt
+    // wide, centred and clipped to the 72 pt square box.
+    let mut assets = AssetRegistry::new();
+    let id = assets.register_bytes(SVG.to_vec(), "image/svg+xml", "plot.svg");
+    let pairs = [("width", "96px"), ("height", "72pt")];
+    let doc = document(vec![Block::paragraph(vec![image(
+        &AssetRegistry::placeholder(&id),
+        Attrs {
+            pairs: pairs.map(|(key, value)| (key.into(), value.into())).into(),
+            ..Attrs::default()
+        },
+    )])]);
+    let emitted = emit(&doc, &assets, &options(&Config::default())).unwrap();
+    assert!(
+        emitted
+            .text
+            .contains("width: 72pt, height: 72pt, fit: \"stretch\", alt:"),
+        "{}",
+        emitted.text
+    );
+    let document = compile(&emitted, &assets, &Config::default(), &[]);
+    let mut sizes = Vec::new();
+    for page in document.pages() {
+        image_sizes(&page.frame, &mut sizes);
+    }
+    let square = |(width, height): (f64, f64)| {
+        (width - 72.0).abs() < 1e-6 && (height - 72.0).abs() < 1e-6
+    };
+    assert!(sizes.len() == 1 && square(sizes[0]), "{sizes:?}");
+}
+
 #[test]
 fn virtual_asset_extensions_follow_mime_instead_of_filename_hints() {
     let mut assets = AssetRegistry::new();

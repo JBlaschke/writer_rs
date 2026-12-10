@@ -364,7 +364,7 @@ else top-level. Inlines in anchor context (§1.1); no number span when `number` 
 | `Code{text, attrs}` | `<code id class …>text</code>` (never highlighted) |
 | `Math` | §1.8 |
 | `Link{inlines, url, title, attrs}` | `<a id class href="URL" title="T" …>INL</a>` (`title` only when `Some`); content in anchor context |
-| `Image{alt, url, title, attrs}` | `<img id class src="URL" alt="ALT" title="T" style="…" …>`; `ALT` = `ir::plain_text(alt)`; `width`/`height` (consumed) → `style="width:V;height:V"` (bare numbers get `px`); neither, for an `asset:` image with a natural size (design.md §4.5, T110; the turned size of an EXIF quarter turn, as Chrome draws it; the URL's query and fragment ignored) → `style="width:<px>px"`, which the theme's `max-width:100%` clamps; a `style` pair appended after `;` |
+| `Image{alt, url, title, attrs}` | `<img id class src="URL" alt="ALT" title="T" style="…" …>`; `ALT` = `ir::plain_text(alt)`; `width`/`height` (consumed) → `style="width:V;height:V"` (bare numbers get `px`); both, for an `asset:` SVG whose URL has no fragment → `src="URL#svgView(preserveAspectRatio(none))"`, which stretches it to the box as a raster is (design.md §4.5); neither, for an `asset:` image with a natural size (design.md §4.5, T110; the turned size of an EXIF quarter turn, as Chrome draws it; the URL's query and fragment ignored) → `style="width:<px>px"`, which the theme's `max-width:100%` clamps; a `style` pair appended after `;` |
 | `Footnote`, `FootnoteRef` | §1.11 |
 | `Ref`, `Cite` | §1.12 |
 | `LineBreak` | `<br>` + `\n` |

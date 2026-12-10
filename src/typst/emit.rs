@@ -1691,6 +1691,13 @@ impl<'a> Emitter<'a> {
                 self.write(&format!(", {key}: {}", dimension(value)));
             }
         }
+        // A box with both sides set is filled, as in every other backend,
+        // where Typst would cover it and crop the overflow (design.md §4.5).
+        if attrs.pairs.contains_key("width")
+            && attrs.pairs.contains_key("height")
+        {
+            self.write(", fit: \"stretch\"");
+        }
         let alt = ir::plain_text(alt);
         if !alt.is_empty() {
             self.write(&format!(", alt: {}", string(&alt)));
