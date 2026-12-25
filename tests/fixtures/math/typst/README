@@ -41,8 +41,20 @@ have no .pandoc.tex:
 - 30-unknown-sym: line 1, column 2, Symbol does not have a method "reduce" or
   Symbol does not have variant "reduce".
 
-The optional test reruns Pandoc when installed, checks its exact body bytes,
-and checks those reader failures. No normal test requires Pandoc or runs Tylax.
+The optional test reruns Pandoc only when the installed version is the one
+recorded above, which it reads from the indented "pandoc <version>" line of
+this file. It then checks the exact body bytes and those reader failures.
+Under any other version it skips and says so on stderr (shown by
+cargo test -- --nocapture): another Pandoc may write the same math
+differently, which is no fault of these records or of Writer. No normal test
+requires Pandoc or runs Tylax.
+
+To record again with another Pandoc, regenerate every .pandoc.tex with the
+invocation above and replace the date, version and features above, keeping
+exactly one indented "pandoc <version>" line. A changed body among 01–17 or
+19–27 also changes what the mandatory Writer comparison below reads, so
+review it there.
+
 Full original stdin/stdout/stderr/status records from preparation live in the
 ignored task artifact pandoc-generation.json, not in the shipped fixture tree.
 

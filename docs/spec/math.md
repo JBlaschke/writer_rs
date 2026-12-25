@@ -737,7 +737,9 @@ pandoc or tylax: `<name>.pandoc.tex` for every typst fixture pandoc parses (it r
 `tests/fixtures/math/typst/README`) and must agree with R2 §5.1's recorded output for `17`,
 `19`–`26`; `<name>.tylax.tex` exists only for `17`–`24` (R2 §5.2's run on R2's 15 equations;
 tylax is never run again). R4 §7 recorded only MathML for `01`–`16`. A test that finds `pandoc`
-on `PATH` additionally regenerates and compares.
+on `PATH` in the version the README records additionally regenerates and compares; under any other
+version it skips, because the comparison is byte-exact and another pandoc may write the same math
+differently.
 
 `latex/` (R4 §2.4 rows 1–19, then edge cases): `01-frac` (`\frac{a}{b}`), `02-sum-limits`
 (`\sum_{i=0}^{n} i`), `03-integral-dx`, `04-root-index`, `05-mathbb`, `06-left-right-frac`,

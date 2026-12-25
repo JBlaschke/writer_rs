@@ -623,8 +623,42 @@ fn pandoc_body(output: &str, display: bool) -> String {
     format!("{}\n", body.trim_matches('\n'))
 }
 
+/// The Pandoc version that wrote the `.pandoc.tex` records. The fixture README
+/// is its only home, so a new recording changes the records and that file.
+fn recorded_pandoc_version() -> String {
+    let readme = fs::read_to_string(fixture_dir().join("README")).unwrap();
+    let pattern = Regex::new(r"(?m)^    pandoc (\d+(?:\.\d+)+)$").unwrap();
+    let versions: Vec<_> = pattern
+        .captures_iter(&readme)
+        .map(|captures| captures[1].to_owned())
+        .collect();
+    assert_eq!(versions.len(), 1, "one recorded version: {versions:?}");
+    versions.into_iter().next().unwrap()
+}
+
+/// The version on the first line of `pandoc --version`, as in `pandoc 3.15`.
+fn reported_pandoc_version(output: &str) -> &str {
+    output
+        .lines()
+        .next()
+        .and_then(|line| line.split_whitespace().nth(1))
+        .unwrap_or_else(|| panic!("unexpected pandoc --version: {output:?}"))
+}
+
+#[test]
+fn pandoc_version_comes_from_the_readme_and_the_first_version_line() {
+    let recorded = recorded_pandoc_version();
+    assert!(recorded.split('.').all(|part| part.parse::<u32>().is_ok()));
+    let output = "pandoc 3.15\nFeatures: +server +lua\n";
+    assert_eq!(reported_pandoc_version(output), "3.15");
+    assert_eq!(reported_pandoc_version("pandoc.exe 3.12.1\r\n"), "3.12.1");
+}
+
+/// Exact bytes are a claim about one Pandoc version: another one may write the
+/// same math differently, which says nothing about these records or Writer.
 #[test]
 fn installed_pandoc_reproduces_every_recorded_oracle_and_reader_failure() {
+    let recorded = recorded_pandoc_version();
     let version = match Command::new("pandoc").arg("--version").output() {
         Ok(output) => {
             assert!(output.status.success(), "pandoc --version failed");
@@ -638,6 +672,14 @@ fn installed_pandoc_reproduces_every_recorded_oracle_and_reader_failure() {
         }
         Err(error) => panic!("pandoc --version: {error}"),
     };
+    let installed = reported_pandoc_version(&version);
+    if installed != recorded {
+        eprintln!(
+            "skipping optional Pandoc regeneration: pandoc {installed} is \
+             installed, the records are from pandoc {recorded}"
+        );
+        return;
+    }
     for fixture in fixtures() {
         let wrapped = if fixture.display {
             format!("$ {} $\n", fixture.body)
