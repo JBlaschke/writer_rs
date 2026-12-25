@@ -715,7 +715,9 @@ fn layout(design: &Design) -> String {
     let mut registry = writer::assets::registry::AssetRegistry::new();
     let mut targets =
         writer::html::styles::Targets::Placeholders(&mut registry);
-    writer::html::design::layout_css(design, &mut targets).unwrap()
+    let config = writer::config::Config::default();
+    let sizing = writer::assets::natural_size::Sizing::new(&config, design);
+    writer::html::design::layout_css(design, &sizing, &mut targets).unwrap()
 }
 
 /// A selector's specificity as (ids, classes, elements), as Selectors 4

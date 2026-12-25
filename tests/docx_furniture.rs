@@ -26,7 +26,9 @@ impl Renderer for NoRenderer {
     ) -> Result<Picture> {
         Err(Error::Other("no equations in fixture".into()))
     }
-    fn image(&mut self, _: &[u8], _: &str, _: Option<f64>) -> Result<Picture> {
+    fn image(
+        &mut self, _: &[u8], _: &str, _: Option<f64>, _: Option<&str>,
+    ) -> Result<Picture> {
         Err(Error::Other("PNG furniture needs no renderer".into()))
     }
     fn typst_mathml(&mut self, _: &str, _: bool) -> Result<String> {
@@ -967,7 +969,7 @@ impl Renderer for PixelRenderer {
         Err(Error::Other("no equations in fixture".into()))
     }
     fn image(
-        &mut self, _: &[u8], _: &str, width: Option<f64>,
+        &mut self, _: &[u8], _: &str, width: Option<f64>, _: Option<&str>,
     ) -> Result<Picture> {
         let width = width.unwrap_or(40.0);
         Ok(Picture {
@@ -1002,10 +1004,12 @@ fn gif_furniture_takes_the_natural_size_of_html_and_the_pdf() {
     image.width = None;
     for (dpi, emu) in [(None, 381_000), (Some(150.0), 243_840)] {
         prepared.design.image.dpi = dpi;
-        let natural = writer::assets::natural_size::design_image_size(
-            &prepared.design, &gif,
-        )
-        .unwrap();
+        let sizing = writer::assets::natural_size::Sizing::new(
+            &prepared.config, &prepared.design,
+        );
+        let natural =
+            writer::assets::natural_size::design_image_size(&sizing, &gif)
+                .unwrap();
         assert_eq!((natural.width.0 * 12700.0).round(), f64::from(emu));
         let options = DocxOptions {
             config: &prepared.config,

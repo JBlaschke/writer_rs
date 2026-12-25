@@ -33,7 +33,9 @@ fn layout(design: &Design) -> String {
     let mut registry = writer::assets::registry::AssetRegistry::new();
     let mut targets =
         writer::html::styles::Targets::Placeholders(&mut registry);
-    layout_css(design, &mut targets).unwrap()
+    let config = writer::config::Config::default();
+    let sizing = writer::assets::natural_size::Sizing::new(&config, design);
+    layout_css(design, &sizing, &mut targets).unwrap()
 }
 
 /// The declarations of each scoped rule for `selector`, in order.

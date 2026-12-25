@@ -136,9 +136,9 @@ pub(crate) fn render_detailed(
     }
 
     let design = crate::design::defaults::effective(design, config);
-    let dpi = crate::assets::natural_size::design_dpi(&design);
+    let sizing = crate::assets::natural_size::Sizing::new(config, &design);
     let (mut emitted, mut unicode) =
-        emit::emit_with_unicode(document, registry, config, stem, dpi);
+        emit::emit_with_unicode(document, registry, config, stem, sizing);
     if map
         && !emitted.usage.math
         && (metadata_has_mapping(&document.meta)

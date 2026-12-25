@@ -995,7 +995,9 @@ A caption's label, such as "Figure 1:", has its weight under
 `[design.caption]`; the caption's text takes its style's. An image that sets
 neither a width nor a height has its natural size in every output, no wider
 than the text: its file's own resolution, else `[design.image] dpi`; an SVG's
-size is in CSS pixels, 96 to the inch.
+size is in CSS pixels, 96 to the inch. An SVG with neither a `viewBox` nor
+a fixed `width` and `height` is as large as its drawing, its text set in the
+PDF's fonts.
 
 | Key | Type / unit | Default and effect |
 |---|---|---|

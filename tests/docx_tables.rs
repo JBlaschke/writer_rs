@@ -32,7 +32,9 @@ impl Renderer for NoRenderer {
         Err(Error::Other("table tests do not render equations".into()))
     }
 
-    fn image(&mut self, _: &[u8], _: &str, _: Option<f64>) -> Result<Picture> {
+    fn image(
+        &mut self, _: &[u8], _: &str, _: Option<f64>, _: Option<&str>,
+    ) -> Result<Picture> {
         Err(Error::Other("table tests only use native PNG images".into()))
     }
 

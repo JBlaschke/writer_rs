@@ -4,14 +4,33 @@ use std::fs;
 use std::path::Path;
 
 use writer::assets::emit::OutputMode;
+use writer::assets::natural_size::Sizing;
 use writer::assets::registry::AssetRegistry;
-use writer::html::design::{
-    FurnitureSlot, FurnitureVariant, background_css, furniture_css,
-    furniture_html,
-};
+use writer::config::Config;
+use writer::design::Design;
+use writer::html::design::{FurnitureSlot, FurnitureVariant, background_css};
 use writer::html::styles::Targets;
 use writer::html::{self, BuildInfo, RenderInput, RenderedDocument};
 use writer::pipeline::{self, BuildOptions, Prepared};
+
+/// [`html::design::furniture_css`] with the default configuration.
+fn furniture_css(
+    design: &Design, targets: &mut Targets<'_>,
+) -> writer::Result<String> {
+    let config = Config::default();
+    let sizing = Sizing::new(&config, design);
+    html::design::furniture_css(design, &sizing, targets)
+}
+
+/// [`html::design::furniture_html`] with the default configuration.
+fn furniture_html(
+    design: &Design, slot: FurnitureSlot, variant: FurnitureVariant,
+    targets: &mut Targets<'_>,
+) -> writer::Result<String> {
+    let config = Config::default();
+    let sizing = Sizing::new(&config, design);
+    html::design::furniture_html(design, &sizing, slot, variant, targets)
+}
 
 fn render(
     prepared: &Prepared, opts: &BuildOptions,
@@ -214,6 +233,79 @@ fn image_only_svg_margin_boxes_reserve_the_logo_width_and_aspect_ratio() {
     let output = render(&prepared, &opts).unwrap();
     assert!(output.html.contains("data:image/svg+xml"));
     assert!(!output.html.contains("asset:"));
+}
+
+#[test]
+fn an_svg_logo_sized_by_its_content_scales_on_screen_and_paper() {
+    // No viewBox, width or height: a browser would give the logo no ratio
+    // and crop it to its width, so the image and its margin box background
+    // both take the view the PDF draws it in, and its ratio or height, which
+    // WebKit does not take from the view.
+    let root = tempfile::tempdir().unwrap();
+    fs::write(root.path().join("document.md"), "Body.\n").unwrap();
+    fs::write(
+        root.path().join("logo.svg"),
+        r#"<svg xmlns="http://www.w3.org/2000/svg"><rect width="200" height="20"/></svg>"#,
+    ).unwrap();
+    fs::write(
+        root.path().join("writer.toml"),
+        concat!(
+            "[design.page.header]\n",
+            "image = { src = 'logo.svg', width = '20mm' }\n",
+            "lines = ['Line']\n",
+        ),
+    )
+    .unwrap();
+    let opts = BuildOptions::new(root.path().join("document.md"));
+    let prepared = pipeline::prepare(&opts).unwrap();
+    let mut registry = AssetRegistry::new();
+    let mut targets = Targets::Placeholders(&mut registry);
+    let header = furniture_html(
+        &prepared.design,
+        FurnitureSlot::Header,
+        FurnitureVariant::Rest,
+        &mut targets,
+    )
+    .unwrap();
+    let view = "#svgView(viewBox(0,0,200,20))";
+    assert!(header.contains(&format!("{view}\" alt")), "{header}");
+    let style = "style=\"width:56.693pt;aspect-ratio:200/20;";
+    assert!(header.contains(style), "{header}");
+    let css = furniture_css(&prepared.design, &mut targets).unwrap();
+    assert!(css.contains(&format!("{view}\") no-repeat")), "{css}");
+    assert!(css.contains("/56.693pt 5.669pt"), "{css}");
+    // The placeholder resolves before its view, inside the quotes.
+    let output = render(&prepared, &opts).unwrap();
+    assert!(output.html.contains(&format!("{view}\")")), "no view");
+    assert!(!output.html.contains("asset:"));
+    // As a page background it fills the page, where its view fits and
+    // aligns the drawing as the PDF does: WebKit gives the image no ratio
+    // from the view, and takes a lone `width` or `height` for its size.
+    for (fit, align, aspect) in [
+        ("contain", "center", "xMidYMid%20meet"),
+        ("contain", "top left", "xMinYMin%20meet"),
+        ("cover", "center", "xMidYMid%20slice"),
+        ("cover", "bottom right", "xMaxYMax%20slice"),
+        ("stretch", "top left", "none"),
+    ] {
+        let page = format!(
+            "[design.page.background]\nimage = {{ src = 'logo.svg', fit = '{fit}', align = '{align}' }}\n"
+        );
+        fs::write(root.path().join("writer.toml"), page).unwrap();
+        let prepared = pipeline::prepare(&opts).unwrap();
+        let mut registry = AssetRegistry::new();
+        let sizing = Sizing::new(&prepared.config, &prepared.design);
+        let css = background_css(
+            &prepared.design,
+            &sizing,
+            &mut Targets::Placeholders(&mut registry),
+        )
+        .unwrap();
+        let view = "#svgView(viewBox(0,0,200,20);preserveAspectRatio";
+        let view = format!("{view}({aspect}))\") ");
+        assert!(css.contains(&view), "{fit} {align}: {css}");
+        assert!(css.contains("/100% 100%;"), "{fit} {align}: {css}");
+    }
 }
 
 #[test]
@@ -763,13 +855,15 @@ fn page_background_paints_the_first_sheet_and_prints_once_or_fixed() {
         let opts = BuildOptions::new(root.path().join("document.md"));
         let prepared = pipeline::prepare(&opts).unwrap();
         let mut registry = AssetRegistry::new();
+        let sizing = Sizing::new(&prepared.config, &prepared.design);
         let css = background_css(
             &prepared.design,
+            &sizing,
             &mut Targets::Placeholders(&mut registry),
         )
         .unwrap();
         assert!(
-            stable_assets(&css).contains("background:url(asset:LOGO) "),
+            stable_assets(&css).contains("background:url(\"asset:LOGO\") "),
             "{css}"
         );
         for rule in rules {
@@ -787,7 +881,9 @@ fn page_background_paints_the_first_sheet_and_prints_once_or_fixed() {
     }));
     let mut registry = AssetRegistry::new();
     let mut targets = Targets::Placeholders(&mut registry);
-    assert!(background_css(&prepared.design, &mut targets).unwrap().is_empty());
+    let sizing = Sizing::new(&prepared.config, &prepared.design);
+    let empty = background_css(&prepared.design, &sizing, &mut targets);
+    assert!(empty.unwrap().is_empty());
     let mut design = writer::design::Design::default();
     design.page.background = Some(writer::design::Background {
         image: writer::design::BackgroundImage {
@@ -797,6 +893,8 @@ fn page_background_paints_the_first_sheet_and_prints_once_or_fixed() {
         },
         pages: Default::default(),
     });
-    assert!(background_css(&design, &mut targets).unwrap().is_empty());
+    let sizing = Sizing::new(&prepared.config, &design);
+    let empty = background_css(&design, &sizing, &mut targets);
+    assert!(empty.unwrap().is_empty());
     assert!(registry.is_empty());
 }

@@ -7,7 +7,7 @@ use std::path::Path;
 use flate2::Compression;
 use flate2::write::ZlibEncoder;
 
-use crate::assets::natural_size::{design_dpi, natural_size};
+use crate::assets::natural_size::{Sizing, natural_size};
 use crate::design::{
     Align, Background, BackgroundPages, CONSTANTS, Color, Design, Fit, FontRef,
     Furniture, Line, Pt, Rule, RulePosition, Segment, Slot, VerticalAlign,
@@ -34,6 +34,8 @@ pub(crate) struct FurniturePart {
 /// Shared font, style, drawing-ID and geometry state for one part.
 pub(crate) struct PartContext<'a> {
     design: &'a Design,
+    /// What measures an image without a width (design.md §4.5).
+    sizing: Sizing<'a>,
     styles: &'a mut StyleTable,
     ids: &'a mut Ids,
     renderer: &'a mut dyn Renderer,
@@ -68,6 +70,7 @@ pub(crate) fn generate(
     let body_size = Pt(normal_size(&styles_xml));
     let mut context = PartContext {
         design,
+        sizing: Sizing::new(emitter.config, design),
         styles: &mut emitter.styles,
         ids: &mut emitter.ids,
         renderer: emitter.renderer,
@@ -262,7 +265,10 @@ fn furniture_paragraphs(
         xml.push_str(&rule_paragraph(rule, &style, size));
     }
     if furniture.image.is_some() {
-        xml.push_str(&image_paragraph(furniture, &style, context, part)?);
+        let sizing = context.sizing.furniture(header);
+        xml.push_str(&image_paragraph(
+            furniture, &style, &sizing, context, part,
+        )?);
     }
     let family = slot_family(context.design, name);
     // With a right column the lines are a left column whatever `align`
@@ -508,8 +514,8 @@ struct Picture {
 /// Reads a furniture or background image, rendering unsupported formats
 /// through the renderer, and registers its media with the part.
 fn load_picture(
-    path: &Path, width: Option<f64>, context: &mut PartContext<'_>,
-    part: &mut FurniturePart,
+    path: &Path, width: Option<f64>, sizing: &Sizing,
+    context: &mut PartContext<'_>, part: &mut FurniturePart,
 ) -> Result<Picture> {
     let bytes = std::fs::read(path)?;
     let mime = mime_guess::from_path(path).first_or_octet_stream();
@@ -517,8 +523,8 @@ fn load_picture(
     // The natural size every format gives an image without a width
     // (design.md §4.5), of the stored pixels as in the body (images.rs); a
     // PDF has none, and its rendition sets it.
-    let natural = natural_size(&bytes, essence, design_dpi(context.design))
-        .map(|size| size.stored());
+    let natural =
+        natural_size(&bytes, essence, sizing).map(|size| size.stored());
     let (raster, svg, natural_width, natural_height) = match essence {
         "image/png" | "image/jpeg" => {
             let size = natural.ok_or_else(|| {
@@ -538,7 +544,9 @@ fn load_picture(
             // Word cannot embed this type: the renderer rasterises it at
             // the size it is shown.
             let width = width.or(natural.map(|size| size.width.0));
-            let rendered = context.renderer.image(&bytes, other, width)?;
+            let family = sizing.family();
+            let rendered =
+                context.renderer.image(&bytes, other, width, family)?;
             let svg = (other == "image/svg+xml").then_some(bytes);
             let (w, h) = natural
                 .map_or((rendered.width_pt, rendered.height_pt), |size| {
@@ -569,12 +577,12 @@ fn emu(points: f64) -> u64 {
 }
 
 fn image_paragraph(
-    furniture: &Furniture, style: &str, context: &mut PartContext<'_>,
-    part: &mut FurniturePart,
+    furniture: &Furniture, style: &str, sizing: &Sizing,
+    context: &mut PartContext<'_>, part: &mut FurniturePart,
 ) -> Result<String> {
     let image = furniture.image.as_ref().expect("image is present");
-    let picture =
-        load_picture(&image.path, image.width.map(|pt| pt.0), context, part)?;
+    let width = image.width.map(|pt| pt.0);
+    let picture = load_picture(&image.path, width, sizing, context, part)?;
     // An image without a width has its natural size, as wide as the text
     // at most, as in HTML and the PDF.
     let text_width = f64::from(context.text_width) / 20.0;
@@ -627,7 +635,8 @@ fn background_run(
     part: &mut FurniturePart,
 ) -> Result<String> {
     let image = &background.image;
-    let picture = load_picture(&image.path, None, context, part)?;
+    let sizing = context.sizing;
+    let picture = load_picture(&image.path, None, &sizing, context, part)?;
     let (page_width, page_height) = context.page_size;
     let page = (f64::from(page_width) * 635.0, f64::from(page_height) * 635.0);
     let page_aspect = page.0 / page.1;

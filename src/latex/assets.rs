@@ -18,12 +18,14 @@ pub fn needs_world(files: &[PlannedFile]) -> bool {
 }
 
 /// Returns every planned file's bytes; rendering never silently falls back.
+/// A rendition sets an SVG's text that names no family the world has in
+/// `family` ([`render::image`]).
 ///
 /// Exact duplicate names may share identical bytes. A differently spelled
 /// ASCII-case alias, or different bytes for one name, is a malformed plan.
 pub fn materialise(
     files: &[PlannedFile], registry: &AssetRegistry,
-    mut world: Option<&mut WriterWorld>,
+    mut world: Option<&mut WriterWorld>, family: Option<&str>,
 ) -> Result<BTreeMap<String, Vec<u8>>> {
     validate_case(files)?;
     let mut result: BTreeMap<String, Vec<u8>> = BTreeMap::new();
@@ -45,7 +47,7 @@ pub fn materialise(
                 })?;
                 let bytes = registry.read(id)?;
                 rendered_pdf(
-                    render::image(world, &bytes, &asset.mime, None),
+                    render::image(world, &bytes, &asset.mime, None, family),
                     &asset.file_name_hint,
                 )?
             }
@@ -158,7 +160,7 @@ mod tests {
         ];
         assert!(!needs_world(&files));
         assert!(!needs_world(&[]));
-        let output = materialise(&files, &registry, None).unwrap();
+        let output = materialise(&files, &registry, None, None).unwrap();
         assert_eq!(output["memory.png"], PNG);
         assert_eq!(output["disk.png"], PNG);
         assert_eq!(output["copied.bib"], bib);
@@ -186,17 +188,21 @@ mod tests {
         let mut retained = world(directory.path());
         let main = retained.main();
         let first =
-            materialise(&files, &registry, Some(&mut retained)).unwrap();
+            materialise(&files, &registry, Some(&mut retained), None).unwrap();
         assert_eq!(retained.main(), main);
         assert_eq!(
             retained.source(main).unwrap().text(),
             "Original native main"
         );
         let second =
-            materialise(&files, &registry, Some(&mut retained)).unwrap();
-        let fresh =
-            materialise(&files, &registry, Some(&mut world(directory.path())))
-                .unwrap();
+            materialise(&files, &registry, Some(&mut retained), None).unwrap();
+        let fresh = materialise(
+            &files,
+            &registry,
+            Some(&mut world(directory.path())),
+            None,
+        )
+        .unwrap();
         assert_eq!(first, second);
         assert_eq!(first, fresh);
         assert_eq!(first.len(), 3);
@@ -227,7 +233,7 @@ mod tests {
         );
         let files = [asset(&id, "diagram.svg.pdf", true)];
         assert!(needs_world(&files));
-        let error = materialise(&files, &registry, None).unwrap_err();
+        let error = materialise(&files, &registry, None, None).unwrap_err();
         let Error::Resource { what, path, message } = error else {
             panic!("expected an image resource failure");
         };
@@ -251,6 +257,7 @@ mod tests {
             &[asset(&id, "broken.svg.pdf", true)],
             &registry,
             Some(&mut world),
+            None,
         )
         .unwrap_err();
         let Error::Resource { what, path, message } = error else {
@@ -301,14 +308,14 @@ mod tests {
             asset(&first, "shared.png", false),
         ];
         assert_eq!(
-            materialise(&exact, &registry, None).unwrap(),
+            materialise(&exact, &registry, None, None).unwrap(),
             BTreeMap::from([("shared.png".into(), vec![1])])
         );
         let conflict = [
             asset(&first, "shared.png", false),
             asset(&other, "shared.png", false),
         ];
-        let error = materialise(&conflict, &registry, None).unwrap_err();
+        let error = materialise(&conflict, &registry, None, None).unwrap_err();
         assert!(matches!(
             error,
             Error::Other(message)
@@ -320,7 +327,8 @@ mod tests {
                 asset(&first, "shared.png", false),
                 asset(id, "SHARED.png", false),
             ];
-            let error = materialise(&aliases, &registry, None).unwrap_err();
+            let error =
+                materialise(&aliases, &registry, None, None).unwrap_err();
             assert!(matches!(
                 error,
                 Error::Other(message) if message.contains("ASCII case")
@@ -336,8 +344,8 @@ mod tests {
             name: "copied.bib".into(),
             source: FileSource::Bib(path.clone()),
         };
-        let error =
-            materialise(&[file], &AssetRegistry::new(), None).unwrap_err();
+        let error = materialise(&[file], &AssetRegistry::new(), None, None)
+            .unwrap_err();
         assert!(matches!(
             error,
             Error::Resource { what: "bibliography", path: found, .. }

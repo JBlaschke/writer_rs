@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
 
-use crate::assets::natural_size::{asset_natural_size, design_dpi};
+use crate::assets::natural_size::{Sizing, asset_natural_size};
 use crate::assets::registry::{Asset, AssetData, AssetRegistry, resolve_path};
 use crate::cite::render::{holds_link, item_key};
 use crate::config::{
@@ -1667,8 +1667,8 @@ impl<'a> Emitter<'a> {
             .then(|| {
                 let id = url.strip_prefix("asset:")?;
                 let id = id.split(['?', '#']).next().unwrap_or(id);
-                let dpi = design_dpi(self.opts.design);
-                asset_natural_size(self.registry, id, dpi)
+                let sizing = Sizing::new(self.opts.config, self.opts.design);
+                asset_natural_size(self.registry, id, &sizing)
             })
             .flatten();
         let call = if natural.is_some() {

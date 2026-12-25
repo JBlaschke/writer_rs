@@ -547,7 +547,10 @@ pub fn furniture_keys(prepared: &crate::pipeline::Prepared) -> Vec<Diagnostic> {
 /// its gap, the lines at their pitch and the rule. Word then moves the
 /// body's edge, and the PDF and HTML draw the furniture over the body
 /// (design.md exception 37).
-pub fn furniture_overflow(design: &Design) -> Vec<Diagnostic> {
+pub fn furniture_overflow(
+    config: &crate::config::Config, design: &Design,
+) -> Vec<Diagnostic> {
+    let sizing = crate::assets::natural_size::Sizing::new(config, design);
     let builtin = &crate::design::defaults::builtin().page.margin;
     let margin = &design.page.margin;
     let (header_offset, footer_offset) = design.page.offsets();
@@ -561,7 +564,7 @@ pub fn furniture_overflow(design: &Design) -> Vec<Diagnostic> {
         let Some(room) = room else {
             continue;
         };
-        let height = furniture_height(design, furniture, header);
+        let height = furniture_height(&sizing, design, furniture, header);
         let reach = offset.0 + height - room.0;
         if reach > 0.01 {
             let side = if header { "top" } else { "bottom" };
@@ -584,7 +587,8 @@ pub fn furniture_overflow(design: &Design) -> Vec<Diagnostic> {
 /// lines) or the right column's lines, whichever is taller, and the rule
 /// with its space (0.3 em of the furniture's size).
 fn furniture_height(
-    design: &Design, furniture: &Furniture, header: bool,
+    sizing: &crate::assets::natural_size::Sizing, design: &Design,
+    furniture: &Furniture, header: bool,
 ) -> f64 {
     let body = design.text.size.unwrap_or(crate::design::defaults::text_size());
     let size = furniture.size.unwrap_or(body);
@@ -603,8 +607,10 @@ fn furniture_height(
     };
     let mut left: f64 = furniture.lines.iter().map(pitch).sum();
     if let Some(image) = &furniture.image {
-        let natural =
-            crate::assets::natural_size::design_image_size(design, &image.path);
+        let natural = crate::assets::natural_size::design_image_size(
+            &sizing.furniture(header),
+            &image.path,
+        );
         let height = natural.filter(|natural| natural.width.0 > 0.0).map_or(
             0.0,
             |natural| match image.width {

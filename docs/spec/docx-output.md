@@ -28,7 +28,10 @@ pub trait Renderer {
     /// `source` as the typst emitter writes it: LaTeX → `latex_source::for_typst(src, &macros).0` (math.md §3.4).
     fn equation(&mut self, source: &str, dialect: MathDialect, display: bool) -> Result<Picture>;
     /// `width_pt: Some(w)` renders at that display width (PNG at 2 px/pt); `None` at natural size.
-    fn image(&mut self, bytes: &[u8], mime: &str, width_pt: Option<f64>) -> Result<Picture>;
+    /// An SVG's text that names no family the world has is set in `family` (`Sizing::family`,
+    /// design.md §4.5), as in the PDF.
+    fn image(&mut self, bytes: &[u8], mime: &str, width_pt: Option<f64>, family: Option<&str>)
+        -> Result<Picture>;
     fn typst_mathml(&mut self, source: &str, display: bool) -> Result<String>;   // typst::html::equation_mathml
 }
 /// `reference`: absolute (config.md §3 rules); `source_date_epoch`: the env value, read by the pipeline;
@@ -941,8 +944,9 @@ a renderer error → step 1's form + `math-conversion-failed`.
 Sources: `asset:<id>` → `assets.read(id)` with the asset's MIME; remote/other URLs are never
 fetched → a hyperlink run (alt text, or the URL) + `unsupported-construct`. Formats: PNG and JPEG
 embedded as is; SVG embedded as is **plus** a PNG fallback from `renderer.image(svg, mime,
-Some(display_width_pt))` (render error → SVG-only blip, `docx-svg-no-fallback`); GIF, WebP and
-PDF converted with `renderer.image(…, Some(display_width_pt))` and embedded as PNG; any other MIME
+Some(display_width_pt), family)` (render error → SVG-only blip, `docx-svg-no-fallback`; `family`
+is `Sizing::family`, which the SVG's text takes as in the PDF, design.md §4.5); GIF, WebP and
+PDF converted with `renderer.image(…, Some(display_width_pt), family)` and embedded as PNG; any other MIME
 → alt-text run + `unsupported-construct`. An equation `Picture` embeds its PNG (+ `svgBlip` when `svg`
 is `Some`) at `width_pt × s × 12 700` by `height_pt × s × 12 700`, clamped as below; `s` = the
 Normal style's `w:sz` (else `w:docDefaults`' `w:rPrDefault`, else 22) / 22, i.e. the body size over
@@ -954,7 +958,8 @@ pixels (`imagesize::blob_size`) × 914 400 / dpi for PNG, JPEG, GIF and WebP, dp
 `[design.image] dpi` (layer 0: 96); one density for both axes, the larger within 10–2400;
 the stored pixels, whatever the EXIF Orientation (whether Word turns a JPEG is not verified);
 SVG = its own `width`/`height`/
-`viewBox` in CSS px × 0.75 pt; PDF (and an SVG without a size) = `renderer.image(…, None)`'s
+`viewBox` in CSS px × 0.75 pt, or one sized by its content measured with the PDF's fonts (design.md
+§4.5); PDF (and an SVG usvg cannot read) = `renderer.image(…, None)`'s
 `width_pt/height_pt` × 12 700 (render error: 6 × 4 in). `attrs.pairs` `width`/`height` (markdown-dialect.md grammar): px × 9 525, pt × 12 700,
 cm × 360 000, mm × 36 000, in × 914 400, em × the size of the text around the image × 12 700 (its run's or
 character style's size, else its paragraph's, else `text.size`; 152 400, 12 pt, until D70, C117), `%` of the available width (width)

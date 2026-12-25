@@ -120,7 +120,8 @@ fn renditions_deterministic_self_contained() {
 fn image_renditions() {
     let directory = tempfile::tempdir().unwrap();
     let mut world = world(directory.path());
-    let svg = image(&mut world, SVG, "image/svg+xml", Some(100.0)).unwrap();
+    let svg =
+        image(&mut world, SVG, "image/svg+xml", Some(100.0), None).unwrap();
     assert_pt(svg.width_pt, 100.0);
     assert_pt(svg.height_pt, 60.0);
     assert_eq!(svg.baseline_pt, svg.height_pt);
@@ -129,17 +130,18 @@ fn image_renditions() {
     assert!(svg.pdf.as_ref().unwrap().starts_with(b"%PDF"));
     assert_eq!(
         svg,
-        image(&mut world, SVG, "image/svg+xml", Some(100.0)).unwrap(),
+        image(&mut world, SVG, "image/svg+xml", Some(100.0), None).unwrap(),
     );
 
     let gif = base64::prelude::BASE64_STANDARD
         .decode("R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==")
         .unwrap();
-    let gif = image(&mut world, &gif, "image/gif", None).unwrap();
+    let gif = image(&mut world, &gif, "image/gif", None, None).unwrap();
     assert!(gif.width_pt > 0.0);
     assert!(gif.pdf.unwrap().starts_with(b"%PDF"));
 
-    let png = image(&mut world, &svg.png, "image/png", Some(100.0)).unwrap();
+    let png =
+        image(&mut world, &svg.png, "image/png", Some(100.0), None).unwrap();
     assert_pt(png.width_pt, 100.0);
     assert_pt(png.height_pt, 60.0);
     let pdf = image(
@@ -147,12 +149,13 @@ fn image_renditions() {
         svg.pdf.as_ref().unwrap(),
         "application/pdf",
         Some(100.0),
+        None,
     )
     .unwrap();
     assert_pt(pdf.width_pt, 100.0);
     assert_pt(pdf.height_pt, 60.0);
 
-    let error = image(&mut world, b"bmp", "image/bmp", None).unwrap_err();
+    let error = image(&mut world, b"bmp", "image/bmp", None, None).unwrap_err();
     assert!(matches!(error, Error::Other(_)));
     assert!(world.accessed().is_empty());
 }
@@ -178,9 +181,9 @@ fn render_restores_main() {
     assert_original_main(&mut world, main, text);
     equation(&mut world, "frac(", MathDialect::Typst, false).unwrap_err();
     assert_original_main(&mut world, main, text);
-    image(&mut world, SVG, "image/svg+xml", None).unwrap();
+    image(&mut world, SVG, "image/svg+xml", None, None).unwrap();
     assert_original_main(&mut world, main, text);
-    image(&mut world, b"invalid", "image/png", None).unwrap_err();
+    image(&mut world, b"invalid", "image/png", None, None).unwrap_err();
     assert_original_main(&mut world, main, text);
 
     equation_mathml(&mut world, "frac(a, b)", true).unwrap();

@@ -448,6 +448,7 @@ fn renderer_borrows_world_and_restores_main_after_each_route() {
                 include_bytes!("fixtures/docx/images/drawing.svg"),
                 "image/svg+xml",
                 Some(40.0),
+                None,
             )
             .unwrap();
         assert!((picture.width_pt - 40.0).abs() < 0.01);

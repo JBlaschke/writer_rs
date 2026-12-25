@@ -22,8 +22,9 @@ use super::paths::{
     versioned_serve_url,
 };
 use crate::assets::emit::register_css_urls;
+use crate::assets::natural_size::Sizing;
 use crate::assets::registry::{AssetData, AssetRegistry};
-use crate::config::HtmlFonts;
+use crate::config::Config;
 use crate::error::{Error, Result};
 use crate::ir::Features;
 use crate::theme::Theme;
@@ -75,6 +76,7 @@ impl Targets<'_> {
 /// it. Relative URLs become registered placeholders; the caller resolves those
 /// for its output mode. Invalid entry extensions are [`Error::Theme`]; local
 /// imports, invalid UTF-8 and missing URL targets are [`Error::Style`].
+/// The configuration is the default one.
 pub fn compile_theme_css(
     theme: &Theme, design: &crate::design::Design, features: &Features,
     registry: &mut AssetRegistry,
@@ -82,7 +84,7 @@ pub fn compile_theme_css(
     compile(
         theme,
         design,
-        HtmlFonts::Embed,
+        &Config::default(),
         features,
         Targets::Placeholders(registry),
         &mut Vec::new(),
@@ -93,10 +95,11 @@ pub fn compile_theme_css(
 /// imports: the design's tokens and built-in rules, the entries, then the
 /// rules of the values a layer above layer 0 set (R13 D16).
 pub(super) fn compile(
-    theme: &Theme, design: &crate::design::Design, fonts: HtmlFonts,
+    theme: &Theme, design: &crate::design::Design, config: &Config,
     features: &Features, mut targets: Targets<'_>,
     remote: &mut Vec<(String, String)>,
 ) -> Result<String> {
+    let fonts = config.html.fonts;
     let mut css =
         super::design::tokens_css(design, &mut targets, fonts, features.code)?;
     css.push_str(&super::design::defaults_css(design));
@@ -159,7 +162,8 @@ pub(super) fn compile(
             css.push_str(&super::design::print_colors_css(design));
         }
     }
-    css.push_str(&super::design::layout_css(design, &mut targets)?);
+    let sizing = Sizing::new(config, design);
+    css.push_str(&super::design::layout_css(design, &sizing, &mut targets)?);
     if features.code {
         append_code_css(theme, design, &mut css)?;
     }

@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use serde::Serialize;
 
 use super::highlight::{SyntaxChoice, code_lines, resolve_syntax};
-use crate::assets::natural_size::{asset_natural_size, design_dpi};
+use crate::assets::natural_size::{NaturalSize, Sizing, asset_natural_size};
 use crate::assets::registry::AssetRegistry;
 use crate::cite::render::{holds_link, item_key};
 use crate::config::{Config, Toc};
@@ -679,28 +679,37 @@ impl<'d> Emitter<'d, '_, '_> {
             .strip_prefix("asset:")
             .map(|id| id.split(['?', '#']).next().unwrap_or(id));
         // An image without a size has its natural size (design.md §4.5),
-        // which the theme's `max-width:100%` clamps to the column.
-        if styles.is_empty()
-            && let Some(id) = id
-            && let Some(size) = asset_natural_size(
-                self.opts.assets,
-                id,
-                design_dpi(self.opts.design),
-            )
+        // which the theme's `max-width:100%` clamps to the column. An SVG
+        // with a size is measured too, for the view of one sized by its
+        // content.
+        let svg = id
+            .and_then(|id| self.opts.assets.get(id))
+            .is_some_and(|asset| asset.mime == "image/svg+xml");
+        let measured = id.filter(|_| styles.is_empty() || svg);
+        let sizing = Sizing::new(self.opts.config, self.opts.design);
+        let size = measured
+            .and_then(|id| asset_natural_size(self.opts.assets, id, &sizing));
+        if let Some(size) = size
+            && styles.is_empty()
         {
             styles.push(format!("width:{}px", css_px(size.width)));
         }
         // An image with both sides set fills its box, as in the PDF
         // (design.md §4.5): a raster does, and an SVG's view sets aside its
-        // own `preserveAspectRatio`, which would fit it inside the box.
-        let svg = id
-            .and_then(|id| self.opts.assets.get(id))
-            .is_some_and(|asset| asset.mime == "image/svg+xml");
-        let src = if styles.len() == 2 && svg && !url.contains('#') {
-            format!("{url}#svgView(preserveAspectRatio(none))")
-        } else {
-            url.to_string()
+        // own `preserveAspectRatio`, which would fit it inside the box. An
+        // SVG sized by its content takes the view the PDF draws it in,
+        // stretched to that box; with one side or none, the view comes with
+        // the drawing's ratio for the box.
+        let both = styles.len() == 2;
+        let view = svg_view(url, size, both.then_some("none"));
+        let (src, ratio) = match view {
+            Some((view, ratio)) => (view, Some(ratio)),
+            None if both && svg && !url.contains('#') => {
+                (format!("{url}#svgView(preserveAspectRatio(none))"), None)
+            }
+            None => (url.to_string(), None),
         };
+        styles.extend(ratio.filter(|_| !both));
         let mut own =
             vec![value("src", src), value("alt", ir::plain_text(alt))];
         if let Some(title) = title {
@@ -1784,6 +1793,33 @@ fn ends_in_quoted_paragraph(blocks: &[Block]) -> bool {
         }
         _ => false,
     }
+}
+
+/// The view the PDF draws an SVG sized by its content in (design.md §4.5),
+/// of natural size `size` at `url`, fitted and aligned in a box of another
+/// ratio as `aspect`, a `preserveAspectRatio` value, says (else the view's
+/// own `xMidYMid meet`): the URL with the `viewBox` usvg restores, from the
+/// origin to its size in CSS pixels, and that size's `aspect-ratio`
+/// declaration. A browser gives such an SVG no ratio and draws it unscaled,
+/// cropped to its box; with the view it scales it, as the PDF does, and the
+/// declaration gives its box the ratio, which WebKit does not take from the
+/// view. `None` for another image and for a `url` with a fragment of its
+/// own.
+pub(crate) fn svg_view(
+    url: &str, size: Option<NaturalSize>, aspect: Option<&str>,
+) -> Option<(String, String)> {
+    let size = size.filter(|size| size.sized_by_content)?;
+    if url.contains('#') {
+        return None;
+    }
+    let (width, height) = (css_px(size.width), css_px(size.height));
+    let aspect = aspect.map_or_else(String::new, |aspect| {
+        format!(";preserveAspectRatio({})", aspect.replace(' ', "%20"))
+    });
+    Some((
+        format!("{url}#svgView(viewBox(0,0,{width},{height}){aspect})"),
+        format!("aspect-ratio:{width}/{height}"),
+    ))
 }
 
 /// A length in CSS pixels, 4/3 of a point, with at most three decimals.

@@ -61,6 +61,10 @@ quick-xml = "0.42.0"
 imagesize = "0.15.0"
 # The EXIF Orientation of a raster, read as Typst reads it (natural_size.rs).
 kamadak-exif = "0.6.1"
+# An SVG root's `viewBox`, `width` and `height`, read as usvg reads them
+# (natural_size.rs): usvg's own parsers, at the versions Typst's usvg uses.
+roxmltree = "0.21.2"
+svgtypes = "0.16.1"
 ureq = "3.5.0"
 # Inflates the embedded fonts that build.rs deflates (src/typst/fonts.rs).
 flate2 = "1.1.10"

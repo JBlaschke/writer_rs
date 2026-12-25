@@ -21,6 +21,7 @@ use super::paths::{
 use super::styles::{self, Targets, UrlRules};
 use super::{BuildMode, RenderInput, RenderedDocument, context};
 use crate::assets::emit::{EmittedFile, Emitter, OutputMode, data_uri};
+use crate::assets::natural_size::Sizing;
 use crate::assets::registry::AssetRegistry;
 use crate::config::MathmlFont;
 use crate::error::{Diagnostic, Diagnostics, Error, Result, template_error};
@@ -78,7 +79,7 @@ fn render_document(mut input: RenderInput<'_>) -> Result<RenderedDocument> {
     let mut state = HelperState {
         theme: input.theme.clone(),
         design: input.design.clone(),
-        fonts: input.config.html.fonts,
+        config: input.config.clone(),
         mode: input.output.clone(),
         registry: AssetRegistry::new(),
         files: Vec::new(),
@@ -153,7 +154,9 @@ fn script_safe_json(json: &str) -> String {
 struct HelperState {
     theme: Theme,
     design: crate::design::Design,
-    fonts: crate::config::HtmlFonts,
+    /// The configuration, whose HTML fonts the styles embed and whose PDF
+    /// fonts measure an SVG sized by its content (design.md §4.5).
+    config: crate::config::Config,
     mode: OutputMode,
     registry: AssetRegistry,
     files: Vec<EmittedFile>,
@@ -205,7 +208,7 @@ impl HelperState {
             _ => Targets::Placeholders(&mut self.registry),
         };
         let css = styles::compile(
-            &self.theme, &self.design, self.fonts, features, targets,
+            &self.theme, &self.design, &self.config, features, targets,
             &mut remote,
         )?;
         for (key, url) in remote {
@@ -365,14 +368,16 @@ impl HelperState {
             }
         };
         let mut targets = Targets::Placeholders(&mut self.registry);
+        let sizing = Sizing::new(&self.config, &self.design);
         let mut html = super::design::furniture_html(
-            &self.design, slot, variant, &mut targets,
+            &self.design, &sizing, slot, variant, &mut targets,
         )?;
         if self.design.page.print == crate::design::PrintMode::Fixed
             && variant == FurnitureVariant::First
         {
             let rest = super::design::furniture_html(
                 &self.design,
+                &sizing,
                 slot,
                 FurnitureVariant::Rest,
                 &mut targets,

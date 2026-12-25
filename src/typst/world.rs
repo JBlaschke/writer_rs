@@ -15,7 +15,7 @@ use typst::utils::LazyHash;
 use typst::{Feature, Library, LibraryExt, World};
 use typst_kit::fonts::{FontPath, FontStore};
 
-use crate::assets::natural_size::design_image_size;
+use crate::assets::natural_size::{Sizing, design_image_size};
 use crate::assets::registry::{AssetData, AssetRegistry};
 use crate::config::{Config, Toc};
 use crate::design::{Design, PathMode};
@@ -141,35 +141,9 @@ impl WriterWorld {
         let main = main_id(&root, opts.main)?;
         let native_main = native_file.then_some(main);
         let (paged_library, html_library) = libraries(&opts.inputs);
-        let mut fonts = FontStore::new();
-        fonts.extend(super::fonts::embedded());
-        for dir in &opts.font_paths {
-            fonts.extend(typst_kit::fonts::scan(dir));
-        }
-        for file in &opts.font_files {
-            let bytes = fs::read(file).map_err(|error| {
-                Error::Config(format!(
-                    "cannot read design font file {}: {error}",
-                    file.display()
-                ))
-            })?;
-            // scan() accepts directories. Parse this file's faces, keeping
-            // their actual collection indices for lazy FontPath loading.
-            let faces = Font::iter(Bytes::new(bytes))
-                .map(|font| {
-                    let path =
-                        FontPath { path: file.clone(), index: font.index() };
-                    (path, font.info().clone())
-                })
-                .collect::<Vec<_>>();
-            // Web fonts and unreadable faces are still valid HTML assets.
-            // An empty iterator leaves Typst's normal fallback fonts intact;
-            // check reports an unavailable declared family for PDF targets.
-            fonts.extend(faces);
-        }
-        if opts.system_fonts {
-            fonts.extend(typst_kit::fonts::system());
-        }
+        let fonts = super::fonts::store(
+            &opts.font_paths, &opts.font_files, opts.system_fonts,
+        )?;
         let mut world = Self {
             root,
             main,
@@ -644,15 +618,18 @@ pub fn design_input(
     config: &Config, design: &Design, paths: PathMode<'_>,
 ) -> serde_json::Value {
     let mut json = design.to_json(paths);
+    let sizing = Sizing::new(config, design);
     for (slot, path) in design.image_slots() {
         let furniture = !slot.starts_with("page.background");
+        let header = slot.starts_with("page.header");
         let image = slot
             .split('.')
             .try_fold(&mut json, |node, key| node.get_mut(key))
             .and_then(serde_json::Value::as_object_mut);
         if let Some(image) = image.filter(|_| furniture)
             && image.get("width").is_none_or(serde_json::Value::is_null)
-            && let Some(size) = design_image_size(design, path)
+            && let Some(size) =
+                design_image_size(&sizing.furniture(header), path)
         {
             image.insert("natural_width".into(), size.width.0.into());
         }
@@ -696,7 +673,7 @@ fn main_id(root: &Path, main: MainFile) -> Result<FileId> {
     }
 }
 
-fn project_id(path: &str) -> FileId {
+pub(super) fn project_id(path: &str) -> FileId {
     // Every caller constructs a known, absolute virtual path.
     let path = VirtualPath::new(path).expect("valid internal virtual path");
     RootedPath::new(VirtualRoot::Project, path).intern()
