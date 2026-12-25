@@ -245,7 +245,7 @@ impl Emitter<'_> {
             }
             // pdfLaTeX and XeLaTeX draw a raster's stored pixels, whatever
             // its EXIF Orientation.
-            let natural = asset_natural_size(self.registry, id, self.dpi)
+            let natural = asset_natural_size(self.registry, id, &self.sizing)
                 .map(NaturalSize::stored);
             let options = image_options(attrs, figure_image, natural);
             return format!(
@@ -479,8 +479,12 @@ mod tests {
 
     #[test]
     fn images_without_a_size_take_their_natural_width_up_to_the_line() {
-        let natural =
-            NaturalSize { width: Pt(300.0), height: Pt(150.0), turned: false };
+        let natural = NaturalSize {
+            width: Pt(300.0),
+            height: Pt(150.0),
+            turned: false,
+            sized_by_content: false,
+        };
         let mut attrs = Attrs::default();
         let width =
             "width=\\ifdim 300bp>\\linewidth\\linewidth\\else 300bp\\fi";
@@ -498,6 +502,7 @@ mod tests {
             width: Pt(100.0 / 3.0),
             height: Pt(1.0),
             turned: false,
+            sized_by_content: false,
         };
         attrs.pairs.clear();
         assert!(image_options(&attrs, false, Some(odd)).contains("33.3333bp>"));

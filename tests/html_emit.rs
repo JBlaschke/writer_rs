@@ -1006,6 +1006,72 @@ fn an_svg_with_both_sides_set_is_stretched_to_its_box() {
     assert_eq!(emitted.body.matches("width:300px;height:100px").count(), 4);
 }
 
+/// An SVG sized by its content takes the view the PDF draws it in (design.md
+/// §4.5): with one side set or none, its box takes the drawing's ratio; with
+/// both, the view stretches the drawing to the box, as every image is.
+#[test]
+fn an_svg_sized_by_its_content_takes_its_view_at_any_size() {
+    let svg = concat!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg">"#,
+        r#"<rect width="40" height="20"/></svg>"#,
+    );
+    let mut assets = AssetRegistry::new();
+    let svg = assets.register_bytes(svg.into(), "image/svg+xml", "a.svg");
+    let image = |id: &str, pairs: &[(&str, &str)]| Inline::Image {
+        alt: Vec::new(),
+        url: format!("asset:{id}"),
+        title: None,
+        attrs: attrs(None, &[], pairs),
+    };
+    let both = [("width", "300"), ("height", "100")];
+    let doc = document(vec![Block::paragraph(vec![
+        image(&svg, &[]),
+        image(&svg, &both[..1]),
+        image(&svg, &both),
+        image(&format!("{svg}#own"), &both),
+    ])]);
+    let mut math = KatexOnly::default();
+    let mut diagnostics = Diagnostics::new();
+    let config = Config::default();
+    let emitted = emit(
+        &doc,
+        &mut EmitOptions {
+            config: &config,
+            design: &writer::design::Design::default(),
+            positions: false,
+            includes: &doc.includes,
+            math: &mut math,
+            assets: &mut assets,
+            diagnostics: &mut diagnostics,
+        },
+    );
+    let tags: Vec<_> = emitted
+        .body
+        .split("<img ")
+        .skip(1)
+        .map(|rest| rest.split('>').next().unwrap())
+        .collect();
+    let view = format!("src=\"asset:{svg}#svgView(viewBox(0,0,40,20)");
+    let expected = [
+        (format!("{view})\""), "style=\"width:40px;aspect-ratio:40/20\""),
+        (format!("{view})\""), "style=\"width:300px;aspect-ratio:40/20\""),
+        (
+            format!("{view};preserveAspectRatio(none))\""),
+            "style=\"width:300px;height:100px\"",
+        ),
+        // A URL's own fragment is left alone, and the box has no view.
+        (
+            format!("src=\"asset:{svg}#own\""),
+            "style=\"width:300px;height:100px\"",
+        ),
+    ];
+    assert_eq!(tags.len(), expected.len(), "{}", emitted.body);
+    for (tag, (src, style)) in tags.iter().zip(&expected) {
+        assert!(tag.contains(src.as_str()), "{src}: {tag}");
+        assert!(tag.contains(style), "{style}: {tag}");
+    }
+}
+
 #[test]
 fn refs_cites_unresolved() {
     let keys = || {

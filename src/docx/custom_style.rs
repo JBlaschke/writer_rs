@@ -647,7 +647,9 @@ impl Renderer for NoRenderer {
         Err(Error::Other("the reference needs no equation rendering".into()))
     }
 
-    fn image(&mut self, _: &[u8], _: &str, _: Option<f64>) -> Result<Picture> {
+    fn image(
+        &mut self, _: &[u8], _: &str, _: Option<f64>, _: Option<&str>,
+    ) -> Result<Picture> {
         Err(Error::Other("the reference needs no image rendering".into()))
     }
 

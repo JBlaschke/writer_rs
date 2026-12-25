@@ -47,7 +47,9 @@ fn design(user: serde_json::Value) -> Design {
 fn layout(design: &Design) -> String {
     let mut registry = AssetRegistry::new();
     let mut targets = Targets::Placeholders(&mut registry);
-    layout_css(design, &mut targets).unwrap()
+    let config = writer::config::Config::default();
+    let sizing = writer::assets::natural_size::Sizing::new(&config, design);
+    layout_css(design, &sizing, &mut targets).unwrap()
 }
 
 /// One rule as the design writes it, each selector scoped to the document.

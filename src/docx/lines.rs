@@ -571,11 +571,12 @@ fn face_weight(word: &str) -> Option<u16> {
     Some(weight)
 }
 
-/// A lowercase family name without the weight's name it ends in, when one
-/// follows at least one other word.
-fn base_family(family: &str) -> Option<&str> {
+/// A family name without the weight's name it ends in, in any case, when
+/// one follows at least one other word: the family Typst selects a style's
+/// face by (`style-face`).
+pub(crate) fn base_family(family: &str) -> Option<&str> {
     let (base, last) = family.rsplit_once(' ')?;
-    face_weight(&last.replace('-', "")).and(Some(base))
+    face_weight(&last.to_lowercase().replace('-', "")).and(Some(base))
 }
 
 /// The design's font families, lowercase as [`FontBook::select`] expects.
@@ -699,6 +700,7 @@ mod tests {
             Some("source sans 3")
         );
         assert_eq!(base_family("inter extra-bold"), Some("inter"));
+        assert_eq!(base_family("Inter Extra-Bold"), Some("Inter"));
         assert_eq!(base_family("source sans 3"), None);
         assert_eq!(base_family("black"), None);
         assert_eq!(base_family("source sans 3 book"), None);

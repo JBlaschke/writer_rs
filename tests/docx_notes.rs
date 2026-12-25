@@ -26,7 +26,9 @@ impl Renderer for NoRenderer {
     ) -> Result<Picture> {
         Err(Error::Other("no equation pictures in this fixture".into()))
     }
-    fn image(&mut self, _: &[u8], _: &str, _: Option<f64>) -> Result<Picture> {
+    fn image(
+        &mut self, _: &[u8], _: &str, _: Option<f64>, _: Option<&str>,
+    ) -> Result<Picture> {
         Err(Error::Other("no images in this fixture".into()))
     }
     fn typst_mathml(&mut self, _: &str, _: bool) -> Result<String> {

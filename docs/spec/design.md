@@ -3427,40 +3427,69 @@ An image that sets neither `width` nor `height` has one natural size in every ba
 metre, a JPEG's JFIF density in dots per inch or centimetre), one density for both axes, the
 larger of the two within 10–2400 dpi as Typst reads it, so every backend keeps the pixel aspect;
 else `[design.image] dpi` (§2.2; layer 0 96), else 96; an SVG's `width`, `height` and `viewBox`
-as CSS pixels, 96 to the inch. EXIF densities are not read. A JPEG or other raster whose EXIF
-Orientation is 5–8 is a quarter turn: Typst and HTML (Chrome) draw it turned, so they take the
-turned size; pdfLaTeX and XeLaTeX draw the stored pixels, so LaTeX takes the stored size, and
-Word takes the stored size too (whether Word turns it is not verified). A PDF image has no
-natural size here and each
+as CSS pixels, 96 to the inch. An SVG without a valid `viewBox` (four numbers, anything after them
+ignored, whose edges are finite in `f32` and enclose an area, its width and height below
+`f32::MAX`) whose `width` or `height` is missing or a percentage, its root read as usvg reads it
+(with `roxmltree`, inflated when compressed, a doctype's entities expanded, an attribute in no
+namespace or in the SVG, XLink or XML one), is sized by its content
+(`NaturalSize::sized_by_content`), as usvg sizes it for Typst: from the origin to its content's
+far edges, drawn unscaled, its text set in the PDF's fonts
+(`typst::fonts::store`: the embedded ones, `[pdf] font_paths`, the design's font files and, with
+`[pdf] system_fonts`, the system's). Text naming none of them takes the family the PDF gives it:
+a header's or footer's image the `Header` or `Footer` style's, without a final weight word, as
+`style-face` reads it (`Sizing::furniture`), else the design's body family, then Typst's
+fallbacks (`Sizing::family`). The image renditions, LaTeX's `.svg.pdf` and Word's PNG fallback,
+set it in that family too (`typst::render::image`), so they draw the text as the PDF does. An
+image in a block whose style sets another font, such as a heading, is measured in the body family
+where the PDF uses that style's (a limit). The fonts are read only for such an SVG, once per
+process, and again when a design font file's modification time or length changes; a font added
+later to a `[pdf] font_paths` folder or to the system is not read, where `writer serve` rebuilds
+its PDF world for other changes too (a limit). Where they cannot be read, the size is the one
+without text; an SVG that links an image file is measured without its text and that image (the
+measure has no path to find the file from, and the PDF fails on it). The decode logs nothing
+(usvg warns for each family it lacks). EXIF densities are not read. A JPEG or other raster whose
+EXIF Orientation is 5–8 is a quarter turn: Typst and HTML (Chrome) draw it turned, so they take
+the turned size; pdfLaTeX and XeLaTeX draw the stored pixels, so LaTeX takes the
+stored size, and Word takes the stored size too (whether Word turns it is not verified). A PDF
+image has no natural size here and each
 backend keeps its own handling (Word converts it at the renderer's size, LaTeX fills the line in
 a figure, Typst and HTML read it themselves). Each backend writes the size explicitly and clamps
 it to the column:
 
 | backend | an image without a size |
 |---|---|
-| HTML | `style="width:<px>px"` (pt × 4/3, at most three decimals); the theme's `img{max-width:100%}` clamps it |
+| HTML | `style="width:<px>px"` (pt × 4/3, at most three decimals); the theme's `img{max-width:100%}` clamps it. An SVG sized by its content takes the view the PDF draws it in, `src="<url>#svgView(viewBox(0,0,<W px>,<H px>))"`, and its ratio, `aspect-ratio:<W px>/<H px>` (`html::emit::svg_view`; a URL with its own fragment keeps it), also when it sets one of `width` and `height` (with both, the view stretches it to the box, below): a browser gives it no ratio, draws its content unscaled and crops it to its box, which the view makes it scale as the PDF does, in a narrow column too; WebKit does not take the box's ratio from the view, so without the declaration its box would be the default 150 px high |
 | PDF | `std.layout(region => image("…", width: calc.min(<W>pt, region.width, region.height * <W> / <H>), alt: …))`, inline inside `box(..)` as before; `std.` because `writer-doc`'s `layout` shadows Typst's. The typst frontend reads it back as an image without a size |
 | DOCX | the extent in EMU (pt × 12 700), clamped to the column as before (docx-output.md §4.16) |
 | LaTeX | in a figure `width=\ifdim <W>bp>\linewidth\linewidth\else <W>bp\fi,height=\textheight,keepaspectratio`; inline the width alone (latex-output.md §4.5) |
 
-Header and footer images (§9) without a `width` take the same size; a page background (§9.6) is
-not sized this way. An image with a `width` or a `height` keeps today's handling in every
-backend: with one, the other side follows the image's ratio.
+Header and footer images (§9) without a `width` take the same size; in HTML an SVG one sized by
+its content takes its view, with or without a `width`, on the screen image (with its ratio) and in
+its margin box's background (§9.3, with its height). A page background (§9.6) is not sized this
+way, but in HTML an SVG one sized by its content takes its view too, fitted and aligned in the
+page as its `fit` and `align` say: `preserveAspectRatio(<x><Y> meet)` for `contain`, `(<x><Y>
+slice)` for `cover` (`<x>` `xMin`, `xMid` or `xMax` for `left`, `center` or `right`, `<Y>`
+`YMin`, `YMid` or `YMax` for `top`, `center` or `bottom`) and `(none)` for `stretch`; the image
+fills the page (`100% 100%`), where the view places the drawing, as WebKit takes no ratio from the
+view and takes a lone `width` or `height` on the root for the image's size. Content outside the
+measured box (above or left of the origin, or a stroke's outer half at its far edges) shows in
+the band the view leaves, where the PDF clips it to the image (a limit). An image that sets a
+`width` or a `height` takes it in every backend, the other side following the natural ratio.
 
 An image with both a `width` and a `height` fills that box in every backend, stretched where its
 ratio differs, as pandoc's outputs do (the owner's choice, 2026-12-09: a ratio that differs
-shows as distortion rather than as a hidden crop, and Word and LaTeX already stretched):
+shows as distortion rather than as a hidden crop, and Word and LaTeX already stretched). It is
+not measured, but for an SVG's view in HTML:
 
 | backend | an image with both sides set |
 |---|---|
-| HTML | `style="width:…;height:…"`. A raster fills the box (the `img` default). An SVG asset whose URL has no fragment of its own takes the view `src="<url>#svgView(preserveAspectRatio(none))"`, which sets aside the SVG's own `preserveAspectRatio` (`xMidYMid meet` by default fits it inside the box, `slice` crops it); one with a fixed `width` and `height` and no `viewBox` fills the box without it (Chromium, verified 2026-12-09) |
+| HTML | `style="width:…;height:…"`. A raster fills the box (the `img` default). An SVG asset whose URL has no fragment of its own takes the view `src="<url>#svgView(preserveAspectRatio(none))"`, which sets aside the SVG's own `preserveAspectRatio` (`xMidYMid meet` by default fits it inside the box, `slice` crops it); one with a fixed `width` and `height` and no `viewBox` fills the box without it (Chromium, verified 2026-12-09). One sized by its content takes the view the PDF draws it in, stretched to the box, `src="<url>#svgView(viewBox(0,0,<W px>,<H px>);preserveAspectRatio(none))"`, without the `aspect-ratio` declaration, which a box with both sides set does not use: without the view a browser draws its content unscaled and crops it to the box (Chromium and WebKit, verified 2026-12-25) |
 | PDF | `image("…", width: …, height: …, fit: "stretch", alt: …)`: Typst's own default, `cover`, scales the image to fill the box, centred, and crops the overflow |
 | DOCX | the box as the picture's `wp:extent`, filled by the blip's `a:stretch`, without an `a:srcRect` crop (docx-output.md §4.16) |
 | LaTeX | `width=W,height=H`, without `keepaspectratio` (latex-output.md §4.5) |
 
-An SVG with neither a `viewBox` nor both a fixed `width` and `height` has no ratio for a browser,
-which draws it unscaled and crops it to the box, where the other backends stretch its content
-(a limit).
+An SVG sized by its content whose URL has a fragment of its own gets no view: a browser draws it
+unscaled and crops it to the box, where the other backends stretch its content (a limit).
 
 ## 5. HTML (`src/html/design.rs` new, `src/html/styles.rs`, `src/html/context.rs`, `src/html/emit.rs`; T81, T85, T86)
 
@@ -4974,11 +5003,12 @@ The far margin is the rest of the page margin: less the tallest column's lines, 
 and the rule with their paddings, and 1 pt to spare (`BOX_SLACK`; a box its content fills exactly
 is laid out from the top), the same in a `-left` and a `-right` box, so that their first lines sit
 side by side (R13 row 5.32). It may be negative: furniture taller than its margin then reaches over
-the body (exception 37). The image becomes the first box's `background: url(…) no-repeat <align>
-top <y> / <width> auto` (`bottom <y>` in a footer) with `min-width: <width>` and `padding-top:
-<image height + gap>` (height from the image's natural size and the width, read with
-`natural_size` (§4.5; a missing `width` is the natural one, no wider than the text, T110); an unset
-gap is `text.paragraph_spacing`). The rule is a `border-top`/`border-bottom: <width> solid <color>`
+the body (exception 37). The image becomes the first box's `background: url("…") no-repeat <align>
+top <y> / <width> auto` (`bottom <y>` in a footer; an SVG sized by its content carries its view,
+§4.5, so the URL is quoted, and has its height for `auto`) with `min-width: <width>` and
+`padding-top: <image height + gap>` (height from the image's natural size and the width, read
+with `natural_size` (§4.5; a missing `width` is the natural one, no wider than the text, T110); an
+unset gap is `text.paragraph_spacing`). The rule is a `border-top`/`border-bottom: <width> solid <color>`
 on both boxes, so that a two-column rule runs on, with `padding` 0.3em − c − w/2 between it and
 the lines below it and 0.3em + c − w/2 between the lines and a rule below them (T86's 4pt until
 T116). Per-line
@@ -5179,9 +5209,10 @@ glyph, none white.
 
 **HTML** (`background_css`, `layout_css` item 5). Pure CSS on `body::before`, so every template
 gets it without a helper call. Screen: `content:""; display:block; height:<paper height>;
-margin-bottom:-<paper height>; background:url(<asset>) no-repeat <horizontal> <vertical> /
+margin-bottom:-<paper height>; background:url("<asset>") no-repeat <horizontal> <vertical> /
 <size>; print-color-adjust:exact; -webkit-print-color-adjust:exact`, with `<size>` `cover`,
-`contain` or `100% 100%` by `fit`, paints the first paper height of the document (`page.paper`,
+`contain` or `100% 100%` by `fit` (an SVG sized by its content fills the box, `100% 100%`, and
+carries its view, which fits and aligns the drawing the same way, §4.5), paints the first paper height of the document (`page.paper`,
 A4 when unset) behind the content that follows it. Print: `@media print { body::before {
 position:absolute; top:0; left:0; width:100%; height:100%; margin:0 } }` for `first` (one box, on
 the first page) and `position:fixed` for `all` (Chromium repeats fixed boxes on every page, as the

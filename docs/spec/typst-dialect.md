@@ -1193,7 +1193,8 @@ references.md §7 (expected kind and display-form number per label, `None` when 
 pub struct Rendition { pub svg: Vec<u8>, pub png: Vec<u8> /* 2 px/pt */, pub pdf: Option<Vec<u8>>,
                        pub width_pt: f64, pub height_pt: f64, pub baseline_pt: f64 }
 pub fn equation(world: &mut WriterWorld, source: &str, dialect: MathDialect, display: bool) -> Result<Rendition>;
-pub fn image(world: &mut WriterWorld, bytes: &[u8], mime: &str, width_pt: Option<f64>) -> Result<Rendition>;
+pub fn image(world: &mut WriterWorld, bytes: &[u8], mime: &str, width_pt: Option<f64>,
+             family: Option<&str>) -> Result<Rendition>;
 // src/typst/html.rs
 pub const EQUATION_CSS: &str = "/* Alignment */\n…";   // typst-html 0.15.1 EQUATION_CSS_STYLES, expanded
 pub fn equation_mathml(world: &mut WriterWorld, source: &str, display: bool) -> Result<String>;
@@ -1206,7 +1207,9 @@ design's text colour (T111). `equation` appends
 `#box($src$)` / `#box($ src $)` (typst) or the mitex import and `#box(mi(..))` / `#box(mitex(..))`
 (LaTeX, §5.2 literal; `source` is already `for_typst` text, math.md §3.4); `pdf: None`.
 `image` stores the bytes as `/__render/image.<ext>` (§6.3 ext; other MIME → `Error::Other`) and
-appends `#image("/__render/image.<ext>", width: <w>pt)` (width only when given); `pdf: Some`
+appends `#set text(font: "<family>")` (when given: the family an SVG's text that names none the
+world has takes in the PDF, `Sizing::family`, design.md §4.5) and `#image("/__render/image.<ext>",
+width: <w>pt)` (width only when given); `pdf: Some`
 (`typst_pdf::pdf`, `timestamp: None`). Page 1 → `typst_svg::svg` → `svg`; `typst_render::render(page,
 &RenderOptions { pixel_per_pt: 2.0.into(), render_bleed: false }).encode_png()` → `png`; size from
 `page.frame`; for `equation`, `baseline_pt` = `pos.y + g.frame.baseline()` of the first

@@ -27,7 +27,7 @@ is created only when it receives a file:
 | source | file in `<stem>_assets/` |
 |---|---|
 | asset with MIME `image/png`, `image/jpeg`, `application/pdf` | the bytes (`AssetRegistry::read`) |
-| asset with MIME `image/svg+xml`, `image/gif`, `image/webp` | `Rendition.pdf` of `typst::render::image(world, bytes, mime, None)`; `pdf: None` or `Err` → `Error::Resource { what: "image", path: <file_name_hint>, message }` (the latex target fails) |
+| asset with MIME `image/svg+xml`, `image/gif`, `image/webp` | `Rendition.pdf` of `typst::render::image(world, bytes, mime, None, family)`, `family` the effective design's `Sizing::family`, which an SVG's text naming no family the world has takes, as in the PDF (design.md §4.5); `pdf: None` or `Err` → `Error::Resource { what: "image", path: <file_name_hint>, message }` (the latex target fails) |
 | each `[references] bibliography` file that is not YAML | the bytes (§7.3) |
 
 `<stem>` is the written `.tex` file's stem (`-o out/paper.tex` → `out/paper.tex` + `out/paper_assets/`; cli.md: the
@@ -94,8 +94,8 @@ pub struct LatexOutput { pub tex: String, pub files: Vec<PlannedFile>, pub diagn
 pub fn render(document: &Document, registry: &AssetRegistry, config: &Config, design: &Design, stem: &str)
     -> Result<LatexOutput>;
 pub fn needs_world(files: &[PlannedFile]) -> bool;    // src/latex/assets.rs (T61): any Asset { render: true }
-pub fn materialise(files: &[PlannedFile], registry: &AssetRegistry, world: Option<&mut WriterWorld>)
-    -> Result<BTreeMap<String, Vec<u8>>>;
+pub fn materialise(files: &[PlannedFile], registry: &AssetRegistry, world: Option<&mut WriterWorld>,
+                   family: Option<&str>) -> Result<BTreeMap<String, Vec<u8>>>;
 pub fn preamble(usage: &Usage, config: &Config) -> String;          // src/latex/preamble.rs (T61)
 // src/latex/template.rs (T61)
 pub const SAMPLE: &str = include_str!("../../assets/latex/writer-template.tex");

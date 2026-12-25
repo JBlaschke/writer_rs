@@ -8,12 +8,12 @@ use typst::text::{FontInfo, FontStyle};
 use super::styles::Targets;
 use super::webfonts;
 use crate::assets::emit::{Emitter, OutputMode};
-use crate::assets::natural_size::design_image_size;
+use crate::assets::natural_size::{NaturalSize, Sizing, design_image_size};
 use crate::assets::registry::AssetRegistry;
 use crate::config::HtmlFonts;
 use crate::design::{
-    Align, BorderSide, CONSTANTS, Callouts, Case, Code, Color, Design, FontRef,
-    Footnotes, Furniture, Indent, Line, LineHeight, Pt, Raise, Style,
+    Align, BorderSide, CONSTANTS, Callouts, Case, Code, Color, Design, Fit,
+    FontRef, Footnotes, Furniture, Indent, Line, LineHeight, Pt, Raise, Style,
     TableWidth, Tables, defaults, metrics, normalise_style_key,
 };
 use crate::error::{Error, Result};
@@ -407,7 +407,7 @@ pub fn defaults_css(design: &Design) -> String {
 /// the values a layer above layer 0 set (design.md §5.3), then the named
 /// styles, the vocabulary styles, the furniture and the page background.
 pub fn layout_css(
-    design: &Design, targets: &mut Targets<'_>,
+    design: &Design, sizing: &Sizing, targets: &mut Targets<'_>,
 ) -> Result<String> {
     if !design.declared {
         return Ok(String::new());
@@ -418,8 +418,12 @@ pub fn layout_css(
     css.push_str(&vocabulary_part(design, Part::User));
     // Layer 0's furniture is in the defaults; it sets no page background
     // that reaches the backends yet (T118).
-    css.push_str(&furniture_part(design, Part::User, Some(targets))?);
-    css.push_str(&background_css(design, targets)?);
+    css.push_str(&furniture_part(
+        design,
+        Part::User,
+        Some((&mut *targets, sizing)),
+    )?);
+    css.push_str(&background_css(design, sizing, targets)?);
     Ok(css)
 }
 
@@ -2654,8 +2658,8 @@ impl FurnitureVariant {
 /// height when it sets them, as the margin boxes, the PDF and Word do (D39);
 /// fixed print mode prints this markup.
 pub fn furniture_html(
-    design: &Design, slot: FurnitureSlot, variant: FurnitureVariant,
-    targets: &mut Targets<'_>,
+    design: &Design, sizing: &Sizing, slot: FurnitureSlot,
+    variant: FurnitureVariant, targets: &mut Targets<'_>,
 ) -> Result<String> {
     use super::emit::escape;
     use crate::design::RulePosition;
@@ -2707,15 +2711,20 @@ pub fn furniture_html(
         html.push_str(&rule_html(rule));
     }
     if let Some(image) = &furniture.image {
-        let url = file_url(&image.path, targets)?;
         let mut style = Vec::new();
         // Without a width the image has its natural size, which the
-        // theme's `img{max-width:100%}` clamps to the text width.
-        let width = image.width.or_else(|| {
-            design_image_size(design, &image.path).map(|size| size.width)
-        });
-        if let Some(width) = width {
+        // theme's `img{max-width:100%}` clamps to the text width. An SVG
+        // sized by its content takes the view the PDF draws it in.
+        let header = slot == FurnitureSlot::Header;
+        let natural = design_image_size(&sizing.furniture(header), &image.path);
+        let mut url = file_url(&image.path, targets)?;
+        if let Some(width) = image.width.or(natural.map(|size| size.width)) {
             style.push(format!("width:{}", css_pt(width)));
+        }
+        if let Some((view, ratio)) = super::emit::svg_view(&url, natural, None)
+        {
+            url = view;
+            style.push(ratio);
         }
         if let Some(align) = image.align {
             style.push(format!("justify-self:{}", furniture_align(align)));
@@ -2839,10 +2848,10 @@ const FURNITURE_LAYOUT: &str = "\
 /// slots only layer 0 set, which [`defaults_css`] writes before the theme,
 /// then the others, which [`layout_css`] writes after it (R13 D16).
 pub fn furniture_css(
-    design: &Design, targets: &mut Targets<'_>,
+    design: &Design, sizing: &Sizing, targets: &mut Targets<'_>,
 ) -> Result<String> {
     let mut css = furniture_part(design, Part::Builtin, None)?;
-    css.push_str(&furniture_part(design, Part::User, Some(targets))?);
+    css.push_str(&furniture_part(design, Part::User, Some((targets, sizing)))?);
     Ok(css)
 }
 
@@ -2850,9 +2859,11 @@ pub fn furniture_css(
 /// layer 0 set, an empty `first` or `rest` of a user's aside, has no screen
 /// markup (D40) and prints as margin boxes in either print mode; the others
 /// have their screen grid and print as `page.print` says. An image needs
-/// `targets`, which layer 0's slots, having none, do without.
+/// `images`, the targets of its URL and what measures it, which layer 0's
+/// slots, having none, do without.
 fn furniture_part(
-    design: &Design, part: Part, mut targets: Option<&mut Targets<'_>>,
+    design: &Design, part: Part,
+    mut images: Option<(&mut Targets<'_>, &Sizing)>,
 ) -> Result<String> {
     use crate::design::PrintMode;
     if !design.declared {
@@ -2877,7 +2888,10 @@ fn furniture_part(
     }
     for &slot in &slots {
         if !(fixed && screen.contains(&slot)) {
-            page_boxes(&mut css, design, slot, targets.as_deref_mut())?;
+            let images = images
+                .as_mut()
+                .map(|(targets, sizing)| (&mut **targets, *sizing));
+            page_boxes(&mut css, design, slot, images)?;
         }
     }
     if fixed && !screen.is_empty() {
@@ -2911,7 +2925,7 @@ fn furniture_part(
 /// empty removes a theme's own page number too.
 fn page_boxes(
     css: &mut String, design: &Design, slot: FurnitureSlot,
-    mut targets: Option<&mut Targets<'_>>,
+    mut images: Option<(&mut Targets<'_>, &Sizing)>,
 ) -> Result<()> {
     let Some(resolved) = slot.slot(design) else {
         return Ok(());
@@ -2925,14 +2939,18 @@ fn page_boxes(
         let _ = write!(css, "@page{page}{{");
         let mut occupied = Vec::new();
         if let Some(furniture) = variant.furniture(resolved) {
-            let url = match (&furniture.image, targets.as_deref_mut()) {
-                (Some(image), Some(targets)) => {
-                    Some(file_url(&image.path, targets)?)
+            let image = match (&furniture.image, images.as_mut()) {
+                (Some(image), Some((targets, sizing))) => {
+                    let url = file_url(&image.path, targets)?;
+                    let sizing =
+                        sizing.furniture(slot == FurnitureSlot::Header);
+                    Some((url, design_image_size(&sizing, &image.path)))
                 }
                 _ => None,
             };
+            let image = image.as_ref().map(|(url, size)| (url.as_str(), *size));
             for (position, props) in
-                margin_boxes(design, slot, furniture, url.as_deref())
+                margin_boxes(design, slot, furniture, image)
             {
                 let _ = write!(css, "@{}{{{props}}}", box_name(slot, position));
                 occupied.push(position);
@@ -2953,11 +2971,16 @@ fn page_boxes(
 }
 
 /// The page background image behind the first sheet on screen, printed once
-/// on the first page or repeated as a fixed box on every page.
+/// on the first page or repeated as a fixed box on every page. An SVG sized
+/// by its content, measured by `sizing`, fills the box with the view the
+/// PDF draws it in, which fits and aligns the drawing as the PDF does:
+/// WebKit gives the image no ratio from the view, and takes a lone `width`
+/// or `height` on its root for its size, so `contain` and `cover` would
+/// size it wrongly.
 pub fn background_css(
-    design: &Design, targets: &mut Targets<'_>,
+    design: &Design, sizing: &Sizing, targets: &mut Targets<'_>,
 ) -> Result<String> {
-    use crate::design::{Align, BackgroundPages, Fit, VerticalAlign};
+    use crate::design::{Align, BackgroundPages, VerticalAlign};
     let Some(background) = &design.page.background else {
         return Ok(String::new());
     };
@@ -2966,20 +2989,26 @@ pub fn background_css(
     }
     let image = &background.image;
     let url = file_url(&image.path, targets)?;
-    let size = match image.fit {
-        Fit::Cover => "cover",
-        Fit::Contain => "contain",
-        Fit::Stretch => "100% 100%",
+    let (horizontal, x) = match image.align.horizontal {
+        Align::Left => ("left", "xMin"),
+        Align::Right => ("right", "xMax"),
+        Align::Center | Align::Justify => ("center", "xMid"),
     };
-    let horizontal = match image.align.horizontal {
-        Align::Left => "left",
-        Align::Right => "right",
-        Align::Center | Align::Justify => "center",
+    let (vertical, y) = match image.align.vertical {
+        VerticalAlign::Top => ("top", "YMin"),
+        VerticalAlign::Center => ("center", "YMid"),
+        VerticalAlign::Bottom => ("bottom", "YMax"),
     };
-    let vertical = match image.align.vertical {
-        VerticalAlign::Top => "top",
-        VerticalAlign::Center => "center",
-        VerticalAlign::Bottom => "bottom",
+    let (size, aspect) = match image.fit {
+        Fit::Cover => ("cover", format!("{x}{y} slice")),
+        Fit::Contain => ("contain", format!("{x}{y} meet")),
+        Fit::Stretch => ("100% 100%", "none".into()),
+    };
+    let natural = design_image_size(sizing, &image.path);
+    let view = super::emit::svg_view(&url, natural, Some(&aspect));
+    let (url, size) = match view {
+        Some((view, _)) => (view, "100% 100%"),
+        None => (url, size),
     };
     let height = css_pt(paper_height(design.page.paper.as_deref()));
     let position = match background.pages {
@@ -2991,7 +3020,7 @@ pub fn background_css(
     // appears once on page one and a fixed box on every page, both confined
     // to the page area.
     let mut css = format!(
-        "body::before{{content:\"\";display:block;height:{height};margin-bottom:-{height};background:url({url}) no-repeat {horizontal} {vertical}/{size};print-color-adjust:exact;-webkit-print-color-adjust:exact}}\n"
+        "body::before{{content:\"\";display:block;height:{height};margin-bottom:-{height};background:url(\"{url}\") no-repeat {horizontal} {vertical}/{size};print-color-adjust:exact;-webkit-print-color-adjust:exact}}\n"
     );
     let _ = writeln!(
         css,
@@ -3083,7 +3112,8 @@ fn line_shift(family: Option<&str>, size: Pt, height: LineHeight) -> f64 {
 
 /// One furniture's print margin boxes (design.md §9.3) as `(position,
 /// declarations)`: one box placed by `align`, or a `left` and a `right` box
-/// when it has right lines. The image is the left box's background.
+/// when it has right lines. The image is the left box's background, given
+/// as its URL and natural size.
 ///
 /// The boxes take the PDF's geometry. The lines have the `Header` or
 /// `Footer` style's font and line height, else the body's (C63). The PDF
@@ -3101,7 +3131,7 @@ fn line_shift(family: Option<&str>, size: Pt, height: LineHeight) -> f64 {
 /// 37). The image sits where the PDF puts it, whatever the shift.
 fn margin_boxes(
     design: &Design, slot: FurnitureSlot, furniture: &Furniture,
-    image_url: Option<&str>,
+    image: Option<(&str, Option<NaturalSize>)>,
 ) -> Vec<(&'static str, String)> {
     use crate::design::RulePosition;
     let header = slot == FurnitureSlot::Header;
@@ -3148,8 +3178,7 @@ fn margin_boxes(
     let mut image_props = Vec::new();
     let mut image_height = 0.0;
     let mut gap = 0.0;
-    if let (Some(image), Some(url)) = (&furniture.image, image_url) {
-        let natural = design_image_size(design, &image.path);
+    if let (Some(image), Some((url, natural))) = (&furniture.image, image) {
         // Without a width the image has its natural size, at most the text
         // width, as in Word and the PDF.
         let width = image.width.or_else(|| {
@@ -3180,8 +3209,17 @@ fn margin_boxes(
             let edge = if below { em - half } else { -shift };
             format!("{align} bottom {}", css_pt(Pt(tallest + gap + edge)))
         };
+        // An SVG sized by its content takes the view the PDF draws it in,
+        // which has brackets, so the URL is quoted, and its height, which
+        // WebKit does not take from the view.
+        let view = super::emit::svg_view(url, natural, None);
+        let height = match (&view, width) {
+            (Some(_), Some(_)) => css_pt(Pt(image_height)),
+            _ => "auto".into(),
+        };
+        let url = view.map_or_else(|| url.to_owned(), |(view, _)| view);
         image_props.push(format!(
-            "background:url({url}) no-repeat {position}/{} auto",
+            "background:url(\"{url}\") no-repeat {position}/{} {height}",
             width.map_or_else(|| "auto".into(), css_pt),
         ));
         // A CSS background has no intrinsic width. Keep an image-only box
@@ -3353,10 +3391,12 @@ mod tests {
         let mut registry = AssetRegistry::new();
         let mut targets = Targets::Placeholders(&mut registry);
         let design = Design::default();
+        let config = crate::config::Config::default();
+        let sizing = Sizing::new(&config, &design);
         let tokens = tokens_css(&design, &mut targets, HtmlFonts::Embed, true);
         assert_eq!(tokens.unwrap(), "");
         assert_eq!(defaults_css(&design), "");
-        assert_eq!(layout_css(&design, &mut targets).unwrap(), "");
+        assert_eq!(layout_css(&design, &sizing, &mut targets).unwrap(), "");
         assert!(registry.is_empty());
     }
 
@@ -3384,7 +3424,9 @@ mod tests {
         .unwrap();
         let mut registry = AssetRegistry::new();
         let mut targets = Targets::Placeholders(&mut registry);
-        let layout = layout_css(&design, &mut targets).unwrap();
+        let config = crate::config::Config::default();
+        let sizing = Sizing::new(&config, &design);
+        let layout = layout_css(&design, &sizing, &mut targets).unwrap();
         assert!(layout.contains("@page{margin-left:22pt}"), "{layout}");
         assert!(!layout.contains("margin-top"), "{layout}");
         let defaults = defaults_css(&design);

@@ -41,7 +41,7 @@ impl Renderer for FakeRenderer {
     }
 
     fn image(
-        &mut self, _: &[u8], mime: &str, width: Option<f64>,
+        &mut self, _: &[u8], mime: &str, width: Option<f64>, _: Option<&str>,
     ) -> Result<Picture> {
         self.calls.push((mime.into(), width));
         if (width.is_none() && self.fail_natural)

@@ -178,7 +178,7 @@ fn word_parts(config: &str, body: &str, files: &[(&str, &str)]) -> [String; 2] {
             Err(Error::Other("no equations here".into()))
         }
         fn image(
-            &mut self, _: &[u8], _: &str, _: Option<f64>,
+            &mut self, _: &[u8], _: &str, _: Option<f64>, _: Option<&str>,
         ) -> Result<Picture> {
             Err(Error::Other("no images here".into()))
         }

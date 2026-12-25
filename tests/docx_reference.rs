@@ -214,7 +214,9 @@ impl Renderer for NoRenderer {
         Err(Error::Other("unexpected equation rendering".into()))
     }
 
-    fn image(&mut self, _: &[u8], _: &str, _: Option<f64>) -> Result<Picture> {
+    fn image(
+        &mut self, _: &[u8], _: &str, _: Option<f64>, _: Option<&str>,
+    ) -> Result<Picture> {
         Err(Error::Other("unexpected image rendering".into()))
     }
 

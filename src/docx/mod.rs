@@ -63,8 +63,11 @@ pub trait Renderer {
         &mut self, source: &str, dialect: MathDialect, display: bool,
     ) -> Result<Picture>;
     /// `Some(w)` renders at that display width; `None` uses the natural size.
+    /// An SVG's text that names no family the world has is set in `family`,
+    /// as `typst::render::image` sets it.
     fn image(
         &mut self, bytes: &[u8], mime: &str, width_pt: Option<f64>,
+        family: Option<&str>,
     ) -> Result<Picture>;
     /// Exports a Typst equation to MathML.
     fn typst_mathml(&mut self, source: &str, display: bool) -> Result<String>;

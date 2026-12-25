@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use crate::assets::export::{self, LatexAssetName};
+use crate::assets::natural_size::Sizing;
 use crate::assets::registry::AssetRegistry;
 use crate::config::{Config, LatexEngine, LatexTopLevel, LatexUnicode};
 use crate::error::{Diagnostic, Diagnostics, Level};
@@ -147,8 +148,8 @@ struct Emitter<'a> {
     unicode_span: Option<SourceSpan>,
     once: BTreeSet<String>,
     subfigure_labels: Vec<String>,
-    /// The design's `image.dpi`, for the natural size of rasters.
-    dpi: f64,
+    /// What measures an image without a size (design.md §4.5).
+    sizing: Sizing<'a>,
 }
 
 /// Emits content and a pure resource plan without I/O or compiler evaluation.
@@ -156,8 +157,8 @@ pub fn emit(
     document: &Document, registry: &AssetRegistry, config: &Config, stem: &str,
 ) -> Emitted {
     let builtin = crate::design::defaults::builtin();
-    let dpi = crate::assets::natural_size::design_dpi(builtin);
-    emit_with_unicode(document, registry, config, stem, dpi).0
+    let sizing = Sizing::new(config, builtin);
+    emit_with_unicode(document, registry, config, stem, sizing).0
 }
 
 /// Complete, untruncated IR inventory for a template's deferred summary.
@@ -167,11 +168,11 @@ pub(crate) struct UnicodeInventory {
     pub(crate) span: Option<SourceSpan>,
 }
 
-/// [`emit`] with the design's `image.dpi`, which sizes rasters without a
-/// width or height (design.md §4.5).
-pub(crate) fn emit_with_unicode(
-    document: &Document, registry: &AssetRegistry, config: &Config, stem: &str,
-    dpi: f64,
+/// [`emit`] with the design's sizing of images without a width or height
+/// (design.md §4.5).
+pub(crate) fn emit_with_unicode<'a>(
+    document: &'a Document, registry: &'a AssetRegistry, config: &'a Config,
+    stem: &'a str, sizing: Sizing<'a>,
 ) -> (Emitted, UnicodeInventory) {
     let mut assets = export::assets(document, registry);
     let bibliography = export::bibliography(&mut assets.namespace, config);
@@ -198,7 +199,7 @@ pub(crate) fn emit_with_unicode(
         unicode_span: None,
         once: BTreeSet::new(),
         subfigure_labels: Vec::new(),
-        dpi,
+        sizing,
     };
     visit(document, config, &mut |inline| {
         if let Inline::FootnoteRef { number: Some(number), .. } = inline {

@@ -28,7 +28,7 @@ impl Renderer for FakeRenderer {
     }
 
     fn image(
-        &mut self, _: &[u8], _: &str, width: Option<f64>,
+        &mut self, _: &[u8], _: &str, width: Option<f64>, _: Option<&str>,
     ) -> Result<Picture> {
         let width = width.unwrap_or(72.0);
         Ok(Picture {

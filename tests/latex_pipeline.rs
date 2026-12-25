@@ -145,7 +145,8 @@ fn pure_render_materialise_and_dump_preserve_inputs_and_write_nothing() {
     let planned = plan(&rendered.files);
     assert!(!latex::needs_world(&rendered.files));
     let bytes =
-        latex::materialise(&rendered.files, &prepared.assets, None).unwrap();
+        latex::materialise(&rendered.files, &prepared.assets, None, None)
+            .unwrap();
     assert_eq!(bytes["plot.png"], PNG);
     assert_eq!(bytes["refs.bib"], BIB);
     assert_eq!(plan(&rendered.files), planned);

@@ -32,8 +32,9 @@ impl Renderer for WorldRenderer<'_> {
 
     fn image(
         &mut self, bytes: &[u8], mime: &str, width_pt: Option<f64>,
+        family: Option<&str>,
     ) -> Result<Picture> {
-        crate::typst::render::image(self.world, bytes, mime, width_pt)
+        crate::typst::render::image(self.world, bytes, mime, width_pt, family)
             .map(picture)
     }
 

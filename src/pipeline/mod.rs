@@ -28,6 +28,7 @@ use crate::ir::{Document, SourceInfo, SourceKind};
 use crate::resolve::{self, ResolveOptions};
 use crate::theme::{self, Theme, ThemeDir, ThemeSource};
 use crate::typst::compile::pdf_timestamp;
+use crate::typst::fonts::{FileStamp, stamped};
 use crate::typst::includes::MarkdownIncludes;
 use crate::typst::world::{MainFile, WriterWorld, world_inputs};
 
@@ -363,8 +364,6 @@ pub fn load_config(opts: &BuildOptions) -> Result<(Config, Option<PathBuf>)> {
                 normalize_lexically(&dir.join(&config.build.out_dir));
         }
         normalize_resources(&mut config, dir);
-        absolutize_paths(&mut config.pdf.font_paths, dir);
-        absolutize_paths(&mut config.typst.package_paths, dir);
     }
     apply_cli(&mut config, &opts.cli)?;
     Ok((config, path))
@@ -390,11 +389,16 @@ fn apply_cli(config: &mut Config, cli: &CliOverrides) -> Result<()> {
     Ok(())
 }
 
+/// The resource paths of the configuration file or the front matter in
+/// `dir`, made absolute against it, so that whatever reads them, such as
+/// the natural size's fonts, finds the files the PDF world finds.
 fn normalize_resources(config: &mut Config, dir: &Path) {
     absolutize(&mut config.pdf.template, dir);
     absolutize(&mut config.docx.reference_doc, dir);
     absolutize(&mut config.latex.template, dir);
     absolutize_paths(&mut config.references.bibliography, dir);
+    absolutize_paths(&mut config.pdf.font_paths, dir);
+    absolutize_paths(&mut config.typst.package_paths, dir);
     if is_csl(&config.references.style) {
         let mut style = PathBuf::from(&config.references.style);
         absolutize(&mut style, dir);
@@ -1082,7 +1086,7 @@ pub fn is_not_implemented(error: &Error) -> bool {
 pub struct WorldSlot {
     world: Option<WriterWorld>,
     font_paths: Vec<PathBuf>,
-    font_files: Vec<(PathBuf, Option<(SystemTime, u64)>)>,
+    font_files: Vec<(PathBuf, FileStamp)>,
     system_fonts: bool,
     allow_packages: bool,
     package_paths: Vec<PathBuf>,
@@ -1138,20 +1142,7 @@ impl WorldSlot {
             }
         };
         let font_files = prepared
-            .map(|prepared| {
-                prepared
-                    .design
-                    .font_files()
-                    .into_iter()
-                    .map(|path| {
-                        let stamp =
-                            std::fs::metadata(&path).ok().and_then(|meta| {
-                                Some((meta.modified().ok()?, meta.len()))
-                            });
-                        (path, stamp)
-                    })
-                    .collect::<Vec<_>>()
-            })
+            .map(|prepared| stamped(prepared.design.font_files()))
             .unwrap_or_default();
         if self.needs_recreation(config) || self.font_files != font_files {
             self.create(config, prepared, opts, timestamp)?;
@@ -1917,7 +1908,7 @@ mod tests {
             ("doc/plain.md", "# Plain\n"),
             (
                 "doc/front.md",
-                "---\ntemplate: front.typ\nreference_doc: front.docx\nlatex_template: front.tex\nbibliography: front.bib\ncite_style: front.csl\n---\n# Front\n",
+                "---\ntemplate: front.typ\nreference_doc: front.docx\nlatex_template: front.tex\nbibliography: front.bib\ncite_style: front.csl\npdf:\n  font_paths: [fonts]\ntypst:\n  package_paths: [packages]\n---\n# Front\n",
             ),
         ]);
         let root = absolute(dir.path()).unwrap();
@@ -1953,6 +1944,12 @@ mod tests {
         assert_eq!(
             Path::new(&front.config.references.style),
             root.join("doc/front.csl")
+        );
+        // As the PDF world reads them, and the natural size's fonts with it.
+        assert_eq!(front.config.pdf.font_paths, [root.join("doc/fonts")]);
+        assert_eq!(
+            front.config.typst.package_paths,
+            [root.join("doc/packages")]
         );
         opts.cli.template = Some("cli.typ".into());
         opts.cli.reference_doc = Some("cli.docx".into());

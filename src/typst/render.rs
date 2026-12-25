@@ -91,15 +91,23 @@ pub fn equation(
 ///
 /// Supported MIME types are PNG, JPEG, GIF, WebP, SVG and PDF. When provided,
 /// `width_pt` scales the rendition to that width and preserves its aspect
-/// ratio.
+/// ratio, and an SVG's text that names no family the world has is set in
+/// `family`, then Typst's own, as in the PDF ([`Sizing::family`]).
+///
+/// [`Sizing::family`]: crate::assets::natural_size::Sizing::family
 pub fn image(
     world: &mut WriterWorld, bytes: &[u8], mime: &str, width_pt: Option<f64>,
+    family: Option<&str>,
 ) -> Result<Rendition> {
     let extension = image_extension(mime)?;
     world.set_render_image(extension, bytes);
+    let font = family.map(|family| {
+        format!("#set text(font: {})\n", crate::typst::emit::string(family))
+    });
     let width = width_pt.map(|width| format!(", width: {width}pt"));
     let text = format!(
-        "{PRELUDE}#image(\"/__render/image.{extension}\"{})",
+        "{PRELUDE}{}#image(\"/__render/image.{extension}\"{})",
+        font.as_deref().unwrap_or_default(),
         width.as_deref().unwrap_or_default(),
     );
     world.with_render_main(&text, false, |world| {

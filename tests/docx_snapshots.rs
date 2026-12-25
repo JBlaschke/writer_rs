@@ -32,7 +32,9 @@ impl Renderer for FakeRenderer {
         Ok(picture())
     }
 
-    fn image(&mut self, _: &[u8], _: &str, _: Option<f64>) -> Result<Picture> {
+    fn image(
+        &mut self, _: &[u8], _: &str, _: Option<f64>, _: Option<&str>,
+    ) -> Result<Picture> {
         Ok(picture())
     }
 

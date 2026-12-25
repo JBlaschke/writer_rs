@@ -40,7 +40,9 @@ impl Renderer for NoRenderer {
         Err(Error::Other("showcase must not render equations".into()))
     }
 
-    fn image(&mut self, _: &[u8], _: &str, _: Option<f64>) -> Result<Picture> {
+    fn image(
+        &mut self, _: &[u8], _: &str, _: Option<f64>, _: Option<&str>,
+    ) -> Result<Picture> {
         self.calls += 1;
         Err(Error::Other("showcase must not convert images".into()))
     }

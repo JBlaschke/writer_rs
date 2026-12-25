@@ -3,7 +3,9 @@
 use std::path::{Path, PathBuf};
 
 use super::{BuildFailure, BuildOptions, Prepared};
+use crate::assets::natural_size::Sizing;
 use crate::config::Target;
+use crate::design::defaults;
 use crate::error::{Diagnostic, Diagnostics, Error, Level, Result};
 use crate::latex::{self, LatexOutput};
 use crate::typst::world::WriterWorld;
@@ -45,10 +47,14 @@ pub(crate) fn build_observed(
         return Err(failure(diagnostic_error(finding, prepared), &diagnostics));
     }
     // Pure source/copy builds never invoke or reconfigure the retained World.
+    // The renditions set an SVG's text in the family its size was measured
+    // in (design.md §4.5).
+    let design = defaults::effective(&prepared.design, &prepared.config);
+    let family = Sizing::new(&prepared.config, &design).family();
     let resources = if latex::needs_world(&files) {
-        latex::materialise(&files, &prepared.assets, Some(&mut *world))
+        latex::materialise(&files, &prepared.assets, Some(&mut *world), family)
     } else {
-        latex::materialise(&files, &prepared.assets, None)
+        latex::materialise(&files, &prepared.assets, None, family)
     }
     .map_err(|error| failure(error, &diagnostics))?;
     let parent = out.parent().unwrap_or(Path::new("."));

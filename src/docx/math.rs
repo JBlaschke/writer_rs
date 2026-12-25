@@ -399,7 +399,7 @@ mod tests {
         }
 
         fn image(
-            &mut self, _: &[u8], _: &str, _: Option<f64>,
+            &mut self, _: &[u8], _: &str, _: Option<f64>, _: Option<&str>,
         ) -> Result<Picture> {
             unreachable!("the picture already includes its PNG")
         }

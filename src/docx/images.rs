@@ -1,7 +1,7 @@
 //! DOCX image and picture runs (docx-output.md §4.16).
 //! Owner: T41.
 
-use crate::assets::natural_size::{design_dpi, natural_size};
+use crate::assets::natural_size::{Sizing, natural_size};
 use crate::design::defaults;
 use crate::error::Error;
 use crate::ir::{Attrs, Inlines, plain_text};
@@ -151,7 +151,9 @@ impl Emitter<'_> {
         }
         // The stored pixels' size, as before T110: whether Word turns a
         // picture by its EXIF Orientation is not verified.
-        let natural = natural_size(&bytes, mime, design_dpi(self.design))
+        let sizing = Sizing::new(self.config, self.design);
+        let family = sizing.family();
+        let natural = natural_size(&bytes, mime, &sizing)
             .map(|size| size.stored())
             .map(|size| Size::points(size.width.0, size.height.0));
         let intrinsic = match mime {
@@ -166,7 +168,8 @@ impl Emitter<'_> {
             }
             "image/svg+xml" | "application/pdf" => natural
                 .or_else(|| {
-                    let picture = self.renderer.image(&bytes, mime, None);
+                    let picture =
+                        self.renderer.image(&bytes, mime, None, family);
                     picture.ok().map(|picture| {
                         Size::points(picture.width_pt, picture.height_pt)
                     })
@@ -183,13 +186,13 @@ impl Emitter<'_> {
         let size = intrinsic.specified(attrs, bounds, em);
         let (width, height, _) = size.clamp(bounds);
         let size = Size { width: width as f64, height: height as f64 };
-        let display_width = size.width / EMU_PER_POINT;
+        let display = Some(size.width / EMU_PER_POINT);
         let mut image = ImageData { raster: None, svg: None, size };
         match mime {
             "image/png" => image.raster = Some(("png", bytes)),
             "image/jpeg" => image.raster = Some(("jpeg", bytes)),
             "image/svg+xml" => {
-                match self.renderer.image(&bytes, mime, Some(display_width)) {
+                match self.renderer.image(&bytes, mime, display, family) {
                     Ok(picture) => image.raster = Some(("png", picture.png)),
                     Err(_) => self.content_warning(
                         "docx-svg-no-fallback",
@@ -198,7 +201,7 @@ impl Emitter<'_> {
                 }
                 image.svg = Some(bytes);
             }
-            _ => match self.renderer.image(&bytes, mime, Some(display_width)) {
+            _ => match self.renderer.image(&bytes, mime, display, family) {
                 Ok(picture) => image.raster = Some(("png", picture.png)),
                 Err(_) => {
                     self.image_warning(format!(
@@ -490,7 +493,7 @@ mod tests {
             Err(Error::Other("unused renderer".into()))
         }
         fn image(
-            &mut self, _: &[u8], _: &str, _: Option<f64>,
+            &mut self, _: &[u8], _: &str, _: Option<f64>, _: Option<&str>,
         ) -> Result<Picture> {
             Err(Error::Other("unused renderer".into()))
         }
