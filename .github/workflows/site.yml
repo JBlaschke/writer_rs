@@ -46,6 +46,7 @@ defaults:
 
 env:
     CARGO_TERM_COLOR: always
+    CARGO_INCREMENTAL: 0
 
 jobs:
     build:
@@ -60,7 +61,24 @@ jobs:
               with:
                   python-version: "3.13"
             - uses: dtolnay/rust-toolchain@stable
-            - uses: Swatinem/rust-cache@v2
+              id: toolchain
+            # The compiled dependencies of the last run on main with this
+            # compiler, restored and saved as in ci.yml, which explains the
+            # steps.
+            - name: Date vendor/ before the cached builds
+              run: |
+                  find vendor -exec touch -t 200001010000 {} +
+                  git update-index -q --refresh
+            - name: Restore the dependency builds
+              id: cache
+              uses: actions/cache/restore@v6
+              with:
+                  path: |
+                      target/debug/build
+                      target/release/build
+                  key: site-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cachekey }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', '.cargo/config.toml') }}
+                  restore-keys: |
+                      site-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cachekey }}-
             - name: Install Ghostscript for the page previews
               run: |
                   sudo apt-get update
@@ -90,9 +108,6 @@ jobs:
                   fi
             - name: Build the site
               run: |
-                  # The restored cargo cache brings back the target/site of
-                  # the run that saved it, and site.py refuses to overwrite.
-                  rm -rf target/site
                   args=(
                       --binary target/release/writer --source . --out target/site
                       --repo-url "https://github.com/$GITHUB_REPOSITORY"
@@ -112,6 +127,17 @@ jobs:
             - uses: actions/upload-pages-artifact@v5
               with:
                   path: target/site
+            - name: Keep only the dependency builds
+              if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+              run: rm -rf target/*/build/writer
+            - name: Save the dependency builds
+              if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+              uses: actions/cache/save@v6
+              with:
+                  path: |
+                      target/debug/build
+                      target/release/build
+                  key: ${{ steps.cache.outputs.cache-primary-key }}
 
     deploy:
         name: Deploy to GitHub Pages

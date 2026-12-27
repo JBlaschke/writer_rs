@@ -34,16 +34,22 @@ If a build fails, nothing is published: fix the problem on `main`, delete the
 tag (`git push --delete origin v0.1.0` and `git tag -d v0.1.0`) and tag the
 fixed commit. If publishing itself fails, re-run the failed job.
 
-Expect a release to take three to four and a half hours (the second dry run
-took 4 h 21 min, gated by Intel macOS). Each native job runs the release
-tests first, and thin LTO links each of the roughly 90 test binaries: CI's
-`cargo test --release` took up to 90 min on Linux, 130 on macOS and 174 on
-Windows in November 2026. In the two release dry runs the Intel macOS
-runner took 156 and then 232 min, the longest of the six. The job then builds
-the archived executable again from scratch with the `dist` profile's fat LTO,
-which took 9-26 min on the hosted runners (longest on Intel macOS, whose job
-took 260 min in all). The build job allows 350 min and the test step 300,
-below GitHub's 360-minute limit for a hosted job.
+Each native job runs the release tests first, built with the `release-test`
+profile: `release` without LTO. The hosted times of that profile are not
+recorded yet. On an M4 Max all 123 test binaries built in 223 s
+([build-times.md](build-times.md)). The job then builds the archived
+executable from scratch with the `dist` profile's fat LTO, which took 8-26 min
+on the hosted runners (longest on Intel macOS). The build job still allows
+350 min and the test step 300, below GitHub's 360-minute limit for a hosted
+job; both limits date from the tests' earlier profile.
+
+Up to v0.5.2 the tests used `release`, and thin LTO optimised the whole
+dependency graph again for every test binary it linked, so the time grew with
+each file added to `tests/`. The second dry run (4 November 2026, about 90
+test binaries) took 4 h 21 min and v0.5.1 took 5 h 23 min, both gated by Intel
+macOS. For v0.5.2 (123 test binaries) the test step took 105-225 min on five
+runners, and on Intel macOS it reached its 300-minute limit three times while
+still building.
 
 ## Native build matrix
 
@@ -88,16 +94,21 @@ The native build job installs an exact Rust toolchain, 1.100.0
 use the same compiler; CI and the site still build on stable, so new compilers
 are tried there first. The workflow uses locked Cargo inputs, plus stdlib
 Python 3.13 for packaging (helpers require Python >=3.11). Native release
-tests run before the executable is archived. They use the `release`
-profile: opt-level 3, thin LTO, codegen-units 1 and strip. The archived
-executable uses the `dist` profile, which inherits `release` and switches to
-fat LTO. On main `2161bc1` (4 November 2026) fat LTO made the executable 5.6%
-smaller on arm64 macOS and 4.7% on x86_64 macOS, and both design templates
-rendered byte for byte the same; the x86_64 Windows executable needs it to
-get under the size gate below. Keep fat LTO out of `release`, or the test
-step applies it to every test binary. Both Windows targets keep the static
-CRT configuration in `.cargo/config.toml`; do not replace its flags through
-`RUSTFLAGS`/`CARGO_ENCODED_RUSTFLAGS` overrides.
+tests run before the executable is archived. They use the `release-test`
+profile, which inherits `release` (opt-level 3, thin LTO, codegen-units 1 and
+strip) and turns LTO off. Debug assertions stay off, so the test binaries
+embed the assets as the archived executable does. The archived executable
+uses the `dist` profile, which inherits `release` and switches to fat LTO. On
+main `2161bc1` (4 November 2026) fat LTO made the executable 5.6% smaller on
+arm64 macOS and 4.7% on x86_64 macOS, and both design templates rendered byte
+for byte the same; the x86_64 Windows executable needs it to get under the
+size gate below. No test binary is built with LTO, and none was ever built
+with the `dist` profile's fat LTO: the native smoke below is what runs the
+archived executable. Keep LTO out of `release-test`, or the test step applies
+it to every test binary. To run the release tests locally as the workflows
+do, use `cargo test --profile release-test`. Both Windows targets keep the
+static CRT configuration in `.cargo/config.toml`; do not replace its flags
+through `RUSTFLAGS`/`CARGO_ENCODED_RUSTFLAGS` overrides.
 
 To release with a newer Rust, change the version in the build job's
 `dtolnay/rust-toolchain@<version>` line (the action has a ref for every Rust
@@ -112,7 +123,8 @@ Official action usage was checked on 2026-10-29:
 [setup-python@v7](https://github.com/actions/setup-python),
 [upload-artifact@v7](https://github.com/actions/upload-artifact), and
 [download-artifact@v8](https://github.com/actions/download-artifact).
-Checkout@v7 and rust-cache@v2 follow existing repository CI. The workflow
+Checkout@v7 follows existing repository CI. The build job restores no build
+cache, so each release compiles its dependencies itself. The workflow
 token is `contents: read` everywhere except the publish job, which needs
 `contents: write` for the release and `actions: write` to start the Site
 workflow.

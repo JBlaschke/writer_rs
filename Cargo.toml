@@ -119,8 +119,17 @@ codegen-units = 1
 strip         = true
 
 # The archived release executable (docs/dev/release.md): release with fat LTO,
-# 3-6% smaller, which brings x86_64 Windows under the 64 MiB gate. Tests stay
-# on `release`, where thin LTO links the test binaries much faster.
+# 3-6% smaller, which brings x86_64 Windows under the 64 MiB gate.
 [profile.dist]
 inherits = "release"
 lto      = "fat"
+
+# The release tests of CI and the Release workflow (docs/dev/release.md):
+# release without LTO. Every file in tests/ is a test binary of its own, and
+# with LTO each one optimises the whole dependency graph again when it links:
+# about 86 s per binary with thin LTO on an M4 Max, against 223 s to build
+# all 123 without LTO (docs/dev/build-times.md). Debug assertions stay off,
+# so the assets are embedded as in `release`.
+[profile.release-test]
+inherits = "release"
+lto      = "off"

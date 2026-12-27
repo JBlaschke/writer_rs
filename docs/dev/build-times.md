@@ -1605,3 +1605,71 @@ share no artifacts.
 MSVC gained least from fat LTO, so x86_64 Windows stays the binding target.
 The Intel macOS job took 260 min of its 350-minute limit; its release tests
 took 156 min in the first dry run and 232 in the second.
+
+
+## Release tests without LTO, and the CI build cache (2026-12-27)
+
+By v0.5.2 the release tests built 123 test binaries: the 121 files in
+`tests/` and the two unit-test binaries. With the `release` profile, thin LTO
+optimised the whole dependency graph again for each binary it linked. On the
+hosted runners that build was nearly the whole step; the tests themselves ran
+in 1.5-2.5 min.
+
+| run (26 December 2026, `2a1d5e3`) | runner | `cargo test --release` step |
+|---|---|---|
+| CI 51951068528 | ubuntu-latest | 123 min (build 121 min 44 s) |
+| CI 51951068528 | macos-latest | 204 min (build 202 min 02 s) |
+| CI 51951068528 | windows-latest | 195 min (build 193 min 49 s) |
+| Release 51951068549 | ubuntu-24.04-arm | 105 min |
+| Release 51951068549 | ubuntu-24.04 | 164 min |
+| Release 51951068549 | windows-11-arm | 168 min |
+| Release 51951068549 | macos-15 | 192 min |
+| Release 51951068549 | windows-2025 | 225 min |
+| Release 51951068549 | macos-15-intel | 300 min: the step's limit, in each of three attempts, still building |
+
+Cold builds of `2a1d5e3` on an M4 Max (14 cores, macOS), each in an unused
+target directory:
+
+| date | commit | machine | rustc | measurement | value |
+|---|---|---|---|---|---|
+| 2026-12-27 | 2a1d5e3 | macOS arm64 | 1.100.1 (Homebrew) | `CARGO_PROFILE_RELEASE_LTO=off cargo test --release --locked --no-run`, all 123 test binaries | 223 s wall |
+| 2026-12-27 | 2a1d5e3 | macOS arm64 | 1.100.1 (Homebrew) | `cargo build --release --locked --lib`, thin LTO | 142 s wall |
+| 2026-12-27 | 2a1d5e3 | macOS arm64 | 1.100.1 (Homebrew) | then `cargo test --release --locked --no-run -j 1` with four `--test` targets, thin LTO | 343 s wall: 86 s per test binary |
+
+Without LTO, `cargo test --release --locked --no-fail-fast` passed 2,612
+tests with 3 ignored. The `release-test` profile (`release` with `lto =
+"off"`) then passed the same 2,612 with `cargo test --profile release-test
+--locked --no-fail-fast`; its 458 s build is not comparable, because another
+job shared the machine. Its target directory took 5.5 GB, 4.1 GB of it the
+crate's own test binaries. The hosted thin-LTO `target/release` took 5.5-8.3
+GB, so the profile is not expected to need more disk. Hosted times of
+`release-test` are not recorded yet.
+
+### The dependency cache of CI and the site
+
+`Swatinem/rust-cache` keeps the artifacts of packages outside the repository
+root only. Every dependency is in `vendor/`, so the caches it had saved held
+1.4-11 kB each and every job compiled every dependency. `ci.yml` and
+`site.yml` now cache `target/<profile>/build` themselves, without the crate's
+own directory; `release.yml` caches nothing.
+
+A restored cache alone is not enough. Cargo reruns a build script when a file
+it watches is newer than the script's last output, and a checkout dates every
+file now. Both workflows therefore date `vendor/` 1 January 2000 before
+restoring. Measured in a fresh worktree of `2a1d5e3`, dev profile, with
+`target/debug/build` restored from a copy that left out `build/writer`:
+
+| date | commit | machine | rustc | measurement | value |
+|---|---|---|---|---|---|
+| 2026-12-27 | 2a1d5e3 | macOS arm64 | 1.100.1 (Homebrew) | `cargo build --locked`, every checked-out file dated now | 246 of 479 crates compiled; 216 s wall |
+| 2026-12-27 | 2a1d5e3 | macOS arm64 | 1.100.1 (Homebrew) | the same, `vendor/` then dated 1 January 2000 | 1 crate compiled (`writer`); 128 s wall |
+
+Another job shared the machine during both, so compare the crate counts, not
+the times. After the dating and `git update-index -q --refresh`, `git status`
+reported no change.
+
+Packed with `tar` and `zstd -3`, the dependencies' `build` directory took
+412 MB for `release-test` and 910 MB for `dev` with debug info (CI builds
+`dev` without it, and adds Clippy's and rustdoc's artifacts). GitHub keeps 10
+GB of caches per repository and evicts the least recently used. Only runs on
+`main` save, one cache per runner, compiler and dependency set.

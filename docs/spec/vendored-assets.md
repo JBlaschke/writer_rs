@@ -389,7 +389,7 @@ served from `typst/writer-doc/` (T31). `typst::package::eject` (T31; `writer eje
 wired by T72) writes `DIR/preview/mitex/0.2.7/<p>` for every `p` in
 `list("vendor/typst-packages/preview/mitex/0.2.7/")` with that prefix stripped (11 files).
 
-### 5.4 `tests/vendor_smoke.rs` (T00; runs in debug and, in CI, release)
+### 5.4 `tests/vendor_smoke.rs` (T00; runs in debug and, in CI, `release-test`)
 1. `list("vendor/")` equals the §2 list plus `vendor/VERSIONS.toml`, exactly.
 2. VERSIONS.toml parses (`toml`), has the §1 packages in order with every field, and its
    versions equal `KATEX_VERSION`, `MORPHDOM_VERSION`, `MITEX_VERSION`; its `typst-assets`
@@ -642,7 +642,7 @@ when embedded copies/stdout differ, or when the binary exceeds the §6 ceiling.
 `docs/dev/release.md` (T75) describes archive validation and evidence boundaries.
 
 ## 9. Upgrade procedure
-Each upgrade ends with `cargo test`, `cargo test --release` and a contract-change update of this spec.
+Each upgrade ends with `cargo test`, `cargo test --profile release-test` and a contract-change update of this spec.
 1. **KaTeX / morphdom:** check npm `dist-tags.latest`; edit version, URL, SHA-256 (cross-check
    `dist.integrity`) and `PINNED_DATE` in `vendor.sh`; run it; review `git diff`; update
    `KATEX_VERSION`/`MORPHDOM_VERSION`, §1–§2, §10; KaTeX: diff the CSS class names (0.16 → 0.18
