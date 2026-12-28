@@ -1,8 +1,18 @@
 name: CI
 
+# A pull request runs on its `pull_request` event and main on `push`, so a
+# commit on a branch with an open pull request is tested once, not twice. A
+# tag starts no run here: the Release workflow tests the tagged commit.
 on:
     push:
+        branches: [main]
     pull_request:
+
+# A newer commit on a pull request replaces that pull request's run in
+# flight. Every push to main is a group of its own and keeps its run.
+concurrency:
+    group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+    cancel-in-progress: true
 
 defaults:
     run:
@@ -10,6 +20,9 @@ defaults:
 
 env:
     CARGO_TERM_COLOR: always
+    # Nothing is built twice in one job, and the cache below leaves out the
+    # crate's own artifacts.
+    CARGO_INCREMENTAL: 0
 
 jobs:
     check:
@@ -43,9 +56,40 @@ jobs:
                       /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
                   df -h /
             - uses: dtolnay/rust-toolchain@stable
+              id: toolchain
               with:
                   components: rustfmt, clippy
-            - uses: Swatinem/rust-cache@v2
+            # The compiled dependencies of the last run on main with this
+            # compiler. Swatinem/rust-cache keeps only packages outside the
+            # repository root, and every dependency is in vendor/, so the
+            # caches it saved held about 10 kB.
+            #
+            # Cargo reruns a build script when a file it watches is newer
+            # than the script's last output, and then rebuilds the crate and
+            # all that depends on it. A checkout dates every file now, after
+            # the restored outputs, so vendor/ gets a time before any of them.
+            # The index is refreshed because git compares those times too.
+            - name: Date vendor/ before the cached builds
+              run: |
+                  find vendor -exec touch -t 200001010000 {} +
+                  git update-index -q --refresh
+            # The key names the compiler and the dependency set. Without an
+            # exact match the newest cache of the same compiler is restored
+            # and Cargo rebuilds what changed. The builds of replaced
+            # dependencies stay in such a cache until the next compiler
+            # starts a new one. The vendored crates need no hash of their
+            # own: Cargo.lock names their archives, and the Cargo vendor
+            # workflow compares vendor/ with those.
+            - name: Restore the dependency builds
+              id: cache
+              uses: actions/cache/restore@v6
+              with:
+                  path: |
+                      target/debug/build
+                      target/release-test/build
+                  key: ci-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cachekey }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', '.cargo/config.toml') }}
+                  restore-keys: |
+                      ci-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cachekey }}-
             - name: JavaScript syntax
               run: |
                   node --check assets/writer/math.js
@@ -70,19 +114,46 @@ jobs:
                       assets/themes/default/Thumbs.db \
                       assets/writer/.math.js.swp assets/writer/math.js~
             # A hung test fails its step instead of reaching the 6 h job
-            # limit. Each limit is about 2-3x the slowest observed step
-            # (windows-latest: 10 min debug, 143 min release, mostly LTO).
+            # limit. The debug limit is about 2-3x the slowest observed step
+            # (windows-latest: 13 min). The release limit dates from the
+            # `release` profile, whose thin LTO took 123-204 min to link the
+            # test binaries (26 Dec 2026); lower it when the hosted times of
+            # `release-test` are known.
             - name: cargo test
               timeout-minutes: 30
               run: cargo test --locked --no-fail-fast
-            - name: cargo test --release (embedded assets)
+            # Release without LTO (Cargo.toml): debug assertions are off, so
+            # the assets are embedded.
+            - name: cargo test --profile release-test (embedded assets)
               timeout-minutes: 300
-              run: cargo test --locked --release --no-fail-fast
+              run: cargo test --locked --profile release-test --no-fail-fast
             - name: Disk usage
               if: always()
               run: |
                   df -h . || true
-                  du -sh target/debug target/release 2>/dev/null || true
+                  du -sh target/debug target/release-test 2>/dev/null || true
+            # Only main saves, and only a dependency set that has no cache
+            # yet: a pull request can read main's caches but not another pull
+            # request's, and the repository's caches share 10 GB. The crate's
+            # own artifacts, every test binary among them, are left out.
+            # On macOS an archive made straight after a build can hold damaged
+            # files (rust-lang/cargo#8603); purge flushes the disk cache
+            # first, as rust-cache did.
+            - name: Keep only the dependency builds
+              if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+              run: |
+                  rm -rf target/*/build/writer
+                  if [[ "$RUNNER_OS" == macOS ]]; then
+                      sudo /usr/sbin/purge
+                  fi
+            - name: Save the dependency builds
+              if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+              uses: actions/cache/save@v6
+              with:
+                  path: |
+                      target/debug/build
+                      target/release-test/build
+                  key: ${{ steps.cache.outputs.cache-primary-key }}
 
     vendor-drift:
         name: vendored assets match scripts/vendor.sh

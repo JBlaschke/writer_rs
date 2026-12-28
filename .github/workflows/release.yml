@@ -122,14 +122,15 @@ jobs:
     build:
         name: Native archive (${{ matrix.target }})
         needs: label
-        # The release tests dominate: CI's `cargo test --release` took
-        # 57-90 min on ubuntu-latest, 99-130 on macos-latest and 120-174 on
-        # windows-latest (2-4 Nov 2026; thin LTO links each of about 90 test
-        # binaries); in the two dry runs (4 Nov 2026) they took 61-232 min
-        # per runner, longest on Intel macOS (156, then 232). The archived
-        # executable is then built again from scratch with the dist profile's
-        # fat LTO, which took 9-26 min; the Intel macOS job took 260 min in
-        # all. GitHub ends any hosted job at 360 min.
+        # The release tests build with the `release-test` profile, without
+        # LTO. With `release`, thin LTO linked every test binary: 105-225 min
+        # per runner for v0.5.2 (26 Dec 2026, 123 binaries), and Intel macOS
+        # reached the step's 300 min three times while still building. The
+        # archived executable is then built from scratch with the dist
+        # profile's fat LTO, which took 8-14 min in that run and up to 26 on
+        # Intel macOS before it. Both limits date from the thin-LTO tests;
+        # lower them when the hosted times of `release-test` are known.
+        # GitHub ends any hosted job at 360 min.
         timeout-minutes: 350
         strategy:
             fail-fast: false
@@ -188,9 +189,10 @@ jobs:
             - uses: actions/setup-python@v7
               with:
                   python-version: '3.13'
-            - uses: Swatinem/rust-cache@v2
-              with:
-                  key: release-${{ matrix.target }}
+            # No build cache: every release job compiles the dependencies
+            # itself, so the archived executable holds nothing compiled in
+            # another run. The Swatinem/rust-cache step that stood here saved
+            # about 2 kB (ci.yml says why), so no release has used one.
             - name: Select fresh runner-local artifact paths
               run: |
                   python - <<'PY'
@@ -213,7 +215,9 @@ jobs:
                   python --version
             - name: Release tests (embedded assets)
               timeout-minutes: 300
-              run: cargo test --release --locked --target "$TARGET" --no-fail-fast
+              run: >-
+                  cargo test --profile release-test --locked
+                  --target "$TARGET" --no-fail-fast
             - name: Build native release executable (dist profile, fat LTO)
               run: cargo build --profile dist --locked --target "$TARGET" --bin writer
             - name: Capture the same target's normal runtime crate set
