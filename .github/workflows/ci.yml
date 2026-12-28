@@ -114,18 +114,18 @@ jobs:
                       assets/themes/default/Thumbs.db \
                       assets/writer/.math.js.swp assets/writer/math.js~
             # A hung test fails its step instead of reaching the 6 h job
-            # limit. The debug limit is about 2-3x the slowest observed step
-            # (windows-latest: 13 min). The release limit dates from the
-            # `release` profile, whose thin LTO took 123-204 min to link the
-            # test binaries (26 Dec 2026); lower it when the hosted times of
-            # `release-test` are known.
+            # limit. Without a cached build the debug step took 8-18 min and
+            # the release-test step 10-23 min, both longest on windows-latest
+            # (runs 52179316869 and 52264961879, 27-28 Dec 2026). The
+            # release-test limit is about 2.5x its slowest step. With the
+            # cache restored they took 4-7 and 6-13 min (run 52328510568).
             - name: cargo test
               timeout-minutes: 30
               run: cargo test --locked --no-fail-fast
             # Release without LTO (Cargo.toml): debug assertions are off, so
             # the assets are embedded.
             - name: cargo test --profile release-test (embedded assets)
-              timeout-minutes: 300
+              timeout-minutes: 60
               run: cargo test --locked --profile release-test --no-fail-fast
             - name: Disk usage
               if: always()

@@ -35,21 +35,23 @@ tag (`git push --delete origin v0.1.0` and `git tag -d v0.1.0`) and tag the
 fixed commit. If publishing itself fails, re-run the failed job.
 
 Each native job runs the release tests first, built with the `release-test`
-profile: `release` without LTO. The hosted times of that profile are not
-recorded yet. On an M4 Max all 123 test binaries built in 223 s
-([build-times.md](build-times.md)). The job then builds the archived
-executable from scratch with the `dist` profile's fat LTO, which took 8-26 min
-on the hosted runners (longest on Intel macOS). The build job still allows
-350 min and the test step 300, below GitHub's 360-minute limit for a hosted
-job; both limits date from the tests' earlier profile.
+profile: `release` without LTO. The job then builds the archived executable
+from scratch with the `dist` profile's fat LTO. The run that released v0.5.2
+(28 December 2026, run 52265131271) took 68 min from the tag to the published
+release. On five runners the test step took 10-19 min, the `dist` build 8-13
+min and the job 20-33 min. Intel macOS gates the run: 37 min for the tests, 26
+for the build and 65 for the job ([build-times.md](build-times.md) has the
+table). The build job allows 150 min and its test step 90, 2.3 and 2.4 times
+the Intel macOS times. Raise both when a run comes near them: a job that reaches
+its limit publishes nothing.
 
-Up to v0.5.2 the tests used `release`, and thin LTO optimised the whole
+Before that run the tests used `release`, and thin LTO optimised the whole
 dependency graph again for every test binary it linked, so the time grew with
 each file added to `tests/`. The second dry run (4 November 2026, about 90
 test binaries) took 4 h 21 min and v0.5.1 took 5 h 23 min, both gated by Intel
-macOS. For v0.5.2 (123 test binaries) the test step took 105-225 min on five
-runners, and on Intel macOS it reached its 300-minute limit three times while
-still building.
+macOS. In the first run for v0.5.2 (26 December 2026, 123 test binaries) the
+test step took 105-225 min on five runners, and on Intel macOS it reached its
+limit, then 300 min, three times while still building.
 
 ## Native build matrix
 
