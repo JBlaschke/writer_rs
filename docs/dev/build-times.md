@@ -1642,8 +1642,39 @@ tests with 3 ignored. The `release-test` profile (`release` with `lto =
 --locked --no-fail-fast`; its 458 s build is not comparable, because another
 job shared the machine. Its target directory took 5.5 GB, 4.1 GB of it the
 crate's own test binaries. The hosted thin-LTO `target/release` took 5.5-8.3
-GB, so the profile is not expected to need more disk. Hosted times of
-`release-test` are not recorded yet.
+GB, so the profile is not expected to need more disk.
+
+### Hosted times of `release-test` (2026-12-28)
+
+The run that released v0.5.2 (Release 52265131271, `381b93d`, rustc 1.100.0)
+took 68 min from the tag to the published release; v0.5.1 took 5 h 23 min.
+The test step builds the 123 test binaries and runs them. No job had a build
+cache.
+
+| runner | target | test step | of which build | `dist` build | job |
+|---|---|---|---|---|---|
+| ubuntu-24.04-arm | aarch64-unknown-linux-gnu | 10 min | 9 min 15 s | 8 min 50 s | 20 min |
+| windows-11-arm | aarch64-pc-windows-msvc | 10 min | 9 min 11 s | 8 min 44 s | 20 min |
+| ubuntu-24.04 | x86_64-unknown-linux-gnu | 13 min | 11 min 51 s | 10 min 43 s | 26 min |
+| windows-2025 | x86_64-pc-windows-msvc | 18 min | 16 min 19 s | 13 min 36 s | 33 min |
+| macos-15 | aarch64-apple-darwin | 19 min | 17 min 19 s | 12 min 43 s | 33 min |
+| macos-15-intel | x86_64-apple-darwin | 37 min | 33 min 50 s | 26 min 25 s | 65 min |
+
+`release.yml` now allows the job 150 min and the test step 90, down from 350
+and 300.
+
+CI ran twice on the same tree without a cache to restore: on the pull request
+(CI 52179316869, `49e1287`, 50 min in all) and on `main` after the merge (CI
+52264961879, `381b93d`, 42 min in all).
+
+| runner | `cargo test` step | `release-test` step | of which build | job | `target/debug` | `target/release-test` |
+|---|---|---|---|---|---|---|
+| ubuntu-latest | 10 and 8 min | 13 and 10 min | 11 min 37 s and 8 min 43 s | 30 and 23 min | 10 GB | 6.0 GB |
+| macos-latest | 16 and 16 min | 20 and 18 min | 18 min 22 s and 15 min 54 s | 43 and 41 min | 9.2 GB | 5.3 GB |
+| windows-latest | 18 and 11 min | 23 and 15 min | 20 min 42 s and 13 min 28 s | 50 and 33 min | 12 GB | 7.9 GB |
+
+`ci.yml` now allows the `release-test` step 60 min, down from 300. The debug
+step keeps its 30 min.
 
 ### The dependency cache of CI and the site
 
@@ -1673,3 +1704,29 @@ Packed with `tar` and `zstd -3`, the dependencies' `build` directory took
 `dev` without it, and adds Clippy's and rustdoc's artifacts). GitHub keeps 10
 GB of caches per repository and evicts the least recently used. Only runs on
 `main` save, one cache per runner, compiler and dependency set.
+
+The first runs on `main` with these steps (28 December 2026, `381b93d`) saved
+four caches, 4.42 GB together:
+
+| cache | size |
+|---|---|
+| `ci-Linux-X64` | 981 MB |
+| `ci-macOS-ARM64` | 941 MB |
+| `ci-Windows-X64` | 1,200 MB |
+| `site-Linux-X64` | 1,297 MB |
+
+The key hashes `Cargo.toml`, so each version bump saves another set; two sets
+fit in the 10 GB and a third evicts the oldest.
+
+A manual Site run on the same commit restored its cache (Site 52276084882),
+and Cargo compiled only `writer`, once per profile:
+
+| step | without a cache (Site 52264961769) | cache restored (Site 52276084882) |
+|---|---|---|
+| Restore the dependency builds | 1 s | 36 s |
+| Validate complete guide and built CLI | 504 s | 23 s |
+| Build site executable | 343 s | 145 s |
+| build job | 900 s | 248 s |
+
+No CI run had restored a cache when this was written: both runs above started
+before one was saved.
