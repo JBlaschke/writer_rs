@@ -1728,5 +1728,22 @@ and Cargo compiled only `writer`, once per profile:
 | Build site executable | 343 s | 145 s |
 | build job | 900 s | 248 s |
 
-No CI run had restored a cache when this was written: both runs above started
-before one was saved.
+The first CI run to restore a cache was the one on pull request #103 (CI
+52328510568, `d8ecd74`, the same `Cargo.lock` and `Cargo.toml`). All three
+runners had an exact key match, and Cargo compiled only `writer` in each of
+the four building steps. The whole run took 23 min; the run on `main` that
+filled the caches (CI 52264961879) took 42 min, and its jobs also saved them.
+Each cell gives the time without a cache, then with the cache restored:
+
+| step | ubuntu-latest | macos-latest | windows-latest |
+|---|---|---|---|
+| Restore the dependency builds | 0 s, 19 s | 1 s, 29 s | 1 s, 25 s |
+| `cargo clippy` | 169 s, 15 s | 331 s, 37 s | 261 s, 30 s |
+| `cargo doc` | 21 s, 5 s | 48 s, 12 s | 34 s, 9 s |
+| `cargo test` | 492 s, 215 s | 960 s, 444 s | 691 s, 333 s |
+| `cargo test --profile release-test` | 615 s, 335 s | 1,090 s, 783 s | 916 s, 574 s |
+| of which build | 8 min 43 s, 4 min 06 s | 15 min 54 s, 10 min 35 s | 13 min 28 s, 7 min 45 s |
+| job | 1,419 s, 731 s | 2,505 s, 1,347 s | 1,980 s, 1,022 s |
+
+What is left of the `release-test` build is the crate itself and its 123 test
+binaries, which the cache leaves out.

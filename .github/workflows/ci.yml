@@ -117,7 +117,8 @@ jobs:
             # limit. Without a cached build the debug step took 8-18 min and
             # the release-test step 10-23 min, both longest on windows-latest
             # (runs 52179316869 and 52264961879, 27-28 Dec 2026). The
-            # release-test limit is about 2.5x its slowest step.
+            # release-test limit is about 2.5x its slowest step. With the
+            # cache restored they took 4-7 and 6-13 min (run 52328510568).
             - name: cargo test
               timeout-minutes: 30
               run: cargo test --locked --no-fail-fast
